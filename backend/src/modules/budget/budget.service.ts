@@ -1,7 +1,7 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { BudgetPeriod } from '../entities/BudgetPeriod.entity';
-import { BudgetTransaction } from '../entities/BudgetTransaction.entity';
+import { BudgetPeriod } from '../../entities/BudgetPeriod.entity';
+import { BudgetTransaction } from '../../entities/BudgetTransaction.entity';
 
 @Injectable()
 export class BudgetService {

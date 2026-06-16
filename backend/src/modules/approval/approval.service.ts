@@ -1,8 +1,8 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { ApprovalDetail } from '../entities/ApprovalDetail.entity';
-import { ApprovalTransactionHistory } from '../entities/ApprovalTransactionHistory.entity';
+import { ApprovalDetail } from '../../entities/ApprovalDetail.entity';
+import { ApprovalTransactionHistory } from '../../entities/ApprovalTransactionHistory.entity';
 
 @Injectable()
 export class ApprovalService {

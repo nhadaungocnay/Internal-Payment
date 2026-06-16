@@ -13,6 +13,14 @@ export default function GlobalLayout({ children, title = 'ERP System' }: GlobalL
 
   const menu = [
     { 
+      title: 'Workspace', 
+      path: '/workspace', 
+      icon: '🏠',
+      submenu: [
+        { title: 'My Dashboard', path: '/workspace/dashboard' },
+      ]
+    },
+    { 
       title: 'Org', 
       path: '/org', 
       icon: '🏢',
@@ -90,6 +98,22 @@ export default function GlobalLayout({ children, title = 'ERP System' }: GlobalL
       title: 'Payment', 
       path: '/payment', 
       icon: '💳',
+    },
+    { 
+      title: 'System Admin', 
+      path: '/admin', 
+      icon: '⚙️',
+      submenu: [
+        { title: 'Users', path: '/admin/users' },
+        { title: 'Roles', path: '/admin/roles' },
+        { title: 'Permissions', path: '/admin/permissions' },
+        { title: 'UI Actions', path: '/admin/ui-actions' },
+        { title: 'UI Views (XML)', path: '/admin/ui-views' },
+        { title: 'General Config', path: '/admin/config' },
+        { title: 'Storage Settings', path: '/admin/storage' },
+        { title: 'Audit Logs', path: '/admin/audit' },
+        { title: 'Scheduled Jobs', path: '/admin/jobs' },
+      ]
     }
   ];
 

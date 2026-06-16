@@ -1,13 +1,13 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { DataSource } from 'typeorm';
-import { SandboxService } from '../sandbox/sandbox.service';
+import { SandboxService } from './sandbox.service';
 
-import { WorkflowStatusTransition } from '../../../entities/WorkflowStatusTransition.entity';
-import { TransitionCondition } from '../../../entities/TransitionCondition.entity';
-import { TransitionValidator } from '../../../entities/TransitionValidator.entity';
-import { TransitionFunction } from '../../../entities/TransitionFunction.entity';
-import { WorkflowScriptRegistry } from '../../../entities/WorkflowScriptRegistry.entity';
+import { WorkflowStatusTransition } from '../../entities/WorkflowStatusTransition.entity';
+import { TransitionCondition } from '../../entities/TransitionCondition.entity';
+import { TransitionValidator } from '../../entities/TransitionValidator.entity';
+import { TransitionFunction } from '../../entities/TransitionFunction.entity';
+import { WorkflowScriptRegistry } from '../../entities/WorkflowScriptRegistry.entity';
 
 @Injectable()
 export class WorkflowService {
