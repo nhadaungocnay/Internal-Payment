@@ -1,5 +1,31 @@
 import { Module } from '@nestjs/common';
+import { AuthModule } from './modules/auth/auth.module';
+import { IamModule } from './modules/iam/iam.module';
+import { SystemUiModule } from './modules/system-ui/system-ui.module';
+
+import { StorageModule } from './modules/storage/storage.module';
+import { AuditModule } from './modules/audit/audit.module';
+import { NotifyModule } from './modules/notify/notify.module';
+import { AppSchedulerModule } from './modules/scheduler/scheduler.module';
+
+
+
 import { TypeOrmModule } from '@nestjs/typeorm';
+
+
+// Core Entities (Phase 1)
+import { User } from './entities/core/User.entity';
+import { Role } from './entities/core/Role.entity';
+import { Permission } from './entities/core/Permission.entity';
+import { AppMenu } from './entities/core/AppMenu.entity';
+import { SystemConfig } from './entities/core/SystemConfig.entity';
+import { Notification } from './entities/core/Notification.entity';
+import { Attachment } from './entities/core/Attachment.entity';
+import { AuditLog } from './entities/core/AuditLog.entity';
+import { UIAction } from './entities/core/UIAction.entity';
+import { UIView } from './entities/core/UIView.entity';
+import { UserFilter } from './entities/core/UserFilter.entity';
+import { DashboardWidget } from './entities/core/DashboardWidget.entity';
 
 // Generated Entities
 import { Advance } from './entities/Advance.entity';
@@ -49,16 +75,36 @@ import { WorkflowHistory } from './entities/WorkflowHistory.entity';
 import { WorkflowScriptRegistry } from './entities/WorkflowScriptRegistry.entity';
 import { WorkflowStatus } from './entities/WorkflowStatus.entity';
 import { WorkflowStatusTransition } from './entities/WorkflowStatusTransition.entity';
-import { MasterDataModule } from './master-data/master-data.module';
-import { SandboxModule } from './sandbox/sandbox.module';
-import { WorkflowModule } from './workflow/workflow.module';
-import { BudgetModule } from './budget/budget.module';
-import { ApprovalModule } from './approval/approval.module';
-import { PortalModule } from './portal/portal.module';
+import { SandboxModule } from './modules/workflow/sandbox.module';
+import { WorkflowModule } from './modules/workflow/workflow.module';
+
+import { OrgModule } from "./modules/org/org.module";
+import { ProductModule } from "./modules/product/product.module";
+import { ExpenseModule } from "./modules/expense/expense.module";
+import { TransactionModule } from "./modules/transaction/transaction.module";
+import { RequestModule } from "./modules/request/request.module";
+import { AdvanceModule } from "./modules/advance/advance.module";
+import { PaymentModule } from "./modules/payment/payment.module";
+
+import { BudgetModule } from './modules/budget/budget.module';
+import { ApprovalModule } from './modules/approval/approval.module';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
 const entities = [
+  User,
+  Role,
+  Permission,
+  AppMenu,
+  SystemConfig,
+  Notification,
+  Attachment,
+  AuditLog,
+  UIAction,
+  UIView,
+  UserFilter,
+  DashboardWidget,
+
   Advance,
   AdvancePayment,
   Approval,
@@ -134,12 +180,23 @@ const entities = [
             synchronize: true,
           }
     ),
-    MasterDataModule,
-    SandboxModule,
+        OrgModule,
+    ProductModule,
+    ExpenseModule,
+    TransactionModule,
+    RequestModule,
+    AdvanceModule,
+    PaymentModule,
     WorkflowModule,
     BudgetModule,
     ApprovalModule,
-    PortalModule
+    AuthModule,
+    IamModule,
+    SystemUiModule,
+    StorageModule,
+    AuditModule,
+    NotifyModule,
+    AppSchedulerModule,
   ],
   controllers: [],
   providers: [],

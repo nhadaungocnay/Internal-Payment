@@ -1,0 +1,88 @@
+import React, { useState } from 'react';
+import Link from 'next/link';
+
+const MOCK_DEPARTMENTS = [{ id: 'd1', name: 'Phòng IT' }, { id: 'd2', name: 'Phòng Marketing' }];
+const MOCK_BUDGETS = [{ id: 'b1', name: 'Ngân sách CNTT 2026' }, { id: 'b2', name: 'Ngân sách MKT 2026' }];
+const MOCK_STATUSES = [{ id: 's1', name: 'Draft' }, { id: 's2', name: 'Pending Approval' }, { id: 's3', name: 'Approved' }];
+
+const MOCK_ADVANCES = [
+  { id: 'ADV-001', requester: 'Lê Văn C', department: 'Phòng IT', budget: 'Ngân sách CNTT 2026', amount: '20,000,000', status: 'Draft', date: '2026-06-16' },
+];
+
+export default function AdvanceList() {
+  return (
+    <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden min-h-[500px]">
+      <div className="p-6">
+        <div className="flex justify-between items-center mb-6">
+          <h3 className="text-lg font-bold text-gray-900">Danh sách Tạm Ứng</h3>
+          <Link href="/advance/create" className="px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-medium hover:bg-purple-700 transition-colors shadow-sm">
+            + Tạo Tạm Ứng
+          </Link>
+        </div>
+
+        {/* Filter Bar */}
+        <div className="flex flex-wrap gap-4 mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+          <div className="flex-1 min-w-[200px]">
+            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Bộ phận</label>
+            <select className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:border-purple-500">
+              <option value="">Tất cả</option>
+              {MOCK_DEPARTMENTS.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          </div>
+          <div className="flex-1 min-w-[200px]">
+            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Ngân sách</label>
+            <select className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:border-purple-500">
+              <option value="">Tất cả</option>
+              {MOCK_BUDGETS.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+          </div>
+          <div className="flex-1 min-w-[200px]">
+            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Trạng thái</label>
+            <select className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:border-purple-500">
+              <option value="">Tất cả</option>
+              {MOCK_STATUSES.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </div>
+        </div>
+
+        {/* Data Table */}
+        <div className="overflow-x-auto rounded-lg border border-gray-200">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th className="px-4 py-3 font-medium text-gray-600">Mã Phiếu</th>
+                <th className="px-4 py-3 font-medium text-gray-600">Người Đề Nghị</th>
+                <th className="px-4 py-3 font-medium text-gray-600">Bộ Phận</th>
+                <th className="px-4 py-3 font-medium text-gray-600">Ngân Sách</th>
+                <th className="px-4 py-3 font-medium text-gray-600">Số Tiền (VNĐ)</th>
+                <th className="px-4 py-3 font-medium text-gray-600">Ngày Tạo</th>
+                <th className="px-4 py-3 font-medium text-gray-600">Trạng Thái</th>
+                <th className="px-4 py-3 font-medium text-gray-600 w-24">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-200">
+              {MOCK_ADVANCES.map(adv => (
+                <tr key={adv.id} className="hover:bg-gray-50">
+                  <td className="px-4 py-3 font-bold text-purple-600">{adv.id}</td>
+                  <td className="px-4 py-3 text-gray-900">{adv.requester}</td>
+                  <td className="px-4 py-3 text-gray-500">{adv.department}</td>
+                  <td className="px-4 py-3 text-gray-500">{adv.budget}</td>
+                  <td className="px-4 py-3 text-gray-900 font-medium">{adv.amount}</td>
+                  <td className="px-4 py-3 text-gray-500">{adv.date}</td>
+                  <td className="px-4 py-3">
+                    <span className="px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                      {adv.status}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-purple-600 hover:text-purple-800 cursor-pointer">Chi tiết</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+AdvanceList.getLayout = (page: any) => page;
