@@ -12,13 +12,13 @@ export class BudgetTransaction {
   id: string;
 
   @Index()
-  @Column()
+  @Column({ type: 'uuid' })
   BudgetPeriodID: string;
 
-  @Column({ nullable: true })
+  @Column({ type: 'uuid', nullable: true })
   BudgetOwnerID: string;
 
-  @Column({ nullable: true })
+  @Column({ type: 'uuid', nullable: true })
   ExecutingDepartmentID: string;
 
   @Column({ type: 'decimal', precision: 18, scale: 3 })
@@ -31,7 +31,7 @@ export class BudgetTransaction {
   Status: string; // HOLD, COMMITTED, CANCELLED
 
   @Index()
-  @Column({ nullable: true })
+  @Column({ type: 'uuid', nullable: true })
   ReferenceID: string;
 
   @Column({ default: true })

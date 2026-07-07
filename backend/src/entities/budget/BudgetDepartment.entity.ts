@@ -5,10 +5,10 @@ import { Department } from '../master-data/Department.entity';
 
 @Entity('BudgetDepartment')
 export class BudgetDepartment extends BaseEntity {
-  @Column({ name: 'BudgetID' })
+  @Column({ type: 'uuid', name: 'BudgetID' })
   BudgetID: string;
 
-  @Column({ name: 'DepartmentID' })
+  @Column({ type: 'uuid', name: 'DepartmentID' })
   DepartmentID: string;
 
   @Column({ type: 'boolean', default: true, name: 'Active' })

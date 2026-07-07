@@ -22,7 +22,7 @@ export class Budget {
   @Column({ type: 'text', nullable: true })
   Description: string;
 
-  @Column({ nullable: true })
+  @Column({ type: 'uuid', nullable: true })
   DefaultBudgetManagerID: string;
 
   @Column({ length: 50, default: 'HARD_BLOCK' })

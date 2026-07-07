@@ -11,26 +11,26 @@ export class ExpenseTransaction {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ nullable: true })
+  @Column({ type: 'uuid', nullable: true })
   ExpenseID: string;
 
-  @Column({ nullable: true })
+  @Column({ type: 'uuid', nullable: true })
   ExpenseSubCategoryID: string;
 
-  @Column({ nullable: true })
+  @Column({ type: 'uuid', nullable: true })
   ExpenseCategoryID: string;
 
-  @Column({ nullable: true })
+  @Column({ type: 'uuid', nullable: true })
   BudgetOwnerID: string;
 
-  @Column({ nullable: true })
+  @Column({ type: 'uuid', nullable: true })
   ExecutingDepartmentID: string;
 
   @Column({ type: 'decimal', precision: 18, scale: 3 })
   Amount: number;
 
   @Index()
-  @Column({ nullable: true })
+  @Column({ type: 'uuid', nullable: true })
   ReferenceID: string;
 
   @Column({ length: 50 })

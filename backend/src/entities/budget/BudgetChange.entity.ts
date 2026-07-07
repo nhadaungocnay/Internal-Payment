@@ -16,7 +16,7 @@ export class BudgetChange {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'TransactionNodeID', nullable: true })
+  @Column({ type: 'uuid', name: 'TransactionNodeID', nullable: true })
   TransactionNodeID: string;
 
   @ManyToOne(() => Transaction, { createForeignKeyConstraints: false })
@@ -29,7 +29,7 @@ export class BudgetChange {
   @Column({ length: 500, nullable: true })
   Title: string;
 
-  @Column()
+  @Column({ type: 'uuid' })
   BudgetPeriodID: string;
 
   @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })

@@ -11,10 +11,10 @@ export class BudgetApprovalTree {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column()
+  @Column({ type: 'uuid' })
   BudgetID: string;
 
-  @Column()
+  @Column({ type: 'uuid' })
   ApprovalTreeID: string;
 
   @Column({ default: true })
