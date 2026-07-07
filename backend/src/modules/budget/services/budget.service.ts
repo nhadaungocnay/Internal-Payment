@@ -33,7 +33,7 @@ export class BudgetService {
       .orderBy('b.CreatedAt', 'DESC');
 
     if (query?.search) {
-      qb.andWhere('b.BudgetName ILIKE :search', {
+      qb.andWhere('LOWER(b.BudgetName) LIKE LOWER(:search)', {
         search: `%${query.search}%`,
       });
     }
@@ -68,7 +68,9 @@ export class BudgetService {
       .orderBy('p.BeginDate', 'ASC');
 
     if (query?.search) {
-      qb.andWhere('p.PeriodName LIKE :search', { search: `%${query.search}%` });
+      qb.andWhere('LOWER(p.PeriodName) LIKE LOWER(:search)', {
+        search: `%${query.search}%`,
+      });
     }
 
     if (query?.beginStartDate && query?.beginEndDate) {

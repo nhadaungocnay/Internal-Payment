@@ -1039,14 +1039,15 @@ export class TestDataService {
 
       // 8.1. Cập nhật số dư Kỳ ngân sách thiết bị IT 2026 (sau khi seed điều chỉnh + điều chuyển + thực chi)
       // Allocated: 500M, Adjustment: 70M (+50M change, +20M transfer), Expended: 30M
-      await queryRunner.query(`
-        UPDATE "BudgetPeriod" SET "AdjustmentAmount" = 70000000.000, "ExpendedAmount" = 30000000.000 WHERE id = '${budgetPeriodId1}';
-      `);
+      await queryRunner.manager.update('BudgetPeriod', budgetPeriodId1, {
+        AdjustmentAmount: 70000000.0,
+        ExpendedAmount: 30000000.0,
+      });
 
       // Cập nhật số dư Kỳ ngân sách Marketing 2026 (sau khi seed điều chuyển -20M)
-      await queryRunner.query(`
-        UPDATE "BudgetPeriod" SET "AdjustmentAmount" = -20000000.000 WHERE id = '${budgetPeriodId2}';
-      `);
+      await queryRunner.manager.update('BudgetPeriod', budgetPeriodId2, {
+        AdjustmentAmount: -20000000.0,
+      });
 
       // 8.2. Giao dịch Tờ trình Mua sắm (REQ_OPEX-0001) - Trạng thái APPROVED
       const txReqId = 'ff000000-0000-0000-0000-000000000001';

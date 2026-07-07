@@ -25,12 +25,11 @@ export class SystemSetupService {
       return { needsSetup: true };
     }
 
-    const count = await this.dataSource.query(
-      `SELECT COUNT(*) as count FROM UserRole ur WHERE ur.RoleID = ?`,
-      [adminRole.id],
-    );
+    const count = await this.dataSource
+      .getRepository(UserRole)
+      .count({ where: { RoleID: adminRole.id } });
 
-    const hasAdmin = Number(count[0].count) > 0;
+    const hasAdmin = count > 0;
     return { needsSetup: !hasAdmin };
   }
 

@@ -249,7 +249,7 @@ export class ApprovalRouterService {
       })
       .andWhere('del.StartDate <= :today', { today })
       .andWhere('del.EndDate >= :today', { today })
-      .andWhere('del.Active = 1')
+      .andWhere('del.Active = :active', { active: true })
       .getOne();
 
     if (delegation) {
