@@ -1,16 +1,18 @@
 version: '3.8'
 
 services:
-  mssql:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: thanh-toan-noi-bo-mssql
-    ports:
-      - "1433:1433"
+  postgres:
+    image: postgres:15-alpine
+    container_name: internal-payment-db
+    restart: unless-stopped
     environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: "YourStrong!Passw0rd"
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: secretpassword
+      POSTGRES_DB: internal_payment
+    ports:
+      - "5432:5432"
     volumes:
-      - mssqldata:/var/opt/mssql
+      - postgres_data:/var/lib/postgresql/data
 
 volumes:
-  mssqldata:
+  postgres_data:
