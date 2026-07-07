@@ -285,7 +285,7 @@ export class TestDataService {
       ]);
 
       const treeStandard = 'ffee0000-0000-0000-0000-000000000001';
-      const treeNodes = JSON.stringify({
+      const treeNodes = {
         nodes: [
           {
             id: 'f7e00000-0000-0000-0000-000000000001',
@@ -309,15 +309,35 @@ export class TestDataService {
           },
         ],
         startNodeId: 'f7e00000-0000-0000-0000-000000000001',
-      });
+      };
 
       await queryRunner.manager.insert('ApprovalTree', [
         {
           id: `${treeStandard}`,
           TreeName: 'Cây phê duyệt Tiêu chuẩn (2 Bước)',
-          Nodes: `${treeNodes}`,
+          Nodes: treeNodes,
           Active: true,
           Description: 'Trưởng phòng -> CFO',
+          ApprovalType: 'ORG',
+          IsTemplate: false,
+        },
+        {
+          id: 't0000000-0000-0000-0000-000000000001',
+          TreeName: 'Mẫu: Cây Phê Duyệt Đồng Thuận (VOTE)',
+          Nodes: { nodes: [] },
+          Active: true,
+          Description: 'Cây mẫu dùng để biểu quyết 100%',
+          ApprovalType: 'VOTE',
+          IsTemplate: true,
+        },
+        {
+          id: 't0000000-0000-0000-0000-000000000002',
+          TreeName: 'Mẫu: Bất kỳ ai duyệt cũng được (ANY)',
+          Nodes: { nodes: [] },
+          Active: true,
+          Description: 'Cây mẫu linh hoạt',
+          ApprovalType: 'ANY',
+          IsTemplate: true,
         },
       ]);
 
@@ -731,8 +751,14 @@ export class TestDataService {
           StatusCode: 'BẮT_ĐẦU_(DRAFT)',
           StatusName: 'Bắt đầu (Draft)',
           IsInitial: true,
-          PropertiesJSON:
-            '{"ui":{"position":{"x":-96,"y":61},"category":"IN_PROGRESS","allowGlobal":false},"properties":[]}',
+          PropertiesJSON: {
+            ui: {
+              position: { x: -96, y: 61 },
+              category: 'IN_PROGRESS',
+              allowGlobal: false,
+            },
+            properties: [],
+          },
         },
         {
           id: `${wf1StatusId2}`,
@@ -741,8 +767,14 @@ export class TestDataService {
           StatusCode: 'CHỜ_TRƯỞNG_PHÒNG_DUYỆT',
           StatusName: 'Chờ Trưởng phòng duyệt',
           IsInitial: false,
-          PropertiesJSON:
-            '{"ui":{"position":{"x":124,"y":134},"category":"IN_PROGRESS","allowGlobal":false},"properties":[]}',
+          PropertiesJSON: {
+            ui: {
+              position: { x: 124, y: 134 },
+              category: 'IN_PROGRESS',
+              allowGlobal: false,
+            },
+            properties: [],
+          },
         },
         {
           id: `${wf1StatusId3}`,
@@ -751,8 +783,14 @@ export class TestDataService {
           StatusCode: 'ĐÃ_DUYỆT_HOÀN_THÀNH',
           StatusName: 'Đã duyệt hoàn thành',
           IsInitial: false,
-          PropertiesJSON:
-            '{"ui":{"position":{"x":-19,"y":307},"category":"IN_PROGRESS","allowGlobal":false},"properties":[]}',
+          PropertiesJSON: {
+            ui: {
+              position: { x: -19, y: 307 },
+              category: 'IN_PROGRESS',
+              allowGlobal: false,
+            },
+            properties: [],
+          },
         },
         {
           id: `${statusIdReject}`,
@@ -761,8 +799,15 @@ export class TestDataService {
           StatusCode: 'TỪ_CHỐI',
           StatusName: 'Từ Chối',
           IsInitial: false,
-          PropertiesJSON:
-            '{"ui":{"position":{"x":200,"y":265},"category":"DONE","allowGlobal":false},"properties":[],"editable":false}',
+          PropertiesJSON: {
+            ui: {
+              position: { x: 200, y: 265 },
+              category: 'DONE',
+              allowGlobal: false,
+            },
+            properties: [],
+            editable: false,
+          },
         },
       ]);
 
@@ -774,8 +819,25 @@ export class TestDataService {
           ToStatusID: `${wf1StatusId2}`,
           TransitionName: 'Trình duyệt',
           ScreenCode: 'REQUEST_DETAIL',
-          PropertiesJSON:
-            '{"postFunctions":[{"ScriptCode":"BUDGET_HOLD","ScriptName":"Tạm giữ ngân sách (BUDGET_HOLD)","order":1},{"id":"scr00000-0000-0000-0000-000000000007","ScriptCode":"APPROVAL_TRANSITION","ScriptName":"Định tuyến duyệt (APPROVAL_TRANSITION)","ScriptType":"POST_FUNCTION","ScriptContent":"/* Built-in Approval Routing */","Active":true,"IsSystem":true,"Params":{"ApprovalTreeTypeCode":"DEPARTMENT"}}]}',
+          PropertiesJSON: {
+            postFunctions: [
+              {
+                ScriptCode: 'BUDGET_HOLD',
+                ScriptName: 'Tạm giữ ngân sách (BUDGET_HOLD)',
+                order: 1,
+              },
+              {
+                id: 'scr00000-0000-0000-0000-000000000007',
+                ScriptCode: 'APPROVAL_TRANSITION',
+                ScriptName: 'Định tuyến duyệt (APPROVAL_TRANSITION)',
+                ScriptType: 'POST_FUNCTION',
+                ScriptContent: '/* Built-in Approval Routing */',
+                Active: true,
+                IsSystem: true,
+                Params: { ApprovalTreeTypeCode: 'DEPARTMENT' },
+              },
+            ],
+          },
         },
         {
           id: 'fff00000-0000-0000-0000-000000000002',
@@ -784,8 +846,19 @@ export class TestDataService {
           ToStatusID: `${wf1StatusId3}`,
           TransitionName: 'Duyệt thông qua',
           ScreenCode: 'REQUEST_DETAIL',
-          PropertiesJSON:
-            '{"conditions":[{"id":"scr00000-0000-0000-0000-000000000008","ScriptCode":"CONDITION_APPROVAL_APPROVE","ScriptName":"Điều kiện: Cây phê duyệt thông qua","ScriptType":"CONDITION","ScriptContent":"/* Built-in condition: APPROVED */","Active":true,"IsSystem":true}]}',
+          PropertiesJSON: {
+            conditions: [
+              {
+                id: 'scr00000-0000-0000-0000-000000000008',
+                ScriptCode: 'CONDITION_APPROVAL_APPROVE',
+                ScriptName: 'Điều kiện: Cây phê duyệt thông qua',
+                ScriptType: 'CONDITION',
+                ScriptContent: '/* Built-in condition: APPROVED */',
+                Active: true,
+                IsSystem: true,
+              },
+            ],
+          },
         },
         {
           id: '10347c14-f1e7-4506-8c5e-fb6ced67cf46',
@@ -794,8 +867,19 @@ export class TestDataService {
           ToStatusID: `${statusIdReject}`,
           TransitionName: 'Từ chối',
           ScreenCode: null,
-          PropertiesJSON:
-            '{"conditions":[{"id":"scr00000-0000-0000-0000-000000000009","ScriptCode":"CONDITION_APPROVAL_REJECT","ScriptName":"Điều kiện: Cây phê duyệt từ chối","ScriptType":"CONDITION","ScriptContent":"/* Built-in condition: REJECTED */","Active":true,"IsSystem":true}]}',
+          PropertiesJSON: {
+            conditions: [
+              {
+                id: 'scr00000-0000-0000-0000-000000000009',
+                ScriptCode: 'CONDITION_APPROVAL_REJECT',
+                ScriptName: 'Điều kiện: Cây phê duyệt từ chối',
+                ScriptType: 'CONDITION',
+                ScriptContent: '/* Built-in condition: REJECTED */',
+                Active: true,
+                IsSystem: true,
+              },
+            ],
+          },
         },
       ]);
 
@@ -822,7 +906,7 @@ export class TestDataService {
           StatusCode: 'START',
           StatusName: 'Bắt đầu (Draft)',
           IsInitial: true,
-          PropertiesJSON: '{}',
+          PropertiesJSON: {},
         },
         {
           id: `${wf2StatusId2}`,
@@ -831,7 +915,7 @@ export class TestDataService {
           StatusCode: 'WAIT_DEPT_APPROVE',
           StatusName: 'Chờ Trưởng phòng duyệt',
           IsInitial: false,
-          PropertiesJSON: '{}',
+          PropertiesJSON: {},
         },
         {
           id: `${wf2StatusId3}`,
@@ -840,7 +924,7 @@ export class TestDataService {
           StatusCode: 'WAIT_CFO_APPROVE',
           StatusName: 'Chờ CFO duyệt',
           IsInitial: false,
-          PropertiesJSON: '{}',
+          PropertiesJSON: {},
         },
         {
           id: `${wf2StatusId4}`,
@@ -849,7 +933,7 @@ export class TestDataService {
           StatusCode: 'APPROVED',
           StatusName: 'Đã duyệt hoàn thành',
           IsInitial: false,
-          PropertiesJSON: '{}',
+          PropertiesJSON: {},
         },
       ]);
 
@@ -861,8 +945,15 @@ export class TestDataService {
           ToStatusID: `${wf2StatusId2}`,
           TransitionName: 'Trình duyệt',
           ScreenCode: 'REQUEST_DETAIL',
-          PropertiesJSON:
-            '{"postFunctions": [{"ScriptCode": "BUDGET_HOLD", "ScriptName": "Tạm giữ ngân sách (BUDGET_HOLD)", "order": 1}]}',
+          PropertiesJSON: {
+            postFunctions: [
+              {
+                ScriptCode: 'BUDGET_HOLD',
+                ScriptName: 'Tạm giữ ngân sách (BUDGET_HOLD)',
+                order: 1,
+              },
+            ],
+          },
         },
         {
           id: 'fff00000-0000-0000-0000-000000000004',
@@ -871,7 +962,7 @@ export class TestDataService {
           ToStatusID: `${wf2StatusId3}`,
           TransitionName: 'Trưởng phòng duyệt',
           ScreenCode: 'REQUEST_DETAIL',
-          PropertiesJSON: '{}',
+          PropertiesJSON: {},
         },
         {
           id: 'fff00000-0000-0000-0000-000000000005',
@@ -880,7 +971,7 @@ export class TestDataService {
           ToStatusID: `${wf2StatusId4}`,
           TransitionName: 'CFO phê duyệt',
           ScreenCode: 'REQUEST_DETAIL',
-          PropertiesJSON: '{}',
+          PropertiesJSON: {},
         },
       ]);
 
@@ -906,7 +997,7 @@ export class TestDataService {
           StatusCode: 'START',
           StatusName: 'Bắt đầu (Draft)',
           IsInitial: true,
-          PropertiesJSON: '{}',
+          PropertiesJSON: {},
         },
         {
           id: `${wf3StatusId2}`,
@@ -915,7 +1006,7 @@ export class TestDataService {
           StatusCode: 'WAIT_DEPT_APPROVE',
           StatusName: 'Chờ Trưởng phòng duyệt',
           IsInitial: false,
-          PropertiesJSON: '{}',
+          PropertiesJSON: {},
         },
         {
           id: `${wf3StatusId3}`,
@@ -924,7 +1015,7 @@ export class TestDataService {
           StatusCode: 'APPROVED',
           StatusName: 'Đã duyệt hoàn thành',
           IsInitial: false,
-          PropertiesJSON: '{}',
+          PropertiesJSON: {},
         },
       ]);
 
@@ -936,7 +1027,7 @@ export class TestDataService {
           ToStatusID: `${wf3StatusId2}`,
           TransitionName: 'Trình duyệt',
           ScreenCode: 'REQUEST_DETAIL',
-          PropertiesJSON: '{}',
+          PropertiesJSON: {},
         },
         {
           id: 'fff00000-0000-0000-0000-000000000007',
@@ -945,8 +1036,20 @@ export class TestDataService {
           ToStatusID: `${wf3StatusId3}`,
           TransitionName: 'Duyệt thông qua',
           ScreenCode: 'REQUEST_DETAIL',
-          PropertiesJSON:
-            '{"postFunctions": [{"ScriptCode": "BUDGET_ADJUST", "ScriptName": "Điều chỉnh ngân sách (BUDGET_ADJUST)", "order": 1}, {"ScriptCode": "BUDGET_TRANSFER", "ScriptName": "Điều chuyển ngân sách (BUDGET_TRANSFER)", "order": 2}]}',
+          PropertiesJSON: {
+            postFunctions: [
+              {
+                ScriptCode: 'BUDGET_ADJUST',
+                ScriptName: 'Điều chỉnh ngân sách (BUDGET_ADJUST)',
+                order: 1,
+              },
+              {
+                ScriptCode: 'BUDGET_TRANSFER',
+                ScriptName: 'Điều chuyển ngân sách (BUDGET_TRANSFER)',
+                order: 2,
+              },
+            ],
+          },
         },
       ]);
 
