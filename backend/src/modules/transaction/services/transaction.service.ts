@@ -1,10 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { EntityManager, Repository, FindOptionsWhere, ILike } from 'typeorm';
+import { EntityManager, Repository, FindOptionsWhere } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
 import { WorkflowHistory } from '../../../entities/workflow/WorkflowHistory.entity';
 import { SeqGeneratorService } from './seq-generator.service';
+import { caseInsensitiveLike } from '../../../utils/db.util';
 
 @Injectable()
 export class TransactionService {
@@ -159,7 +160,7 @@ export class TransactionService {
   async findAll(query?: any): Promise<[Transaction[], number]> {
     const where: FindOptionsWhere<Transaction> = {};
     if (query?.search) {
-      where.Title = ILike(`%${query.search}%`);
+      where.Title = caseInsensitiveLike(`%${query.search}%`);
     }
     if (query?.transactionTypeId) {
       where.TransactionTypeID = query.transactionTypeId;
