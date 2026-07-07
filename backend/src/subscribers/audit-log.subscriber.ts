@@ -17,7 +17,7 @@ export class AuditLogSubscriber implements EntitySubscriberInterface {
     log.ModelName = event.metadata.targetName;
     log.RecordID = event.entity?.id || 'Unknown';
     log.NewValues = JSON.stringify(event.entity);
-    log.UserID = 'System'; // Replace with actual context user when integrated with cls-hooked or similar
+    log.UserID = '00000000-0000-0000-0000-000000000000'; // System // Replace with actual context user when integrated with cls-hooked or similar
 
     await event.manager.save(AuditLog, log);
   }
@@ -31,7 +31,7 @@ export class AuditLogSubscriber implements EntitySubscriberInterface {
     log.RecordID = event.entity?.id || 'Unknown';
     log.OldValues = JSON.stringify(event.databaseEntity);
     log.NewValues = JSON.stringify(event.entity);
-    log.UserID = 'System';
+    log.UserID = '00000000-0000-0000-0000-000000000000'; // System
 
     await event.manager.save(AuditLog, log);
   }
@@ -44,7 +44,7 @@ export class AuditLogSubscriber implements EntitySubscriberInterface {
     log.ModelName = event.metadata.targetName;
     log.RecordID = event.entityId || 'Unknown';
     log.OldValues = JSON.stringify(event.databaseEntity);
-    log.UserID = 'System';
+    log.UserID = '00000000-0000-0000-0000-000000000000'; // System
 
     await event.manager.save(AuditLog, log);
   }
