@@ -16,7 +16,7 @@ export class BudgetTransfer {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ length: 36, nullable: true })
+  @Column({ nullable: true })
   TransactionNodeID: string;
 
   @ManyToOne(() => Transaction, { createForeignKeyConstraints: false })
@@ -26,13 +26,13 @@ export class BudgetTransfer {
   @Column({ length: 500, nullable: true })
   Title: string;
 
-  @Column({ length: 36 })
+  @Column()
   SourceBudgetPeriodID: string;
 
   @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })
   SourceAmount: number;
 
-  @Column({ length: 36 })
+  @Column()
   DestinationBudgetPeriodID: string;
 
   @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })

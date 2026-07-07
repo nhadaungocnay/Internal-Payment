@@ -44,13 +44,13 @@ export class Transaction {
 
   @Column({
     name: 'TransactionTypeName',
-    type: 'nvarchar',
+    type: 'varchar',
     length: 500,
     nullable: true,
   })
   TransactionTypeName: string;
 
-  @Column({ name: 'Title', type: 'nvarchar', length: 500, nullable: true })
+  @Column({ name: 'Title', type: 'varchar', length: 500, nullable: true })
   Title: string;
 
   @Column({ name: 'StatusID', type: 'uuid', nullable: true })
@@ -59,7 +59,7 @@ export class Transaction {
   @Column({ name: 'StatusCode', type: 'varchar', length: 255, nullable: true })
   StatusCode: string;
 
-  @Column({ name: 'StatusName', type: 'nvarchar', length: 500, nullable: true })
+  @Column({ name: 'StatusName', type: 'varchar', length: 500, nullable: true })
   StatusName: string;
 
   @Column({ name: 'WorkflowID', type: 'uuid', nullable: true })
@@ -75,7 +75,7 @@ export class Transaction {
 
   @Column({
     name: 'WorkflowName',
-    type: 'nvarchar',
+    type: 'varchar',
     length: 500,
     nullable: true,
   })

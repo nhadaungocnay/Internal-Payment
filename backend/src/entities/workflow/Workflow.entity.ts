@@ -10,7 +10,7 @@ export class Workflow {
 
   @Column({
     name: 'WorkflowName',
-    type: 'nvarchar',
+    type: 'varchar',
     length: 500,
     nullable: true,
   })

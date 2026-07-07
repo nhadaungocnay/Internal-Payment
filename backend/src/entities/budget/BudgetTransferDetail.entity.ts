@@ -14,13 +14,13 @@ export class BudgetTransferDetail {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ length: 36 })
+  @Column()
   BudgetTransferID: string;
 
-  @Column({ length: 36 })
+  @Column()
   SourceExpenseID: string;
 
-  @Column({ length: 36 })
+  @Column()
   DestinationExpenseID: string;
 
   @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })

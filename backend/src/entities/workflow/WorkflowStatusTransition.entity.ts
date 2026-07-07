@@ -36,7 +36,7 @@ export class WorkflowStatusTransition {
 
   @Column({
     name: 'TransitionName',
-    type: 'nvarchar',
+    type: 'varchar',
     length: 500,
     nullable: true,
   })

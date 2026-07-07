@@ -14,10 +14,10 @@ export class BudgetChangeDetail {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ length: 36 })
+  @Column()
   BudgetChangeID: string;
 
-  @Column({ length: 36 })
+  @Column()
   ExpenseID: string;
 
   @Column({ length: 10 })

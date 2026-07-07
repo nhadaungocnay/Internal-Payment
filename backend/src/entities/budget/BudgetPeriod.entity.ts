@@ -20,7 +20,7 @@ export class BudgetPeriod {
   @Column({ length: 500, nullable: true })
   BudgetPeriodName: string;
 
-  @Column({ length: 36, nullable: true })
+  @Column({ nullable: true })
   PeriodID: string;
 
   @Column({ type: 'date', nullable: true })
@@ -29,7 +29,7 @@ export class BudgetPeriod {
   @Column({ type: 'date', nullable: true })
   EndDate: Date;
 
-  @Column({ length: 36 })
+  @Column()
   BudgetID: string;
 
   @ManyToOne(() => Budget)
@@ -48,7 +48,7 @@ export class BudgetPeriod {
   @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })
   ExpendedAmount: number;
 
-  @Column({ length: 36, nullable: true })
+  @Column({ nullable: true })
   BudgetManagerID: string;
 
   @Column({ length: 50, nullable: true })

@@ -8,7 +8,7 @@ export class StatusCategory extends BaseEntity {
 
   @Column({
     name: 'CategoryName',
-    type: 'nvarchar',
+    type: 'varchar',
     length: 500,
     nullable: true,
   })

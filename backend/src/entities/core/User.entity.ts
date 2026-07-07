@@ -20,7 +20,7 @@ export class User {
   @Column({ type: 'boolean', default: true })
   Active: boolean;
 
-  @Column({ type: 'datetime', nullable: true })
+  @Column({ nullable: true })
   LastLogin: Date;
 
   @Column({ type: 'uuid', nullable: true })

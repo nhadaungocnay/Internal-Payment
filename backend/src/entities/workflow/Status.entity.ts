@@ -15,7 +15,7 @@ export class Status {
   @Column({ name: 'StatusCode', type: 'varchar', length: 255 })
   StatusCode: string;
 
-  @Column({ name: 'StatusName', type: 'nvarchar', length: 500, nullable: true })
+  @Column({ name: 'StatusName', type: 'varchar', length: 500, nullable: true })
   StatusName: string;
 
   @Column({ name: 'CategoryID', type: 'uuid', nullable: true })

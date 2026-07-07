@@ -13,7 +13,7 @@ export class WorkflowPropertyDictionary {
 
   @Column({
     name: 'Description',
-    type: 'nvarchar',
+    type: 'varchar',
     length: 500,
     nullable: true,
   })
@@ -21,7 +21,7 @@ export class WorkflowPropertyDictionary {
 
   @Column({
     name: 'DefaultValue',
-    type: 'nvarchar',
+    type: 'varchar',
     length: 500,
     nullable: true,
   })

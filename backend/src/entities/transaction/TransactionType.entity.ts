@@ -17,7 +17,7 @@ export class TransactionType {
 
   @Column({
     name: 'TransactionTypeName',
-    type: 'nvarchar',
+    type: 'varchar',
     length: 500,
     nullable: true,
   })
@@ -49,7 +49,7 @@ export class TransactionType {
 
   @Column({
     name: 'WorkflowName',
-    type: 'nvarchar',
+    type: 'varchar',
     length: 500,
     nullable: true,
   })
