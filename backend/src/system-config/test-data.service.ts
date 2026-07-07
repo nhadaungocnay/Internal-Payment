@@ -322,7 +322,7 @@ export class TestDataService {
           IsTemplate: false,
         },
         {
-          id: 't0000000-0000-0000-0000-000000000001',
+          id: 'f0000000-0000-0000-0000-000000000001',
           TreeName: 'Mẫu: Cây Phê Duyệt Đồng Thuận (VOTE)',
           Nodes: { nodes: [] },
           Active: true,
@@ -331,7 +331,7 @@ export class TestDataService {
           IsTemplate: true,
         },
         {
-          id: 't0000000-0000-0000-0000-000000000002',
+          id: 'f0000000-0000-0000-0000-000000000002',
           TreeName: 'Mẫu: Bất kỳ ai duyệt cũng được (ANY)',
           Nodes: { nodes: [] },
           Active: true,
