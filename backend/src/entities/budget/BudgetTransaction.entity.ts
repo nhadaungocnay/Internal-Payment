@@ -15,9 +15,11 @@ export class BudgetTransaction {
   @Column({ type: 'uuid' })
   BudgetPeriodID: string;
 
+  @Index()
   @Column({ type: 'uuid', nullable: true })
   BudgetOwnerID: string;
 
+  @Index()
   @Column({ type: 'uuid', nullable: true })
   ExecutingDepartmentID: string;
 

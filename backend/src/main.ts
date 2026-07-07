@@ -3,6 +3,7 @@ import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { winstonLogger } from './logger/winston.logger';
+import { GlobalExceptionFilter } from './utils/filters/global-exception.filter';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -14,6 +15,9 @@ async function bootstrap() {
 
   // Validation Pipe
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
+
+  // Global Exception Filter
+  app.useGlobalFilters(new GlobalExceptionFilter());
 
   // Swagger Configuration
   const config = new DocumentBuilder()
