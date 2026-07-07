@@ -1,0 +1,65 @@
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+  UpdateDateColumn,
+  ManyToOne,
+  JoinColumn,
+} from 'typeorm';
+import { Budget } from './Budget.entity';
+
+@Entity('BudgetPeriod')
+export class BudgetPeriod {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ type: 'int', nullable: true })
+  BudgetPeriodCode: number;
+
+  @Column({ length: 500, nullable: true })
+  BudgetPeriodName: string;
+
+  @Column({ length: 36, nullable: true })
+  PeriodID: string;
+
+  @Column({ type: 'date', nullable: true })
+  BeginDate: Date;
+
+  @Column({ type: 'date', nullable: true })
+  EndDate: Date;
+
+  @Column({ length: 36 })
+  BudgetID: string;
+
+  @ManyToOne(() => Budget)
+  @JoinColumn({ name: 'BudgetID', referencedColumnName: 'id' })
+  Budget: Budget;
+
+  @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })
+  AllocatedAmount: number;
+
+  @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })
+  AdjustmentAmount: number;
+
+  @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })
+  EncumberedAmount: number;
+
+  @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })
+  ExpendedAmount: number;
+
+  @Column({ length: 36, nullable: true })
+  BudgetManagerID: string;
+
+  @Column({ length: 50, nullable: true })
+  OverBudgetPolicy: string;
+
+  @Column({ default: true })
+  Active: boolean;
+
+  @CreateDateColumn()
+  CreatedAt: Date;
+
+  @UpdateDateColumn()
+  UpdatedAt: Date;
+}

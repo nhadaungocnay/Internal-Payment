@@ -1,29 +1,46 @@
 {
-  "name": "thanh-toan-noi-bo-frontend",
-  "version": "1.0.1",
+  "name": "temp-frontend",
+  "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3001",
+    "dev": "node -e \"const fs = require('fs'); let port = 3001; try { const env = fs.readFileSync('.env.development', 'utf8'); const match = env.match(/PORT\\\\s*=\\\\s*(\\\\d+)/); if (match) port = match[1]; } catch(e){} require('child_process').spawn('next', ['dev', '-p', port], { stdio: 'inherit', shell: true });\"",
     "build": "next build",
-    "start": "next start -p 3001",
-    "lint": "next lint"
+    "start": "next start",
+    "lint": "eslint",
+    "test": "jest"
   },
   "dependencies": {
-    "@monaco-editor/react": "^4.6.0",
-    "@xyflow/react": "^12.11.0",
-    "next": "14.2.3",
-    "react": "^18",
-    "react-dom": "^18",
-    "reactflow": "^11.11.4",
-    "recharts": "^3.8.1"
+    "@ant-design/nextjs-registry": "^1.3.0",
+    "@monaco-editor/react": "^4.7.0",
+    "@xyflow/react": "^12.11.1",
+    "antd": "^6.4.5",
+    "axios": "^1.18.0",
+    "lucide-react": "^1.21.0",
+    "moment": "^2.30.1",
+    "next": "16.2.9",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "react-resizable-panels": "^4.11.2",
+    "recharts": "^3.8.1",
+    "socket.io-client": "^4.8.3",
+    "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/jest": "^30.0.0",
     "@types/node": "^20",
-    "@types/react": "^18",
-    "@types/react-dom": "^18",
-    "autoprefixer": "^10.0.1",
-    "postcss": "^8",
-    "tailwindcss": "^3.3.0",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.9",
+    "jest": "^30.4.2",
+    "jest-environment-jsdom": "^30.4.1",
+    "tailwindcss": "^4",
+    "ts-jest": "^29.4.11",
+    "ts-node": "^10.9.2",
     "typescript": "^5"
   }
 }

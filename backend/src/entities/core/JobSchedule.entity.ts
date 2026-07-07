@@ -1,31 +1,37 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  UpdateDateColumn,
+} from 'typeorm';
 
-@Entity('JobSchedules')
+@Entity('JobSchedule')
 export class JobSchedule {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ length: 100 })
-  jobName: string;
+  @Column({ type: 'varchar', length: 255, unique: true })
+  JobCode: string;
 
-  @Column({ length: 50 })
-  cronExpression: string;
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  JobName: string;
 
-  @Column({ length: 20 })
-  status: string;
+  @Column({ type: 'varchar', length: 50 })
+  CronExpression: string;
 
-  @Column({ nullable: true })
-  lastRunAt: Date;
+  @Column({ type: 'boolean', default: true })
+  Active: boolean;
 
-  @Column({ nullable: true })
-  nextRunAt: Date;
+  @Column({ type: 'datetime', nullable: true })
+  LastRun: Date;
 
-  @Column('text', { nullable: true })
-  lastError: string;
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  LastStatus: string;
 
   @CreateDateColumn()
-  createdAt: Date;
+  CreatedAt: Date;
 
   @UpdateDateColumn()
-  updatedAt: Date;
+  UpdatedAt: Date;
 }

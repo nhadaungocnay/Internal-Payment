@@ -37,8 +37,6 @@
 | Org | ApprovalTransactionHistory | ApprovalTreeID | Org | Approval | PrimaryKey | fk_ApprovalTreeTransactionHistory_ApprovalTree_1 |
 | Org | ApprovalTransactionHistory | ApproverID | Org | Employee | PrimaryKey | fk_ApprovalTreeTransactionHistory_Employee_1 |
 | Org | ApprovalTransactionHistory | PositionID | Org | AprrovalPosition | PrimaryKey | fk_ApprovalTreeTransactionHistory_Position_1 |
-| Org | ApprovalMapping | ApprovalTreeID | Org | ApprovalTree | PrimaryKey | fk_ApprovalMapping_ApprovalTree_1 |
-| Org | ApprovalMapping | ApprovalID | Org | Approval | PrimaryKey | fk_ApprovalMapping_Approval_1 |
 | Org | ApprovalTree | DepartmentID | Org | Department | PrimaryKey | fk_ApprovalTree_Department_1_copy_1 |
 | Org | ApprovalTree | ApprovalID | Org | Approval | PrimaryKey | fk_ApprovalTree_Approval_1 |
 | Org | ApprovalDetail | ApprovalTreeID | Org | Approval | PrimaryKey | fk_ApprovalTreePosition_ApprovalTree_1 |

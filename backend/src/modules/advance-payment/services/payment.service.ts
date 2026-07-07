@@ -1,0 +1,196 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository, DataSource } from 'typeorm';
+import { Payment as PaymentEntity } from '../../../entities/advance-payment/Payment.entity';
+import { PaymentDetail } from '../../../entities/advance-payment/PaymentDetail.entity';
+import { AdvancePayment } from '../../../entities/advance-payment/AdvancePayment.entity';
+import { Advance } from '../../../entities/advance-payment/Advance.entity';
+import { TransactionService } from '../../transaction/services/transaction.service';
+import { BudgetService } from '../../budget/services/budget.service';
+import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
+import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
+import { Request } from '../../../entities/request/Request.entity';
+
+@Injectable()
+export class PaymentService {
+  constructor(
+    @InjectRepository(PaymentEntity)
+    private readonly paymentRepo: Repository<PaymentEntity>,
+    private readonly transactionService: TransactionService,
+    private readonly budgetService: BudgetService,
+    private readonly budgetReconcileService: BudgetReconcileService,
+    private readonly workflowEngineService: WorkflowEngineService,
+    private readonly dataSource: DataSource,
+  ) {}
+
+  async create(payload: any, userId: string) {
+    return this.dataSource.transaction(async (manager) => {
+      const {
+        TransactionTypeID,
+        Title,
+        RequestID,
+        AdvanceClearingTransaction,
+        Details,
+        ClearingAdvances,
+        ApprovalTreeID,
+      } = payload;
+
+      let req = null;
+      if (RequestID) {
+        req = await manager.findOne(Request, { where: { id: RequestID } });
+        if (!req) throw new NotFoundException(`Request ${RequestID} not found`);
+      }
+
+      const txNode = await this.transactionService.createNode(
+        TransactionTypeID,
+        Title,
+        '',
+        manager,
+        userId,
+        { skipTargetEntity: true, ApprovalTreeID },
+      );
+
+      let totalAmount = 0;
+      const paymentDetails = [];
+
+      for (const d of Details || []) {
+        const empAmount = Number(d.EmployeeAmount) || 0;
+        const accAmount = Number(d.AccountantAmount) || empAmount; // Default to employee's amount
+        totalAmount += empAmount;
+
+        const detail = manager.create(PaymentDetail, {
+          Description: d.Description,
+          EmployeeAmount: empAmount,
+          AccountantAmount: accAmount,
+        });
+        paymentDetails.push(detail);
+      }
+
+      const payment = manager.create(PaymentEntity, {
+        TransactionNodeID: txNode.id,
+        RequestID: req ? req.id : undefined,
+        Title,
+        AdvanceClearingTransaction: AdvanceClearingTransaction || false,
+        TotalAmount: totalAmount,
+        AccountantTotalAmount: paymentDetails.reduce(
+          (sum, d) => sum + Number(d.AccountantAmount),
+          0,
+        ),
+        Details: paymentDetails,
+      });
+
+      const savedPayment = await manager.save(PaymentEntity, payment);
+
+      for (const d of paymentDetails) {
+        d.PaymentID = savedPayment.id;
+        await manager.save(PaymentDetail, d);
+      }
+
+      // 2. Handle Advance Clearing (Cấn trừ)
+      if (
+        AdvanceClearingTransaction &&
+        ClearingAdvances &&
+        ClearingAdvances.length > 0
+      ) {
+        let remainingToClear = payment.AccountantTotalAmount;
+
+        for (const ca of ClearingAdvances) {
+          const adv = await manager.findOne(Advance, {
+            where: { id: ca.AdvanceID },
+            lock: { mode: 'pessimistic_write' },
+          });
+          if (!adv) continue;
+
+          let clearAmount = Number(ca.ClearingAmount) || 0;
+          if (clearAmount > adv.RemainingClearingAmount)
+            clearAmount = adv.RemainingClearingAmount;
+          if (clearAmount > remainingToClear) clearAmount = remainingToClear;
+
+          if (clearAmount > 0) {
+            const newRemaining = adv.RemainingClearingAmount - clearAmount;
+
+            const advancePayment = manager.create(AdvancePayment, {
+              AdvanceID: adv.id,
+              PaymentID: savedPayment.id,
+              ClearingAmount: clearAmount,
+              CurrentRemainingAmount: adv.RemainingClearingAmount,
+              NewRemainingAmount: newRemaining,
+            });
+            await manager.save(AdvancePayment, advancePayment);
+
+            adv.RemainingClearingAmount = newRemaining;
+            adv.ClearingAmount = Number(adv.ClearingAmount) + clearAmount;
+            await manager.save(Advance, adv);
+
+            remainingToClear -= clearAmount;
+          }
+        }
+      }
+
+      return savedPayment;
+    });
+  }
+
+  async submit(id: string, userId: string, payload: any = {}) {
+    return this.dataSource.transaction(async (manager) => {
+      const pmt = await manager.findOne(PaymentEntity, {
+        where: { id: id },
+        relations: { TransactionNode: true, Request: true },
+      });
+      if (!pmt) throw new NotFoundException(`Payment ${id} not found`);
+
+      // 2. Workflow Transition
+      const transitionId = payload.transitionId;
+      if (!transitionId) {
+        throw new BadRequestException('Transition ID is required for submit');
+      }
+
+      await this.workflowEngineService.executeTransition(
+        pmt.TransactionNodeID,
+        transitionId,
+        { comment: payload.comment },
+        { id: userId },
+      );
+
+      return { success: true, message: 'Trình duyệt Thanh toán thành công' };
+    });
+  }
+
+  async findAll(query: any) {
+    const qb = this.paymentRepo
+      .createQueryBuilder('pmt')
+      .leftJoinAndSelect('pmt.TransactionNode', 'tx')
+      .leftJoinAndSelect('pmt.Request', 'req')
+      .orderBy('pmt.CreatedAt', 'DESC');
+
+    if (query.search) {
+      qb.andWhere('pmt.Title LIKE :search OR tx.TransactionSEQ LIKE :search', {
+        search: `%${query.search}%`,
+      });
+    }
+
+    const page = query.page ? parseInt(query.page) : 1;
+    const limit = query.limit ? parseInt(query.limit) : 10;
+    qb.skip((page - 1) * limit).take(limit);
+
+    const [data, total] = await qb.getManyAndCount();
+    return { data, total };
+  }
+
+  async findOne(id: string) {
+    const data = await this.paymentRepo.findOne({
+      where: { id: id },
+      relations: {
+        Details: true,
+        TransactionNode: true,
+        Request: { Details: true },
+      },
+    });
+    if (!data) throw new NotFoundException(`Payment ${id} not found`);
+    return data;
+  }
+}

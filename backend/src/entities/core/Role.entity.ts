@@ -1,21 +1,25 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToMany, JoinTable } from 'typeorm';
-import { Permission } from './Permission.entity';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  UpdateDateColumn,
+} from 'typeorm';
 
-@Entity('core_roles')
+@Entity('Role')
 export class Role {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Column({ type: 'varchar', length: 50, unique: true })
-  roleCode: string;
-
-  @Column({ type: 'varchar', length: 100 })
-  roleName: string;
+  RoleCode: string;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
-  description: string;
+  RoleName: string;
 
-  @ManyToMany(() => Permission)
-  @JoinTable({ name: 'core_role_permissions' })
-  permissions: Permission[];
+  @CreateDateColumn()
+  CreatedAt: Date;
+
+  @UpdateDateColumn()
+  UpdatedAt: Date;
 }

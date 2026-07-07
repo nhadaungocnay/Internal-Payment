@@ -1,0 +1,6 @@
+- [x] Bổ sung hàm private `evaluateApprovalTreeState(transactionId)` trong `workflow-engine.service.ts`
+- [x] Sửa hàm `getAvailableTransitions` trong `workflow-engine.service.ts` để kiểm tra cờ APPROVAL_ROUTING.
+- [x] Thêm hàm `submitTreeVote` vào `workflow-engine.service.ts` (lưu vote vào WorkflowHistory và tự auto-transition nếu xong).
+- [x] Bổ sung API `POST /v1/transactions/:id/tree-vote` vào `workflow-engine.controller.ts`.
+- [ ] Sửa UI `frontend/src/app/(modules)/request/[id]/page.tsx` hiển thị danh sách người duyệt và 2 nút "Duyệt / Từ chối".
+- [ ] Chạy lint/build kiểm tra cú pháp.

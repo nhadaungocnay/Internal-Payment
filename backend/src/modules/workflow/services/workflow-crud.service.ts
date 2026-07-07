@@ -1,0 +1,90 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+
+import { Workflow } from '../../../entities/workflow/Workflow.entity';
+import { Status } from '../../../entities/workflow/Status.entity';
+import { WorkflowScriptRegistry } from '../../../entities/workflow/WorkflowScriptRegistry.entity';
+import { WorkflowPropertyDictionary } from '../../../entities/workflow/WorkflowPropertyDictionary.entity';
+
+@Injectable()
+export class WorkflowCrudService {
+  constructor(
+    @InjectRepository(Workflow)
+    private workflowRepo: Repository<Workflow>,
+    @InjectRepository(Status)
+    private statusRepo: Repository<Status>,
+    @InjectRepository(WorkflowScriptRegistry)
+    private scriptRepo: Repository<WorkflowScriptRegistry>,
+    @InjectRepository(WorkflowPropertyDictionary)
+    private propertyRepo: Repository<WorkflowPropertyDictionary>,
+  ) {}
+
+  // --- WORKFLOW ---
+  async findAllWorkflows() {
+    return this.workflowRepo.find();
+  }
+  async createWorkflow(data: Partial<Workflow>) {
+    const w = this.workflowRepo.create(data);
+    return this.workflowRepo.save(w);
+  }
+  async updateWorkflow(id: string, data: Partial<Workflow>) {
+    await this.workflowRepo.update(id, data);
+    return this.workflowRepo.findOne({ where: { id: id } });
+  }
+  async deleteWorkflow(id: string) {
+    await this.workflowRepo.delete(id);
+    return { success: true };
+  }
+
+  // --- STATUS ---
+  async findAllStatuses() {
+    return this.statusRepo.find();
+  }
+  async createStatus(data: Partial<Status>) {
+    const s = this.statusRepo.create(data);
+    return this.statusRepo.save(s);
+  }
+  async updateStatus(id: string, data: Partial<Status>) {
+    await this.statusRepo.update(id, data);
+    return this.statusRepo.findOne({ where: { id: id } });
+  }
+  async deleteStatus(id: string) {
+    await this.statusRepo.delete(id);
+    return { success: true };
+  }
+
+  // --- SCRIPT ---
+  async findAllScripts() {
+    return this.scriptRepo.find();
+  }
+  async createScript(data: Partial<WorkflowScriptRegistry>) {
+    const s = this.scriptRepo.create(data);
+    return this.scriptRepo.save(s);
+  }
+  async updateScript(id: string, data: Partial<WorkflowScriptRegistry>) {
+    await this.scriptRepo.update(id, data);
+    return this.scriptRepo.findOne({ where: { id: id } });
+  }
+  async deleteScript(id: string) {
+    await this.scriptRepo.delete(id);
+    return { success: true };
+  }
+
+  // --- PROPERTY ---
+  async findAllProperties() {
+    return this.propertyRepo.find();
+  }
+  async createProperty(data: Partial<WorkflowPropertyDictionary>) {
+    const p = this.propertyRepo.create(data);
+    return this.propertyRepo.save(p);
+  }
+  async updateProperty(id: string, data: Partial<WorkflowPropertyDictionary>) {
+    await this.propertyRepo.update(id, data);
+    return this.propertyRepo.findOne({ where: { id: id } });
+  }
+  async deleteProperty(id: string) {
+    await this.propertyRepo.delete(id);
+    return { success: true };
+  }
+}

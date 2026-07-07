@@ -1,0 +1,103 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository, Like, DataSource } from 'typeorm';
+import { BudgetTransfer } from '../../../entities/budget/BudgetTransfer.entity';
+import { BudgetTransferDetail } from '../../../entities/budget/BudgetTransferDetail.entity';
+import { BudgetReconcileService } from './budget-reconcile.service';
+import { TransactionService } from '../../transaction/services/transaction.service';
+import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
+
+@Injectable()
+export class BudgetTransferService {
+  constructor(
+    @InjectRepository(BudgetTransfer)
+    private readonly repo: Repository<BudgetTransfer>,
+    private readonly reconcileService: BudgetReconcileService,
+    private readonly transactionService: TransactionService,
+    private readonly dataSource: DataSource,
+  ) {}
+
+  async findAll(params: any): Promise<BudgetTransfer[]> {
+    const where: any = [];
+    if (params?.search) {
+      where.push({ Title: Like(`%${params.search}%`) });
+    }
+    return this.repo.find({
+      where: where.length > 0 ? where : {},
+      relations: { details: true, transactionNode: true },
+      order: { CreatedAt: 'DESC' },
+    });
+  }
+
+  async findOne(id: string): Promise<BudgetTransfer> {
+    const transfer = await this.repo.findOne({
+      where: { id: id },
+      relations: { details: true, transactionNode: true },
+    });
+    if (!transfer) throw new NotFoundException('BudgetTransfer not found');
+    return transfer;
+  }
+
+  async create(data: any): Promise<BudgetTransfer> {
+    return this.dataSource.transaction(async (manager) => {
+      const txType = await manager.findOne(TransactionType, {
+        where: { TransactionTypeCode: 'BUDGET_TRANSFER' },
+      });
+      if (!txType) {
+        throw new NotFoundException(
+          'TransactionType BUDGET_TRANSFER not found',
+        );
+      }
+
+      const txNode = await this.transactionService.createNode(
+        txType.id,
+        data.Title || 'Yêu cầu điều chuyển ngân sách',
+        '',
+        manager,
+        data.userId || 'system',
+        { skipTargetEntity: true },
+      );
+
+      let totalAmount = 0;
+      if (data.details && data.details.length > 0) {
+        totalAmount = data.details.reduce(
+          (sum: number, d: any) => sum + Number(d.Amount || 0),
+          0,
+        );
+      }
+
+      const transfer = manager.create(BudgetTransfer, {
+        TransactionNodeID: txNode.id,
+        Title: data.Title,
+        SourceBudgetPeriodID: data.SourceBudgetPeriodID,
+        SourceAmount: totalAmount,
+        DestinationBudgetPeriodID: data.DestinationBudgetPeriodID,
+        DestinationAmount: totalAmount,
+      });
+
+      const savedTransfer = await manager.save(BudgetTransfer, transfer);
+
+      if (data.details && data.details.length > 0) {
+        for (const d of data.details) {
+          const detail = manager.create(BudgetTransferDetail, {
+            BudgetTransferID: savedTransfer.id,
+            SourceExpenseID: d.SourceExpenseID,
+            DestinationExpenseID: d.DestinationExpenseID,
+            Amount: Number(d.Amount || 0),
+          });
+          await manager.save(BudgetTransferDetail, detail);
+        }
+      }
+
+      return this.findOne(savedTransfer.id);
+    });
+  }
+
+  async remove(id: string): Promise<void> {
+    await this.repo.delete(id);
+  }
+}

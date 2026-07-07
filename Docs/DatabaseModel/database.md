@@ -25,8 +25,6 @@
 Setup mặc định thứ tự phê duyệt ( DefaultPriority) cho từng chức vụ. Khi chọn chức vụ bên chi tiết luồng phê duyệt sẽ tự thêm.
 Setup mặc định thứ han mức phê duyệt  (DefaultLimit) cho từng chức vụ. Khi chọn chức vụ bên chi tiết luồng phê duyệt sẽ tự thêm.
 - **ApprovalTransactionHistory**: Ghi nhận lịch sử phê duyệt của các giao dịch
-- **Approval**: Quản lý danh sách luồng phê duyệt
-- **ApprovalMapping**: Bảng mapping cây phê duyệt với Luồng phê duyệt:
 - 1 Cây phê duyệt có thể có nhiều luồng phê duyệt khác nhau cho từng quy trình giao dịch riêng
 - **ApprovalTree**: Quản lý danh sách cây phê duyệt của các bộ phận.
 Khi phát sinh 1 cây phê duyệt mới tự động cập nhật vào trong bảng nhóm phê duyệt chi tiết 
@@ -89,9 +87,6 @@ And (EndDate is null or EndDate > getdate())
 - **WorkflowStatus**: - Bảng thiết lập các trạng thái có trong quy trình.
 - Thiết lập phê duyệt cho trạng thái nếu có.
 - **WorkflowHistory**: 
-- **TransitionCondition**: Điều kiện hiển thị bước chuyển trạng thái (Jira-like)
-- **TransitionValidator**: Xác thực trước khi chuyển trạng thái (Jira-like)
-- **TransitionFunction**: Hành động hậu kỳ sau khi chuyển trạng thái (Jira-like)
 - **WorkflowScriptRegistry**: Danh mục Script động cho phép cấu hình Code trực tiếp trên UI (Dynamic Execution)
 
 ## Schema: Advance

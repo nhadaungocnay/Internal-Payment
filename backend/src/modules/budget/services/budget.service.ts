@@ -1,0 +1,302 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import {
+  Repository,
+  ILike,
+  Equal,
+  Between,
+  FindOptionsWhere,
+  Not,
+} from 'typeorm';
+import { Budget } from '../../../entities/budget/Budget.entity';
+import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
+import { Period } from '../../../entities/budget/Period.entity';
+
+@Injectable()
+export class BudgetService {
+  constructor(
+    @InjectRepository(Budget)
+    private readonly budgetRepo: Repository<Budget>,
+    @InjectRepository(BudgetPeriod)
+    private readonly budgetPeriodRepo: Repository<BudgetPeriod>,
+    @InjectRepository(Period)
+    private readonly periodRepo: Repository<Period>,
+  ) {}
+
+  async getBudgets(query?: any): Promise<Budget[]> {
+    const qb = this.budgetRepo
+      .createQueryBuilder('b')
+      .orderBy('b.CreatedAt', 'DESC');
+
+    if (query?.search) {
+      qb.andWhere('b.BudgetName ILIKE :search', {
+        search: `%${query.search}%`,
+      });
+    }
+    if (query?.active !== undefined) {
+      qb.andWhere('b.Active = :active', { active: query.active === 'true' });
+    }
+    if (query?.managerId) {
+      qb.andWhere('b.DefaultBudgetManagerID = :managerId', {
+        managerId: query.managerId,
+      });
+    }
+    if (query?.approvalTreeId) {
+      qb.andWhere((subQuery) => {
+        const sub = subQuery
+          .subQuery()
+          .select('bat.BudgetID')
+          .from('BudgetApprovalTree', 'bat')
+          .where('bat.ApprovalTreeID = :treeId', {
+            treeId: query.approvalTreeId,
+          })
+          .getQuery();
+        return 'b.id IN ' + sub;
+      });
+    }
+
+    return qb.getMany();
+  }
+
+  async getPeriods(query?: any): Promise<Period[]> {
+    const qb = this.periodRepo
+      .createQueryBuilder('p')
+      .orderBy('p.BeginDate', 'ASC');
+
+    if (query?.search) {
+      qb.andWhere('p.PeriodName LIKE :search', { search: `%${query.search}%` });
+    }
+
+    if (query?.beginStartDate && query?.beginEndDate) {
+      qb.andWhere('p.BeginDate >= :bs AND p.BeginDate <= :be', {
+        bs: query.beginStartDate,
+        be: query.beginEndDate,
+      });
+    }
+
+    if (query?.endStartDate && query?.endEndDate) {
+      qb.andWhere('p.EndDate >= :es AND p.EndDate <= :ee', {
+        es: query.endStartDate,
+        ee: query.endEndDate,
+      });
+    }
+
+    if (query?.active !== undefined) {
+      const today = new Date().toISOString().split('T')[0];
+      if (query.active === 'true') {
+        qb.andWhere('p.EndDate >= :today', { today });
+      } else {
+        qb.andWhere('p.EndDate < :today', { today });
+      }
+    }
+
+    return qb.getMany();
+  }
+
+  async createPeriod(payload: Partial<Period>): Promise<Period> {
+    if (payload.PeriodCode) {
+      const existing = await this.periodRepo.findOne({
+        where: { PeriodCode: payload.PeriodCode },
+      });
+      if (existing)
+        throw new BadRequestException(
+          `Mã kỳ ngân sách '${payload.PeriodCode}' đã tồn tại.`,
+        );
+    }
+    const p = this.periodRepo.create(payload);
+    return this.periodRepo.save(p);
+  }
+
+  async findBudgetById(id: string): Promise<Budget> {
+    const b = await this.budgetRepo.findOne({ where: { id: id } });
+    if (!b) throw new NotFoundException('Budget not found');
+    return b;
+  }
+
+  async createBudget(payload: Partial<Budget>): Promise<Budget> {
+    if (payload.BudgetCode) {
+      const existing = await this.budgetRepo.findOne({
+        where: { BudgetCode: payload.BudgetCode },
+      });
+      if (existing)
+        throw new BadRequestException(
+          `Mã ngân sách '${payload.BudgetCode}' đã tồn tại.`,
+        );
+    }
+    const b = this.budgetRepo.create(payload);
+    return this.budgetRepo.save(b);
+  }
+
+  async findAllPeriods(query?: any): Promise<BudgetPeriod[]> {
+    const qb = this.budgetPeriodRepo
+      .createQueryBuilder('bp')
+      .leftJoinAndMapOne('bp.Period', Period, 'p', 'p.id = bp.PeriodID')
+      .leftJoinAndMapOne('bp.Budget', Budget, 'b', 'b.id = bp.BudgetID')
+      .orderBy('bp.CreatedAt', 'DESC');
+
+    if (query?.periodId)
+      qb.andWhere('bp.PeriodID = :periodId', { periodId: query.periodId });
+    if (query?.budgetId)
+      qb.andWhere('bp.BudgetID = :budgetId', { budgetId: query.budgetId });
+    if (query?.managerId)
+      qb.andWhere('bp.BudgetManagerID = :managerId', {
+        managerId: query.managerId,
+      });
+    if (query?.policy)
+      qb.andWhere('bp.OverBudgetPolicy = :policy', { policy: query.policy });
+
+    if (query?.approvalTreeId) {
+      qb.andWhere((subQuery) => {
+        const sub = subQuery
+          .subQuery()
+          .select('bat.BudgetID')
+          .from('BudgetApprovalTree', 'bat')
+          .where('bat.ApprovalTreeID = :treeId', {
+            treeId: query.approvalTreeId,
+          })
+          .getQuery();
+        return 'bp.BudgetID IN ' + sub;
+      });
+    }
+
+    if (query?.departmentId) {
+      const today = new Date().toISOString().split('T')[0];
+      qb.andWhere((subQuery) => {
+        const sub = subQuery
+          .subQuery()
+          .select('bd.BudgetID')
+          .from('BudgetDepartment', 'bd')
+          .where('bd.DepartmentID = :deptId', { deptId: query.departmentId })
+          .andWhere('bd.Active = :bdActive', { bdActive: true })
+          .andWhere('bd.StartDate <= :todayDate', { todayDate: today })
+          .andWhere('bd.EndDate >= :todayDate', { todayDate: today })
+          .getQuery();
+        return 'bp.BudgetID IN ' + sub;
+      });
+    }
+
+    if (query?.active) {
+      const today = new Date().toISOString().split('T')[0];
+      if (query.active === 'true') {
+        qb.andWhere('bp.Active = :active', { active: true });
+        qb.andWhere(
+          '(COALESCE(bp.EndDate, p.EndDate) >= :today AND COALESCE(bp.BeginDate, p.BeginDate) <= :today)',
+          { today },
+        );
+      } else {
+        qb.andWhere(
+          '(bp.Active = :active OR COALESCE(bp.EndDate, p.EndDate) < :today)',
+          { active: false, today },
+        );
+      }
+    }
+
+    return qb.getMany();
+  }
+
+  async findPeriodById(id: string): Promise<BudgetPeriod> {
+    const period = await this.budgetPeriodRepo.findOne({ where: { id: id } });
+    if (!period) throw new NotFoundException('BudgetPeriod not found');
+    return period;
+  }
+
+  async createBudgetPeriod(
+    payload: Partial<BudgetPeriod>,
+  ): Promise<BudgetPeriod> {
+    if (payload.BudgetPeriodCode) {
+      const existing = await this.budgetPeriodRepo.findOne({
+        where: { BudgetPeriodCode: payload.BudgetPeriodCode },
+      });
+      if (existing)
+        throw new BadRequestException(
+          `Mã ngân sách theo kỳ '${payload.BudgetPeriodCode}' đã tồn tại.`,
+        );
+    }
+    if (!payload.BudgetID) {
+      throw new BadRequestException('BudgetID is required');
+    }
+    // Kế thừa policy từ Budget gốc nếu ko truyền vào
+    if (!payload.OverBudgetPolicy || !payload.BudgetManagerID) {
+      const budget = await this.findBudgetById(payload.BudgetID);
+      if (!payload.OverBudgetPolicy)
+        payload.OverBudgetPolicy = budget.DefaultOverBudgetPolicy;
+      if (!payload.BudgetManagerID)
+        payload.BudgetManagerID = budget.DefaultBudgetManagerID;
+    }
+    const bp = this.budgetPeriodRepo.create(payload);
+    return this.budgetPeriodRepo.save(bp);
+  }
+
+  async updatePeriod(id: string, payload: Partial<Period>): Promise<Period> {
+    if (payload.PeriodCode) {
+      const existing = await this.periodRepo.findOne({
+        where: { PeriodCode: payload.PeriodCode, id: Not(id) },
+      });
+      if (existing)
+        throw new BadRequestException(
+          `Mã kỳ ngân sách '${payload.PeriodCode}' đã tồn tại ở bản ghi khác.`,
+        );
+    }
+    const p = await this.periodRepo.findOne({ where: { id: id } });
+    if (!p) throw new NotFoundException('Period not found');
+    Object.assign(p, payload);
+    return this.periodRepo.save(p);
+  }
+
+  async updateBudget(id: string, payload: Partial<Budget>): Promise<Budget> {
+    if (payload.BudgetCode) {
+      const existing = await this.budgetRepo.findOne({
+        where: { BudgetCode: payload.BudgetCode, id: Not(id) },
+      });
+      if (existing)
+        throw new BadRequestException(
+          `Mã ngân sách '${payload.BudgetCode}' đã tồn tại ở bản ghi khác.`,
+        );
+    }
+    const b = await this.budgetRepo.findOne({ where: { id: id } });
+    if (!b) throw new NotFoundException('Budget not found');
+    Object.assign(b, payload);
+    return this.budgetRepo.save(b);
+  }
+
+  async updateBudgetPeriod(
+    id: string,
+    payload: Partial<BudgetPeriod>,
+  ): Promise<BudgetPeriod> {
+    if (payload.BudgetPeriodCode) {
+      const existing = await this.budgetPeriodRepo.findOne({
+        where: { BudgetPeriodCode: payload.BudgetPeriodCode, id: Not(id) },
+      });
+      if (existing)
+        throw new BadRequestException(
+          `Mã ngân sách theo kỳ '${payload.BudgetPeriodCode}' đã tồn tại ở bản ghi khác.`,
+        );
+    }
+    const bp = await this.budgetPeriodRepo.findOne({ where: { id: id } });
+    if (!bp) throw new NotFoundException('BudgetPeriod not found');
+    Object.assign(bp, payload);
+    return this.budgetPeriodRepo.save(bp);
+  }
+
+  async bulkDeleteMasterPeriods(ids: string[]) {
+    if (!ids || !ids.length) return { deletedCount: 0 };
+    const res = await this.periodRepo.softDelete(ids);
+    return { deletedCount: res.affected || 0 };
+  }
+
+  async bulkDeleteBudgets(ids: string[]) {
+    if (!ids || !ids.length) return { deletedCount: 0 };
+    const res = await this.budgetRepo.softDelete(ids);
+    return { deletedCount: res.affected || 0 };
+  }
+
+  async bulkDeletePeriods(ids: string[]) {
+    if (!ids || !ids.length) return { deletedCount: 0 };
+    const res = await this.budgetPeriodRepo.softDelete(ids);
+    return { deletedCount: res.affected || 0 };
+  }
+}

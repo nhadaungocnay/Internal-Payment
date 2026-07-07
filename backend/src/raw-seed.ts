@@ -1,0 +1,112 @@
+import * as bcrypt from 'bcrypt';
+import Database from 'better-sqlite3';
+
+async function seed() {
+  const db = new Database('dev.sqlite');
+
+  console.log('Seeding admin user...');
+
+  // 1. Create ADMIN role
+  const roleCode = 'ADMIN';
+  const roleName = 'System Administrator';
+  let roleId = '00000000-0000-0000-0000-000000000001';
+
+  const roleExists = db
+    .prepare('SELECT id FROM Role WHERE RoleCode = ?')
+    .get(roleCode);
+  if (!roleExists) {
+    db.prepare(
+      'INSERT INTO Role (id, RoleCode, RoleName) VALUES (?, ?, ?)',
+    ).run(roleId, roleCode, roleName);
+    console.log('Admin role created.');
+  } else {
+    roleId = (roleExists as any).id;
+  }
+
+  // 2. Create admin user
+  const username = 'admin';
+  const password = 'admin'; // For simplicity, we use admin/admin
+  const userId = '00000000-0000-0000-0000-000000000002';
+
+  const userExists = db
+    .prepare('SELECT id FROM User WHERE Username = ?')
+    .get(username);
+  if (!userExists) {
+    const hash = await bcrypt.hash(password, 10);
+    db.prepare(
+      `
+      INSERT INTO User (id, Username, PasswordHash, Active, EmployeeID)
+      VALUES (?, ?, ?, 1, ?)
+    `,
+    ).run(userId, username, hash, 'e0000000-0000-0000-0000-000000000002');
+    console.log('Admin user created with credentials admin / admin');
+
+    // 3. Assign role to user
+    db.prepare(
+      `
+      INSERT INTO UserRole (id, UserID, RoleID)
+      VALUES (?, ?, ?)
+    `,
+    ).run('00000000-0000-0000-0000-000000000003', userId, roleId);
+    console.log('Role assigned to admin.');
+  } else {
+    console.log(
+      'Admin user already exists. Login with admin / admin (or whatever password it was created with).',
+    );
+  }
+
+  // 4. Seed Status Categories
+  console.log('Seeding status categories...');
+  const categories = [
+    {
+      id: 'c0000000-0000-0000-0000-000000000001',
+      CategoryCode: 'TO_DO',
+      CategoryName: 'Cần thực hiện',
+      BackgroundColor: '#f4f5f7',
+      BorderColor: '#dfe1e6',
+      TextColor: '#42526e',
+    },
+    {
+      id: 'c0000000-0000-0000-0000-000000000002',
+      CategoryCode: 'IN_PROGRESS',
+      CategoryName: 'Đang xử lý',
+      BackgroundColor: '#deebff',
+      BorderColor: '#b3d4ff',
+      TextColor: '#0747a6',
+    },
+    {
+      id: 'c0000000-0000-0000-0000-000000000003',
+      CategoryCode: 'DONE',
+      CategoryName: 'Hoàn thành',
+      BackgroundColor: '#e3fcef',
+      BorderColor: '#abf5d1',
+      TextColor: '#006644',
+    },
+  ];
+
+  for (const cat of categories) {
+    const exists = db
+      .prepare('SELECT id FROM StatusCategory WHERE CategoryCode = ?')
+      .get(cat.CategoryCode);
+    if (!exists) {
+      db.prepare(
+        `
+        INSERT INTO StatusCategory (id, CategoryCode, CategoryName, BackgroundColor, BorderColor, TextColor, Active)
+        VALUES (?, ?, ?, ?, ?, ?, 1)
+      `,
+      ).run(
+        cat.id,
+        cat.CategoryCode,
+        cat.CategoryName,
+        cat.BackgroundColor,
+        cat.BorderColor,
+        cat.TextColor,
+      );
+      console.log(`Status Category ${cat.CategoryCode} created.`);
+    }
+  }
+
+  db.close();
+}
+
+seed();

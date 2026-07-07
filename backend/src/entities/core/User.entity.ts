@@ -1,33 +1,34 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToMany, JoinTable } from 'typeorm';
-import { Role } from './Role.entity';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  UpdateDateColumn,
+} from 'typeorm';
 
-@Entity('core_users')
+@Entity('User')
 export class User {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ type: 'uuid', nullable: true })
-  employeeId: string;
-
-  @Column({ type: 'varchar', length: 100, unique: true })
-  email: string;
+  @Column({ type: 'varchar', length: 255, unique: true })
+  Username: string;
 
   @Column({ type: 'varchar', length: 255 })
-  passwordHash: string;
+  PasswordHash: string;
 
   @Column({ type: 'boolean', default: true })
-  isActive: boolean;
+  Active: boolean;
 
   @Column({ type: 'datetime', nullable: true })
-  lastLogin: Date;
+  LastLogin: Date;
 
-  @ManyToMany(() => Role)
-  @JoinTable({ name: 'core_user_roles' })
-  roles: Role[];
+  @Column({ type: 'uuid', nullable: true })
+  EmployeeID: string;
 
   @CreateDateColumn()
-  createdAt: Date;
+  CreatedAt: Date;
 
   @UpdateDateColumn()
-  updatedAt: Date;
+  UpdatedAt: Date;
 }

@@ -1,79 +1,259 @@
+import * as dotenv from 'dotenv';
+dotenv.config();
+
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { EventEmitterModule } from '@nestjs/event-emitter';
-import { ScheduleModule } from '@nestjs/schedule';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+import { SystemSeedService } from './system-config/system-seed.service';
 
-import { AuthModule } from './modules/auth/auth.module';
-import { IamModule } from './modules/iam/iam.module';
-import { SystemUiModule } from './modules/system-ui/system-ui.module';
-import { StorageModule } from './modules/storage/storage.module';
-import { AuditModule } from './modules/audit/audit.module';
-import { NotifyModule } from './modules/notify/notify.module';
-import { AppSchedulerModule } from './modules/scheduler/scheduler.module';
-import { WorkflowModule } from './modules/workflow/workflow.module';
-import { BudgetModule } from './modules/budget/budget.module';
-import { PaymentModule } from './modules/payment/payment.module';
-import { OrgModule } from './modules/org/org.module';
-import { ExpenseModule } from './modules/expense/expense.module';
-import { TransactionModule } from './modules/transaction/transaction.module';
-import { RequestModule } from './modules/request/request.module';
-import { ProductModule } from './modules/product/product.module';
-import { AdvanceModule } from './modules/advance/advance.module';
-import { ApprovalModule } from './modules/approval/approval.module';
-
-// Core Entities (Phase 1)
 import { User } from './entities/core/User.entity';
 import { Role } from './entities/core/Role.entity';
-import { Permission } from './entities/core/Permission.entity';
+import { UserRole } from './entities/core/UserRole.entity';
+import { ModelAccess } from './entities/core/ModelAccess.entity';
 import { AppMenu } from './entities/core/AppMenu.entity';
 import { SystemConfig } from './entities/core/SystemConfig.entity';
-import { Notification } from './entities/core/Notification.entity';
+
+import { Budget } from './entities/budget/Budget.entity';
+import { Period } from './entities/budget/Period.entity';
+import { BudgetPeriod } from './entities/budget/BudgetPeriod.entity';
+import { BudgetTransaction } from './entities/budget/BudgetTransaction.entity';
+import { ExpenseTransaction } from './entities/budget/ExpenseTransaction.entity';
+import { BudgetOwner } from './entities/budget/BudgetOwner.entity';
+import { BudgetApprovalTree } from './entities/budget/BudgetApprovalTree.entity';
+import { BudgetTransfer } from './entities/budget/BudgetTransfer.entity';
+import { BudgetTransferDetail } from './entities/budget/BudgetTransferDetail.entity';
+import { BudgetChange } from './entities/budget/BudgetChange.entity';
+import { BudgetChangeDetail } from './entities/budget/BudgetChangeDetail.entity';
+import { BudgetDepartment } from './entities/budget/BudgetDepartment.entity';
 import { Attachment } from './entities/core/Attachment.entity';
+import { Notification } from './entities/core/Notification.entity';
 import { AuditLog } from './entities/core/AuditLog.entity';
-import { UIAction } from './entities/core/UIAction.entity';
-import { UIView } from './entities/core/UIView.entity';
-import { UserFilter } from './entities/core/UserFilter.entity';
-import { DashboardWidget } from './entities/core/DashboardWidget.entity';
 import { JobSchedule } from './entities/core/JobSchedule.entity';
+import { AuthModule } from './auth/auth.module';
+import { UsersModule } from './users/users.module';
+import { AuditLogSubscriber } from './subscribers/audit-log.subscriber';
+import { FileModule } from './file/file.module';
+import { NotificationModule } from './notification/notification.module';
+import { SystemConfigModule } from './system-config/system-config.module';
 
-import { SeedService } from './seed.service';
+import { Department } from './entities/master-data/Department.entity';
+import { Employee } from './entities/master-data/Employee.entity';
+import { ApprovalPosition } from './entities/master-data/ApprovalPosition.entity';
+import { ExpenseCategory } from './entities/master-data/ExpenseCategory.entity';
+import { ExpenseSubCategory } from './entities/master-data/ExpenseSubCategory.entity';
+import { Expense } from './entities/master-data/Expense.entity';
+import { ProductCategory } from './entities/master-data/ProductCategory.entity';
+import { ProductSubCategory } from './entities/master-data/ProductSubCategory.entity';
+import { Product } from './entities/master-data/Product.entity';
+import { Unit } from './entities/master-data/Unit.entity';
+import { ProductUnit } from './entities/master-data/ProductUnit.entity';
+import { ApprovalTree } from './entities/master-data/ApprovalTree.entity';
+import { ApprovalDetail } from './entities/master-data/ApprovalDetail.entity';
+import { ApprovalDelegation } from './entities/master-data/ApprovalDelegation.entity';
+import { OrgModule } from './modules/org/org.module';
 
-const isProduction = process.env.NODE_ENV === 'production';
+import { ExpenseModule } from './modules/expense/expense.module';
+import { ProductModule } from './modules/product/product.module';
+import { ApprovalModule } from './modules/approval/approval.module';
+import { ExcelModule } from './modules/excel/excel.module';
+import { BudgetModule } from './modules/budget/budget.module';
+import { TransactionModule } from './modules/transaction/transaction.module';
+import { WorkflowModule } from './modules/workflow/workflow.module';
+
+import { TransactionTypeCategory } from './entities/transaction/TransactionTypeCategory.entity';
+import { TransactionType } from './entities/transaction/TransactionType.entity';
+import { Transaction } from './entities/transaction/Transaction.entity';
+import { TransactionLink } from './entities/transaction/TransactionLink.entity';
+
+import { Status } from './entities/workflow/Status.entity';
+import { StatusCategory } from './entities/workflow/StatusCategory.entity';
+import { Workflow } from './entities/workflow/Workflow.entity';
+import { WorkflowStatus } from './entities/workflow/WorkflowStatus.entity';
+import { WorkflowStatusTransition } from './entities/workflow/WorkflowStatusTransition.entity';
+import { WorkflowHistory } from './entities/workflow/WorkflowHistory.entity';
+import { WorkflowScriptRegistry } from './entities/workflow/WorkflowScriptRegistry.entity';
+import { WorkflowPropertyDictionary } from './entities/workflow/WorkflowPropertyDictionary.entity';
+
+import { Request } from './entities/request/Request.entity';
+import { RequestDetail } from './entities/request/RequestDetail.entity';
+import { RequestTemplate } from './entities/request/RequestTemplate.entity';
+import { RequestTemplateDetail } from './entities/request/RequestTemplateDetail.entity';
+import { RequestModule } from './modules/request/request.module';
+
+import { Advance } from './entities/advance-payment/Advance.entity';
+import { AdvanceDetail } from './entities/advance-payment/AdvanceDetail.entity';
+import { Payment } from './entities/advance-payment/Payment.entity';
+import { PaymentDetail } from './entities/advance-payment/PaymentDetail.entity';
+import { AdvancePayment } from './entities/advance-payment/AdvancePayment.entity';
+import { AccountingCategoryApprover } from './entities/advance-payment/AccountingCategoryApprover.entity';
+import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.module';
 
 @Module({
   imports: [
-    EventEmitterModule.forRoot(),
-    ScheduleModule.forRoot(),
     TypeOrmModule.forRoot(
-      isProduction
+      (process.env.DB_TYPE || 'better-sqlite3') === 'mssql'
         ? {
-            type: 'postgres',
+            type: 'mssql',
             host: process.env.DB_HOST || 'localhost',
-            port: Number(process.env.DB_PORT) || 5432,
-            username: process.env.DB_USERNAME || 'postgres',
-            password: process.env.DB_PASSWORD || 'postgres',
-            database: process.env.DB_DATABASE || 'thanh_toan_noi_bo',
-            autoLoadEntities: true,
-            synchronize: false,
+            port: parseInt(process.env.DB_PORT || '1433', 10),
+            username: process.env.DB_USERNAME || 'sa',
+            password: process.env.DB_PASSWORD || 'YourStrong!Passw0rd',
+            database: process.env.DB_DATABASE || 'InternalPayment',
+            entities: [
+              User,
+              Role,
+              UserRole,
+              ModelAccess,
+              AppMenu,
+              SystemConfig,
+              Attachment,
+              Notification,
+              AuditLog,
+              JobSchedule,
+              Department,
+              Employee,
+              ApprovalPosition,
+              ExpenseCategory,
+              ExpenseSubCategory,
+              Expense,
+              ProductCategory,
+              ProductSubCategory,
+              Product,
+              Unit,
+              ProductUnit,
+              ApprovalTree,
+              ApprovalDetail,
+              ApprovalDelegation,
+              Period,
+              Budget,
+              BudgetPeriod,
+              BudgetTransaction,
+              ExpenseTransaction,
+              BudgetOwner,
+              BudgetApprovalTree,
+              BudgetTransfer,
+              BudgetTransferDetail,
+              BudgetChange,
+              BudgetChangeDetail,
+              BudgetDepartment,
+              TransactionTypeCategory,
+              TransactionType,
+              Transaction,
+              TransactionLink,
+              Status,
+              StatusCategory,
+              Workflow,
+              WorkflowStatus,
+              WorkflowStatusTransition,
+              WorkflowHistory,
+              WorkflowScriptRegistry,
+              WorkflowPropertyDictionary,
+              Request,
+              RequestDetail,
+              RequestTemplate,
+              RequestTemplateDetail,
+              Advance,
+              AdvanceDetail,
+              Payment,
+              PaymentDetail,
+              AdvancePayment,
+              AccountingCategoryApprover,
+            ],
+            subscribers: [AuditLogSubscriber],
+            synchronize: process.env.DB_SYNCHRONIZE === 'true',
+            options: {
+              encrypt: false,
+              trustServerCertificate: true,
+            },
           }
         : {
-            type: 'sqlite',
-            database: 'database.sqlite',
+            type: 'better-sqlite3',
+            database: process.env.DB_DATABASE || 'dev.sqlite',
             entities: [
-              User, Role, Permission, AppMenu, SystemConfig, Notification,
-              Attachment, AuditLog, UIAction, UIView, UserFilter, DashboardWidget, JobSchedule
+              User,
+              Role,
+              UserRole,
+              ModelAccess,
+              AppMenu,
+              SystemConfig,
+              Attachment,
+              Notification,
+              AuditLog,
+              JobSchedule,
+              Department,
+              Employee,
+              ApprovalPosition,
+              ExpenseCategory,
+              ExpenseSubCategory,
+              Expense,
+              ProductCategory,
+              ProductSubCategory,
+              Product,
+              Unit,
+              ProductUnit,
+              ApprovalTree,
+              ApprovalDetail,
+              ApprovalDelegation,
+
+              Period,
+              Budget,
+              BudgetPeriod,
+              BudgetTransaction,
+              ExpenseTransaction,
+              BudgetOwner,
+              BudgetApprovalTree,
+              BudgetTransfer,
+              BudgetTransferDetail,
+              BudgetChange,
+              BudgetChangeDetail,
+              BudgetDepartment,
+              TransactionTypeCategory,
+              TransactionType,
+              Transaction,
+              TransactionLink,
+              Status,
+              StatusCategory,
+              Workflow,
+              WorkflowStatus,
+              WorkflowStatusTransition,
+              WorkflowHistory,
+              WorkflowScriptRegistry,
+              WorkflowPropertyDictionary,
+              Request,
+              RequestDetail,
+              RequestTemplate,
+              RequestTemplateDetail,
+              Advance,
+              AdvanceDetail,
+              Payment,
+              PaymentDetail,
+              AdvancePayment,
+              AccountingCategoryApprover,
             ],
-            synchronize: true, // Only in dev
-          }
+            subscribers: [AuditLogSubscriber],
+            synchronize:
+              process.env.DB_SYNCHRONIZE === 'true' ||
+              process.env.DB_SYNCHRONIZE === undefined,
+          },
     ),
     AuthModule,
-    IamModule,
-    SystemUiModule,
-    StorageModule,
-    AuditModule,
-    NotifyModule,
-    AppSchedulerModule,
+    UsersModule,
+    FileModule,
+    NotificationModule,
+    SystemConfigModule,
+    OrgModule,
+    ExpenseModule,
+    ProductModule,
+    ApprovalModule,
+    ExcelModule,
+    BudgetModule,
+    TransactionModule,
+    WorkflowModule,
+    RequestModule,
+    AdvancePaymentModule,
   ],
-  providers: [SeedService],
+  controllers: [AppController],
+  providers: [AppService, SystemSeedService],
 })
 export class AppModule {}

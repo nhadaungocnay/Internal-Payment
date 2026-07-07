@@ -1,28 +1,34 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  UpdateDateColumn,
+} from 'typeorm';
 
-@Entity('sys_notifications')
+@Entity('Notification')
 export class Notification {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Column({ type: 'uuid' })
-  userId: string;
+  UserID: string;
 
-  @Column({ type: 'varchar', length: 255 })
-  title: string;
+  @Column({ type: 'varchar', length: 500 })
+  Title: string;
 
-  @Column({ type: 'text' })
-  message: string;
-
-  @Column({ type: 'varchar', length: 50, default: 'INFO' })
-  type: string;
-
-  @Column({ type: 'varchar', length: 255, nullable: true })
-  actionLink: string;
+  @Column({ type: 'text', nullable: true })
+  Message: string;
 
   @Column({ type: 'boolean', default: false })
-  isRead: boolean;
+  IsRead: boolean;
+
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  ActionUrl: string;
 
   @CreateDateColumn()
-  createdAt: Date;
+  CreatedAt: Date;
+
+  @UpdateDateColumn()
+  UpdatedAt: Date;
 }

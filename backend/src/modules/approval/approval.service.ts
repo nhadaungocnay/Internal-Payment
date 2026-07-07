@@ -1,137 +1,248 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
-import { DataSource } from 'typeorm';
-import { EventEmitter2 } from '@nestjs/event-emitter';
-import { ApprovalDetail } from '../../entities/ApprovalDetail.entity';
-import { ApprovalTransactionHistory } from '../../entities/ApprovalTransactionHistory.entity';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import {
+  Repository,
+  FindOptionsWhere,
+  LessThanOrEqual,
+  MoreThanOrEqual,
+  DataSource,
+  EntityManager,
+  In,
+} from 'typeorm';
+
+import { ApprovalTree } from '../../entities/master-data/ApprovalTree.entity';
+import { ApprovalDetail } from '../../entities/master-data/ApprovalDetail.entity';
+import { ApprovalPosition } from '../../entities/master-data/ApprovalPosition.entity';
+import { ApprovalDelegation } from '../../entities/master-data/ApprovalDelegation.entity';
+import { caseInsensitiveLike } from '../../utils/db.util';
+
+import { CreateApprovalTreeDto } from './dto/create-approval-tree.dto';
+import { UpdateApprovalTreeDto } from './dto/update-approval-tree.dto';
+import { CreateApprovalDelegationDto } from './dto/create-approval-delegation.dto';
+import { UpdateApprovalDelegationDto } from './dto/update-approval-delegation.dto';
 
 @Injectable()
 export class ApprovalService {
   constructor(
-    private readonly dataSource: DataSource,
-    private readonly eventEmitter: EventEmitter2
+    @InjectRepository(ApprovalTree) private treeRepo: Repository<ApprovalTree>,
+    @InjectRepository(ApprovalDetail)
+    private detailRepo: Repository<ApprovalDetail>,
+    @InjectRepository(ApprovalPosition)
+    private positionRepo: Repository<ApprovalPosition>,
+    @InjectRepository(ApprovalDelegation)
+    private delegationRepo: Repository<ApprovalDelegation>,
+    private dataSource: DataSource,
   ) {}
 
-  /**
-   * Bắt đầu vòng lặp duyệt: Tìm người duyệt đầu tiên và gửi thông báo
-   */
-  async initApprovalTree(transactionId: string, approvalTreeId: string) {
-    console.log(`[Approval Engine] Initiating approval loop for Transaction: ${transactionId}, Tree: ${approvalTreeId}`);
-    return this.triggerNextApprover(transactionId, approvalTreeId, 0, 0); // Giả sử amount = 0 cho bản demo
-  }
+  // Sync JSON Nodes array to ApprovalDetail entity in DB
+  private async syncDetail(tree: ApprovalTree, manager: EntityManager) {
+    await manager.delete(ApprovalDetail, { ApprovalTreeID: tree.id });
 
-  /**
-   * Lấy danh sách các phiếu đang chờ duyệt của một Approver
-   */
-  async getPendingApprovals(approverId: string) {
-    // Để đơn giản, ta tìm các ApprovalTree mà approverId này có tham gia
-    const detailRepo = this.dataSource.getRepository(ApprovalDetail);
-    const details = await detailRepo.find({ where: { ApproverID: approverId } });
-    const treeIds = details.map(d => d.ApprovalID);
+    if (!tree.Nodes) return;
+    let nodes = [];
+    try {
+      nodes =
+        typeof tree.Nodes === 'string' ? JSON.parse(tree.Nodes) : tree.Nodes;
+    } catch (e) {
+      return;
+    }
 
-    if (treeIds.length === 0) return [];
+    if (!Array.isArray(nodes)) return;
 
-    // Tìm các phiếu Request/Advance/Payment đang gắn với các treeIds này
-    // Giả định trạng thái là pending
-    const reqRepo = this.dataSource.getRepository('Request');
-    const advRepo = this.dataSource.getRepository('Advance');
-    const payRepo = this.dataSource.getRepository('Payment');
-
-    const requests = await reqRepo.createQueryBuilder('r').where('r.ApprovalTreeId IN (:...treeIds)', { treeIds }).getMany();
-    const advances = await advRepo.createQueryBuilder('a').where('a.ApprovalTreeId IN (:...treeIds)', { treeIds }).getMany();
-    const payments = await payRepo.createQueryBuilder('p').where('p.ApprovalTreeId IN (:...treeIds)', { treeIds }).getMany();
-
-    const formatData = (item: any, type: string) => ({
-      transactionId: item.PrimaryKey,
-      approvalTreeId: item.ApprovalTreeId,
-      type: type,
-      title: item.Description || type,
-      amount: item.TotalAmount || item.AdvanceAmount || 0,
-      requester: item.CreatedBy,
-      createdAt: item.CreationTimestamp,
-      priority: details.find(d => d.ApprovalID === item.ApprovalTreeId)?.Priority || 1
-    });
-
-    return [
-      ...requests.map(r => formatData(r, 'Request')),
-      ...advances.map(a => formatData(a, 'Advance')),
-      ...payments.map(p => formatData(p, 'Payment'))
-    ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }
-
-  /**
-   * Người dùng đồng ý
-   */
-  async approve(transactionId: string, approvalTreeId: string, approverId: string, priority: number, notes: string) {
-    const historyRepo = this.dataSource.getRepository(ApprovalTransactionHistory);
-
-    // Ghi log phê duyệt vào History
-    const history = historyRepo.create({
-      TransactionID: transactionId,
-      ApprovalID: approvalTreeId,
-      ApproverID: approverId,
-      Priority: priority,
-      Description: notes || 'APPROVED',
-      CreationTimestamp: new Date(),
-      CreatedBy: approverId
-    });
-    await historyRepo.save(history);
-
-    console.log(`[Approval Engine] User ${approverId} approved Priority ${priority}.`);
-
-    // Gọi người duyệt tiếp theo
-    return this.triggerNextApprover(transactionId, approvalTreeId, priority, 0);
-  }
-
-  /**
-   * Tìm người duyệt kế tiếp dựa vào SQL Logic trong thiết kế
-   */
-  private async triggerNextApprover(transactionId: string, approvalTreeId: string, currentPriority: number, amount: number) {
-    const detailRepo = this.dataSource.getRepository(ApprovalDetail);
-
-    // Dựa theo comment trong DB: Select top 1 where priority > currentPriority
-    const nextApprover = await detailRepo.createQueryBuilder('ad')
-      .where('ad.ApprovalID = :treeId', { treeId: approvalTreeId })
-      .andWhere('ad.Priority > :priority', { priority: currentPriority })
-      .orderBy('ad.Priority', 'ASC')
-      .getOne();
-
-    if (nextApprover) {
-      console.log(`[Approval Engine] Next approver is Priority ${nextApprover.Priority} (User: ${nextApprover.ApproverID}). Waiting...`);
-      // Thực tế sẽ bắn Event hoặc gửi Email thông báo tới nextApprover.ApproverID
-      return { message: 'Pending next approver', nextPriority: nextApprover.Priority, nextApproverId: nextApprover.ApproverID };
-    } else {
-      console.log(`[Approval Engine] Approval Tree completed! Triggering Auto-Transition...`);
-      // Bắn event qua cho Workflow Engine nhảy trạng thái
-      this.eventEmitter.emit('workflow.transition.success', { referenceId: transactionId });
-      return { message: 'Tree completed. Auto-transition triggered.' };
+    for (const node of nodes) {
+      const isEmployee = node.approverType === 'EMPLOYEE';
+      const detail = manager.create(ApprovalDetail, {
+        ApprovalTreeID: tree.id,
+        Priority: node.priority || 0,
+        Limit: node.limit || 0,
+        ApproverType: node.approverType || 'EMPLOYEE',
+        ApproverID: isEmployee ? node.approverId || node.targetId : null,
+        PositionID:
+          node.positionId ||
+          (node.approverType === 'POSITION' ? node.targetId : null),
+        ApproverName: node.targetName || '',
+        MaxWaitHours: node.maxWaitHours || null,
+        Active: true,
+      });
+      await manager.save(ApprovalDetail, detail);
     }
   }
 
-  /**
-   * Người dùng từ chối
-   */
-  async reject(transactionId: string, approvalTreeId: string, approverId: string, priority: number, notes: string) {
-    if (!notes) {
-      throw new BadRequestException('Rejection notes are required');
-    }
-
-    const historyRepo = this.dataSource.getRepository(ApprovalTransactionHistory);
-    
-    // Ghi log từ chối
-    const history = historyRepo.create({
-      TransactionID: transactionId,
-      ApprovalID: approvalTreeId,
-      ApproverID: approverId,
-      Priority: priority,
-      Description: `REJECTED: ${notes}`,
-      CreationTimestamp: new Date(),
-      CreatedBy: approverId
+  // Tree CRUD
+  async createTree(dto: CreateApprovalTreeDto) {
+    return await this.dataSource.transaction(async (manager) => {
+      const tree = manager.create(ApprovalTree, dto);
+      const savedTree = await manager.save(ApprovalTree, tree);
+      await this.syncDetail(savedTree, manager);
+      return savedTree;
     });
-    await historyRepo.save(history);
+  }
 
-    console.log(`[Approval Engine] Rejected by Priority ${priority}. Triggering Workflow rejection...`);
-    this.eventEmitter.emit('workflow.transition.rejected', { referenceId: transactionId });
-    
-    return { message: 'Rejected. Workflow terminated.' };
+  async findAllTrees(query?: any) {
+    const where: FindOptionsWhere<ApprovalTree> = {};
+    if (query?.search) {
+      where.TreeName = caseInsensitiveLike(`%${query.search}%`);
+    }
+    return await this.treeRepo.find({ where });
+  }
+
+  async updateTree(id: string, dto: UpdateApprovalTreeDto) {
+    return await this.dataSource.transaction(async (manager) => {
+      const tree = await manager.findOne(ApprovalTree, { where: { id } });
+      if (!tree) throw new NotFoundException('Approval tree not found');
+
+      const nextVersion = (tree.Version || 1) + 1;
+      manager.merge(ApprovalTree, tree, { ...dto, Version: nextVersion });
+      const savedTree = await manager.save(ApprovalTree, tree);
+
+      await this.syncDetail(savedTree, manager);
+      return savedTree;
+    });
+  }
+
+  async deleteTree(id: string) {
+    return await this.dataSource.transaction(async (manager) => {
+      await manager.delete(ApprovalDetail, { ApprovalTreeID: id });
+      await manager.softDelete(ApprovalTree, id);
+      return { deleted: true };
+    });
+  }
+
+  async bulkDeleteTrees(ids: string[]) {
+    if (!ids || ids.length === 0) return { deletedCount: 0 };
+    return await this.dataSource.transaction(async (manager) => {
+      await manager.delete(ApprovalDetail, { ApprovalTreeID: In(ids) });
+      const result = await manager.softDelete(ApprovalTree, ids);
+      return { deletedCount: result.affected || 0 };
+    });
+  }
+
+  // Generate default step nodes from ApprovalPosition
+  async generateFromPositions() {
+    const positions = await this.positionRepo.find({
+      where: { Active: true },
+      order: { DefaultPriority: 'ASC' },
+    });
+
+    return positions.map((pos, idx) => ({
+      priority: (idx + 1) * 10,
+      limit: Number(pos.DefaultLimit) || 0,
+      approvalType: 'ANY',
+      approverType: 'POSITION',
+      targetId: pos.id,
+      targetName: pos.PositionName,
+    }));
+  }
+
+  // Clone an existing ApprovalTree
+  async cloneTree(id: string) {
+    return await this.dataSource.transaction(async (manager) => {
+      const original = await manager.findOne(ApprovalTree, { where: { id } });
+      if (!original) throw new NotFoundException('Original tree not found');
+
+      const clone = manager.create(ApprovalTree, {
+        TreeName: `${original.TreeName} (Clone)`,
+        Nodes: original.Nodes,
+        ApprovalType: original.ApprovalType,
+        Version: 1,
+        VoteThreshold: original.VoteThreshold,
+        IsTemplate: false,
+        Description: original.Description,
+        Active: true,
+      });
+
+      const savedClone = await manager.save(ApprovalTree, clone);
+      await this.syncDetail(savedClone, manager);
+      return savedClone;
+    });
+  }
+
+  // Reindex priorities of nodes by steps of +10
+  async reindexPriority(id: string) {
+    return await this.dataSource.transaction(async (manager) => {
+      const tree = await manager.findOne(ApprovalTree, { where: { id } });
+      if (!tree) throw new NotFoundException('Approval tree not found');
+
+      let nodes = [];
+      try {
+        nodes =
+          typeof tree.Nodes === 'string' ? JSON.parse(tree.Nodes) : tree.Nodes;
+      } catch (e) {
+        throw new Error('Invalid Nodes JSON structure');
+      }
+
+      if (!Array.isArray(nodes)) throw new Error('Nodes is not an array');
+
+      nodes.sort((a, b) => (a.priority || 0) - (b.priority || 0));
+      nodes.forEach((node, idx) => {
+        node.priority = (idx + 1) * 10;
+      });
+
+      tree.Nodes = JSON.stringify(nodes);
+      tree.Version = (tree.Version || 1) + 1;
+      const savedTree = await manager.save(ApprovalTree, tree);
+
+      await this.syncDetail(savedTree, manager);
+      return savedTree;
+    });
+  }
+
+  // Apply tree updates to active running transactions
+  async applyToRunningTransactions(id: string) {
+    const tree = await this.treeRepo.findOne({ where: { id } });
+    if (!tree) throw new NotFoundException('Approval tree not found');
+
+    return await this.dataSource.transaction(async (manager) => {
+      const result = await manager
+        .createQueryBuilder()
+        .update('Transaction')
+        .set({
+          ApprovalTreeVersion: tree.Version,
+          ApprovalType: tree.ApprovalType,
+        })
+        .where('ApprovalTreeID = :id', { id })
+        .andWhere('StatusCode IN (:...statusCodes)', {
+          statusCodes: ['PENDING', 'AWAITING_APPROVAL'],
+        })
+        .execute();
+
+      return { affectedCount: result.affected || 0 };
+    });
+  }
+
+  // Delegation
+  async createDelegation(dto: CreateApprovalDelegationDto) {
+    const delegation = this.delegationRepo.create(dto);
+    return await this.delegationRepo.save(delegation);
+  }
+
+  async findAllDelegations(query?: any) {
+    const where: FindOptionsWhere<ApprovalDelegation> = {};
+    if (query?.search) {
+      where.Reason = caseInsensitiveLike(`%${query.search}%`);
+    }
+    if (query?.fromEmployeeId) {
+      where.FromEmployeeID = query.fromEmployeeId;
+    }
+    if (query?.toEmployeeId) {
+      where.ToEmployeeID = query.toEmployeeId;
+    }
+    if (query?.startDate) {
+      where.StartDate = MoreThanOrEqual(new Date(query.startDate));
+    }
+    if (query?.endDate) {
+      where.EndDate = LessThanOrEqual(new Date(query.endDate));
+    }
+    return await this.delegationRepo.find({ where });
+  }
+
+  async updateDelegation(id: string, dto: UpdateApprovalDelegationDto) {
+    await this.delegationRepo.update(id, dto);
+    return await this.delegationRepo.findOne({ where: { id } });
+  }
+
+  async deleteDelegation(id: string) {
+    await this.delegationRepo.softDelete(id);
+    return { deleted: true };
   }
 }

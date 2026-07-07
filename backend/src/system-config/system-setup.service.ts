@@ -1,0 +1,109 @@
+import { Injectable, BadRequestException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository, DataSource } from 'typeorm';
+import { User } from '../entities/core/User.entity';
+import { Role } from '../entities/core/Role.entity';
+import { UserRole } from '../entities/core/UserRole.entity';
+import { SystemConfig } from '../entities/core/SystemConfig.entity';
+import * as bcrypt from 'bcrypt';
+import { CreateSetupDto } from './dto/create-setup.dto';
+
+@Injectable()
+export class SystemSetupService {
+  constructor(
+    private dataSource: DataSource,
+    @InjectRepository(User) private userRepo: Repository<User>,
+    @InjectRepository(Role) private roleRepo: Repository<Role>,
+  ) {}
+
+  async checkSetupStatus() {
+    // Check if there's any user with ADMIN role
+    const adminRole = await this.roleRepo.findOne({
+      where: { RoleCode: 'ADMIN' },
+    });
+    if (!adminRole) {
+      return { needsSetup: true };
+    }
+
+    const count = await this.dataSource.query(
+      `SELECT COUNT(*) as count FROM UserRole ur WHERE ur.RoleID = ?`,
+      [adminRole.id],
+    );
+
+    const hasAdmin = Number(count[0].count) > 0;
+    return { needsSetup: !hasAdmin };
+  }
+
+  async executeSetup(dto: CreateSetupDto) {
+    const status = await this.checkSetupStatus();
+    if (!status.needsSetup) {
+      throw new BadRequestException(
+        'Hệ thống đã được cài đặt. Không thể chạy lại Setup Wizard.',
+      );
+    }
+
+    return this.dataSource.transaction(async (manager) => {
+      // 1. Create or get ADMIN role
+      let adminRole = await manager.findOne(Role, {
+        where: { RoleCode: 'ADMIN' },
+      });
+      if (!adminRole) {
+        adminRole = manager.create(Role, {
+          RoleCode: 'ADMIN',
+          RoleName: 'System Administrator',
+        });
+        await manager.save(Role, adminRole);
+      }
+
+      // 2. Create User
+      const hashedPassword = await bcrypt.hash(dto.adminPassword, 10);
+      const adminUser = manager.create(User, {
+        Username: dto.adminUsername,
+        PasswordHash: hashedPassword,
+        Email: dto.adminEmail,
+        DisplayName: dto.adminDisplayName || dto.adminUsername,
+        Active: true,
+      });
+      await manager.save(User, adminUser);
+
+      // 3. Assign Role
+      const userRole = manager.create(UserRole, {
+        UserID: adminUser.id,
+        RoleID: adminRole.id,
+      });
+      await manager.save(UserRole, userRole);
+
+      // 4. Save Company Settings
+      const configs = [
+        { key: 'COMPANY_NAME', value: dto.companyName, type: 'string' },
+        {
+          key: 'DEFAULT_CURRENCY',
+          value: dto.defaultCurrency || 'VND',
+          type: 'string',
+        },
+        { key: 'SMTP_HOST', value: dto.smtpHost || '', type: 'string' },
+        { key: 'SMTP_PORT', value: dto.smtpPort || '', type: 'string' },
+        { key: 'SMTP_USER', value: dto.smtpUser || '', type: 'string' },
+        { key: 'SMTP_PASS', value: dto.smtpPass || '', type: 'string' },
+      ];
+
+      for (const conf of configs) {
+        if (conf.value) {
+          let systemConfig = await manager.findOne(SystemConfig, {
+            where: { ConfigKey: conf.key },
+          });
+          if (!systemConfig) {
+            systemConfig = manager.create(SystemConfig, {
+              ConfigKey: conf.key,
+            });
+          }
+          systemConfig.ConfigValue = conf.value;
+          systemConfig.DataType = conf.type;
+          await manager.save(SystemConfig, systemConfig);
+        }
+      }
+
+      return { success: true, message: 'Cài đặt hệ thống thành công' };
+    });
+  }
+}

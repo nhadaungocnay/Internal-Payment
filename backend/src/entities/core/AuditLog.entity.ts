@@ -1,31 +1,33 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+} from 'typeorm';
 
-@Entity('sys_audit_logs')
+@Entity('AuditLog')
 export class AuditLog {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ type: 'uuid', nullable: true })
-  userId: string;
+  @Column({ type: 'varchar', length: 50 })
+  Action: string;
 
-  @Column({ type: 'varchar', length: 20 })
-  actionType: string;
+  @Column({ type: 'varchar', length: 255 })
+  ModelName: string;
 
-  @Column({ type: 'varchar', length: 100 })
-  tableName: string;
-
-  @Column({ type: 'uuid', nullable: true })
-  recordId: string;
+  @Column({ type: 'uuid' })
+  RecordID: string;
 
   @Column({ type: 'text', nullable: true })
-  oldValues: string;
+  OldValues: string;
 
   @Column({ type: 'text', nullable: true })
-  newValues: string;
+  NewValues: string;
 
-  @Column({ type: 'varchar', length: 50, nullable: true })
-  ipAddress: string;
+  @Column({ type: 'uuid' })
+  UserID: string;
 
   @CreateDateColumn()
-  timestamp: Date;
+  CreatedAt: Date;
 }

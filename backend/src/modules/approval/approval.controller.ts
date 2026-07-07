@@ -1,33 +1,88 @@
-import { Controller, Post, Get, Body, Param } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+  Query,
+} from '@nestjs/common';
 import { ApprovalService } from './approval.service';
+import { CreateApprovalTreeDto } from './dto/create-approval-tree.dto';
+import { UpdateApprovalTreeDto } from './dto/update-approval-tree.dto';
+import { CreateApprovalDelegationDto } from './dto/create-approval-delegation.dto';
+import { UpdateApprovalDelegationDto } from './dto/update-approval-delegation.dto';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 
+@ApiTags('Approval')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
 @Controller('approval')
 export class ApprovalController {
   constructor(private readonly approvalService: ApprovalService) {}
 
-  @Get('inbox/:approverId')
-  async getPendingApprovals(@Param('approverId') approverId: string) {
-    return this.approvalService.getPendingApprovals(approverId);
+  @Post('trees')
+  createTree(@Body() dto: CreateApprovalTreeDto) {
+    return this.approvalService.createTree(dto);
+  }
+  @Get('trees')
+  findAllTrees(@Query() query: any) {
+    return this.approvalService.findAllTrees(query);
+  }
+  @Patch('trees/:id')
+  updateTree(@Param('id') id: string, @Body() dto: UpdateApprovalTreeDto) {
+    return this.approvalService.updateTree(id, dto);
+  }
+  @Delete('trees/:id')
+  deleteTree(@Param('id') id: string) {
+    return this.approvalService.deleteTree(id);
   }
 
-  @Post('init')
-  async initTree(@Body() body: { transactionId: string; approvalTreeId: string }) {
-    return this.approvalService.initApprovalTree(body.transactionId, body.approvalTreeId);
+  @Post('trees/bulk-delete')
+  bulkDeleteTrees(@Body() body: { ids: string[] }) {
+    return this.approvalService.bulkDeleteTrees(body.ids);
   }
 
-  @Post(':transactionId/approve')
-  async approve(
-    @Param('transactionId') transactionId: string,
-    @Body() body: { approvalTreeId: string; approverId: string; priority: number; notes: string }
+  @Post('trees/generate-from-positions')
+  generateFromPositions() {
+    return this.approvalService.generateFromPositions();
+  }
+
+  @Post('trees/:id/clone')
+  cloneTree(@Param('id') id: string) {
+    return this.approvalService.cloneTree(id);
+  }
+
+  @Post('trees/:id/reindex')
+  reindexPriority(@Param('id') id: string) {
+    return this.approvalService.reindexPriority(id);
+  }
+
+  @Post('trees/:id/apply-running')
+  applyToRunningTransactions(@Param('id') id: string) {
+    return this.approvalService.applyToRunningTransactions(id);
+  }
+
+  @Post('delegations')
+  createDelegation(@Body() dto: CreateApprovalDelegationDto) {
+    return this.approvalService.createDelegation(dto);
+  }
+  @Get('delegations')
+  findAllDelegations(@Query() query: any) {
+    return this.approvalService.findAllDelegations(query);
+  }
+  @Patch('delegations/:id')
+  updateDelegation(
+    @Param('id') id: string,
+    @Body() dto: UpdateApprovalDelegationDto,
   ) {
-    return this.approvalService.approve(transactionId, body.approvalTreeId, body.approverId, body.priority, body.notes);
+    return this.approvalService.updateDelegation(id, dto);
   }
-
-  @Post(':transactionId/reject')
-  async reject(
-    @Param('transactionId') transactionId: string,
-    @Body() body: { approvalTreeId: string; approverId: string; priority: number; notes: string }
-  ) {
-    return this.approvalService.reject(transactionId, body.approvalTreeId, body.approverId, body.priority, body.notes);
+  @Delete('delegations/:id')
+  deleteDelegation(@Param('id') id: string) {
+    return this.approvalService.deleteDelegation(id);
   }
 }

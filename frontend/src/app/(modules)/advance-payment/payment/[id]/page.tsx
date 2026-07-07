@@ -1,0 +1,227 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { Form, Input, Card, Button, message, Space, Row, Col, Tag, Timeline } from 'antd';
+import { useRouter, useParams } from 'next/navigation';
+import api from '@/lib/axios';
+import dayjs from 'dayjs';
+import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
+
+export default function PaymentDetailPage() {
+  const [form] = Form.useForm();
+  const router = useRouter();
+  const params = useParams();
+  const id = params?.id as string;
+  
+  const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [payment, setPayment] = useState<any>(null);
+  const [status, setStatus] = useState<string>('');
+  const [availableTransitions, setAvailableTransitions] = useState<any[]>([]);
+  const [history, setHistory] = useState<any[]>([]);
+  
+  const [transactionNodeId, setTransactionNodeId] = useState<string>('');
+  const [isWfOpen, setIsWfOpen] = useState(false);
+
+  useEffect(() => {
+    if (id) {
+      fetchData();
+    }
+  }, [id]);
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const dataRes = await api.get(`/v1/advance-payment/payments/${id}`);
+      const pmData = dataRes.data;
+      setPayment(pmData);
+      form.setFieldsValue(pmData);
+      
+      const txNode = pmData.TransactionNode;
+      if (txNode) {
+        setStatus(txNode.StatusCode);
+        setTransactionNodeId(txNode.id);
+        fetchTransitions(txNode.id);
+        fetchHistory(txNode.id);
+      } else {
+        setStatus('N/A');
+      }
+    } catch (err) {
+      console.error(err);
+      message.error('Lỗi khi tải chi tiết phiếu thanh toán');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchTransitions = async (txId: string) => {
+    try {
+      const res = await api.get(`/v1/transactions/${txId}/available-transitions`);
+      setAvailableTransitions(res.data);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const fetchHistory = async (txId: string) => {
+    try {
+      const res = await api.get(`/v1/transactions/${txId}/history`);
+      setHistory(res.data);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleTransition = async (transitionId: string) => {
+    setActionLoading(true);
+    try {
+      await api.post(`/v1/advance-payment/payments/${id}/submit`, { transitionId, comment: 'Đã xử lý' });
+      message.success('Thực hiện hành động thành công');
+      fetchData();
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Có lỗi khi thực hiện hành động');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  if (loading) return <div className="p-6">Đang tải dữ liệu...</div>;
+
+  return (
+    <div className="p-6 max-w-6xl mx-auto">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold flex items-center gap-3">
+          Chi tiết Phiếu Thanh Toán
+          {status === 'APPROVED' && <Tag color="green">APPROVED</Tag>}
+          {status === 'DRAFT' && <Tag color="default">DRAFT</Tag>}
+          {status === 'PENDING' && <Tag color="blue">PENDING</Tag>}
+          {status === 'REJECTED' && <Tag color="red">REJECTED</Tag>}
+          {status !== 'N/A' && !['APPROVED', 'DRAFT', 'PENDING', 'REJECTED'].includes(status) && <Tag color="purple">{status}</Tag>}
+        </h1>
+        <Space>
+          {availableTransitions.map(t => (
+            <Button 
+              key={t.id} 
+              type="primary" 
+              loading={actionLoading}
+              onClick={() => handleTransition(t.id)}
+            >
+              {t.TransitionName}
+            </Button>
+          ))}
+          {transactionNodeId && (
+            <Button onClick={() => setIsWfOpen(true)}>Sơ đồ Quy trình</Button>
+          )}
+          <Button onClick={() => router.push('/advance-payment/payment')}>Quay lại</Button>
+        </Space>
+      </div>
+
+      <Row gutter={24}>
+        <Col span={16}>
+          <Form form={form} layout="vertical" disabled={true}>
+            <Card title="Thông tin chung" className="mb-6 shadow-sm">
+              <Row gutter={16}>
+                <Col span={24}>
+                  <Form.Item name="Title" label="Tiêu đề / Lý do">
+                    <Input />
+                  </Form.Item>
+                </Col>
+                <Col span={8}>
+                  <Form.Item label="Tổng đề nghị (NV)">
+                    <div className="text-xl font-bold text-gray-700">
+                      {Number(payment?.TotalAmount || 0).toLocaleString()} VNĐ
+                    </div>
+                  </Form.Item>
+                </Col>
+                <Col span={8}>
+                  <Form.Item label="Tổng Kế toán duyệt">
+                    <div className="text-xl font-bold text-blue-600">
+                      {Number(payment?.AccountantTotalAmount || 0).toLocaleString()} VNĐ
+                    </div>
+                  </Form.Item>
+                </Col>
+                <Col span={8}>
+                  <Form.Item label="Đã cấn trừ tạm ứng">
+                    <div className="text-xl font-bold text-purple-600">
+                      {payment?.AdvanceClearingTransaction ? 'CÓ' : 'KHÔNG'}
+                    </div>
+                  </Form.Item>
+                </Col>
+                <Col span={24}>
+                  <Form.Item label="Tờ trình tham chiếu">
+                    <Input 
+                      value={payment?.Request ? `${payment.Request.TransactionNode?.TransactionSEQ} - ${payment.Request.Title}` : 'N/A'} 
+                      disabled 
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </Card>
+
+            <Card title="Chi tiết khoản mục chi phí" className="shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-gray-50 text-gray-700">
+                      <th className="p-3 border-b">Diễn giải</th>
+                      <th className="p-3 border-b text-right">Mức đề nghị (VNĐ)</th>
+                      <th className="p-3 border-b text-right">Kế toán duyệt (VNĐ)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {payment?.Details?.map((d: any, idx: number) => (
+                      <tr key={idx} className="border-b">
+                        <td className="p-3">{d.Description || 'N/A'}</td>
+                        <td className="p-3 text-right text-gray-500">
+                          {Number(d.EmployeeAmount || 0).toLocaleString()}
+                        </td>
+                        <td className="p-3 text-right font-medium text-blue-600">
+                          {Number(d.AccountantAmount || 0).toLocaleString()}
+                        </td>
+                      </tr>
+                    ))}
+                    {(!payment?.Details || payment.Details.length === 0) && (
+                      <tr>
+                        <td colSpan={3} className="p-3 text-center text-gray-500">Chưa có chi tiết</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          </Form>
+        </Col>
+        
+        <Col span={8}>
+          <Card title="Tiến trình phê duyệt" className="shadow-sm sticky top-6">
+            <Timeline
+              items={history.map(h => ({
+                color: h.ActionName?.toLowerCase().includes('reject') ? 'red' : 'green',
+                children: (
+                  <>
+                    <p className="font-semibold mb-1">{h.ActionName}</p>
+                    <p className="text-xs text-gray-500 mb-1">{dayjs(h.ActionDate).format('DD/MM/YYYY HH:mm:ss')}</p>
+                    <p className="text-sm">Bởi: {h.ActionBy}</p>
+                    {h.Comment && <p className="text-sm italic mt-1 text-gray-600">"{h.Comment}"</p>}
+                    <p className="text-xs mt-1">
+                      <Tag color="default">{h.FromStatus?.StatusName || 'Start'}</Tag>
+                      {" -> "}
+                      <Tag color="blue">{h.ToStatus?.StatusName || 'End'}</Tag>
+                    </p>
+                  </>
+                ),
+              }))}
+            />
+            {history.length === 0 && <p className="text-gray-500 italic">Chưa có lịch sử</p>}
+          </Card>
+        </Col>
+      </Row>
+
+      <WorkflowProcessModal
+        open={isWfOpen}
+        onCancel={() => setIsWfOpen(false)}
+        transactionId={transactionNodeId}
+      />
+    </div>
+  );
+}

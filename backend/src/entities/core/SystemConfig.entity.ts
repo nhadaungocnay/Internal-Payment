@@ -1,16 +1,31 @@
-import { Entity, PrimaryColumn, Column } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  UpdateDateColumn,
+} from 'typeorm';
 
-@Entity('sys_config')
+@Entity('SystemConfig')
 export class SystemConfig {
-  @PrimaryColumn({ type: 'varchar', length: 100 })
-  configKey: string;
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ type: 'varchar', length: 255, unique: true })
+  ConfigKey: string;
 
   @Column({ type: 'text' })
-  configValue: string;
+  ConfigValue: string;
 
-  @Column({ type: 'varchar', length: 20, default: 'string' })
-  dataType: string;
+  @Column({ type: 'varchar', length: 50 })
+  DataType: string;
 
-  @Column({ type: 'varchar', length: 255, nullable: true })
-  description: string;
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  Description: string;
+
+  @CreateDateColumn()
+  CreatedAt: Date;
+
+  @UpdateDateColumn()
+  UpdatedAt: Date;
 }

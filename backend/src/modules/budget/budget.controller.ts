@@ -1,30 +1,101 @@
-import { Controller, Post, Body, Param, Get } from '@nestjs/common';
-import { BudgetService } from './budget.service';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Body,
+  Param,
+  UseGuards,
+  Query,
+} from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { BudgetService } from './services/budget.service';
+import { Budget } from '../../entities/budget/Budget.entity';
+import { BudgetPeriod } from '../../entities/budget/BudgetPeriod.entity';
 
-@Controller('budget')
+@ApiTags('Budget')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
+@Controller('v1/budgets')
 export class BudgetController {
   constructor(private readonly budgetService: BudgetService) {}
 
-  @Get('availability/:budgetPeriodId/:amount')
-  async checkAvailability(
-    @Param('budgetPeriodId') budgetPeriodId: string,
-    @Param('amount') amount: number
-  ) {
-    return this.budgetService.checkAvailability(budgetPeriodId, amount);
+  @Get()
+  @ApiOperation({ summary: 'Lấy danh sách quỹ ngân sách' })
+  async getBudgets(@Query() query: any) {
+    return this.budgetService.getBudgets(query);
   }
 
-  @Post('reserve')
-  async reserve(@Body() body: { budgetPeriodId: string; referenceId: string; amount: number }) {
-    return this.budgetService.reserveFund(body.budgetPeriodId, body.referenceId, body.amount);
+  @Get('master/periods')
+  @ApiOperation({ summary: 'Lấy danh sách Master Data Kỳ' })
+  async getMasterPeriods(@Query() query: any) {
+    return this.budgetService.getPeriods(query);
   }
 
-  @Post('commit/:transactionId')
-  async commit(@Param('transactionId') transactionId: string) {
-    return this.budgetService.commitFund(transactionId);
+  @Post('master/periods')
+  @ApiOperation({ summary: 'Tạo Kỳ mới (Master Data)' })
+  async createMasterPeriod(@Body() payload: any) {
+    return this.budgetService.createPeriod(payload);
   }
 
-  @Post('cancel/:transactionId')
-  async cancel(@Param('transactionId') transactionId: string) {
-    return this.budgetService.cancelFund(transactionId);
+  @Post('master/periods/bulk-delete')
+  @ApiOperation({ summary: 'Xóa hàng loạt Kỳ (Master Data)' })
+  async bulkDeleteMasterPeriods(@Body() body: { ids: string[] }) {
+    return this.budgetService.bulkDeleteMasterPeriods(body.ids);
+  }
+
+  @Post()
+  @ApiOperation({ summary: 'Tạo Quỹ mới' })
+  async createBudget(@Body() payload: Partial<Budget>) {
+    return this.budgetService.createBudget(payload);
+  }
+
+  @Post('bulk-delete')
+  @ApiOperation({ summary: 'Xóa hàng loạt Quỹ' })
+  async bulkDeleteBudgets(@Body() body: { ids: string[] }) {
+    return this.budgetService.bulkDeleteBudgets(body.ids);
+  }
+
+  @Get('periods')
+  @ApiOperation({ summary: 'Lấy danh sách tất cả các Kỳ Ngân sách' })
+  async findAllPeriods(@Query() query: any) {
+    return this.budgetService.findAllPeriods(query);
+  }
+
+  @Post('periods')
+  @ApiOperation({ summary: 'Tạo Kỳ Ngân sách mới' })
+  async createPeriod(@Body() payload: Partial<BudgetPeriod>) {
+    return this.budgetService.createBudgetPeriod(payload);
+  }
+
+  @Post('periods/bulk-delete')
+  @ApiOperation({ summary: 'Xóa hàng loạt Phân bổ' })
+  async bulkDeletePeriods(@Body() body: { ids: string[] }) {
+    return this.budgetService.bulkDeletePeriods(body.ids);
+  }
+
+  @Get('periods/:id')
+  @ApiOperation({ summary: 'Lấy chi tiết Kỳ Ngân sách' })
+  async findPeriodById(@Param('id') id: string) {
+    return this.budgetService.findPeriodById(id);
+  }
+
+  @Patch('master/periods/:id')
+  @ApiOperation({ summary: 'Cập nhật Master Data Kỳ' })
+  async updateMasterPeriod(@Param('id') id: string, @Body() payload: any) {
+    return this.budgetService.updatePeriod(id, payload);
+  }
+
+  @Patch(':id')
+  @ApiOperation({ summary: 'Cập nhật Quỹ' })
+  async updateBudget(@Param('id') id: string, @Body() payload: any) {
+    return this.budgetService.updateBudget(id, payload);
+  }
+
+  @Patch('periods/:id')
+  @ApiOperation({ summary: 'Cập nhật Kỳ Ngân sách' })
+  async updatePeriod(@Param('id') id: string, @Body() payload: any) {
+    return this.budgetService.updateBudgetPeriod(id, payload);
   }
 }

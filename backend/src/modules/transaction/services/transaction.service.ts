@@ -1,0 +1,202 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { EntityManager, Repository, FindOptionsWhere, ILike } from 'typeorm';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Transaction } from '../../../entities/transaction/Transaction.entity';
+import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
+import { WorkflowHistory } from '../../../entities/workflow/WorkflowHistory.entity';
+import { SeqGeneratorService } from './seq-generator.service';
+
+@Injectable()
+export class TransactionService {
+  constructor(
+    private readonly seqGenerator: SeqGeneratorService,
+    @InjectRepository(Transaction)
+    private readonly txRepo: Repository<Transaction>,
+  ) {}
+
+  /**
+   * Creates a new Unified Transaction Node.
+   * MUST be called inside an active transaction manager.
+   */
+  async createNode(
+    transactionTypeId: string,
+    title: string,
+    referenceId: string,
+    manager: EntityManager,
+    createdBy?: string,
+    payload: any = {},
+  ): Promise<Transaction> {
+    const seq = await this.seqGenerator.generate(transactionTypeId, manager);
+    const txType = await manager.findOne(TransactionType, {
+      where: { id: transactionTypeId },
+    });
+
+    if (!txType) {
+      throw new NotFoundException(
+        `TransactionType with ID ${transactionTypeId} not found`,
+      );
+    }
+
+    let wfName = txType.WorkflowName;
+    let wfCode = txType.WorkflowCode;
+    let initialStatusId = null;
+    let initialStatusCode = 'DRAFT';
+    let initialStatusName = 'Bản nháp';
+
+    if (txType.WorkflowID) {
+      // Fallback: If WorkflowName is missing but WorkflowID exists, try to fetch it
+      if (!wfName) {
+        try {
+          const wfRepo = manager.getRepository('workflow');
+          const wf = await wfRepo.findOne({ where: { id: txType.WorkflowID } });
+          if (wf) {
+            wfName = (wf as any).WorkflowName;
+            wfCode = (wf as any).WorkflowCode;
+          }
+        } catch (e) {
+          // Ignore if not found
+        }
+      }
+
+      // Try to find the Start Node (IsInitial = true) or fallback to first status
+      try {
+        const wfStatusRepo = manager.getRepository('workflow_status');
+        const startStatus =
+          (await wfStatusRepo.findOne({
+            where: { WorkflowID: txType.WorkflowID, IsInitial: true },
+          })) ||
+          (await wfStatusRepo.findOne({
+            where: { WorkflowID: txType.WorkflowID },
+          }));
+        if (startStatus) {
+          initialStatusId = (startStatus as any).id;
+          initialStatusCode =
+            (startStatus as any).StatusCode || initialStatusCode;
+          initialStatusName =
+            (startStatus as any).StatusName || initialStatusName;
+        }
+      } catch (e) {
+        // Ignore if not found
+      }
+    }
+
+    const node = manager.create(Transaction, {
+      TransactionSEQ: seq,
+      TransactionTypeID: transactionTypeId,
+      TransactionTypeCode: txType.TransactionTypeCode,
+      TransactionTypeName: txType.TransactionTypeName,
+      ReferenceID: referenceId,
+      Title: title,
+      StatusID: initialStatusId,
+      StatusCode: initialStatusCode,
+      StatusName: initialStatusName,
+      WorkflowID: txType.WorkflowID,
+      WorkflowCode: wfCode,
+      WorkflowName: wfName,
+      CreatedBy: createdBy,
+      ApprovalTreeID: payload?.ApprovalTreeID || null,
+    });
+
+    const savedNode = await manager.save(Transaction, node);
+
+    // Tạo lịch sử trạng thái khởi tạo
+    if (initialStatusId) {
+      try {
+        const wfHistory = manager.create(WorkflowHistory, {
+          TransactionID: savedNode.id,
+          FromStatusID: undefined,
+          ToStatusID: initialStatusId,
+          CreatedBy: createdBy,
+          Comment: 'Giao dịch được khởi tạo',
+        });
+        await manager.save(WorkflowHistory, wfHistory);
+      } catch (err) {
+        console.warn('Could not save initial WorkflowHistory:', err.message);
+      }
+    }
+
+    if (txType.TargetEntity && !payload?.skipTargetEntity) {
+      try {
+        const targetRepo = manager.getRepository(txType.TargetEntity);
+        const targetRecord = targetRepo.create({
+          TransactionNodeID: savedNode.id,
+          Title: title,
+          ...payload,
+        });
+        await targetRepo.save(targetRecord);
+      } catch (err) {
+        console.warn(
+          `Could not save to TargetEntity ${txType.TargetEntity}:`,
+          err.message,
+        );
+      }
+    }
+
+    return savedNode;
+  }
+
+  async updateStatus(
+    transactionId: string,
+    statusCode: string,
+    statusName: string,
+    manager: EntityManager,
+  ): Promise<Transaction> {
+    const node = await manager.findOne(Transaction, {
+      where: { id: transactionId },
+    });
+    if (!node) {
+      throw new NotFoundException(
+        `Transaction with ID ${transactionId} not found`,
+      );
+    }
+
+    node.StatusCode = statusCode;
+    node.StatusName = statusName;
+
+    return manager.save(Transaction, node);
+  }
+
+  async findAll(query?: any): Promise<[Transaction[], number]> {
+    const where: FindOptionsWhere<Transaction> = {};
+    if (query?.search) {
+      where.Title = ILike(`%${query.search}%`);
+    }
+    if (query?.transactionTypeId) {
+      where.TransactionTypeID = query.transactionTypeId;
+    }
+
+    // Default sort by CreatedAt DESC
+    const order: any = { CreatedAt: 'DESC' };
+
+    return this.txRepo.findAndCount({ where, order });
+  }
+
+  async findOne(id: string): Promise<Transaction> {
+    const node = await this.txRepo.findOne({ where: { id: id } });
+    if (!node) {
+      throw new NotFoundException(`Transaction with ID ${id} not found`);
+    }
+    return node;
+  }
+
+  async getHistory(transactionId: string): Promise<any[]> {
+    const historyList = await this.txRepo.manager.find(WorkflowHistory, {
+      where: { TransactionID: transactionId },
+      order: { CreatedAt: 'ASC' },
+      relations: { FromStatus: true, ToStatus: true, Transition: true },
+    });
+
+    return historyList.map((h) => ({
+      ...h,
+      ActionName:
+        h.TransitionName || h.Transition?.TransitionName || 'Chuyển trạng thái',
+      ActionDate: h.CreatedAt,
+      ActionBy: h.CreatedBy,
+      FromStatus:
+        h.FromStatus ||
+        (h.FromStatusName ? { StatusName: h.FromStatusName } : null),
+      ToStatus:
+        h.ToStatus || (h.ToStatusName ? { StatusName: h.ToStatusName } : null),
+    }));
+  }
+}

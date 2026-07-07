@@ -1,0 +1,184 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository, DataSource } from 'typeorm';
+import { Request as RequestEntity } from '../../../entities/request/Request.entity';
+import { RequestDetail } from '../../../entities/request/RequestDetail.entity';
+import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
+import { BudgetDepartment } from '../../../entities/budget/BudgetDepartment.entity';
+import { ApprovalTree } from '../../../entities/master-data/ApprovalTree.entity';
+import { TransactionService } from '../../transaction/services/transaction.service';
+import { BudgetService } from '../../budget/services/budget.service';
+import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
+import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
+
+@Injectable()
+export class RequestService {
+  constructor(
+    @InjectRepository(RequestEntity)
+    private readonly requestRepo: Repository<RequestEntity>,
+    private readonly transactionService: TransactionService,
+    private readonly budgetService: BudgetService,
+    private readonly budgetReconcileService: BudgetReconcileService,
+    private readonly workflowEngineService: WorkflowEngineService,
+    private readonly dataSource: DataSource,
+  ) {}
+
+  async create(payload: any, userId: string) {
+    return this.dataSource.transaction(async (manager) => {
+      const {
+        TransactionTypeID,
+        Title,
+        DepartmentID,
+        BudgetPeriodID,
+        ApprovalTreeID,
+        Details,
+      } = payload;
+
+      // Validation Ngân sách đã được gỡ bỏ theo Triết lý thả cửa. User được chọn tự do.
+
+      const txNode = await this.transactionService.createNode(
+        TransactionTypeID,
+        Title,
+        '',
+        manager,
+        userId,
+        { skipTargetEntity: true, ApprovalTreeID },
+      );
+
+      let buyerId: string | undefined = undefined;
+      if (ApprovalTreeID) {
+        const tree = await manager.findOne(ApprovalTree, {
+          where: { id: ApprovalTreeID },
+        });
+        if (tree) {
+          buyerId = tree.BuyerID;
+        }
+      }
+
+      let totalAmount = 0;
+      const requestDetails = [];
+
+      let seqIndex = 1;
+      for (const d of Details || []) {
+        const qty = Number(d.Quantity) || 0;
+        const price = Number(d.Price) || 0;
+        const amount = qty * price;
+        totalAmount += amount;
+
+        const detail = manager.create(RequestDetail, {
+          SEQ: seqIndex++,
+          Description: d.Description,
+          ProductID: d.ProductID,
+          ExpenseID: d.ExpenseID,
+          UnitID: d.UnitID,
+          Price: price,
+          Quantity: qty,
+          Amount: amount,
+          QuantityRemaining: qty,
+        });
+        requestDetails.push(detail);
+      }
+
+      const request = manager.create(RequestEntity, {
+        TransactionNodeID: txNode.id,
+        Title,
+        RequesterID: userId,
+        DepartmentID,
+        BudgetPeriodID,
+        ApprovalTreeID,
+        BuyerID: buyerId,
+        TotalAmount: totalAmount,
+        TotalAmountRemaining: totalAmount,
+      });
+
+      const savedReq = await manager.save(RequestEntity, request);
+
+      // Update details RequestID
+      for (const d of requestDetails) {
+        d.RequestID = savedReq.id;
+        await manager.save(RequestDetail, d);
+      }
+
+      return savedReq;
+    });
+  }
+
+  async findAll(query: any) {
+    const qb = this.requestRepo
+      .createQueryBuilder('req')
+      .leftJoinAndSelect('req.TransactionNode', 'tx')
+      .leftJoinAndSelect('req.Department', 'dept')
+      .leftJoinAndSelect('req.BudgetPeriod', 'bp')
+      .orderBy('req.CreatedAt', 'DESC');
+
+    if (query.search) {
+      qb.andWhere('req.Title LIKE :search OR tx.TransactionSEQ LIKE :search', {
+        search: `%${query.search}%`,
+      });
+    }
+
+    const page = query.page ? parseInt(query.page) : 1;
+    const limit = query.limit ? parseInt(query.limit) : 10;
+    qb.skip((page - 1) * limit).take(limit);
+
+    const [data, total] = await qb.getManyAndCount();
+    return { data, total };
+  }
+
+  async findOne(id: string) {
+    const req = await this.requestRepo.findOne({
+      where: { id: id },
+      relations: {
+        TransactionNode: true,
+        Department: true,
+        BudgetPeriod: { Budget: true },
+        ApprovalTree: true,
+        Details: { Product: true, Expense: true, Unit: true },
+      },
+    });
+
+    if (!req) {
+      throw new NotFoundException(`Request with ID ${id} not found`);
+    }
+    return req;
+  }
+
+  async submit(id: string, userId: string, payload: any = {}) {
+    return this.dataSource.transaction(async (manager) => {
+      const req = await manager.findOne(RequestEntity, {
+        where: { id: id },
+        relations: { TransactionNode: true, Details: true },
+      });
+      if (!req) throw new NotFoundException(`Request ${id} not found`);
+
+      // 1. Tính lại TotalAmount
+      let totalAmount = 0;
+      for (const d of req.Details) {
+        totalAmount += Number(d.Amount) || 0;
+      }
+      req.TotalAmount = totalAmount;
+      req.TotalAmountRemaining = totalAmount;
+      await manager.save(RequestEntity, req);
+
+      // 3. Thực thi Transition (Trình duyệt)
+      // TransitionID is passed in payload
+      const transitionId = payload.transitionId;
+      if (!transitionId) {
+        throw new BadRequestException('Transition ID is required for submit');
+      }
+
+      await this.workflowEngineService.executeTransition(
+        req.TransactionNodeID,
+        transitionId,
+        { comment: payload.comment },
+        { id: userId },
+      );
+
+      return { success: true, message: 'Trình duyệt Tờ trình thành công' };
+    });
+  }
+}

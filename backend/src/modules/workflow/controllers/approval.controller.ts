@@ -1,0 +1,33 @@
+import { Controller, Get, Post, Req } from '@nestjs/common';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ApprovalInboxService } from '../services/approval-inbox.service';
+
+@ApiTags('Approval Inbox')
+@Controller('v1/approval')
+export class ApprovalController {
+  constructor(private readonly approvalInboxService: ApprovalInboxService) {}
+
+  @Get('inbox')
+  @ApiOperation({
+    summary: 'Lấy danh sách các giao dịch chờ user hiện tại duyệt',
+  })
+  async getInbox(@Req() req: any) {
+    // Giả lập user nếu chưa có auth hoàn chỉnh
+    const currentUser = req.user || {
+      id: 'system',
+      EmployeeID: 'system',
+      username: 'System User',
+    };
+    return this.approvalInboxService.getInboxForUser(currentUser);
+  }
+
+  @Post('seed-transfer-workflow')
+  @ApiOperation({
+    summary: 'Khởi tạo dữ liệu mẫu Workflow cho Budget Transfer',
+  })
+  async seedTransferWorkflow() {
+    const dataSource = (this.approvalInboxService as any).transactionRepo
+      .manager.connection;
+    return this.approvalInboxService.seedTransferWorkflow(dataSource);
+  }
+}

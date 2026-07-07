@@ -1,31 +1,43 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  UpdateDateColumn,
+} from 'typeorm';
 
-@Entity('sys_attachments')
+@Entity('Attachment')
 export class Attachment {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ type: 'varchar', length: 50 })
-  referenceType: string;
-
-  @Column({ type: 'uuid' })
-  referenceId: string;
-
-  @Column({ type: 'varchar', length: 255 })
-  fileName: string;
-
-  @Column({ type: 'int' })
-  fileSize: number;
-
-  @Column({ type: 'varchar', length: 50 })
-  mimeType: string;
-
   @Column({ type: 'varchar', length: 500 })
-  storageUrl: string;
+  FileName: string;
+
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  FileExtension: string;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  MimeType: string;
+
+  @Column({ type: 'int', nullable: true })
+  FileSize: number;
+
+  @Column({ type: 'varchar', length: 1000 })
+  StoragePath: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  ReferenceModel: string;
 
   @Column({ type: 'uuid', nullable: true })
-  uploadedBy: string;
+  ReferenceID: string;
+
+  @Column({ type: 'uuid' })
+  UploadedBy: string;
 
   @CreateDateColumn()
-  createdAt: Date;
+  CreatedAt: Date;
+
+  @UpdateDateColumn()
+  UpdatedAt: Date;
 }

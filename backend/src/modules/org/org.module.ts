@@ -1,10 +1,14 @@
-import { Module } from "@nestjs/common";
-import { OrgController } from "./org.controller";
-import { OrgService } from "./org.service";
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { OrgService } from './org.service';
+import { OrgController } from './org.controller';
+import { Department } from '../../entities/master-data/Department.entity';
+import { Employee } from '../../entities/master-data/Employee.entity';
+import { ApprovalPosition } from '../../entities/master-data/ApprovalPosition.entity';
 
 @Module({
+  imports: [TypeOrmModule.forFeature([Department, Employee, ApprovalPosition])],
   controllers: [OrgController],
   providers: [OrgService],
-  exports: [OrgService]
 })
 export class OrgModule {}

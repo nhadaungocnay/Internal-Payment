@@ -1,0 +1,25 @@
+import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
+
+@Entity('WorkflowScriptRegistry')
+export class WorkflowScriptRegistry {
+  @PrimaryGeneratedColumn('uuid', { name: 'id' })
+  id: string;
+
+  @Column({ name: 'ScriptCode', type: 'varchar', length: 255 })
+  ScriptCode: string;
+
+  @Column({ name: 'ScriptName', type: 'nvarchar', length: 500, nullable: true })
+  ScriptName: string;
+
+  @Column({ name: 'ScriptType', type: 'varchar', length: 50, nullable: true })
+  ScriptType: string; // CONDITION / VALIDATOR / POST_FUNCTION
+
+  @Column({ name: 'ScriptContent', type: 'text', nullable: true })
+  ScriptContent: string;
+
+  @Column({ name: 'Active', type: 'boolean', default: true })
+  Active: boolean;
+
+  @Column({ name: 'IsSystem', type: 'boolean', default: false, nullable: true })
+  IsSystem: boolean;
+}

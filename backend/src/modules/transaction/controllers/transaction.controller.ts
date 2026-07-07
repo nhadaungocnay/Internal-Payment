@@ -1,0 +1,96 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Req,
+  Param,
+  ParseIntPipe,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
+import { DataSource } from 'typeorm';
+import { TransactionLinkService } from '../services/transaction-link.service';
+import { TransactionService } from '../services/transaction.service';
+import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
+
+@ApiTags('Transaction Graph')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
+@Controller('v1/transactions')
+export class TransactionController {
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly linkService: TransactionLinkService,
+    private readonly transactionService: TransactionService,
+  ) {}
+
+  @Get()
+  @ApiOperation({ summary: 'Lấy danh sách giao dịch' })
+  async getTransactions(@Query() query: any) {
+    const [data, total] = await this.transactionService.findAll(query);
+    return { data, total };
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Lấy chi tiết một giao dịch' })
+  @ApiParam({ name: 'id', description: 'Transaction ID' })
+  async getTransaction(@Param('id') id: string) {
+    return this.transactionService.findOne(id);
+  }
+
+  @Get(':id/history')
+  @ApiOperation({ summary: 'Lấy lịch sử giao dịch' })
+  @ApiParam({ name: 'id', description: 'Transaction ID' })
+  async getHistory(@Param('id') id: string) {
+    return this.transactionService.getHistory(id);
+  }
+
+  @Get(':id/related')
+  @ApiOperation({ summary: 'Lấy đồ thị liên kết giao dịch (DAG)' })
+  @ApiParam({ name: 'id', description: 'Transaction ID' })
+  async getRelatedTransactions(
+    @Param('id') id: string,
+    @Query('depth') depth?: string,
+  ) {
+    const maxDepth = depth ? parseInt(depth, 10) : 5;
+    return this.linkService.findRelated(id, maxDepth);
+  }
+
+  @Post()
+  @ApiOperation({ summary: 'Tạo mới một giao dịch' })
+  async createTransaction(
+    @Body()
+    body: {
+      transactionTypeId: string;
+      title: string;
+      referenceId?: string;
+      payload?: any;
+    },
+    @Req() req: any,
+  ) {
+    const { transactionTypeId, title, referenceId, payload } = body;
+    // Sử dụng transaction manager để lưu
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    try {
+      const node = await this.transactionService.createNode(
+        transactionTypeId,
+        title,
+        referenceId || '',
+        queryRunner.manager,
+        req.user?.id || 'system',
+        payload || {},
+      );
+      await queryRunner.commitTransaction();
+      return node;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
+  }
+}

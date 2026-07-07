@@ -1,0 +1,75 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 14
+    },
+    "auditLog": "logs/.dfbd421f97730ba578bb5d2630a5743c9bdee34e-audit.json",
+    "files": [
+        {
+            "date": 1782118689577,
+            "name": "logs/application-2026-06-22.log",
+            "hash": "2af6e63fa67004e92b9ac0bcf47437e49f9bde2caf0a8453815570af380be7b6"
+        },
+        {
+            "date": 1782179536701,
+            "name": "logs/application-2026-06-23.log",
+            "hash": "b6d921949fe700207e9cbe2dbf3deb7ca22e7e07c902de0ed98189c36ec9ea32"
+        },
+        {
+            "date": 1782267570492,
+            "name": "logs/application-2026-06-24.log",
+            "hash": "f1f99496d9ce9a35b91b59785051c1afec6e5db980da38990c5d40c10c645a66"
+        },
+        {
+            "date": 1782375071721,
+            "name": "logs/application-2026-06-25.log",
+            "hash": "3083d6db130b7fe3448111c9a8833072b8f316d5876c6feadb0d7580755c8219"
+        },
+        {
+            "date": 1782441463946,
+            "name": "logs/application-2026-06-26.log",
+            "hash": "1bf1eaad60c10454d14f81b5754e877635a7f824e65b2002c6a8f2e55f425184"
+        },
+        {
+            "date": 1782526566548,
+            "name": "logs/application-2026-06-27.log",
+            "hash": "1925000128676d96ddfa2fda256147178ddf0dc414e2ee0f1fee05b05da2c893"
+        },
+        {
+            "date": 1782699685406,
+            "name": "logs/application-2026-06-29.log",
+            "hash": "08442de76e5742d2a10ca38dc460cd571ba1703050043bc573f3a91c05246127"
+        },
+        {
+            "date": 1782784819054,
+            "name": "logs/application-2026-06-30.log",
+            "hash": "3239133bbdc070446de7f47f5cbe03749161424c63c0d0274930305f0567d256"
+        },
+        {
+            "date": 1782881975185,
+            "name": "logs/application-2026-07-01.log",
+            "hash": "efdeda4f786b5ea71ce39f4ec5433223a40ac48165dd0393bc1ff50afd528ac1"
+        },
+        {
+            "date": 1782960980493,
+            "name": "logs/application-2026-07-02.log",
+            "hash": "602e75db2cb20fe35935786ce41a005686df798a59cbcdf1cf5fcca5e90ce2f7"
+        },
+        {
+            "date": 1783135919513,
+            "name": "logs/application-2026-07-04.log",
+            "hash": "60104b7e7e628a9c84777d2bde0b9b39135bd4cbe4756b490ddd285e66e47898"
+        },
+        {
+            "date": 1783226631577,
+            "name": "logs/application-2026-07-05.log",
+            "hash": "bb81bc0e539acc95afa18fed78f6cccdcc7df64edb1427c6dc35ec63ddd8b6bf"
+        },
+        {
+            "date": 1783303251867,
+            "name": "logs/application-2026-07-06.log",
+            "hash": "54c37d4cf6877403dd566fcb99c61d57ea22dae4ce652087f29cb2589d33da7b"
+        }
+    ],
+    "hashType": "sha256"
+}

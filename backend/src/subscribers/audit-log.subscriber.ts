@@ -1,0 +1,51 @@
+import {
+  EventSubscriber,
+  EntitySubscriberInterface,
+  InsertEvent,
+  UpdateEvent,
+  RemoveEvent,
+} from 'typeorm';
+import { AuditLog } from '../entities/core/AuditLog.entity';
+
+@EventSubscriber()
+export class AuditLogSubscriber implements EntitySubscriberInterface {
+  async afterInsert(event: InsertEvent<any>) {
+    if (event.metadata.targetName === 'AuditLog') return;
+
+    const log = new AuditLog();
+    log.Action = 'INSERT';
+    log.ModelName = event.metadata.targetName;
+    log.RecordID = event.entity?.id || 'Unknown';
+    log.NewValues = JSON.stringify(event.entity);
+    log.UserID = 'System'; // Replace with actual context user when integrated with cls-hooked or similar
+
+    await event.manager.save(AuditLog, log);
+  }
+
+  async afterUpdate(event: UpdateEvent<any>) {
+    if (event.metadata.targetName === 'AuditLog') return;
+
+    const log = new AuditLog();
+    log.Action = 'UPDATE';
+    log.ModelName = event.metadata.targetName;
+    log.RecordID = event.entity?.id || 'Unknown';
+    log.OldValues = JSON.stringify(event.databaseEntity);
+    log.NewValues = JSON.stringify(event.entity);
+    log.UserID = 'System';
+
+    await event.manager.save(AuditLog, log);
+  }
+
+  async afterRemove(event: RemoveEvent<any>) {
+    if (event.metadata.targetName === 'AuditLog') return;
+
+    const log = new AuditLog();
+    log.Action = 'DELETE';
+    log.ModelName = event.metadata.targetName;
+    log.RecordID = event.entityId || 'Unknown';
+    log.OldValues = JSON.stringify(event.databaseEntity);
+    log.UserID = 'System';
+
+    await event.manager.save(AuditLog, log);
+  }
+}

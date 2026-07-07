@@ -1,0 +1,114 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { Table, Button, Space, Input, Card, message, Tag } from 'antd';
+import { PlusOutlined, SearchOutlined, EyeOutlined } from '@ant-design/icons';
+import api from '@/lib/axios';
+import dayjs from 'dayjs';
+import { useRouter } from 'next/navigation';
+
+export default function RequestListPage() {
+  const router = useRouter();
+  const [data, setData] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [total, setTotal] = useState(0);
+  const [filterParams, setFilterParams] = useState({ search: '', page: 1, limit: 10 });
+
+  const fetchRequests = async (params = filterParams) => {
+    setLoading(true);
+    try {
+      const res = await api.get('/v1/requests', { params });
+      setData(res.data.data);
+      setTotal(res.data.total);
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Không thể tải danh sách tờ trình');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchRequests(filterParams);
+  }, [filterParams]);
+
+  const handleTableChange = (pagination: any) => {
+    setFilterParams({ ...filterParams, page: pagination.current, limit: pagination.pageSize });
+  };
+
+  const columns = [
+    { 
+      title: 'Mã số', 
+      dataIndex: ['TransactionNode', 'TransactionSEQ'], 
+      key: 'TransactionSEQ' 
+    },
+    { title: 'Tiêu đề', dataIndex: 'Title', key: 'Title' },
+    { 
+      title: 'Phòng ban', 
+      dataIndex: ['Department', 'DepartmentName'], 
+      key: 'DepartmentName' 
+    },
+    { 
+      title: 'Tổng tiền', 
+      dataIndex: 'TotalAmount', 
+      key: 'TotalAmount',
+      render: (val: number) => val ? val.toLocaleString() + ' VNĐ' : '0 VNĐ'
+    },
+    { 
+      title: 'Trạng thái', 
+      dataIndex: ['TransactionNode', 'StatusName'], 
+      key: 'StatusName',
+      render: (val: string) => <Tag color="blue">{val || 'N/A'}</Tag>
+    },
+    { 
+      title: 'Ngày tạo', 
+      dataIndex: 'CreationTimestamp', 
+      key: 'CreationTimestamp',
+      render: (val: string) => val ? dayjs(val).format('DD/MM/YYYY HH:mm') : ''
+    },
+    {
+      title: 'Thao tác',
+      key: 'actions',
+      render: (_: any, record: any) => (
+        <Space>
+          <Button 
+            icon={<EyeOutlined />} 
+            onClick={() => router.push(`/request/${record.id}`)}
+            title="Chi tiết" 
+          />
+        </Space>
+      ),
+    },
+  ];
+
+  return (
+    <div className="p-6">
+      <div className="flex justify-between items-center mb-4">
+        <h1 className="text-2xl font-semibold">Danh sách Tờ trình Mua sắm (Request)</h1>
+        <Space>
+          <Input.Search 
+            placeholder="Tìm kiếm tờ trình..." 
+            onSearch={val => setFilterParams({ ...filterParams, search: val, page: 1 })} 
+            allowClear 
+            enterButton={<SearchOutlined />}
+            style={{ width: 300 }}
+          />
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => router.push('/request/create')}>
+            Tạo mới
+          </Button>
+        </Space>
+      </div>
+
+      <Card className="shadow-sm">
+        <Table 
+          columns={columns} 
+          dataSource={data} 
+          rowKey={(record) => record.id}
+          loading={loading}
+          pagination={{ current: filterParams.page, pageSize: filterParams.limit, total }}
+          onChange={handleTableChange}
+          scroll={{ x: 1000 }}
+        />
+      </Card>
+    </div>
+  );
+}
