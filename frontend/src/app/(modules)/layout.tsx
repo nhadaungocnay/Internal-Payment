@@ -66,7 +66,35 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
     };
   }, []);
 
-  const rootSubmenuKeys = ['org', 'master-data', 'approval', 'budget', 'transaction', 'workflow', 'request', 'advance-payment', 'accountant'];
+  // Auto-expand menu based on current path
+  useEffect(() => {
+    const items = getMenuItems(router);
+    const findParentKeys = (menuArray: any[], target: string): string[] | null => {
+      for (const item of menuArray) {
+        if (item.key === target) return [];
+        if (item.children) {
+          const childKeys = findParentKeys(item.children, target);
+          if (childKeys !== null) return [item.key, ...childKeys];
+        }
+      }
+      return null;
+    };
+    
+    const parentKeys = findParentKeys(items, pathname);
+    if (parentKeys && parentKeys.length > 0) {
+      setOpenKeys(parentKeys);
+    }
+  }, [pathname, router]);
+
+  const rootSubmenuKeys = [
+    '/org/department', 
+    'master-data', 
+    'approval', 
+    'budget', 
+    'transaction', 
+    'workflow', 
+    'system-config-group'
+  ];
 
   const onOpenChange = (keys: string[]) => {
     const latestOpenKey = keys.find((key) => openKeys.indexOf(key) === -1);
