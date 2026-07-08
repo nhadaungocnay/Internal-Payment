@@ -83,7 +83,16 @@ export class ApprovalService {
     if (query?.search) {
       where.TreeName = caseInsensitiveLike(`%${query.search}%`);
     }
-    return await this.treeRepo.find({ where });
+    if (query?.active !== undefined) {
+      where.Active = query.active === 'true' || query.active === true;
+    }
+    if (query?.isTemplate !== undefined) {
+      where.IsTemplate = query.isTemplate === 'true' || query.isTemplate === true;
+    }
+    if (query?.ApprovalTreeType) {
+      where.ApprovalTreeType = query.ApprovalTreeType;
+    }
+    return await this.treeRepo.find({ where, order: { CreatedAt: 'DESC' } });
   }
 
   async updateTree(id: string, dto: UpdateApprovalTreeDto) {

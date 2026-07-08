@@ -30,7 +30,7 @@ export default function AdvanceCreatePage() {
       const [txRes, reqRes, treeRes] = await Promise.all([
         api.get('/v1/transaction-types'),
         api.get('/v1/requests?limit=100'), // Lấy danh sách Request để chọn
-        api.get('/v1/approval/trees')
+        api.get('/approval/trees?active=true&ApprovalTreeType=DEPARTMENT&isTemplate=false')
       ]);
       setTxTypes(txRes.data.filter((t: any) => t.TargetEntity === 'Advance' || t.TransactionTypeCode.includes('ADV')));
       setRequests(reqRes.data.data || reqRes.data);

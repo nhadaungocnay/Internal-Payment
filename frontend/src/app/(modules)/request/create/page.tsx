@@ -32,7 +32,7 @@ export default function RequestCreatePage() {
     try {
       const [txRes, treeRes, prodRes, expRes, unitRes, empRes] = await Promise.all([
         api.get('/v1/transaction-types'),
-        api.get('/approval/trees?active=true'),
+        api.get('/approval/trees?active=true&ApprovalTreeType=DEPARTMENT&isTemplate=false'),
         api.get('/product/items?withDeleted=true'),
         api.get('/expense/items?withDeleted=true'),
         api.get('/product/units'),

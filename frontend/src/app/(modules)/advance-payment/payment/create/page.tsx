@@ -34,7 +34,7 @@ export default function PaymentCreatePage() {
       const [txRes, reqRes, treeRes] = await Promise.all([
         api.get('/v1/transaction-types'),
         api.get('/v1/requests?limit=100'),
-        api.get('/v1/approval/trees')
+        api.get('/approval/trees?active=true&ApprovalTreeType=DEPARTMENT&isTemplate=false')
       ]);
       setTxTypes(txRes.data.filter((t: any) => t.TargetEntity === 'Payment' || t.TransactionTypeCode.includes('PAY') || t.TransactionTypeCode.includes('CLEARANCE')));
       setRequests(reqRes.data.data || reqRes.data);
