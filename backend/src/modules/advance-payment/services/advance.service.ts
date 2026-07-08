@@ -61,7 +61,7 @@ export class AdvanceService {
 
       const advance = manager.create(AdvanceEntity, {
         TransactionNodeID: txNode.id,
-        RequestID: req ? req.id : undefined,
+        RequestID: req ? req.id : null,
         Title,
         AdvanceAmount: totalAmount,
         ClearingAmount: 0,

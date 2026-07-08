@@ -91,10 +91,10 @@ export class TransactionService {
       StatusID: initialStatusId,
       StatusCode: initialStatusCode,
       StatusName: initialStatusName,
-      WorkflowID: txType.WorkflowID,
+      WorkflowID: txType.WorkflowID || null,
       WorkflowCode: wfCode,
       WorkflowName: wfName,
-      CreatedBy: createdBy,
+      CreatedBy: createdBy || null,
       ApprovalTreeID: payload?.ApprovalTreeID || null,
     });
 
@@ -105,10 +105,10 @@ export class TransactionService {
       try {
         const wfHistory = manager.create(WorkflowHistory, {
           TransactionID: savedNode.id,
-          FromStatusID: undefined,
+          FromStatusID: null,
           ToStatusID: initialStatusId,
-          CreatedBy: createdBy,
-          Comment: 'Giao dịch được khởi tạo',
+          CreatedBy: createdBy || null,
+          Comment: 'Khởi tạo giao dịch',
         });
         await manager.save(WorkflowHistory, wfHistory);
       } catch (err) {

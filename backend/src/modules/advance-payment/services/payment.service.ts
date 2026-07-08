@@ -64,6 +64,8 @@ export class PaymentService {
 
         const detail = manager.create(PaymentDetail, {
           Description: d.Description,
+          AdvanceID: d.AdvanceID || null,
+          ExpenseID: d.ExpenseID || null,
           EmployeeAmount: empAmount,
           AccountantAmount: accAmount,
         });
@@ -72,7 +74,7 @@ export class PaymentService {
 
       const payment = manager.create(PaymentEntity, {
         TransactionNodeID: txNode.id,
-        RequestID: req ? req.id : undefined,
+        RequestID: req ? req.id : null,
         Title,
         AdvanceClearingTransaction: AdvanceClearingTransaction || false,
         TotalAmount: totalAmount,
