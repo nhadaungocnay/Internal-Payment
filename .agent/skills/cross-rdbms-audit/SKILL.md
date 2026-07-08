@@ -1,54 +1,54 @@
 ---
 name: cross-rdbms-audit
 description: >
-  Kỹ năng rà soát tính tương thích đa cơ sở dữ liệu (Cross-RDBMS Compatibility Audit).
-  Tự động kích hoạt khi người dùng yêu cầu [CHECK] kết hợp với ngữ cảnh liên quan đến
-  "RDBMS", "database", "đa cơ sở dữ liệu", "PostgreSQL", "MySQL", "MSSQL", "SQLite",
-  hoặc "tương thích đa DB".
+  Cross-RDBMS Compatibility Audit Skill.
+  Automatically triggers when the user requests [CHECK] combined with context related to
+  "RDBMS", "database", "cross-database", "PostgreSQL", "MySQL", "MSSQL", "SQLite",
+  or "multi DB compatibility".
 ---
 
-# Kỹ năng rà soát tương thích đa Cơ sở dữ liệu (Cross-RDBMS Audit)
+# Cross-RDBMS Compatibility Audit Skill
 
-## Mục tiêu
+## Objective
 
-Quét toàn bộ codebase (tập trung vào `backend/src/`) để phát hiện các điểm code không tương thích giữa các hệ quản trị CSDL: **PostgreSQL, MySQL/MariaDB, MSSQL, SQLite, Oracle**. Xuất báo cáo phân loại theo mức độ nghiêm trọng.
+Scan the entire codebase (focusing on `backend/src/`) to detect incompatible code points across DBMS: **PostgreSQL, MySQL/MariaDB, MSSQL, SQLite, Oracle**. Export a report categorized by severity.
 
-## Tiên quyết
+## Prerequisites
 
-- **GitNexus Index** phải được cập nhật trước khi bắt đầu:
+- **GitNexus Index** must be updated before starting:
   ```bash
   node .gitnexus/run.cjs analyze
   ```
-  Nếu lỗi → **BẮT BUỘC thông báo người dùng**, không được tự ý bỏ qua.
+  If it fails → **MUST notify the user**, do not silently ignore.
 
 ---
 
-## Quy trình thực hiện (5 bước)
+## Execution Process (5 steps)
 
-### Bước 1: Chạy GitNexus Analyze
+### Step 1: Run GitNexus Analyze
 ```bash
 node .gitnexus/run.cjs analyze
 ```
-Xác nhận index đã fresh. Sử dụng `query` và `context` để nắm luồng thực thi nếu cần.
+Confirm the index is fresh. Use `query` and `context` to understand the execution flow if necessary.
 
-### Bước 2: Quét 9 hạng mục kiểm tra
+### Step 2: Scan 9 Check Items
 
-Chạy grep/search lần lượt cho **từng hạng mục** dưới đây. Thu thập tất cả kết quả dương tính.
+Run grep/search sequentially for **each item** below. Collect all positive hits.
 
 ---
 
 #### HM-1: Raw SQL Queries (`.query()`)
 
-**Grep pattern:** `\.query\(` trong `backend/src/` (chỉ file `*.ts`, loại trừ `node_modules`)
+**Grep pattern:** `\.query\(` in `backend/src/` (only `*.ts` files, exclude `node_modules`)
 
-**Kiểm tra từng kết quả:**
-- **Parameter binding:** `?` chỉ hoạt động trên MySQL/SQLite. PostgreSQL yêu cầu `$1`, MSSQL yêu cầu `@0`.
-- **Identifier quoting:** `"col"` (PG/MSSQL standard) vs `` `col` `` (MySQL). Double-quote trên MySQL mặc định bị hiểu thành string literal.
-- **Vendor-specific DDL:** `DISABLE TRIGGER ALL` (PG), `NOCHECK CONSTRAINT` (MSSQL), `PRAGMA` (SQLite), `SET FOREIGN_KEY_CHECKS` (MySQL) — Các lệnh này phải nằm trong block `if (dbType === ...)`.
+**Check each result:**
+- **Parameter binding:** `?` only works on MySQL/SQLite. PostgreSQL requires `$1`, MSSQL requires `@0`.
+- **Identifier quoting:** `"col"` (PG/MSSQL standard) vs `` `col` `` (MySQL). Double-quotes on MySQL default to string literals.
+- **Vendor-specific DDL:** `DISABLE TRIGGER ALL` (PG), `NOCHECK CONSTRAINT` (MSSQL), `PRAGMA` (SQLite), `SET FOREIGN_KEY_CHECKS` (MySQL) — These must be wrapped in an `if (dbType === ...)` block.
 
-**Mức mặc định:** CRITICAL nếu nằm trong business logic service, MEDIUM nếu trong seed/migration scripts đã có dialect branching.
+**Default Severity:** CRITICAL if in business logic service, MEDIUM if in seed/migration scripts that already have dialect branching.
 
-**Chuẩn:** Thay raw SQL bằng TypeORM Repository/QueryBuilder API. Nếu bắt buộc dùng raw SQL, phải có dialect branching.
+**Standard:** Replace raw SQL with TypeORM Repository/QueryBuilder API. If raw SQL is mandatory, dialect branching must be used.
 
 ---
 
@@ -57,10 +57,10 @@ Chạy grep/search lần lượt cho **từng hạng mục** dưới đây. Thu 
 **Grep patterns:**
 - `ILIKE` — PostgreSQL-only
 - `REGEXP` — PG + MySQL only
-- `TOP \d+` — MSSQL-only (thay vì LIMIT)
+- `TOP \d+` — MSSQL-only (instead of LIMIT)
 - `FETCH NEXT` — MSSQL-only
 
-**Bảng tương thích:**
+**Compatibility Table:**
 
 | Operator | PG | MySQL | MSSQL | SQLite |
 |----------|:---:|:-----:|:-----:|:------:|
@@ -69,56 +69,56 @@ Chạy grep/search lần lượt cho **từng hạng mục** dưới đây. Thu 
 | `LIMIT/OFFSET` | ✅ | ✅ | ❌ | ✅ |
 | `TOP n` | ❌ | ❌ | ✅ | ❌ |
 
-**Chuẩn thay thế:**
-- `ILIKE` → `LOWER(col) LIKE LOWER(:param)` hoặc TypeORM `ILike()` operator
-- `LIMIT/OFFSET` → Dùng TypeORM `.take()` / `.skip()` (tự xử lý dialect)
+**Standard Replacement:**
+- `ILIKE` → `LOWER(col) LIKE LOWER(:param)` or TypeORM `ILike()` operator
+- `LIMIT/OFFSET` → Use TypeORM `.take()` / `.skip()` (handles dialect internally)
 
 ---
 
 #### HM-3: Boolean Handling
 
-**Grep patterns:** Tìm trong `.andWhere()`, `.where()`, `.orWhere()`:
-- `= 1'` hoặc `= 0'` (hardcoded integer cho boolean)
-- `= true'` hoặc `= false'` (hardcoded literal)
+**Grep patterns:** Look inside `.andWhere()`, `.where()`, `.orWhere()`:
+- `= 1'` or `= 0'` (hardcoded integer for boolean)
+- `= true'` or `= false'` (hardcoded literal)
 
-**Bảng tương thích:**
+**Compatibility Table:**
 
-| Cách viết | PG | MySQL | MSSQL | SQLite |
+| Syntax | PG | MySQL | MSSQL | SQLite |
 |-----------|:---:|:-----:|:-----:|:------:|
 | `col = 1` | ❌ | ✅ | ✅ | ✅ |
 | `col = true` | ✅ | ❌ | ❌ | ❌ |
 | `col = :param`, `{param: true}` | ✅ | ✅ | ✅ | ✅ |
 
-**Chuẩn:** **LUÔN** dùng parameter binding `{ active: true }` — TypeORM tự convert sang đúng giá trị cho từng dialect.
+**Standard:** **ALWAYS** use parameter binding `{ active: true }` — TypeORM auto-converts to the correct value per dialect.
 
 ---
 
 #### HM-4: UUID Handling
 
-**Grep pattern:** `type: 'uuid'` trong entities + tìm mọi nơi gán giá trị vào cột UUID.
+**Grep pattern:** `type: 'uuid'` in entities + find everywhere values are assigned to UUID columns.
 
-**Kiểm tra:**
-- Có gán giá trị non-UUID? (ví dụ: `'Unknown'`, `''`, `null` cho cột NOT NULL)
-- PG: `invalid input syntax for type uuid` nếu gán chuỗi không phải UUID
+**Check:**
+- Are non-UUID values assigned? (e.g., `'Unknown'`, `''`, `null` for NOT NULL columns)
+- PG: `invalid input syntax for type uuid` if assigning non-UUID string
 - MSSQL: `Conversion failed when converting from a character string to uniqueidentifier`
-- MySQL/SQLite: Lọt lưới vì uuid chỉ là `varchar(36)`
+- MySQL/SQLite: Passes because uuid is just `varchar(36)`
 
-**Chuẩn:**
-- Fallback UUID phải là zero-uuid: `'00000000-0000-0000-0000-000000000000'`
-- Kiểm tra đặc biệt trong Subscribers (`afterInsert`, `afterUpdate`, `afterRemove`) — `event.entity?.id` có thể undefined
+**Standard:**
+- Fallback UUID must be zero-uuid: `'00000000-0000-0000-0000-000000000000'`
+- Special check in Subscribers (`afterInsert`, `afterUpdate`, `afterRemove`) — `event.entity?.id` might be undefined
 
 ---
 
 #### HM-5: Column Type Mapping
 
-**Grep pattern:** `@Column\(\{.*type:` trong `backend/src/entities/`
+**Grep pattern:** `@Column\(\{.*type:` in `backend/src/entities/`
 
-**Bảng tra cứu quan trọng:**
+**Crucial Lookup Table:**
 
-| TypeORM Type | PG | MySQL | MSSQL | SQLite | Đánh giá |
+| TypeORM Type | PG | MySQL | MSSQL | SQLite | Rating |
 |-------------|:---:|:-----:|:-----:|:------:|:--------:|
 | `'uuid'` | `uuid` | `varchar(36)` | `uniqueidentifier` | `varchar(36)` | ✅ Safe |
-| `'json'` | `json` | `json` | `nvarchar(MAX)` | `text` | ⚠️ Rủi ro trên MSSQL |
+| `'json'` | `json` | `json` | `nvarchar(MAX)` | `text` | ⚠️ Risky on MSSQL |
 | `'jsonb'` | `jsonb` | ❌ | ❌ | ❌ | ❌ PG-only |
 | `'simple-json'` | `text` | `text` | `nvarchar(MAX)` | `text` | ✅ Safest |
 | `'boolean'` | `boolean` | `tinyint(1)` | `bit` | `integer` | ✅ Safe |
@@ -129,9 +129,9 @@ Chạy grep/search lần lượt cho **từng hạng mục** dưới đây. Thu 
 | `'int'` | `int4` | `int` | `int` | `integer` | ✅ Safe |
 | `'varchar'` | `varchar` | `varchar` | `nvarchar` | `text` | ✅ Safe |
 
-**Lưu ý đặc biệt:**
-- `type: 'json'` → Nên đổi sang `type: 'simple-json'` nếu muốn cross-DB
-- Kiểm tra `decimal` vs `numeric` xem có dùng lẫn lộn không (gây khó maintain dù không lỗi runtime)
+**Special Notes:**
+- `type: 'json'` → Should be changed to `type: 'simple-json'` for true cross-DB
+- Check `decimal` vs `numeric` for mixed usage (makes maintenance hard even if no runtime error)
 
 ---
 
@@ -139,13 +139,13 @@ Chạy grep/search lần lượt cho **từng hạng mục** dưới đây. Thu 
 
 **Grep pattern:** `@EventSubscriber()`, `afterInsert`, `afterUpdate`, `afterRemove`
 
-**Kiểm tra:**
-- `event.entity` → **có thể undefined** khi dùng `UpdateQueryBuilder.execute()` hoặc `QueryBuilder.update().execute()`
-- `event.databaseEntity` → **có thể undefined** khi dùng `InsertQueryBuilder`
-- `event.entityId` → **có thể undefined** trong bulk operations
-- **Mọi giá trị** gán vào DB trong subscriber **PHẢI** qua null-check đầy đủ
+**Check:**
+- `event.entity` → **can be undefined** when using `UpdateQueryBuilder.execute()` or `QueryBuilder.update().execute()`
+- `event.databaseEntity` → **can be undefined** when using `InsertQueryBuilder`
+- `event.entityId` → **can be undefined** in bulk operations
+- **All values** written to DB inside a subscriber **MUST** pass strict null-checks
 
-**Nguyên tắc an toàn:**
+**Safety Principle:**
 ```typescript
 // ❌ WRONG
 log.RecordID = event.entity?.id || 'Unknown';
@@ -162,7 +162,7 @@ log.RecordID = event.entity?.id
 
 **Grep patterns:** `NOW()`, `CURRENT_DATE`, `GETDATE()`, `datetime()`, `CURRENT_TIMESTAMP`, `SYSDATE`
 
-**Bảng tương thích:**
+**Compatibility Table:**
 
 | Function | PG | MySQL | MSSQL | SQLite |
 |----------|:---:|:-----:|:-----:|:------:|
@@ -171,9 +171,9 @@ log.RecordID = event.entity?.id
 | `CURRENT_TIMESTAMP` | ✅ | ✅ | ✅ | ✅ |
 | `CURRENT_DATE` | ✅ | ✅ | ❌ | ✅ |
 
-**Chuẩn:**
-- Dùng TypeORM `@CreateDateColumn()` / `@UpdateDateColumn()` cho auto-timestamp
-- Nếu cần raw SQL, dùng `CURRENT_TIMESTAMP` (SQL standard)
+**Standard:**
+- Use TypeORM `@CreateDateColumn()` / `@UpdateDateColumn()` for auto-timestamp
+- If raw SQL is needed, use `CURRENT_TIMESTAMP` (SQL standard)
 
 ---
 
@@ -181,7 +181,7 @@ log.RecordID = event.entity?.id
 
 **Grep patterns:** `CONCAT(`, `||`, `SUBSTRING(`, `LENGTH(`, `LEN(`, `CHARINDEX(`, `POSITION(`
 
-**Bảng tương thích:**
+**Compatibility Table:**
 
 | Function | PG | MySQL | MSSQL | SQLite |
 |----------|:---:|:-----:|:-----:|:------:|
@@ -191,64 +191,64 @@ log.RecordID = event.entity?.id
 | `SUBSTRING()` | ✅ | ✅ | ✅ | ✅ |
 | `POSITION()` | ✅ | ❌ (`LOCATE()`) | ❌ (`CHARINDEX()`) | ❌ |
 
-**Chuẩn:** Tránh dùng string functions trong raw SQL. Ưu tiên xử lý ở application layer (TypeScript).
+**Standard:** Avoid string functions in raw SQL. Process data at the application layer (TypeScript) whenever possible.
 
 ---
 
-#### HM-9: Default Values trong Entity
+#### HM-9: Default Values in Entity
 
-**Grep pattern:** `default:` trong `@Column()` decorators
+**Grep pattern:** `default:` in `@Column()` decorators
 
-**Kiểm tra:**
-- Default date dạng string (`'2099-12-31'`) — PG OK, MSSQL có thể yêu cầu `CONVERT()`
+**Check:**
+- Default date as string (`'2099-12-31'`) — PG OK, MSSQL might require `CONVERT()`
 - Default expression (`() => 'CURRENT_TIMESTAMP'`) — vendor-specific
-- Default boolean (`default: true`) — TypeORM xử lý tốt, ✅ Safe
+- Default boolean (`default: true`) — TypeORM handles well, ✅ Safe
 
-**Chuẩn:** Ưu tiên set default ở application layer (`@BeforeInsert()` hook hoặc entity constructor) thay vì DB default.
-
----
-
-### Bước 3: Phân loại mức độ nghiêm trọng
-
-| Mức | Icon | Tiêu chí | Hành động |
-|-----|:----:|---------|-----------|
-| **CRITICAL** | 🔴 | Gây crash/500 ngay lập tức trên DB đang dùng | Fix ngay, không cần chờ sprint |
-| **HIGH** | 🟠 | Gây lỗi khi migrate sang DB khác hoặc trong luồng nghiệp vụ cụ thể | Fix trước khi release |
-| **MEDIUM** | 🟡 | Hoạt động nhưng tiềm ẩn rủi ro, thiếu nhất quán | Chuẩn hóa khi có thời gian |
-| **LOW** | 🟢 | An toàn, TypeORM đã xử lý hoặc là SQL standard | Không cần xử lý |
-
-### Bước 4: Xuất báo cáo
-
-Ghi kết quả vào `_workspace/Compare/[yyyy-MM-dd]_Compare.md` theo format chuẩn.
-
-**Mỗi issue PHẢI có đầy đủ:**
-1. **Mã issue** — `C-xx` (Critical), `H-xx` (High), `M-xx` (Medium), `L-xx` (Low)
-2. **Tiêu đề** — Mô tả ngắn gọn
-3. **File + dòng** — Đường dẫn chính xác, dùng markdown link
-4. **Câu lệnh/code** — Code snippet gây vấn đề
-5. **Bảng tương thích** — ✅/❌/⚠️ cho từng DB mục tiêu
-6. **Hậu quả** — Mô tả cụ thể lỗi gì xảy ra
-7. **Khắc phục** — Code snippet hoặc hướng dẫn fix
-
-**Cuối báo cáo PHẢI có:**
-- **Bảng tổng hợp theo mức độ** — Đếm số issue mỗi mức
-- **Bảng tổng hợp theo DB** — Mỗi DB có bao nhiêu lỗi Critical/High
-- **Danh sách điểm mạnh** — Các kiến trúc đã làm đúng (cross-DB safe)
-
-### Bước 5: Lập kế hoạch xử lý
-
-Chia thành **3 giai đoạn ưu tiên**:
-1. **Giai đoạn 1 — CRITICAL:** Fix ngay lập tức
-2. **Giai đoạn 2 — HIGH:** Fix trước release
-3. **Giai đoạn 3 — MEDIUM:** Chuẩn hóa khi có thời gian
-
-Mỗi giai đoạn phải có diff block (`+`/`-`) cho từng file cần sửa.
+**Standard:** Prefer setting defaults at the application layer (`@BeforeInsert()` hook or entity constructor) instead of DB defaults.
 
 ---
 
-## Nguyên tắc quan trọng
+### Step 3: Severity Classification
 
-1. **Không false positive:** Chỉ report những vấn đề thực sự gây lỗi hoặc rủi ro. Nếu TypeORM đã tự xử lý (ví dụ `LIMIT` → `TOP` cho MSSQL), đánh giá là LOW.
-2. **Ưu tiên TypeORM API:** Giải pháp ưu tiên luôn là chuyển sang TypeORM Repository/QueryBuilder API thay vì viết raw SQL cross-DB.
-3. **Dialect branching là giải pháp cuối:** Chỉ dùng `if (dbType === ...)` khi không thể dùng TypeORM API (ví dụ: DDL commands trong seed scripts).
-4. **Kiểm tra Subscriber riêng biệt:** Subscriber là source of bugs phổ biến nhất vì chúng chạy ngầm trên MỌI thao tác write — phải kiểm tra kỹ null-safety.
+| Severity | Icon | Criteria | Action |
+|----------|:----:|----------|--------|
+| **CRITICAL** | 🔴 | Causes immediate crash/500 on active DB | Fix immediately, do not wait for sprint |
+| **HIGH** | 🟠 | Causes error when migrating to another DB or in specific business flows | Fix before release |
+| **MEDIUM** | 🟡 | Works but hides risks, lacks consistency | Standardize when time permits |
+| **LOW** | 🟢 | Safe, handled by TypeORM or is SQL standard | No action needed |
+
+### Step 4: Export Report
+
+Write results to `_workspace/Compare/[yyyy-MM-dd]_Compare.md` following standard format.
+
+**Each issue MUST include:**
+1. **Issue ID** — `C-xx` (Critical), `H-xx` (High), `M-xx` (Medium), `L-xx` (Low)
+2. **Title** — Short description
+3. **File + line** — Exact path, use markdown link
+4. **Statement/code** — Code snippet causing the problem
+5. **Compatibility Table** — ✅/❌/⚠️ for each target DB
+6. **Consequence** — Specific description of the error that occurs
+7. **Resolution** — Code snippet or fix instruction
+
+**End of report MUST include:**
+- **Summary table by severity** — Count issues per severity
+- **Summary table by DB** — Count Critical/High errors per DB
+- **List of strengths** — Architectural decisions done right (cross-DB safe)
+
+### Step 5: Resolution Planning
+
+Divide into **3 priority phases**:
+1. **Phase 1 — CRITICAL:** Fix immediately
+2. **Phase 2 — HIGH:** Fix before release
+3. **Phase 3 — MEDIUM:** Standardize when time permits
+
+Each phase must have diff blocks (`+`/`-`) for each file needing edits.
+
+---
+
+## Important Principles
+
+1. **No false positives:** Only report issues that genuinely cause errors or risks. If TypeORM handles it automatically (e.g., `LIMIT` → `TOP` for MSSQL), rate it LOW.
+2. **Prioritize TypeORM API:** The preferred solution is always migrating to TypeORM Repository/QueryBuilder API over writing cross-DB raw SQL.
+3. **Dialect branching is a last resort:** Only use `if (dbType === ...)` when TypeORM API cannot be used (e.g., DDL commands in seed scripts).
+4. **Check Subscribers Separately:** Subscribers are the most common source of bugs because they run implicitly on EVERY write operation — ensure strict null-safety.

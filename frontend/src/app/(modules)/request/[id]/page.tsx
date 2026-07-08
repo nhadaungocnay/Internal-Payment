@@ -44,7 +44,7 @@ export default function RequestDetailPage() {
     setLoading(true);
     try {
       const dataRes = await api.get(`/v1/requests/${id}`);
-      const reqData = dataRes.data;
+      const reqData = dataRes.data.data || dataRes.data;
       setRequest(reqData);
       form.setFieldsValue(reqData);
       

@@ -18,8 +18,8 @@ export default function RequestListPage() {
     setLoading(true);
     try {
       const res = await api.get('/v1/requests', { params });
-      setData(res.data.data);
-      setTotal(res.data.total);
+      setData(res.data.data || res.data);
+      setTotal(res.data.meta?.total || res.data.total);
     } catch (err: any) {
       message.error(err.response?.data?.message || 'Không thể tải danh sách tờ trình');
     } finally {
