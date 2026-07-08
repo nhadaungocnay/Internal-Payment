@@ -7,6 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { Payment as PaymentEntity } from '../../../entities/advance-payment/Payment.entity';
 import { PaymentDetail } from '../../../entities/advance-payment/PaymentDetail.entity';
+import { sanitizeUuid } from '../../../utils/uuid.util';
 import { AdvancePayment } from '../../../entities/advance-payment/AdvancePayment.entity';
 import { Advance } from '../../../entities/advance-payment/Advance.entity';
 import { TransactionService } from '../../transaction/services/transaction.service';
@@ -64,8 +65,8 @@ export class PaymentService {
 
         const detail = manager.create(PaymentDetail, {
           Description: d.Description,
-          AdvanceID: d.AdvanceID || null,
-          ExpenseID: d.ExpenseID || null,
+          AdvanceID: sanitizeUuid(d.AdvanceID) as any,
+          ExpenseID: sanitizeUuid(d.ExpenseID) as any,
           EmployeeAmount: empAmount,
           AccountantAmount: accAmount,
         });
@@ -74,7 +75,7 @@ export class PaymentService {
 
       const payment = manager.create(PaymentEntity, {
         TransactionNodeID: txNode.id,
-        RequestID: req ? req.id : null,
+        RequestID: sanitizeUuid(req ? req.id : null) as any,
         Title,
         AdvanceClearingTransaction: AdvanceClearingTransaction || false,
         TotalAmount: totalAmount,

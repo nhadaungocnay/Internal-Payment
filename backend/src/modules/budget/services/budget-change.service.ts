@@ -4,6 +4,7 @@ import { Repository, Like, DataSource } from 'typeorm';
 import { BudgetChange } from '../../../entities/budget/BudgetChange.entity';
 import { BudgetChangeDetail } from '../../../entities/budget/BudgetChangeDetail.entity';
 import { TransactionService } from '../../transaction/services/transaction.service';
+import { sanitizeUuid } from '../../../utils/uuid.util';
 import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
 
 @Injectable()
@@ -74,7 +75,7 @@ export class BudgetChangeService {
         TransactionNodeID: txNode.id,
         TransactionSEQ: txNode.TransactionSEQ,
         Title: data.Title,
-        BudgetPeriodID: data.BudgetPeriodID,
+        BudgetPeriodID: sanitizeUuid(data.BudgetPeriodID) as any,
         Amount: Math.abs(totalAmount),
         Status: 'DRAFT',
       });
@@ -85,7 +86,7 @@ export class BudgetChangeService {
         for (const d of data.details) {
           const detail = manager.create(BudgetChangeDetail, {
             BudgetChangeID: savedChange.id,
-            ExpenseID: d.ExpenseID,
+            ExpenseID: sanitizeUuid(d.ExpenseID) as any,
             Calculation: d.Calculation,
             Amount: Number(d.Amount || 0),
           });

@@ -9,6 +9,8 @@ import { Request as RequestEntity } from '../../../entities/request/Request.enti
 import { RequestDetail } from '../../../entities/request/RequestDetail.entity';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetDepartment } from '../../../entities/budget/BudgetDepartment.entity';
+import { Department } from '../../../entities/master-data/Department.entity';
+import { sanitizeUuid } from '../../../utils/uuid.util';
 import { ApprovalTree } from '../../../entities/master-data/ApprovalTree.entity';
 import { TransactionService } from '../../transaction/services/transaction.service';
 import { BudgetService } from '../../budget/services/budget.service';
@@ -72,9 +74,9 @@ export class RequestService {
         const detail = manager.create(RequestDetail, {
           SEQ: seqIndex++,
           Description: d.Description,
-          ProductID: d.ProductID || null,
-          ExpenseID: d.ExpenseID || null,
-          UnitID: d.UnitID || null,
+          ProductID: sanitizeUuid(d.ProductID) as any,
+          ExpenseID: sanitizeUuid(d.ExpenseID) as any,
+          UnitID: sanitizeUuid(d.UnitID) as any,
           Price: price,
           Quantity: qty,
           Amount: amount,
@@ -86,11 +88,11 @@ export class RequestService {
       const request = manager.create(RequestEntity, {
         TransactionNodeID: txNode.id,
         Title,
-        RequesterID: userId || null,
-        DepartmentID: DepartmentID || null,
-        BudgetPeriodID: BudgetPeriodID || null,
-        ApprovalTreeID: ApprovalTreeID || null,
-        BuyerID: buyerId || null,
+        RequesterID: sanitizeUuid(userId) as any,
+        DepartmentID: sanitizeUuid(DepartmentID) as any,
+        BudgetPeriodID: sanitizeUuid(BudgetPeriodID) as any,
+        ApprovalTreeID: sanitizeUuid(ApprovalTreeID) as any,
+        BuyerID: sanitizeUuid(buyerId) as any,
         TotalAmount: totalAmount,
         TotalAmountRemaining: totalAmount,
       });

@@ -109,7 +109,7 @@ export class WorkflowEngineService {
           await manager.save(WorkflowHistory, history);
 
           if (activeTransitionId === 'TREE_REJECT') {
-            txn.CurrentApproverID = '';
+            txn.CurrentApproverID = null as any;
             txn.CurrentPriority = 0;
             txn.ApprovalResult = 'REJECTED';
           } else {

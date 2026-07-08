@@ -3,6 +3,7 @@ import { EntityManager, Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
+import { sanitizeUuid } from '../../../utils/uuid.util';
 import { OverBudgetPolicyService } from './over-budget-policy.service';
 
 @Injectable()
@@ -85,10 +86,10 @@ export class BudgetTransactionService {
       Amount: amount,
       Calculation: '-',
       Status: 'HOLD',
-      BudgetPeriodID: budgetPeriodId,
-      ReferenceID: referenceId,
-      ExecutingDepartmentID: executingDepartmentId,
-      BudgetOwnerID: budgetOwnerId,
+      BudgetPeriodID: sanitizeUuid(budgetPeriodId) as any,
+      ReferenceID: sanitizeUuid(referenceId) as any,
+      ExecutingDepartmentID: sanitizeUuid(executingDepartmentId) as any,
+      BudgetOwnerID: sanitizeUuid(budgetOwnerId) as any,
       Active: true,
     });
     await manager.save(txn);
@@ -114,9 +115,9 @@ export class BudgetTransactionService {
     await manager.update(
       BudgetTransaction,
       {
-        ReferenceID: referenceId,
+        ReferenceID: sanitizeUuid(referenceId) as any,
         Status: 'HOLD',
-        BudgetPeriodID: budgetPeriodId,
+        BudgetPeriodID: sanitizeUuid(budgetPeriodId) as any,
       },
       { Status: 'COMMITTED' },
     );
@@ -140,9 +141,9 @@ export class BudgetTransactionService {
     await manager.update(
       BudgetTransaction,
       {
-        ReferenceID: referenceId,
+        ReferenceID: sanitizeUuid(referenceId) as any,
         Status: 'HOLD',
-        BudgetPeriodID: budgetPeriodId,
+        BudgetPeriodID: sanitizeUuid(budgetPeriodId) as any,
       },
       { Status: 'CANCELLED' },
     );
@@ -182,10 +183,10 @@ export class BudgetTransactionService {
       Amount: amount,
       Calculation: amount >= 0 ? '+' : '-',
       Status: 'COMMITTED',
-      BudgetPeriodID: budgetPeriodId,
-      ReferenceID: referenceId,
-      ExecutingDepartmentID: executingDepartmentId,
-      BudgetOwnerID: budgetOwnerId,
+      BudgetPeriodID: sanitizeUuid(budgetPeriodId) as any,
+      ReferenceID: sanitizeUuid(referenceId) as any,
+      ExecutingDepartmentID: sanitizeUuid(executingDepartmentId) as any,
+      BudgetOwnerID: sanitizeUuid(budgetOwnerId) as any,
       Active: true,
     });
     await manager.save(txn);

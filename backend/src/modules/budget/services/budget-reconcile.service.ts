@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, EntityManager } from 'typeorm';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
+import { sanitizeUuid } from '../../../utils/uuid.util';
 
 @Injectable()
 export class BudgetReconcileService {
@@ -88,13 +89,13 @@ export class BudgetReconcileService {
     await manager.save(bp);
 
     const tx = manager.create(BudgetTransaction, {
-      BudgetPeriodID: periodId,
+      BudgetPeriodID: sanitizeUuid(periodId) as any,
       Amount: amount,
       Calculation: '+',
       Status: 'HOLD',
-      ReferenceID: referenceId,
-      ExecutingDepartmentID: departmentId,
-      BudgetOwnerID: ownerId,
+      ReferenceID: sanitizeUuid(referenceId) as any,
+      ExecutingDepartmentID: sanitizeUuid(departmentId) as any,
+      BudgetOwnerID: sanitizeUuid(ownerId) as any,
     });
     await manager.save(tx);
   }
@@ -139,11 +140,11 @@ export class BudgetReconcileService {
       await manager.save(bp);
 
       const tx = manager.create(BudgetTransaction, {
-        BudgetPeriodID: periodId,
+        BudgetPeriodID: sanitizeUuid(periodId) as any,
         Amount: amount,
         Calculation: '+',
         Status: 'COMMITTED',
-        ReferenceID: referenceId,
+        ReferenceID: sanitizeUuid(referenceId) as any,
       });
       await manager.save(tx);
     }
@@ -170,7 +171,7 @@ export class BudgetReconcileService {
 
     await manager.update(
       BudgetTransaction,
-      { BudgetPeriodID: periodId, Status: 'HOLD', ReferenceID: referenceId },
+      { BudgetPeriodID: sanitizeUuid(periodId) as any, Status: 'HOLD', ReferenceID: sanitizeUuid(referenceId) as any },
       { Status: 'CANCELLED' },
     );
   }
@@ -194,11 +195,11 @@ export class BudgetReconcileService {
     await manager.save(bp);
 
     const tx = manager.create(BudgetTransaction, {
-      BudgetPeriodID: periodId,
+      BudgetPeriodID: sanitizeUuid(periodId) as any,
       Amount: Math.abs(amount),
       Calculation: amount >= 0 ? '+' : '-',
       Status: 'ADJUSTED',
-      ReferenceID: referenceId,
+      ReferenceID: sanitizeUuid(referenceId) as any,
     });
     await manager.save(tx);
   }

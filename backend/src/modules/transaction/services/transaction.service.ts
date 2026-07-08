@@ -5,6 +5,7 @@ import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
 import { WorkflowHistory } from '../../../entities/workflow/WorkflowHistory.entity';
 import { SeqGeneratorService } from './seq-generator.service';
+import { sanitizeUuid } from '../../../utils/uuid.util';
 import { caseInsensitiveLike } from '../../../utils/db.util';
 
 @Injectable()
@@ -86,16 +87,16 @@ export class TransactionService {
       TransactionTypeID: transactionTypeId,
       TransactionTypeCode: txType.TransactionTypeCode,
       TransactionTypeName: txType.TransactionTypeName,
-      ReferenceID: referenceId,
+      ReferenceID: sanitizeUuid(referenceId) as any,
       Title: title,
-      StatusID: initialStatusId,
+      StatusID: sanitizeUuid(initialStatusId) as any,
       StatusCode: initialStatusCode,
       StatusName: initialStatusName,
-      WorkflowID: txType.WorkflowID || null,
+      WorkflowID: sanitizeUuid(txType.WorkflowID) as any,
       WorkflowCode: wfCode,
       WorkflowName: wfName,
-      CreatedBy: createdBy || null,
-      ApprovalTreeID: payload?.ApprovalTreeID || null,
+      CreatedBy: (createdBy || null) as any,
+      ApprovalTreeID: sanitizeUuid(payload?.ApprovalTreeID) as any,
     });
 
     const savedNode = await manager.save(Transaction, node);
@@ -105,9 +106,9 @@ export class TransactionService {
       try {
         const wfHistory = manager.create(WorkflowHistory, {
           TransactionID: savedNode.id,
-          FromStatusID: null,
+          FromStatusID: null as any,
           ToStatusID: initialStatusId,
-          CreatedBy: createdBy || null,
+          CreatedBy: (createdBy || null) as any,
           Comment: 'Khởi tạo giao dịch',
         });
         await manager.save(WorkflowHistory, wfHistory);

@@ -153,7 +153,7 @@ export class ApprovalRouterService {
       approvalType === 'VOTE'
     ) {
       if (currentIndex >= details.length) {
-        txn.CurrentApproverID = '';
+        txn.CurrentApproverID = null as any;
         await manager.save(Transaction, txn);
         return;
       }
@@ -167,7 +167,7 @@ export class ApprovalRouterService {
       // ORG mode
       if (currentIndex >= details.length) {
         this.logger.log(`No more approvers for ORG. Flow ended.`);
-        txn.CurrentApproverID = '';
+        txn.CurrentApproverID = null as any;
         await manager.save(Transaction, txn);
         return;
       }
@@ -199,7 +199,7 @@ export class ApprovalRouterService {
             this.logger.log(
               `Amount ${amount} was fully covered by last priority ${lastDetail.Priority} limit ${lastDetail.Limit}. Flow ended.`,
             );
-            txn.CurrentApproverID = '';
+            txn.CurrentApproverID = null as any;
             await manager.save(Transaction, txn);
             return;
           }
@@ -225,7 +225,7 @@ export class ApprovalRouterService {
     txn: Transaction,
     manager: EntityManager,
   ): Promise<string> {
-    let targetApproverId = '';
+    let targetApproverId: string | null = null;
     if (detail.ApproverType === 'EMPLOYEE') {
       targetApproverId = detail.ApproverID;
     } else if (detail.ApproverType === 'POSITION') {
@@ -238,7 +238,7 @@ export class ApprovalRouterService {
     }
 
     if (!targetApproverId) {
-      return '';
+      return null as any;
     }
 
     const today = new Date().toISOString().split('T')[0];
@@ -256,7 +256,7 @@ export class ApprovalRouterService {
       targetApproverId = delegation.ToEmployeeID;
     }
 
-    return targetApproverId;
+    return targetApproverId as any;
   }
 
   private async sendNotification(

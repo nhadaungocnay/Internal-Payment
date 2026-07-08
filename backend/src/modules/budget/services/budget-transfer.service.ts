@@ -9,6 +9,7 @@ import { BudgetTransfer } from '../../../entities/budget/BudgetTransfer.entity';
 import { BudgetTransferDetail } from '../../../entities/budget/BudgetTransferDetail.entity';
 import { BudgetReconcileService } from './budget-reconcile.service';
 import { TransactionService } from '../../transaction/services/transaction.service';
+import { sanitizeUuid } from '../../../utils/uuid.util';
 import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
 
 @Injectable()
@@ -73,9 +74,9 @@ export class BudgetTransferService {
       const transfer = manager.create(BudgetTransfer, {
         TransactionNodeID: txNode.id,
         Title: data.Title,
-        SourceBudgetPeriodID: data.SourceBudgetPeriodID,
+        SourceBudgetPeriodID: sanitizeUuid(data.SourceBudgetPeriodID) as any,
         SourceAmount: totalAmount,
-        DestinationBudgetPeriodID: data.DestinationBudgetPeriodID,
+        DestinationBudgetPeriodID: sanitizeUuid(data.DestinationBudgetPeriodID) as any,
         DestinationAmount: totalAmount,
       });
 
@@ -85,8 +86,8 @@ export class BudgetTransferService {
         for (const d of data.details) {
           const detail = manager.create(BudgetTransferDetail, {
             BudgetTransferID: savedTransfer.id,
-            SourceExpenseID: d.SourceExpenseID,
-            DestinationExpenseID: d.DestinationExpenseID,
+            SourceExpenseID: sanitizeUuid(d.SourceExpenseID) as any,
+            DestinationExpenseID: sanitizeUuid(d.DestinationExpenseID) as any,
             Amount: Number(d.Amount || 0),
           });
           await manager.save(BudgetTransferDetail, detail);
