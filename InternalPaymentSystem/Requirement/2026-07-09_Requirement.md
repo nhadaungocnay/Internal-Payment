@@ -68,3 +68,39 @@ Theo số liệu thống kê từ hệ thống Jira của khách hàng (hoạt �
 - Do đó, số lượng dòng thực tế sinh ra trong bảng `TransactionAuditLog` sẽ còn **ÍT HƠN RẤT NHIỀU** so với con số 5,2 triệu dòng của Jira (ước tính chỉ còn khoảng 1 - 2 triệu dòng cho 8 năm).
 - Với một Database Server hiện đại (PostgreSQL hoặc SQL Server), một bảng có 1-5 triệu dòng được xem là bảng kích thước "Nhỏ đến Trung bình". Index B-Tree của bảng này sẽ nằm trọn vẹn trong RAM (vài chục MB), giúp truy vấn `WHERE TransactionID = '...'` gần như tức thì (dưới 1ms). 
 - => **Kết luận thực tiễn**: Kiến trúc Mô hình 4 dư sức gánh vác vòng đời dự án này trong 20-30 năm tới mà không hề hấn gì, kể cả khi chưa áp dụng Partitioning!
+
+### Thảo luận: Phân tách Cơ chế Lưu trữ & Cơ chế Ghi Log (Audit)
+**1. Vấn đề:**
+- Bảng `RequestDetail` đang sử dụng cơ chế Delete & Re-insert (Xoá sạch dòng cũ, Insert dòng mới) mỗi khi cập nhật tờ trình để giữ cho code Backend đơn giản và không bị lỗi khoá ngoại.
+- Do cơ chế này, Primary Key (`id`) của các dòng chi tiết liên tục thay đổi.
+- User lo ngại rằng nếu không giữ `id`, chúng ta sẽ không thể ghi nhận Lịch sử thay đổi (Audit Log) cho phần Hàng hoá / Dịch vụ.
+
+**2. Giải pháp (Đã thống nhất):**
+- **Không dùng ID Database để Diff:** Ở tầng Audit Log, không cần quan tâm đến Primary Key (`id`) của bảng `RequestDetail`.
+- **Diff dựa trên Business Data (Dữ liệu hiển thị):** Lấy toàn bộ mảng dữ liệu cũ (A) và mảng dữ liệu mới (B) ngay trước thời điểm lưu.
+- Áp dụng thuật toán Array Diffing bằng cách so sánh các thuộc tính của mảng (ví dụ: gộp các trường `ProductID`, `Quantity`, `Price` thành một chuỗi đại diện hoặc snapshot toàn bộ JSON mảng).
+- **Kết quả:** Hệ thống vẫn dùng cơ chế "Xóa cũ, Thêm mới" cho Database (tuân thủ Caveman Principle), nhưng Audit Log vẫn ghi nhận được đầy đủ sự thay đổi (Thêm mới 1 dòng, Xóa 1 dòng, hoặc sửa Số lượng từ 1 -> 5) y hệt Jira.
+
+### Thảo luận: Nâng cấp Trải nghiệm Người dùng (UX) cho Tiến trình và Lịch sử
+**1. Tối ưu hiển thị Audit Log (Điều chỉnh)**
+- **Vấn đề:** Trình bày chuỗi Diff của mảng Chi tiết (Details) trực tiếp trên Timeline gây rối mắt nếu mảng lớn.
+- **Giải pháp:** Nếu thay đổi nằm ở Header, hiển thị trực tiếp. Nếu thay đổi nằm ở lưới Detail, chỉ hiển thị nhãn "Chi tiết thay đổi". Cho phép User click vào nhãn này để bật lên một Popup/Modal hiển thị chi tiết (bảng so sánh) sự thay đổi.
+
+**2. Gộp chung "Tiến trình" và "Lịch sử" (Nhật ký thay đổi)**
+- Thay vì tách rời, tạo một Drawer chung tên là **"Nhật ký thay đổi"** chứa 2 Tabs:
+  - **Tab 1: Tiến trình (Workflow History)**
+  - **Tab 2: Điều chỉnh (Audit Log)**
+
+**3. Tinh chỉnh Tab "Tiến trình"**
+- Format lại thời gian: `hh:mm:ss dd/MM/yyyy`.
+- Ẩn dòng nội dung thừa thãi (ví dụ: "Đã cập nhật nội dung tờ trình") đối với các hành động mang tính cập nhật hệ thống.
+- **Trạng thái hiện tại:** Mặc định ghim lên đầu tiên (Top).
+- Bổ sung nút **Sort (Sắp xếp)** để User tự do đảo chiều hiển thị Timeline (Mới nhất -> Cũ nhất hoặc ngược lại). **Lưu ý: Nút Sort này áp dụng cho cả Tab Tiến trình và Tab Điều chỉnh (Audit Log).**
+
+**4. Thiết kế lại Component "Tiến trình hiện tại" trên màn hình Tờ trình**
+- Thay thế giao diện sơ đồ ngang hiện tại bằng một Widget trực quan tập trung trả lời 4 câu hỏi thực tế:
+  1. **Đã làm đến đâu?** (Tên bước hiện tại).
+  2. **Ai sẽ thực hiện?** (Danh sách User/Role đang giữ lượt duyệt). 
+     *=> Thảo luận kỹ thuật: Sẽ bổ sung thêm một trường (ví dụ: `EmployeeCurrentAction` hoặc `CurrentAssigneeID`) trực tiếp vào bảng `Transaction` hoặc `Request`. Mỗi khi luồng duyệt chuyển bước, hệ thống tự động gán ID của người (hoặc Role) chịu trách nhiệm bước tiếp theo vào trường này. Điều này giúp hiển thị ngay lập tức "Ai đang xử lý" mà không cần Query phức tạp, đồng thời cực kỳ tối ưu khi User muốn lọc "Các tờ trình đang chờ tôi duyệt".*
+  3. **Đã bao lâu rồi chưa làm?** (Tính toán thời gian từ lúc bước này bắt đầu đến hiện tại - SLA Tracking).
+  4. **Làm thế nào để báo người đó?** (Thêm nút "Nhắc nhở / Remind" để gửi thông báo push/email).

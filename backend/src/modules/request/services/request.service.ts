@@ -321,6 +321,7 @@ export class RequestService {
         newDetails.push(detail);
       }
 
+      req.Details = newDetails;
       await manager.save(RequestDetail, newDetails);
 
       const oldTotalAmount = req.TotalAmount;
@@ -343,8 +344,17 @@ export class RequestService {
       trackChange('BudgetPeriodID', oldReqCopy.BudgetPeriodID, req.BudgetPeriodID);
       trackChange('ApprovalTreeID', oldReqCopy.ApprovalTreeID, req.ApprovalTreeID);
       trackChange('BuyerID', oldReqCopy.BuyerID, req.BuyerID);
-      trackChange('TotalAmount', oldTotalAmount, totalAmount);
-      trackChange('DetailsCount', oldReqCopy.Details?.length || 0, newDetails.length);
+      trackChange('TotalAmount', Number(oldReqCopy.TotalAmount) || 0, Number(req.TotalAmount) || 0);
+      
+      const oldDetailsStr = oldReqCopy.Details?.map(d => `SL: ${d.Quantity}`).join(', ') || '';
+      const newDetailsStr = newDetails.map(d => `SL: ${d.Quantity}`).join(', ') || '';
+      if (oldDetailsStr !== newDetailsStr) {
+        changes.push({
+          field: 'Chi tiết (Số lượng)',
+          oldValue: oldDetailsStr,
+          newValue: newDetailsStr,
+        });
+      }
 
       if (changes.length > 0) {
         let actionByName = 'Unknown';

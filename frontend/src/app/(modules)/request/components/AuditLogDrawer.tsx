@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Drawer, Timeline, Typography, Tag, Spin, Empty } from 'antd';
 import dayjs from 'dayjs';
 
+import api from '@/lib/axios';
+
 const { Text } = Typography;
 
 interface AuditLogDrawerProps {
@@ -23,12 +25,8 @@ export const AuditLogDrawer: React.FC<AuditLogDrawerProps> = ({ transactionId, i
   const fetchLogs = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`http://localhost:3002/v1/transactions/${transactionId}/audit-logs`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      });
-      const data = await res.json();
+      const res = await api.get(`/v1/transactions/${transactionId}/audit-logs`);
+      const data = res.data;
       if (data.success) {
         setLogs(data.data);
       }
