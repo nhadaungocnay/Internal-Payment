@@ -225,23 +225,27 @@ export default function RequestDetailPage() {
                   </Form.Item>
                 </Col>
                 <Col span={12}>
-                  <Form.Item name="ApprovalTreeID" label="Cây phê duyệt">
-                    {isEditing ? (
+                  {isEditing ? (
+                    <Form.Item name="ApprovalTreeID" label="Cây phê duyệt">
                       <Select placeholder="Chọn quy trình">
                         {approvalTrees.map(t => <Select.Option key={t.id} value={t.id}>{t.TreeName}</Select.Option>)}
                       </Select>
-                    ) : (
+                    </Form.Item>
+                  ) : (
+                    <Form.Item label="Cây phê duyệt">
                       <Input value={request?.ApprovalTree?.TreeName || 'N/A'} disabled />
-                    )}
-                  </Form.Item>
+                    </Form.Item>
+                  )}
                 </Col>
                 <Col span={12}>
-                  <Form.Item name="BudgetPeriodID" label="Nguồn ngân sách">
-                    {isEditing ? (
+                  {isEditing ? (
+                    <Form.Item name="BudgetPeriodID" label="Nguồn ngân sách">
                       <Select placeholder="Chọn nguồn ngân sách">
                         {budgetPeriods.map(b => <Select.Option key={b.id || b.id} value={b.id || b.id}>{b.BudgetPeriodName || (b.Period?.PeriodName ? `${b.Period.PeriodName} - ${b.Budget?.BudgetName || ''}` : b.Budget?.BudgetName)}</Select.Option>)}
                       </Select>
-                    ) : (
+                    </Form.Item>
+                  ) : (
+                    <Form.Item label="Nguồn ngân sách">
                       <Input 
                         value={(() => {
                           if (!request?.BudgetPeriod) return 'N/A';
@@ -253,30 +257,34 @@ export default function RequestDetailPage() {
                         })()} 
                         disabled 
                       />
-                    )}
-                  </Form.Item>
+                    </Form.Item>
+                  )}
                 </Col>
                 <Col span={12}>
-                  <Form.Item name="RequesterID" label="Người đề nghị">
-                    {isEditing ? (
+                  {isEditing ? (
+                    <Form.Item name="RequesterID" label="Người đề nghị">
                       <Select showSearch optionFilterProp="children">
                         {employees.map(e => <Select.Option key={e.id} value={e.id}>{e.EmployeeName}</Select.Option>)}
                       </Select>
-                    ) : (
+                    </Form.Item>
+                  ) : (
+                    <Form.Item label="Người đề nghị">
                       <Input value={request?.RequesterName || request?.Requester?.EmployeeName || employees.find(e => (e.id || e.id) === request?.RequesterID)?.EmployeeName || request?.RequesterID || 'N/A'} disabled />
-                    )}
-                  </Form.Item>
+                    </Form.Item>
+                  )}
                 </Col>
                 <Col span={12}>
-                  <Form.Item name="BuyerID" label="Người mua hàng">
-                    {isEditing ? (
+                  {isEditing ? (
+                    <Form.Item name="BuyerID" label="Người mua hàng">
                       <Select showSearch optionFilterProp="children" allowClear>
                         {employees.map(e => <Select.Option key={e.id} value={e.id}>{e.EmployeeName}</Select.Option>)}
                       </Select>
-                    ) : (
+                    </Form.Item>
+                  ) : (
+                    <Form.Item label="Người mua hàng">
                       <Input value={request?.BuyerName || request?.Buyer?.EmployeeName || employees.find(e => (e.id || e.id) === request?.BuyerID)?.EmployeeName || 'N/A'} disabled />
-                    )}
-                  </Form.Item>
+                    </Form.Item>
+                  )}
                 </Col>
                 <Col span={12}>
                   <Form.Item label="Tổng tiền">
