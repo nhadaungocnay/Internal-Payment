@@ -94,11 +94,34 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
 
   const sortedAuditLogs = sortDesc ? [...auditLogs] : [...auditLogs].reverse();
   
-  // Filter and sort workflow history
-  const filteredWfHistory = workflowHistory.filter(h => h.Comment !== 'Đã cập nhật nội dung tờ trình');
-  let sortedWfHistory = [...filteredWfHistory].sort((a, b) => new Date(a.ActionDate).getTime() - new Date(b.ActionDate).getTime());
+  const groupedHistory: { status: string, items: any[] }[] = [];
+  let currentGroup: { status: string, items: any[] } | null = null;
+
+  workflowHistory.forEach(h => {
+    const status = h.FromStatus?.StatusName || h.FromStatusName || h.ToStatus?.StatusName || h.ToStatusName || 'Bắt đầu';
+    if (!currentGroup || currentGroup.status !== status) {
+      currentGroup = { status, items: [] };
+      groupedHistory.push(currentGroup);
+    }
+    
+    const prev = currentGroup.items[currentGroup.items.length - 1];
+    let isRedundant = false;
+    if (prev && prev.ActionBy === h.ActionBy && dayjs(h.ActionDate).diff(dayjs(prev.ActionDate), 'second') < 5) {
+      if ((h.ActionName === 'Từ chối' && prev.ActionName === 'TREE_VOTE_REJECT') ||
+          (h.ActionName === 'Duyệt thông qua' && prev.ActionName === 'TREE_VOTE_APPROVE')) {
+        isRedundant = true;
+      }
+    }
+    
+    if (!isRedundant) {
+      currentGroup.items.push(h);
+    }
+  });
+
+  let sortedWfHistoryGroups = [...groupedHistory];
   if (sortDesc) {
-    sortedWfHistory = sortedWfHistory.reverse();
+    sortedWfHistoryGroups = sortedWfHistoryGroups.reverse();
+    sortedWfHistoryGroups.forEach(g => g.items.reverse());
   }
 
   const tab1Content = (
@@ -110,29 +133,47 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
         </div>
       )}
       
-      {sortedWfHistory.length === 0 ? (
+      {sortedWfHistoryGroups.length === 0 ? (
         <Empty description="Chưa có tiến trình nào" />
       ) : (
         <Timeline
-          items={sortedWfHistory.map((h, i) => ({
-            color: 'blue',
-            children: (
-              <div key={i}>
-                <div className="flex justify-between items-start mb-1">
-                  <Text strong>{h.ActionName}</Text>
-                  <Text type="secondary" className="text-xs">
-                    {dayjs(h.ActionDate).format('HH:mm:ss DD/MM/YYYY')}
-                  </Text>
+          items={sortedWfHistoryGroups.flatMap((group, gIdx) => {
+            const items: any[] = [];
+            items.push({
+              color: 'blue',
+              dot: <div className="w-2 h-2 rounded-full border-2 border-blue-500 bg-white" />,
+              children: (
+                <div className="font-bold text-gray-800 mb-2 bg-gray-100 p-2 rounded inline-block">
+                  Giai đoạn: {group.status}
                 </div>
-                <div>Bởi: <Text strong>{h.ActionByName || h.ActionBy}</Text></div>
-                {h.Comment && (
-                  <div className="mt-2 bg-yellow-50 text-yellow-800 p-2 text-sm italic rounded border border-yellow-200">
-                    "{h.Comment}"
+              )
+            });
+
+            group.items.forEach((h, i) => {
+              items.push({
+                color: h.ActionName === 'Từ chối' || h.ActionName === 'TREE_VOTE_REJECT' ? 'red' : 'green',
+                children: (
+                  <div key={`${gIdx}-${i}`}>
+                    <div className="flex justify-between items-start mb-1">
+                      <Text strong className={h.ActionName === 'Từ chối' || h.ActionName === 'TREE_VOTE_REJECT' ? 'text-red-600' : 'text-green-600'}>
+                        {h.ActionName}
+                      </Text>
+                      <Text type="secondary" className="text-xs">
+                        {dayjs(h.ActionDate).format('HH:mm:ss DD/MM/YYYY')}
+                      </Text>
+                    </div>
+                    <div>Bởi: <Text strong>{h.ActionByName || h.ActionBy}</Text></div>
+                    {h.Comment && (
+                      <div className="mt-2 bg-yellow-50 text-yellow-800 p-2 text-sm italic rounded border border-yellow-200">
+                        "{h.Comment}"
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            )
-          }))}
+                )
+              });
+            });
+            return items;
+          })}
         />
       )}
       
