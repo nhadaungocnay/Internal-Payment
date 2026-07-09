@@ -90,6 +90,9 @@ export class Transaction {
   @Column({ name: 'CurrentApproverID', type: 'uuid', nullable: true })
   CurrentApproverID: string;
 
+  @Column({ name: 'CurrentAssigneeID', type: 'varchar', length: 255, nullable: true })
+  CurrentAssigneeID: string;
+
   @Column({ name: 'ApprovalTreeID', type: 'uuid', nullable: true })
   ApprovalTreeID: string;
 

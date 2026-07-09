@@ -298,11 +298,11 @@ export default function RequestDetailPage() {
                     </div>
                   </Form.Item>
                 </Col>
-                {!isEditing && request?.TransactionNode?.CurrentApproverID && (
+                {!isEditing && request?.TransactionNode?.CurrentAssigneeID && (
                   <Col span={12}>
-                    <Form.Item label="Đang chờ duyệt bởi">
+                    <Form.Item label="Đang chờ xử lý bởi">
                       <Input 
-                        value={employees.find(e => (e.id || e.id) === request.TransactionNode.CurrentApproverID)?.EmployeeName || request.TransactionNode.CurrentApproverID} 
+                        value={employees.find(e => (e.id || e.id) === request.TransactionNode.CurrentAssigneeID)?.EmployeeName || request.TransactionNode.CurrentAssigneeID} 
                         disabled 
                         className="font-semibold text-blue-600 bg-blue-50"
                       />
@@ -458,8 +458,8 @@ export default function RequestDetailPage() {
                 <div className="text-xs text-gray-500 mb-1 uppercase font-semibold">2. Ai sẽ thực hiện?</div>
                 <div className="font-medium flex items-center gap-2">
                   <UserOutlined className="text-gray-400" />
-                  {request?.TransactionNode?.CurrentApproverID 
-                    ? employees.find(e => (e.id || e.id) === request.TransactionNode.CurrentApproverID)?.EmployeeName || request.TransactionNode.CurrentApproverID
+                  {request?.TransactionNode?.CurrentAssigneeID 
+                    ? employees.find(e => (e.id || e.id) === request.TransactionNode.CurrentAssigneeID)?.EmployeeName || request.TransactionNode.CurrentAssigneeID
                     : 'Không xác định / Đã hoàn thành'
                   }
                 </div>
@@ -483,7 +483,7 @@ export default function RequestDetailPage() {
                 </div>
               </div>
 
-              {request?.TransactionNode?.CurrentApproverID && (
+              {request?.TransactionNode?.CurrentAssigneeID && (
                 <div className="pt-2 border-t border-blue-100">
                   <Button type="primary" ghost block icon={<NotificationOutlined />} onClick={() => message.success('Đã gửi thông báo nhắc nhở thành công!')}>
                     Nhắc nhở người xử lý
