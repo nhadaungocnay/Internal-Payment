@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Put,
   Body,
   Param,
   Query,
@@ -33,6 +34,13 @@ export class RequestController {
   async findOne(@Param('id') id: string) {
     const data = await this.requestService.findOne(id);
     return { statusCode: 200, data };
+  }
+
+  @Put(':id')
+  async update(@Param('id') id: string, @Body() payload: any, @Req() req: any) {
+    const userId = req.user?.userId || 'system';
+    const data = await this.requestService.update(id, payload, userId);
+    return { statusCode: 200, message: 'Cập nhật thành công', data };
   }
 
   @Post(':id/submit')

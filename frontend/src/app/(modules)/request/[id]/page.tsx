@@ -6,6 +6,7 @@ import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/axios';
 import dayjs from 'dayjs';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
+import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 
 export default function RequestDetailPage() {
   const [form] = Form.useForm();
@@ -24,12 +25,39 @@ export default function RequestDetailPage() {
   const [isWfOpen, setIsWfOpen] = useState(false);
   const [employees, setEmployees] = useState<any[]>([]);
 
+  const [isEditing, setIsEditing] = useState(false);
+  const [approvalTrees, setApprovalTrees] = useState<any[]>([]);
+  const [budgetPeriods, setBudgetPeriods] = useState<any[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
+  const [expenses, setExpenses] = useState<any[]>([]);
+  const [units, setUnits] = useState<any[]>([]);
+
   useEffect(() => {
     if (id) {
       fetchData();
     }
     fetchEmployees();
+    fetchDictionaries();
   }, [id]);
+
+  const fetchDictionaries = async () => {
+    try {
+      const [treeRes, budgetRes, prodRes, expRes, unitRes] = await Promise.all([
+        api.get('/org/approval-trees', { params: { module: 'REQUEST' } }),
+        api.get('/v1/budget-periods', { params: { active: true } }),
+        api.get('/master-data/products', { params: { active: true } }),
+        api.get('/master-data/expenses', { params: { active: true } }),
+        api.get('/master-data/units', { params: { active: true } }),
+      ]);
+      setApprovalTrees(treeRes.data.items || treeRes.data || []);
+      setBudgetPeriods(budgetRes.data.items || budgetRes.data || []);
+      setProducts(prodRes.data.items || prodRes.data || []);
+      setExpenses(expRes.data.items || expRes.data || []);
+      setUnits(unitRes.data.items || unitRes.data || []);
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   const fetchEmployees = async () => {
     try {
@@ -96,6 +124,31 @@ export default function RequestDetailPage() {
     }
   };
 
+  const handleSave = async () => {
+    try {
+      const values = await form.validateFields();
+      setActionLoading(true);
+      await api.put(`/v1/requests/${id}`, values);
+      message.success('Cập nhật thành công');
+      setIsEditing(false);
+      fetchData();
+    } catch (err: any) {
+      if (err.errorFields) return;
+      message.error(err.response?.data?.message || 'Có lỗi xảy ra');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleProductChange = (val: string, name: number) => {
+    const prod = products.find(p => (p.id || p.id) === val);
+    if (prod) {
+      form.setFieldValue(['Details', name, 'ExpenseID'], prod.ExpenseID);
+      form.setFieldValue(['Details', name, 'UnitID'], prod.UnitID);
+      form.setFieldValue(['Details', name, 'Price'], prod.Price);
+    }
+  };
+
   if (loading) return <div className="p-6">Đang tải dữ liệu...</div>;
 
   const groupedHistory: { status: string, items: any[] }[] = [];
@@ -134,8 +187,17 @@ export default function RequestDetailPage() {
           {status === 'REJECTED' && <Tag color="red">REJECTED</Tag>}
           {status !== 'N/A' && !['APPROVED', 'DRAFT', 'PENDING', 'REJECTED'].includes(status) && <Tag color="purple">{status}</Tag>}
         </h1>
-        <Space>
-          {availableTransitions.map(t => (
+                <Space>
+          {request?.StatusPropertiesJSON?.editable === true && !isEditing && (
+            <Button type="default" onClick={() => setIsEditing(true)}>Sửa</Button>
+          )}
+          {isEditing && (
+            <>
+              <Button onClick={() => { setIsEditing(false); form.setFieldsValue(request); }}>Hủy</Button>
+              <Button type="primary" loading={actionLoading} onClick={handleSave}>Lưu lại</Button>
+            </>
+          )}
+          {!isEditing && availableTransitions.map(t => (
             <Button 
               key={t.id} 
               type="primary" 
@@ -154,12 +216,66 @@ export default function RequestDetailPage() {
 
       <Row gutter={24}>
         <Col span={16}>
-          <Form form={form} layout="vertical" disabled={true}>
+          <Form form={form} layout="vertical" disabled={!isEditing}>
             <Card title="Thông tin chung" className="mb-6 shadow-sm">
               <Row gutter={16}>
                 <Col span={24}>
-                  <Form.Item name="Title" label="Tiêu đề / Lý do">
+                  <Form.Item name="Title" label="Tiêu đề / Lý do" rules={[{ required: true }]}>
                     <Input />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="ApprovalTreeID" label="Cây phê duyệt">
+                    {isEditing ? (
+                      <Select placeholder="Chọn quy trình">
+                        {approvalTrees.map(t => <Select.Option key={t.id} value={t.id}>{t.TreeName}</Select.Option>)}
+                      </Select>
+                    ) : (
+                      <Input value={request?.ApprovalTree?.TreeName || 'N/A'} disabled />
+                    )}
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="BudgetPeriodID" label="Nguồn ngân sách">
+                    {isEditing ? (
+                      <Select placeholder="Chọn nguồn ngân sách">
+                        {budgetPeriods.map(b => <Select.Option key={b.id || b.id} value={b.id || b.id}>{b.BudgetPeriodName || (b.Period?.PeriodName ? `${b.Period.PeriodName} - ${b.Budget?.BudgetName || ''}` : b.Budget?.BudgetName)}</Select.Option>)}
+                      </Select>
+                    ) : (
+                      <Input 
+                        value={(() => {
+                          if (!request?.BudgetPeriod) return 'N/A';
+                          if (request.BudgetPeriod.BudgetPeriodName) return request.BudgetPeriod.BudgetPeriodName;
+                          const periodName = request.BudgetPeriod.Period?.PeriodName || '';
+                          const budgetName = request.BudgetPeriod.Budget?.BudgetName || '';
+                          if (periodName && budgetName) return `${periodName} - ${budgetName}`;
+                          return periodName || budgetName || 'N/A';
+                        })()} 
+                        disabled 
+                      />
+                    )}
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="RequesterID" label="Người đề nghị">
+                    {isEditing ? (
+                      <Select showSearch optionFilterProp="children">
+                        {employees.map(e => <Select.Option key={e.id} value={e.id}>{e.EmployeeName}</Select.Option>)}
+                      </Select>
+                    ) : (
+                      <Input value={request?.RequesterName || request?.Requester?.EmployeeName || employees.find(e => (e.id || e.id) === request?.RequesterID)?.EmployeeName || request?.RequesterID || 'N/A'} disabled />
+                    )}
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="BuyerID" label="Người mua hàng">
+                    {isEditing ? (
+                      <Select showSearch optionFilterProp="children" allowClear>
+                        {employees.map(e => <Select.Option key={e.id} value={e.id}>{e.EmployeeName}</Select.Option>)}
+                      </Select>
+                    ) : (
+                      <Input value={request?.BuyerName || request?.Buyer?.EmployeeName || employees.find(e => (e.id || e.id) === request?.BuyerID)?.EmployeeName || 'N/A'} disabled />
+                    )}
                   </Form.Item>
                 </Col>
                 <Col span={12}>
@@ -169,22 +285,7 @@ export default function RequestDetailPage() {
                     </div>
                   </Form.Item>
                 </Col>
-                <Col span={12}>
-                  <Form.Item label="Quỹ ngân sách">
-                    <Input value={request?.BudgetPeriod?.BudgetPeriodName || 'N/A'} disabled />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item label="Người đề nghị">
-                    <Input value={request?.RequesterName || request?.Requester?.EmployeeName || employees.find(e => (e.id || e.id) === request?.RequesterID)?.EmployeeName || request?.RequesterID || 'N/A'} disabled />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item label="Người mua hàng">
-                    <Input value={request?.BuyerName || request?.Buyer?.EmployeeName || employees.find(e => (e.id || e.id) === request?.BuyerID)?.EmployeeName || ''} disabled />
-                  </Form.Item>
-                </Col>
-                {request?.TransactionNode?.CurrentApproverID && (
+                {!isEditing && request?.TransactionNode?.CurrentApproverID && (
                   <Col span={12}>
                     <Form.Item label="Đang chờ duyệt bởi">
                       <Input 
@@ -199,38 +300,133 @@ export default function RequestDetailPage() {
             </Card>
 
             <Card title="Chi tiết Hàng hóa / Dịch vụ" className="shadow-sm">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-gray-50 text-gray-700">
-                      <th className="p-3 border-b text-center w-12">#</th>
-                      <th className="p-3 border-b">Sản phẩm</th>
-                      <th className="p-3 border-b">Hạng mục chi phí</th>
-                      <th className="p-3 border-b min-w-[150px]">Diễn giải</th>
-                      <th className="p-3 border-b">ĐVT</th>
-                      <th className="p-3 border-b text-right">Đơn giá</th>
-                      <th className="p-3 border-b text-right">SL</th>
-                      <th className="p-3 border-b text-right">Thành tiền</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {request?.Details?.map((d: any, idx: number) => (
-                      <tr key={idx} className="border-b">
-                        <td className="p-3 text-center">{d.SEQ || (idx + 1)}</td>
-                        <td className="p-3">{d.Product?.ProductName || 'N/A'}</td>
-                        <td className="p-3">{d.Expense?.ExpenseName || 'N/A'}</td>
-                        <td className="p-3 text-gray-600 italic">{d.Description || ''}</td>
-                        <td className="p-3">{d.Unit?.UnitName || 'N/A'}</td>
-                        <td className="p-3 text-right">{Number(d.Price || 0).toLocaleString()}</td>
-                        <td className="p-3 text-right">{Number(d.Quantity || 0).toLocaleString()}</td>
-                        <td className="p-3 text-right font-medium text-blue-600">
-                          {Number(d.Amount || 0).toLocaleString()}
-                        </td>
+              {!isEditing ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-gray-50 text-gray-700">
+                        <th className="p-3 border-b text-center w-12">#</th>
+                        <th className="p-3 border-b">Sản phẩm</th>
+                        <th className="p-3 border-b">Hạng mục chi phí</th>
+                        <th className="p-3 border-b min-w-[150px]">Diễn giải</th>
+                        <th className="p-3 border-b">ĐVT</th>
+                        <th className="p-3 border-b text-right">Đơn giá</th>
+                        <th className="p-3 border-b text-right">SL</th>
+                        <th className="p-3 border-b text-right">Thành tiền</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {request?.Details?.map((d: any, idx: number) => (
+                        <tr key={idx} className="border-b">
+                          <td className="p-3 text-center">{d.SEQ || (idx + 1)}</td>
+                          <td className="p-3">{d.Product?.ProductName || 'N/A'}</td>
+                          <td className="p-3">{d.Expense?.ExpenseName || 'N/A'}</td>
+                          <td className="p-3 text-gray-600 italic">{d.Description || ''}</td>
+                          <td className="p-3">{d.Unit?.UnitName || 'N/A'}</td>
+                          <td className="p-3 text-right">{Number(d.Price || 0).toLocaleString()}</td>
+                          <td className="p-3 text-right">{Number(d.Quantity || 0).toLocaleString()}</td>
+                          <td className="p-3 text-right font-medium text-blue-600">
+                            {Number(d.Amount || 0).toLocaleString()}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <Form.List name="Details">
+                  {(fields, { add, remove }) => (
+                    <>
+                      <Row gutter={8} className="font-semibold text-gray-600 mb-2 px-2 hidden md:flex">
+                        <Col span={4}>Sản phẩm</Col>
+                        <Col span={4}>Hạng mục Chi phí</Col>
+                        <Col span={4}>Diễn giải</Col>
+                        <Col span={2}>ĐVT</Col>
+                        <Col span={3}>Đơn giá</Col>
+                        <Col span={3}>Số lượng</Col>
+                        <Col span={3}>Thành tiền</Col>
+                        <Col span={1}></Col>
+                      </Row>
+                      
+                      {fields.map(({ key, name, ...restField }) => (
+                        <Row gutter={8} key={key} className="mb-2 items-start border-b border-gray-100 pb-2 md:border-none md:pb-0">
+                          <Col xs={24} md={4} className="mb-2 md:mb-0">
+                            <Form.Item {...restField} name={[name, 'ProductID']} className="mb-0">
+                              <Select 
+                                showSearch
+                                placeholder="Chọn SP..."
+                                optionFilterProp="children"
+                                onChange={(val) => handleProductChange(val, name)}
+                              >
+                                {products.map(p => <Select.Option key={p.id || p.id} value={p.id || p.id}>{p.ProductName || p.ItemName}</Select.Option>)}
+                              </Select>
+                            </Form.Item>
+                          </Col>
+                          
+                          <Col xs={24} md={4} className="mb-2 md:mb-0">
+                            <Form.Item {...restField} name={[name, 'ExpenseID']} className="mb-0">
+                              <Select showSearch placeholder="Hạng mục..." optionFilterProp="children">
+                                {expenses.map(e => <Select.Option key={e.id || e.id} value={e.id || e.id}>{e.ExpenseName || e.ItemName}</Select.Option>)}
+                              </Select>
+                            </Form.Item>
+                          </Col>
+
+                          <Col xs={24} md={4} className="mb-2 md:mb-0">
+                            <Form.Item {...restField} name={[name, 'Description']} className="mb-0">
+                              <Input placeholder="Diễn giải..." />
+                            </Form.Item>
+                          </Col>
+                          
+                          <Col xs={12} md={2} className="mb-2 md:mb-0">
+                            <Form.Item {...restField} name={[name, 'UnitID']} className="mb-0">
+                              <Select placeholder="ĐVT">
+                                {units.map(u => <Select.Option key={u.id || u.id} value={u.id || u.id}>{u.UnitName}</Select.Option>)}
+                              </Select>
+                            </Form.Item>
+                          </Col>
+                          
+                          <Col xs={12} md={3} className="mb-2 md:mb-0">
+                            <Form.Item {...restField} name={[name, 'Price']} className="mb-0">
+                              <InputNumber 
+                                className="w-full"
+                                formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                                parser={value => value?.replace(/\$\s?|(,*)/g, '') as any}
+                                placeholder="Đơn giá"
+                              />
+                            </Form.Item>
+                          </Col>
+                          
+                          <Col xs={12} md={3}>
+                            <Form.Item {...restField} name={[name, 'Quantity']} className="mb-0">
+                              <InputNumber className="w-full" placeholder="SL" min={1} />
+                            </Form.Item>
+                          </Col>
+                          
+                          <Col xs={12} md={3}>
+                            <Form.Item shouldUpdate={(prev, curr) => prev.Details?.[name] !== curr.Details?.[name]} className="mb-0">
+                              {({ getFieldValue }) => {
+                                const price = getFieldValue(['Details', name, 'Price']) || 0;
+                                const qty = getFieldValue(['Details', name, 'Quantity']) || 0;
+                                return <div className="p-1 px-3 bg-gray-50 border rounded text-right font-medium">{(price * qty).toLocaleString()}</div>;
+                              }}
+                            </Form.Item>
+                          </Col>
+                          
+                          <Col xs={24} md={1} className="flex justify-end items-center h-8">
+                            <Button type="text" danger icon={<DeleteOutlined />} onClick={() => remove(name)} />
+                          </Col>
+                        </Row>
+                      ))}
+                      
+                      <div className="mt-4 flex justify-between border-t pt-4">
+                        <Button type="dashed" onClick={() => add()} icon={<PlusOutlined />}>
+                          Thêm dòng chi tiết
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </Form.List>
+              )}
             </Card>
           </Form>
         </Col>
@@ -270,12 +466,12 @@ export default function RequestDetailPage() {
                               </div>
                               {h.Comment && h.Comment !== 'Đã xử lý' && (
                                 <div className="text-sm italic text-gray-700 bg-yellow-50 p-2 rounded border border-yellow-200 mt-1">
-                                  "{h.Comment}"
+                                  &quot;{h.Comment}&quot;
                                 </div>
                               )}
                               {h.Comment === 'Đã xử lý' && (
                                 <div className="text-xs italic text-gray-400 mt-1">
-                                  "{h.Comment}"
+                                  &quot;{h.Comment}&quot;
                                 </div>
                               )}
                             </div>

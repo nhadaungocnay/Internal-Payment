@@ -18,6 +18,7 @@ import { BudgetReconcileService } from '../../budget/services/budget-reconcile.s
 import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
 import { User } from '../../../entities/core/User.entity';
 import { Employee } from '../../../entities/master-data/Employee.entity';
+import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 
 @Injectable()
 export class RequestService {
@@ -39,6 +40,8 @@ export class RequestService {
         DepartmentID,
         BudgetPeriodID,
         ApprovalTreeID,
+        RequesterID,
+        BuyerID,
         Details,
       } = payload;
 
@@ -53,8 +56,8 @@ export class RequestService {
         { skipTargetEntity: true, ApprovalTreeID },
       );
 
-      let buyerId: string | undefined = undefined;
-      if (ApprovalTreeID) {
+      let buyerId = BuyerID;
+      if (!buyerId && ApprovalTreeID) {
         const tree = await manager.findOne(ApprovalTree, {
           where: { id: ApprovalTreeID },
         });
@@ -90,7 +93,7 @@ export class RequestService {
       const request = manager.create(RequestEntity, {
         TransactionNodeID: txNode.id,
         Title,
-        RequesterID: sanitizeUuid(userId) as any,
+        RequesterID: sanitizeUuid(RequesterID || userId) as any,
         DepartmentID: sanitizeUuid(DepartmentID) as any,
         BudgetPeriodID: sanitizeUuid(BudgetPeriodID) as any,
         ApprovalTreeID: sanitizeUuid(ApprovalTreeID) as any,
@@ -139,7 +142,7 @@ export class RequestService {
       relations: {
         TransactionNode: true,
         Department: true,
-        BudgetPeriod: { Budget: true },
+        BudgetPeriod: { Budget: true, Period: true },
         ApprovalTree: true,
         Details: { Product: true, Expense: true, Unit: true },
       },
@@ -152,13 +155,20 @@ export class RequestService {
     // Inject RequesterName and BuyerName
     let requesterName = req.RequesterID;
     if (req.RequesterID) {
-      const user = await this.dataSource.manager.findOne(User, { where: { id: req.RequesterID } });
-      if (user) {
-        if (user.EmployeeID) {
-          const emp = await this.dataSource.manager.findOne(Employee, { where: { id: user.EmployeeID } });
-          requesterName = emp?.EmployeeName || user.Username;
-        } else {
-          requesterName = user.Username;
+      // First try to find it as an Employee (since UI passes EmployeeID)
+      let emp = await this.dataSource.manager.findOne(Employee, { where: { id: req.RequesterID } });
+      if (emp) {
+        requesterName = emp.EmployeeName;
+      } else {
+        // Fallback to User ID (for older records where userId was saved)
+        const user = await this.dataSource.manager.findOne(User, { where: { id: req.RequesterID } });
+        if (user) {
+          if (user.EmployeeID) {
+            emp = await this.dataSource.manager.findOne(Employee, { where: { id: user.EmployeeID } });
+            requesterName = emp?.EmployeeName || user.Username;
+          } else {
+            requesterName = user.Username;
+          }
         }
       }
     }
@@ -170,11 +180,20 @@ export class RequestService {
         buyerName = emp.EmployeeName;
       }
     }
+
+    let statusProperties = null;
+    if (req.TransactionNode?.WorkflowID && req.TransactionNode?.StatusID) {
+      const wfs = await this.dataSource.manager.findOne(WorkflowStatus, {
+        where: { WorkflowID: req.TransactionNode.WorkflowID, StatusID: req.TransactionNode.StatusID }
+      });
+      statusProperties = wfs?.PropertiesJSON;
+    }
     
     return {
       ...req,
       RequesterName: requesterName,
-      BuyerName: buyerName
+      BuyerName: buyerName,
+      StatusPropertiesJSON: statusProperties
     };
   }
 
@@ -210,6 +229,85 @@ export class RequestService {
       );
 
       return { success: true, message: 'Trình duyệt Tờ trình thành công' };
+    });
+  }
+
+  async update(id: string, payload: any, userId: string) {
+    return this.dataSource.transaction(async (manager) => {
+      const req = await manager.findOne(RequestEntity, {
+        where: { id: id },
+        relations: { TransactionNode: true, Details: true },
+      });
+      if (!req) throw new NotFoundException(`Request ${id} not found`);
+
+      // Check editable property
+      if (req.TransactionNode?.WorkflowID && req.TransactionNode?.StatusID) {
+        const wfs = await manager.findOne(WorkflowStatus, {
+          where: { WorkflowID: req.TransactionNode.WorkflowID, StatusID: req.TransactionNode.StatusID }
+        });
+        if (wfs?.PropertiesJSON?.editable !== true) {
+          throw new BadRequestException('Tờ trình không ở trạng thái cho phép chỉnh sửa');
+        }
+      }
+
+      // 1. Cập nhật thông tin chung
+      const { Title, DepartmentID, BudgetPeriodID, ApprovalTreeID, Details } = payload;
+      let { RequesterID } = payload;
+      let buyerId = payload.BuyerID;
+
+      if (!buyerId && ApprovalTreeID) {
+        const tree = await manager.findOne(ApprovalTree, {
+          where: { id: ApprovalTreeID },
+        });
+        if (tree) {
+          buyerId = tree.BuyerID;
+        }
+      }
+
+      req.Title = Title;
+      if (RequesterID) req.RequesterID = sanitizeUuid(RequesterID) as any;
+      if (DepartmentID) req.DepartmentID = sanitizeUuid(DepartmentID) as any;
+      if (BudgetPeriodID) req.BudgetPeriodID = sanitizeUuid(BudgetPeriodID) as any;
+      if (ApprovalTreeID) req.ApprovalTreeID = sanitizeUuid(ApprovalTreeID) as any;
+      if (buyerId) req.BuyerID = sanitizeUuid(buyerId) as any;
+
+      // 2. Dọn dẹp Details cũ
+      await manager.delete(RequestDetail, { RequestID: id as any });
+
+      // 3. Tạo lại Details mới
+      let totalAmount = 0;
+      let seqIndex = 1;
+      const newDetails = [];
+
+      for (const d of Details || []) {
+        const qty = Number(d.Quantity) || 0;
+        const price = Number(d.Price) || 0;
+        const amount = qty * price;
+        totalAmount += amount;
+
+        const detail = manager.create(RequestDetail, {
+          RequestID: req.id as any,
+          SEQ: seqIndex++,
+          Description: d.Description,
+          ProductID: sanitizeUuid(d.ProductID) as any,
+          ExpenseID: sanitizeUuid(d.ExpenseID) as any,
+          UnitID: sanitizeUuid(d.UnitID) as any,
+          Price: price,
+          Quantity: qty,
+          Amount: amount,
+          QuantityRemaining: qty,
+        });
+        newDetails.push(detail);
+      }
+      
+      await manager.save(RequestDetail, newDetails);
+
+      req.TotalAmount = totalAmount;
+      req.TotalAmountRemaining = totalAmount;
+
+      await manager.save(RequestEntity, req);
+
+      return { success: true, message: 'Cập nhật Tờ trình thành công' };
     });
   }
 }
