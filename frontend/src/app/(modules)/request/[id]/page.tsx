@@ -43,17 +43,17 @@ export default function RequestDetailPage() {
   const fetchDictionaries = async () => {
     try {
       const [treeRes, budgetRes, prodRes, expRes, unitRes] = await Promise.all([
-        api.get('/org/approval-trees', { params: { module: 'REQUEST' } }),
-        api.get('/v1/budget-periods', { params: { active: true } }),
-        api.get('/master-data/products', { params: { active: true } }),
-        api.get('/master-data/expenses', { params: { active: true } }),
-        api.get('/master-data/units', { params: { active: true } }),
+        api.get('/approval/trees?active=true&ApprovalTreeType=DEPARTMENT&isTemplate=false'),
+        api.get('/v1/budgets/periods?active=true'),
+        api.get('/product/items?withDeleted=true'),
+        api.get('/expense/items?withDeleted=true'),
+        api.get('/product/units'),
       ]);
-      setApprovalTrees(treeRes.data.items || treeRes.data || []);
-      setBudgetPeriods(budgetRes.data.items || budgetRes.data || []);
-      setProducts(prodRes.data.items || prodRes.data || []);
-      setExpenses(expRes.data.items || expRes.data || []);
-      setUnits(unitRes.data.items || unitRes.data || []);
+      setApprovalTrees(treeRes.data.data || treeRes.data || []);
+      setBudgetPeriods(budgetRes.data.data || budgetRes.data || []);
+      setProducts(prodRes.data.data || prodRes.data || []);
+      setExpenses(expRes.data.data || expRes.data || []);
+      setUnits(unitRes.data.data || unitRes.data || []);
     } catch (e) {
       console.error(e);
     }
