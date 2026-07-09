@@ -163,11 +163,6 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
                       </Text>
                     </div>
                     <div>Bởi: <Text strong>{h.ActionByName || h.ActionBy}</Text></div>
-                    {h.Comment && (
-                      <div className="mt-2 bg-yellow-50 text-yellow-800 p-2 text-sm italic rounded border border-yellow-200">
-                        "{h.Comment}"
-                      </div>
-                    )}
                   </div>
                 )
               });
