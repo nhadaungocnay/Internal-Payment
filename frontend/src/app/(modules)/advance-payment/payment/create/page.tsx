@@ -120,7 +120,7 @@ export default function PaymentCreatePage() {
       };
 
       const res = await api.post('/v1/advance-payment/payments', payload);
-      const createdId = res.data?.id || res.data?.id;
+      const createdId = res.data?.data?.id || res.data?.id;
 
       if (submit && createdId) {
         await api.post(`/v1/advance-payment/payments/${createdId}/submit`, { transitionId: 'submit', comment: 'Trình duyệt thanh toán' });
@@ -150,8 +150,7 @@ export default function PaymentCreatePage() {
           <Title level={2} style={{ margin: 0 }}>Tạo Mới Thanh Toán / Hoàn Ứng</Title>
         </Space>
         <Space>
-          <Button icon={<SaveOutlined />} onClick={() => onSave(false)} loading={loading}>Lưu Nháp</Button>
-          <Button type="primary" icon={<SendOutlined />} onClick={() => onSave(true)} loading={loading}>Lưu & Trình duyệt</Button>
+          <Button type="primary" icon={<SendOutlined />} onClick={() => onSave(false)} loading={loading}>Lưu & Xem chi tiết</Button>
         </Space>
       </div>
 

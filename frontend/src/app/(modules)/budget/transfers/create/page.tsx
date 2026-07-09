@@ -43,7 +43,7 @@ export default function CreateBudgetTransferPage() {
       setLoading(true);
       const res = await api.post('/v1/budgets/transfers', values);
       message.success('Tạo yêu cầu điều chuyển thành công!');
-      const createdId = res.data?.id;
+      const createdId = res.data?.data?.id || res.data?.id;
       if (createdId) {
         router.push(`/budget/transfers/${createdId}`);
       } else {
@@ -173,7 +173,7 @@ export default function CreateBudgetTransferPage() {
 
         <div className="mt-4 flex justify-end">
           <Button type="primary" htmlType="submit" loading={loading} size="large">
-            Trình duyệt (Submit)
+            Lưu & Xem chi tiết
           </Button>
         </div>
       </Form>

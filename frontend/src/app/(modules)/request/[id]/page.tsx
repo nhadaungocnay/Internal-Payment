@@ -98,6 +98,31 @@ export default function RequestDetailPage() {
 
   if (loading) return <div className="p-6">Đang tải dữ liệu...</div>;
 
+  const groupedHistory: { status: string, items: any[] }[] = [];
+  let currentGroup: { status: string, items: any[] } | null = null;
+
+  history.forEach(h => {
+    const status = h.FromStatus?.StatusName || h.FromStatusName || 'Bắt đầu';
+    if (!currentGroup || currentGroup.status !== status) {
+      currentGroup = { status, items: [] };
+      groupedHistory.push(currentGroup);
+    }
+    
+    // Custom logic to filter out redundant system transition
+    const prev = currentGroup.items[currentGroup.items.length - 1];
+    let isRedundant = false;
+    if (prev && prev.ActionBy === h.ActionBy && dayjs(h.ActionDate).diff(dayjs(prev.ActionDate), 'second') < 5) {
+      if ((h.ActionName === 'Từ chối' && prev.ActionName === 'TREE_VOTE_REJECT') ||
+          (h.ActionName === 'Duyệt thông qua' && prev.ActionName === 'TREE_VOTE_APPROVE')) {
+        isRedundant = true;
+      }
+    }
+    
+    if (!isRedundant) {
+      currentGroup.items.push(h);
+    }
+  });
+
   return (
     <div className="p-6 max-w-6xl mx-auto">
       <div className="flex justify-between items-center mb-6">
@@ -146,17 +171,17 @@ export default function RequestDetailPage() {
                 </Col>
                 <Col span={12}>
                   <Form.Item label="Quỹ ngân sách">
-                    <Input value={request?.BudgetPeriod ? `${request.BudgetPeriod.Budget?.BudgetName || 'Ngân sách'} - ${request.BudgetPeriod.BudgetPeriodName || ''}` : 'N/A'} disabled />
+                    <Input value={request?.BudgetPeriod?.BudgetPeriodName || 'N/A'} disabled />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
                   <Form.Item label="Người đề nghị">
-                    <Input value={employees.find(e => (e.id || e.id) === request?.RequesterID)?.EmployeeName || request?.RequesterID || 'N/A'} disabled />
+                    <Input value={request?.RequesterName || request?.Requester?.EmployeeName || employees.find(e => (e.id || e.id) === request?.RequesterID)?.EmployeeName || request?.RequesterID || 'N/A'} disabled />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
                   <Form.Item label="Người mua hàng">
-                    <Input value={employees.find(e => (e.id || e.id) === request?.BuyerID)?.EmployeeName || request?.BuyerID || 'N/A'} disabled />
+                    <Input value={request?.BuyerName || request?.Buyer?.EmployeeName || employees.find(e => (e.id || e.id) === request?.BuyerID)?.EmployeeName || ''} disabled />
                   </Form.Item>
                 </Col>
                 {request?.TransactionNode?.CurrentApproverID && (
@@ -213,22 +238,63 @@ export default function RequestDetailPage() {
         <Col span={8}>
           <Card title="Tiến trình phê duyệt" className="shadow-sm sticky top-6">
             <Timeline
-              items={history.map(h => ({
-                color: h.ActionName?.toLowerCase().includes('reject') ? 'red' : 'green',
-                children: (
-                  <>
-                    <p className="font-semibold mb-1">{h.ActionName}</p>
-                    <p className="text-xs text-gray-500 mb-1">{dayjs(h.ActionDate).format('DD/MM/YYYY HH:mm:ss')}</p>
-                    <p className="text-sm">Bởi: {h.ActionBy}</p>
-                    {h.Comment && <p className="text-sm italic mt-1 text-gray-600">"{h.Comment}"</p>}
-                    <p className="text-xs mt-1">
-                      <Tag color="default">{h.FromStatus?.StatusName || 'Start'}</Tag>
-                      {" -> "}
-                      <Tag color="blue">{h.ToStatus?.StatusName || 'End'}</Tag>
-                    </p>
-                  </>
+              items={[
+                ...groupedHistory.map((group, idx) => ({
+                  color: 'blue',
+                  children: (
+                    <div className="mb-4">
+                      <div className="font-bold text-gray-800 bg-gray-100 px-3 py-1 rounded-md inline-block mb-3 border border-gray-200">
+                        Giai đoạn: {group.status}
+                      </div>
+                      <div className="pl-2 border-l-2 border-gray-200 space-y-4">
+                      {group.items.map((h, i) => {
+                        const isReject = h.ActionName?.toLowerCase().includes('reject') || h.ActionName?.toLowerCase().includes('từ chối');
+                        const isApprove = h.ActionName?.toLowerCase().includes('approve') || h.ActionName?.toLowerCase().includes('duyệt');
+                        
+                        let actionLabel = h.ActionName;
+                        if (actionLabel === 'TREE_VOTE_APPROVE') actionLabel = 'Đã duyệt';
+                        if (actionLabel === 'TREE_VOTE_REJECT') actionLabel = 'Đã từ chối';
+
+                        return (
+                          <div key={i} className="relative">
+                            <div className={`absolute -left-[13px] top-1.5 w-2 h-2 rounded-full ${isReject ? 'bg-red-500' : isApprove ? 'bg-green-500' : 'bg-gray-400'}`}></div>
+                            <div className="pl-3">
+                              <div className="flex items-center justify-between mb-1">
+                                <span className={`font-semibold ${isReject ? 'text-red-600' : isApprove ? 'text-green-600' : 'text-gray-700'}`}>
+                                  {actionLabel}
+                                </span>
+                                <span className="text-xs text-gray-400">{dayjs(h.ActionDate).format('HH:mm - DD/MM')}</span>
+                              </div>
+                              <div className="text-sm text-gray-600 mb-1">
+                                Bởi: <span className="font-medium text-gray-800">{h.ActionBy}</span>
+                              </div>
+                              {h.Comment && h.Comment !== 'Đã xử lý' && (
+                                <div className="text-sm italic text-gray-700 bg-yellow-50 p-2 rounded border border-yellow-200 mt-1">
+                                  "{h.Comment}"
+                                </div>
+                              )}
+                              {h.Comment === 'Đã xử lý' && (
+                                <div className="text-xs italic text-gray-400 mt-1">
+                                  "{h.Comment}"
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 ),
-              }))}
+              })),
+              ...(history.length > 0 ? [{
+                color: 'blue',
+                children: (
+                  <div className="font-bold text-blue-800 bg-blue-50 px-3 py-1 rounded-md inline-block border border-blue-200">
+                    Trạng thái hiện tại: {history[history.length - 1].ToStatus?.StatusName || history[history.length - 1].ToStatusName}
+                  </div>
+                )
+              }] : [])
+            ]}
             />
             {history.length === 0 && <p className="text-gray-500 italic">Chưa có lịch sử</p>}
           </Card>

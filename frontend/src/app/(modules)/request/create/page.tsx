@@ -119,7 +119,7 @@ export default function RequestCreatePage() {
       const res = await api.post('/v1/requests', values);
       message.success('Đã lưu Tờ trình thành công');
       // res.data should have the created request (id)
-      const createdId = res.data?.id || res.data?.id;
+      const createdId = res.data?.data?.id || res.data?.id;
       if (createdId) {
         router.push(`/request/${createdId}`);
       } else {
@@ -141,7 +141,6 @@ export default function RequestCreatePage() {
           <Title level={2} style={{ margin: 0 }}>Tạo Mới Tờ Trình Mua Sắm</Title>
         </Space>
         <Space>
-          <Button icon={<SaveOutlined />} onClick={onSave} loading={loading}>Lưu Nháp</Button>
           <Button type="primary" icon={<SendOutlined />} onClick={onSave} loading={loading}>Lưu & Xem chi tiết</Button>
         </Space>
       </div>

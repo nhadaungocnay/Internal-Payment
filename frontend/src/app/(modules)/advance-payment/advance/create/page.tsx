@@ -73,7 +73,7 @@ export default function AdvanceCreatePage() {
       };
 
       const res = await api.post('/v1/advance-payment/advances', payload);
-      const createdId = res.data?.id || res.data?.id;
+      const createdId = res.data?.data?.id || res.data?.id;
 
       if (submit && createdId) {
         // Mock transition ID for submission
@@ -104,8 +104,7 @@ export default function AdvanceCreatePage() {
           <Title level={2} style={{ margin: 0 }}>Tạo Mới Đề nghị Tạm ứng</Title>
         </Space>
         <Space>
-          <Button icon={<SaveOutlined />} onClick={() => onSave(false)} loading={loading}>Lưu Nháp</Button>
-          <Button type="primary" icon={<SendOutlined />} onClick={() => onSave(true)} loading={loading}>Lưu & Trình duyệt</Button>
+          <Button type="primary" icon={<SendOutlined />} onClick={() => onSave(false)} loading={loading}>Lưu & Xem chi tiết</Button>
         </Space>
       </div>
 

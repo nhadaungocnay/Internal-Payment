@@ -38,7 +38,7 @@ export default function CreateBudgetChangePage() {
       setLoading(true);
       const res = await api.post('/v1/budgets/changes', values);
       message.success('Tạo yêu cầu điều chỉnh thành công!');
-      const createdId = res.data?.id;
+      const createdId = res.data?.data?.id || res.data?.id;
       if (createdId) {
         router.push(`/budget/changes/${createdId}`);
       } else {
@@ -153,7 +153,7 @@ export default function CreateBudgetChangePage() {
 
         <div className="mt-4 flex justify-end">
           <Button type="primary" htmlType="submit" loading={loading} size="large">
-            Trình duyệt (Submit)
+            Lưu & Xem chi tiết
           </Button>
         </div>
       </Form>

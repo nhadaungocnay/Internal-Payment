@@ -13,6 +13,7 @@ import { WorkflowStatusTransition } from '../../../entities/workflow/WorkflowSta
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 import { WorkflowHistory } from '../../../entities/workflow/WorkflowHistory.entity';
 import { User } from '../../../entities/core/User.entity';
+import { Employee } from '../../../entities/master-data/Employee.entity';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
 import { Advance as AdvanceEntity } from '../../../entities/advance-payment/Advance.entity';
 import { Payment as PaymentEntity } from '../../../entities/advance-payment/Payment.entity';
@@ -53,6 +54,20 @@ export class WorkflowEngineService {
       let activeTransitionId: string | null = transitionId;
       let finalStatusCode: string | undefined = undefined;
 
+      let createdByName = 'System';
+      const user = await manager.findOne(User, {
+        where: { id: currentUser.id || (currentUser as any)['id'] },
+      });
+      if (user) {
+        createdByName = user.Username;
+        if (user.EmployeeID) {
+          const emp = await manager.findOne(Employee, { where: { id: user.EmployeeID } });
+          if (emp) {
+            createdByName = emp.EmployeeName;
+          }
+        }
+      }
+
       while (activeTransitionId) {
         let needsFollowUp = false;
 
@@ -83,9 +98,6 @@ export class WorkflowEngineService {
           activeTransitionId === 'TREE_APPROVE' ||
           activeTransitionId === 'TREE_REJECT'
         ) {
-          const user = await manager.findOne(User, {
-            where: { id: currentUser.id || (currentUser as any)['id'] },
-          });
           if (!user || user.EmployeeID !== txn.CurrentApproverID) {
             throw new ForbiddenException(
               'Bạn không phải là người duyệt hiện tại',
@@ -104,7 +116,7 @@ export class WorkflowEngineService {
             FromStatusName: txn.StatusName,
             ToStatusName: txn.StatusName,
             Comment: payload?.comment || '',
-            CreatedBy: currentUser.Username || 'System',
+            CreatedBy: createdByName,
           });
           await manager.save(WorkflowHistory, history);
 
@@ -138,7 +150,7 @@ export class WorkflowEngineService {
                 tProps = {};
               }
             }
-            if (tProps?.conditions && tProps.conditions.length > 0) {
+            if (tProps?.conditions && Object.keys(tProps.conditions).length > 0) {
               const met = await this.conditionEvaluator.evaluate(
                 tProps.conditions,
                 txn,
@@ -318,7 +330,7 @@ export class WorkflowEngineService {
           FromStatusName: transition.FromStatus?.StatusName || 'Start',
           ToStatusName: nextStatus.StatusName,
           Comment: payload?.comment || '',
-          CreatedBy: currentUser.Username || 'System',
+          CreatedBy: createdByName,
         });
         await manager.save(WorkflowHistory, history);
 
@@ -367,7 +379,7 @@ export class WorkflowEngineService {
                 tProps = {};
               }
             }
-            if (tProps?.conditions && tProps.conditions.length > 0) {
+            if (tProps?.conditions && Object.keys(tProps.conditions).length > 0) {
               const met = await this.conditionEvaluator.evaluate(
                 tProps.conditions,
                 txn,

@@ -10,6 +10,7 @@ export interface ConditionNode {
   operator?: 'AND' | 'OR';
   rules?: ConditionNode[];
   code?: string;
+  ScriptCode?: string;
 }
 
 @Injectable()
@@ -24,12 +25,21 @@ export class ConditionEvaluatorService {
    * Đệ quy duyệt cây điều kiện.
    */
   async evaluate(
-    node: ConditionNode,
+    node: ConditionNode | ConditionNode[],
     txn: Transaction,
     user: Partial<User>,
   ): Promise<boolean> {
     // Nếu rỗng, mặc định pass
     if (!node) return true;
+
+    // Fix: Nếu node là một Array, ngầm định là AND (mọi điều kiện trong mảng phải thỏa)
+    if (Array.isArray(node)) {
+      if (node.length === 0) return true;
+      const results = await Promise.all(
+        node.map((rule) => this.evaluate(rule, txn, user)),
+      );
+      return results.every(Boolean);
+    }
 
     if (node.operator && node.rules) {
       // Group node (AND/OR)
@@ -42,30 +52,33 @@ export class ConditionEvaluatorService {
       } else {
         return results.some(Boolean);
       }
-    } else if (node.code) {
-      if (node.code === 'CONDITION_APPROVAL_APPROVE') {
-        return txn.ApprovalResult === 'APPROVED';
-      }
-      if (node.code === 'CONDITION_APPROVAL_REJECT') {
-        return txn.ApprovalResult === 'REJECTED';
-      }
+    } else {
+      const code = node.code || node.ScriptCode;
+      if (code) {
+        if (code === 'CONDITION_APPROVAL_APPROVE') {
+          return txn.ApprovalResult === 'APPROVED';
+        }
+        if (code === 'CONDITION_APPROVAL_REJECT') {
+          return txn.ApprovalResult === 'REJECTED';
+        }
 
-      // Leaf node: Run script
-      const scriptRecord = await this.scriptRepo.findOne({
-        where: { ScriptCode: node.code, Active: true },
-      });
-      if (!scriptRecord) {
-        throw new Error(
-          `Condition Script '${node.code}' not found or inactive`,
-        );
-      }
+        // Leaf node: Run script
+        const scriptRecord = await this.scriptRepo.findOne({
+          where: { ScriptCode: code, Active: true },
+        });
+        if (!scriptRecord) {
+          throw new Error(
+            `Condition Script '${code}' not found or inactive`,
+          );
+        }
 
-      // Execute script
-      const result = await this.scriptExecutor.run(scriptRecord.ScriptContent, {
-        txn,
-        user,
-      });
-      return !!result; // Ensure boolean
+        // Execute script
+        const result = await this.scriptExecutor.run(scriptRecord.ScriptContent, {
+          txn,
+          user,
+        });
+        return !!result; // Ensure boolean
+      }
     }
 
     return true; // Fallback

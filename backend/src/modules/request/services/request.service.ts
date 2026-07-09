@@ -16,6 +16,8 @@ import { TransactionService } from '../../transaction/services/transaction.servi
 import { BudgetService } from '../../budget/services/budget.service';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
 import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
+import { User } from '../../../entities/core/User.entity';
+import { Employee } from '../../../entities/master-data/Employee.entity';
 
 @Injectable()
 export class RequestService {
@@ -146,7 +148,34 @@ export class RequestService {
     if (!req) {
       throw new NotFoundException(`Request with ID ${id} not found`);
     }
-    return req;
+    
+    // Inject RequesterName and BuyerName
+    let requesterName = req.RequesterID;
+    if (req.RequesterID) {
+      const user = await this.dataSource.manager.findOne(User, { where: { id: req.RequesterID } });
+      if (user) {
+        if (user.EmployeeID) {
+          const emp = await this.dataSource.manager.findOne(Employee, { where: { id: user.EmployeeID } });
+          requesterName = emp?.EmployeeName || user.Username;
+        } else {
+          requesterName = user.Username;
+        }
+      }
+    }
+    
+    let buyerName = req.BuyerID;
+    if (req.BuyerID) {
+      const emp = await this.dataSource.manager.findOne(Employee, { where: { id: req.BuyerID } });
+      if (emp) {
+        buyerName = emp.EmployeeName;
+      }
+    }
+    
+    return {
+      ...req,
+      RequesterName: requesterName,
+      BuyerName: buyerName
+    };
   }
 
   async submit(id: string, userId: string, payload: any = {}) {

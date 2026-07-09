@@ -4,6 +4,12 @@
 
 This workspace operates on a strict pipeline. All deliverables are generated systematically.
 
+### Phase 0: Quality Audit & Review (QA — READ-ONLY)
+**Triggered by:** `[QuA]`, `[CHECK]`, `[REVIEW]`
+- **`[QuA]`**: Quality Audit — read-only analysis of system health, skills, rules, code quality. Output: audit report artifact. **NEVER writes code.**
+- **`[CHECK]`**: Compare actual code against documentation. Output: discrepancy report to `_workspace/06_review_report.md`. **NEVER writes code.**
+- **`[REVIEW]`**: PR-style code review. Output: code review report artifact. **NEVER writes code.**
+
 ### Phase 1: Preparation & Requirements (BA/Architect)
 **Triggered by:** `[TALK]`, `[APPROVE]`
 - **`[TALK]`**: BA logs discussion into `./InternalPaymentSystem/Requirement/[yyyy-MM-dd]_Requirement.md`. **Rule:** Append only, never overwrite.
@@ -26,10 +32,9 @@ This workspace operates on a strict pipeline. All deliverables are generated sys
 - **Task Tracking:** Update `Master_Task.md` continuously.
 
 ### Phase 3: Review & Sync
-**Triggered automatically upon code completion or via `[CHECK]`**
+**Triggered automatically upon code completion or via `[DOC_SYNC]`, `[GIT]`**
 - **`[DOC_SYNC]`**: Automatically read source code and update the design documents in `./_workspace/` to match reality, then copy to `./InternalPaymentSystem/` as the single source of truth.
-- **`[CHECK]`**: Compare actual code against documentation. Output a discrepancy report to `_workspace/06_review_report.md`.
-- **`[GIT]`**: Automatically generate standard commit messages and push to GitHub.
+- **`[GIT]`**: Automatically generate standard commit messages (Conventional Commits format) and push to GitHub.
 
 ---
 
@@ -39,8 +44,21 @@ To execute tasks, read your specific Persona constraints from `.agent/knowledge/
 - `database_architect_persona.md`: DB Modeling, `03_db_schema.md`.
 - `backend_engineer_persona.md`: API implementation, Business Logic.
 - `frontend_engineer_persona.md`: UI Components, State Management.
+- `qa_tester_persona.md`: Test scripts, Quality Assurance (triggered by `[QuA]`, `[TEST]`).
 
 ## 4. DOMAIN-SPECIFIC SKILLS
 When executing specific atomic tasks, strictly trigger the appropriate skill file from `.agent/skills/`:
+- `harness_qa/SKILL.md`: When user calls `[QuA]` — Quality Audit, READ-ONLY mode.
+- `harness_review/SKILL.md`: When user calls `[REVIEW]` — Code Review, READ-ONLY mode.
+- `harness_talk/SKILL.md`: When user calls `[TALK]` or `[APPROVE]`.
+- `harness_plan/SKILL.md`: When user calls `[PLAN]`.
+- `harness_fix/SKILL.md`: When user calls `[FIX]`.
+- `harness_check/SKILL.md`: When user calls `[CHECK]`.
+- `harness_proceed/SKILL.md`: When user calls `[PROCEED]` or `[UPDATE]`.
+- `harness_doc_sync/SKILL.md`: When user calls `[DOC_SYNC]` or `[DOC]`.
+- `harness_git/SKILL.md`: When user calls `[GIT]`.
 - `api-standard-checklist/SKILL.md`: When Backend writes a new API endpoint.
 - `ui-component-standard/SKILL.md`: When Frontend creates a new UI Component.
+- `cross-rdbms-audit/SKILL.md`: When `[CHECK]` + database context.
+- `persistent-memory/SKILL.md`: When remembering or recalling project knowledge.
+- `mermaid-documentation/SKILL.md`: When generating documentation diagrams.
