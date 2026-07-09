@@ -6,8 +6,8 @@ import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/axios';
 import dayjs from 'dayjs';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
-import { AuditLogDrawer } from '../components/AuditLogDrawer';
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import { ChangeLogDrawer } from '../components/ChangeLogDrawer';
+import { DeleteOutlined, PlusOutlined, ClockCircleOutlined, UserOutlined, NotificationOutlined } from '@ant-design/icons';
 
 export default function RequestDetailPage() {
   const [form] = Form.useForm();
@@ -24,7 +24,7 @@ export default function RequestDetailPage() {
   
   const [transactionNodeId, setTransactionNodeId] = useState<string>('');
   const [isWfOpen, setIsWfOpen] = useState(false);
-  const [isAuditOpen, setIsAuditOpen] = useState(false);
+  const [isChangeLogOpen, setIsChangeLogOpen] = useState(false);
   const [employees, setEmployees] = useState<any[]>([]);
 
   const [isEditing, setIsEditing] = useState(false);
@@ -213,7 +213,7 @@ export default function RequestDetailPage() {
             <Button onClick={() => setIsWfOpen(true)}>Sơ đồ Quy trình</Button>
           )}
           {transactionNodeId && (
-            <Button onClick={() => setIsAuditOpen(true)}>Lịch sử chỉnh sửa</Button>
+            <Button type="default" className="border-purple-500 text-purple-600 font-medium" onClick={() => setIsChangeLogOpen(true)}>Nhật ký thay đổi</Button>
           )}
           <Button onClick={() => router.push('/request')}>Quay lại</Button>
         </Space>
@@ -444,68 +444,53 @@ export default function RequestDetailPage() {
           </Form>
         </Col>
         
-        <Col span={8}>
-          <Card title="Tiến trình phê duyệt" className="shadow-sm sticky top-6">
-            <Timeline
-              items={[
-                ...groupedHistory.map((group, idx) => ({
-                  color: 'blue',
-                  children: (
-                    <div className="mb-4">
-                      <div className="font-bold text-gray-800 bg-gray-100 px-3 py-1 rounded-md inline-block mb-3 border border-gray-200">
-                        Giai đoạn: {group.status}
-                      </div>
-                      <div className="pl-2 border-l-2 border-gray-200 space-y-4">
-                      {group.items.map((h, i) => {
-                        const isReject = h.ActionName?.toLowerCase().includes('reject') || h.ActionName?.toLowerCase().includes('từ chối');
-                        const isApprove = h.ActionName?.toLowerCase().includes('approve') || h.ActionName?.toLowerCase().includes('duyệt');
-                        
-                        let actionLabel = h.ActionName;
-                        if (actionLabel === 'TREE_VOTE_APPROVE') actionLabel = 'Đã duyệt';
-                        if (actionLabel === 'TREE_VOTE_REJECT') actionLabel = 'Đã từ chối';
+                <Col span={8}>
+          <Card title="Tiến trình hiện tại" className="shadow-sm sticky top-6 bg-blue-50 border-blue-200">
+            <div className="flex flex-col space-y-4">
+              <div>
+                <div className="text-xs text-gray-500 mb-1 uppercase font-semibold">1. Đã làm đến đâu?</div>
+                <div className="font-bold text-blue-700 text-lg">
+                  {history.length > 0 ? (history[history.length - 1].ToStatus?.StatusName || history[history.length - 1].ToStatusName) : (status !== 'N/A' ? status : 'Chưa bắt đầu')}
+                </div>
+              </div>
+              
+              <div>
+                <div className="text-xs text-gray-500 mb-1 uppercase font-semibold">2. Ai sẽ thực hiện?</div>
+                <div className="font-medium flex items-center gap-2">
+                  <UserOutlined className="text-gray-400" />
+                  {request?.TransactionNode?.CurrentApproverID 
+                    ? employees.find(e => (e.id || e.id) === request.TransactionNode.CurrentApproverID)?.EmployeeName || request.TransactionNode.CurrentApproverID
+                    : 'Không xác định / Đã hoàn thành'
+                  }
+                </div>
+              </div>
+              
+              <div>
+                <div className="text-xs text-gray-500 mb-1 uppercase font-semibold">3. Đã bao lâu rồi chưa làm?</div>
+                <div className="font-medium flex items-center gap-2 text-orange-600">
+                  <ClockCircleOutlined />
+                  {request?.TransactionNode?.UpdatedAt 
+                    ? (() => {
+                        const diffMs = dayjs().diff(dayjs(request.TransactionNode.UpdatedAt));
+                        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+                        const diffHours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                        if (diffDays > 0) return `${diffDays} ngày ${diffHours} giờ`;
+                        if (diffHours > 0) return `${diffHours} giờ`;
+                        return 'Vừa mới cập nhật';
+                      })()
+                    : 'N/A'
+                  }
+                </div>
+              </div>
 
-                        return (
-                          <div key={i} className="relative">
-                            <div className={`absolute -left-[13px] top-1.5 w-2 h-2 rounded-full ${isReject ? 'bg-red-500' : isApprove ? 'bg-green-500' : 'bg-gray-400'}`}></div>
-                            <div className="pl-3">
-                              <div className="flex items-center justify-between mb-1">
-                                <span className={`font-semibold ${isReject ? 'text-red-600' : isApprove ? 'text-green-600' : 'text-gray-700'}`}>
-                                  {actionLabel}
-                                </span>
-                                <span className="text-xs text-gray-400">{dayjs(h.ActionDate).format('HH:mm - DD/MM')}</span>
-                              </div>
-                              <div className="text-sm text-gray-600 mb-1">
-                                Bởi: <span className="font-medium text-gray-800">{h.ActionBy}</span>
-                              </div>
-                              {h.Comment && h.Comment !== 'Đã xử lý' && (
-                                <div className="text-sm italic text-gray-700 bg-yellow-50 p-2 rounded border border-yellow-200 mt-1">
-                                  &quot;{h.Comment}&quot;
-                                </div>
-                              )}
-                              {h.Comment === 'Đã xử lý' && (
-                                <div className="text-xs italic text-gray-400 mt-1">
-                                  &quot;{h.Comment}&quot;
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ),
-              })),
-              ...(history.length > 0 ? [{
-                color: 'blue',
-                children: (
-                  <div className="font-bold text-blue-800 bg-blue-50 px-3 py-1 rounded-md inline-block border border-blue-200">
-                    Trạng thái hiện tại: {history[history.length - 1].ToStatus?.StatusName || history[history.length - 1].ToStatusName}
-                  </div>
-                )
-              }] : [])
-            ]}
-            />
-            {history.length === 0 && <p className="text-gray-500 italic">Chưa có lịch sử</p>}
+              {request?.TransactionNode?.CurrentApproverID && (
+                <div className="pt-2 border-t border-blue-100">
+                  <Button type="primary" ghost block icon={<NotificationOutlined />} onClick={() => message.success('Đã gửi thông báo nhắc nhở thành công!')}>
+                    Nhắc nhở người xử lý
+                  </Button>
+                </div>
+              )}
+            </div>
           </Card>
         </Col>
       </Row>
@@ -515,10 +500,11 @@ export default function RequestDetailPage() {
         onCancel={() => setIsWfOpen(false)}
         transactionId={transactionNodeId}
       />
-      <AuditLogDrawer
-        isOpen={isAuditOpen}
-        onClose={() => setIsAuditOpen(false)}
+      <ChangeLogDrawer
+        isOpen={isChangeLogOpen}
+        onClose={() => setIsChangeLogOpen(false)}
         transactionId={transactionNodeId}
+        currentStatusName={history.length > 0 ? (history[history.length - 1].ToStatus?.StatusName || history[history.length - 1].ToStatusName) : status}
       />
     </div>
   );

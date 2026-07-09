@@ -1,0 +1,208 @@
+import React, { useState, useEffect } from 'react';
+import { Drawer, Timeline, Typography, Tag, Spin, Empty, Tabs, Button, Popover, Table } from 'antd';
+import { SortAscendingOutlined, SortDescendingOutlined } from '@ant-design/icons';
+import dayjs from 'dayjs';
+import api from '@/lib/axios';
+
+const { Text } = Typography;
+const { TabPane } = Tabs;
+
+interface ChangeLogDrawerProps {
+  transactionId: string;
+  isOpen: boolean;
+  onClose: () => void;
+  currentStatusName?: string;
+}
+
+export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId, isOpen, onClose, currentStatusName }) => {
+  const [loading, setLoading] = useState(false);
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [workflowHistory, setWorkflowHistory] = useState<any[]>([]);
+  const [sortDesc, setSortDesc] = useState(true); // default newest first
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const [auditRes, wfRes] = await Promise.all([
+          api.get(`/v1/transactions/${transactionId}/audit-logs`),
+          api.get(`/v1/transactions/${transactionId}/history`)
+        ]);
+        
+        if (auditRes.data.success) {
+          setAuditLogs(auditRes.data.data);
+        }
+        
+        if (wfRes.data) {
+          setWorkflowHistory(wfRes.data);
+        }
+      } catch (err) {
+        console.error('Failed to fetch logs', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (isOpen && transactionId) {
+      fetchData();
+    }
+  }, [isOpen, transactionId]);
+
+
+  const renderChanges = (changes: any[]) => {
+    if (!changes || changes.length === 0) return null;
+    return (
+      <div className="mt-2 text-sm bg-gray-50 p-3 rounded border">
+        {changes.map((c, i) => {
+          // If the field is an array diff like "Chi tiết", we show a popover
+          if (c.field?.includes('Chi tiết')) {
+            const content = (
+              <div className="w-80 max-h-96 overflow-y-auto">
+                <Text strong className="block mb-1">Dữ liệu cũ:</Text>
+                <div className="mb-2 bg-gray-100 p-2 rounded">{c.oldValue || 'Trống'}</div>
+                <Text strong className="block mb-1">Dữ liệu mới:</Text>
+                <div className="bg-green-50 p-2 rounded">{c.newValue || 'Trống'}</div>
+              </div>
+            );
+            return (
+              <div key={i} className="mb-2 last:mb-0">
+                <Popover content={content} title={c.field} trigger="click" placement="left">
+                  <Button type="link" size="small" className="p-0 h-auto">
+                    [🔗 Xem chi tiết hàng hoá thay đổi]
+                  </Button>
+                </Popover>
+              </div>
+            );
+          }
+          
+          return (
+            <div key={i} className="mb-2 last:mb-0">
+              <Text strong className="mr-2">{c.field}:</Text>
+              <Text delete type="secondary" className="mr-2">
+                {c.oldValue !== null && c.oldValue !== undefined ? String(c.oldValue) : 'Trống'}
+              </Text>
+              <span className="mx-1">→</span>
+              <Text type="success">
+                {c.newValue !== null && c.newValue !== undefined ? String(c.newValue) : 'Trống'}
+              </Text>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const sortedAuditLogs = sortDesc ? [...auditLogs] : [...auditLogs].reverse();
+  
+  // Filter and sort workflow history
+  const filteredWfHistory = workflowHistory.filter(h => h.Comment !== 'Đã cập nhật nội dung tờ trình');
+  let sortedWfHistory = [...filteredWfHistory].sort((a, b) => new Date(a.ActionDate).getTime() - new Date(b.ActionDate).getTime());
+  if (sortDesc) {
+    sortedWfHistory = sortedWfHistory.reverse();
+  }
+
+  const tab1Content = (
+    <div className="pt-4">
+      {sortDesc && (
+        <div className="mb-6 bg-blue-50 border border-blue-200 p-3 rounded flex items-center justify-between">
+          <Text strong className="text-blue-600">Trạng thái hiện tại:</Text>
+          <Tag color="blue">{currentStatusName || 'N/A'}</Tag>
+        </div>
+      )}
+      
+      {sortedWfHistory.length === 0 ? (
+        <Empty description="Chưa có tiến trình nào" />
+      ) : (
+        <Timeline
+          items={sortedWfHistory.map((h, i) => ({
+            color: 'blue',
+            children: (
+              <div key={i}>
+                <div className="flex justify-between items-start mb-1">
+                  <Text strong>{h.ActionName}</Text>
+                  <Text type="secondary" className="text-xs">
+                    {dayjs(h.ActionDate).format('HH:mm:ss DD/MM/YYYY')}
+                  </Text>
+                </div>
+                <div>Bởi: <Text strong>{h.ActionByName || h.ActionBy}</Text></div>
+                {h.Comment && (
+                  <div className="mt-2 bg-yellow-50 text-yellow-800 p-2 text-sm italic rounded border border-yellow-200">
+                    "{h.Comment}"
+                  </div>
+                )}
+              </div>
+            )
+          }))}
+        />
+      )}
+      
+      {!sortDesc && (
+        <div className="mt-6 bg-blue-50 border border-blue-200 p-3 rounded flex items-center justify-between">
+          <Text strong className="text-blue-600">Trạng thái hiện tại:</Text>
+          <Tag color="blue">{currentStatusName || 'N/A'}</Tag>
+        </div>
+      )}
+    </div>
+  );
+
+  const tab2Content = (
+    <div className="pt-4">
+      {sortedAuditLogs.length === 0 ? (
+        <Empty description="Chưa có lịch sử chỉnh sửa nào" />
+      ) : (
+        <Timeline
+          items={sortedAuditLogs.map((log, i) => ({
+            color: 'purple',
+            children: (
+              <div key={i}>
+                <div className="flex justify-between items-start mb-1">
+                  <Text strong>{log.ActionByName || 'Hệ thống'}</Text>
+                  <Text type="secondary" className="text-xs">
+                    {dayjs(log.CreatedAt).format('HH:mm:ss DD/MM/YYYY')}
+                  </Text>
+                </div>
+                <Tag color="purple">{log.ActionType}</Tag>
+                {renderChanges(log.ChangesJSON)}
+              </div>
+            )
+          }))}
+        />
+      )}
+    </div>
+  );
+
+  return (
+    <Drawer
+      title={
+        <div className="flex justify-between items-center w-full pr-8">
+          <span>Nhật ký thay đổi</span>
+          <Button 
+            type="text" 
+            icon={sortDesc ? <SortDescendingOutlined /> : <SortAscendingOutlined />} 
+            onClick={() => setSortDesc(!sortDesc)}
+          >
+            Sắp xếp
+          </Button>
+        </div>
+      }
+      placement="right"
+      width={480}
+      onClose={onClose}
+      open={isOpen}
+      destroyOnClose
+    >
+      {loading ? (
+        <div className="flex justify-center p-10"><Spin /></div>
+      ) : (
+        <Tabs defaultActiveKey="1">
+          <TabPane tab="Tiến trình" key="1">
+            {tab1Content}
+          </TabPane>
+          <TabPane tab="Điều chỉnh" key="2">
+            {tab2Content}
+          </TabPane>
+        </Tabs>
+      )}
+    </Drawer>
+  );
+};
