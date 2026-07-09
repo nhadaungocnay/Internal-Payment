@@ -151,20 +151,26 @@ export class RequestService {
     if (!req) {
       throw new NotFoundException(`Request with ID ${id} not found`);
     }
-    
+
     // Inject RequesterName and BuyerName
     let requesterName = req.RequesterID;
     if (req.RequesterID) {
       // First try to find it as an Employee (since UI passes EmployeeID)
-      let emp = await this.dataSource.manager.findOne(Employee, { where: { id: req.RequesterID } });
+      let emp = await this.dataSource.manager.findOne(Employee, {
+        where: { id: req.RequesterID },
+      });
       if (emp) {
         requesterName = emp.EmployeeName;
       } else {
         // Fallback to User ID (for older records where userId was saved)
-        const user = await this.dataSource.manager.findOne(User, { where: { id: req.RequesterID } });
+        const user = await this.dataSource.manager.findOne(User, {
+          where: { id: req.RequesterID },
+        });
         if (user) {
           if (user.EmployeeID) {
-            emp = await this.dataSource.manager.findOne(Employee, { where: { id: user.EmployeeID } });
+            emp = await this.dataSource.manager.findOne(Employee, {
+              where: { id: user.EmployeeID },
+            });
             requesterName = emp?.EmployeeName || user.Username;
           } else {
             requesterName = user.Username;
@@ -172,10 +178,12 @@ export class RequestService {
         }
       }
     }
-    
+
     let buyerName = req.BuyerID;
     if (req.BuyerID) {
-      const emp = await this.dataSource.manager.findOne(Employee, { where: { id: req.BuyerID } });
+      const emp = await this.dataSource.manager.findOne(Employee, {
+        where: { id: req.BuyerID },
+      });
       if (emp) {
         buyerName = emp.EmployeeName;
       }
@@ -184,16 +192,16 @@ export class RequestService {
     let statusProperties = null;
     if (req.TransactionNode?.WorkflowID && req.TransactionNode?.StatusID) {
       const wfs = await this.dataSource.manager.findOne(WorkflowStatus, {
-        where: { WorkflowID: req.TransactionNode.WorkflowID, StatusID: req.TransactionNode.StatusID }
+        where: { id: req.TransactionNode.StatusID },
       });
       statusProperties = wfs?.PropertiesJSON;
     }
-    
+
     return {
       ...req,
       RequesterName: requesterName,
       BuyerName: buyerName,
-      StatusPropertiesJSON: statusProperties
+      StatusPropertiesJSON: statusProperties,
     };
   }
 
@@ -243,16 +251,22 @@ export class RequestService {
       // Check editable property
       if (req.TransactionNode?.WorkflowID && req.TransactionNode?.StatusID) {
         const wfs = await manager.findOne(WorkflowStatus, {
-          where: { WorkflowID: req.TransactionNode.WorkflowID, StatusID: req.TransactionNode.StatusID }
+          where: { id: req.TransactionNode.StatusID },
         });
-        if (wfs?.PropertiesJSON?.editable !== true && wfs?.PropertiesJSON?.editable !== 'true') {
-          throw new BadRequestException('Tờ trình không ở trạng thái cho phép chỉnh sửa');
+        if (
+          wfs?.PropertiesJSON?.editable !== true &&
+          wfs?.PropertiesJSON?.editable !== 'true'
+        ) {
+          throw new BadRequestException(
+            'Tờ trình không ở trạng thái cho phép chỉnh sửa',
+          );
         }
       }
 
       // 1. Cập nhật thông tin chung
-      const { Title, DepartmentID, BudgetPeriodID, ApprovalTreeID, Details } = payload;
-      let { RequesterID } = payload;
+      const { Title, DepartmentID, BudgetPeriodID, ApprovalTreeID, Details } =
+        payload;
+      const { RequesterID } = payload;
       let buyerId = payload.BuyerID;
 
       if (!buyerId && ApprovalTreeID) {
@@ -267,8 +281,10 @@ export class RequestService {
       req.Title = Title;
       if (RequesterID) req.RequesterID = sanitizeUuid(RequesterID) as any;
       if (DepartmentID) req.DepartmentID = sanitizeUuid(DepartmentID) as any;
-      if (BudgetPeriodID) req.BudgetPeriodID = sanitizeUuid(BudgetPeriodID) as any;
-      if (ApprovalTreeID) req.ApprovalTreeID = sanitizeUuid(ApprovalTreeID) as any;
+      if (BudgetPeriodID)
+        req.BudgetPeriodID = sanitizeUuid(BudgetPeriodID) as any;
+      if (ApprovalTreeID)
+        req.ApprovalTreeID = sanitizeUuid(ApprovalTreeID) as any;
       if (buyerId) req.BuyerID = sanitizeUuid(buyerId) as any;
 
       // 2. Dọn dẹp Details cũ
@@ -299,7 +315,7 @@ export class RequestService {
         });
         newDetails.push(detail);
       }
-      
+
       await manager.save(RequestDetail, newDetails);
 
       req.TotalAmount = totalAmount;

@@ -6,6 +6,8 @@ import { TransactionType } from '../../../entities/transaction/TransactionType.e
 import { WorkflowHistory } from '../../../entities/workflow/WorkflowHistory.entity';
 import { Workflow } from '../../../entities/workflow/Workflow.entity';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
+import { User } from '../../../entities/core/User.entity';
+import { Employee } from '../../../entities/master-data/Employee.entity';
 import { SeqGeneratorService } from './seq-generator.service';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { caseInsensitiveLike } from '../../../utils/db.util';
@@ -190,17 +192,46 @@ export class TransactionService {
       relations: { FromStatus: true, ToStatus: true, Transition: true },
     });
 
-    return historyList.map((h) => ({
-      ...h,
-      ActionName:
-        h.TransitionName || h.Transition?.TransitionName || 'Chuyển trạng thái',
-      ActionDate: h.CreatedAt,
-      ActionBy: h.CreatedBy,
-      FromStatus:
-        h.FromStatus ||
-        (h.FromStatusName ? { StatusName: h.FromStatusName } : null),
-      ToStatus:
-        h.ToStatus || (h.ToStatusName ? { StatusName: h.ToStatusName } : null),
-    }));
+    const result = [];
+    for (const h of historyList) {
+      let actionBy = h.CreatedBy;
+      // If it looks like a UUID, try to resolve it
+      if (
+        actionBy &&
+        /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(
+          actionBy,
+        )
+      ) {
+        const user = await this.txRepo.manager.findOne(User, {
+          where: { id: actionBy },
+        });
+        if (user) {
+          actionBy = user.Username;
+          if (user.EmployeeID) {
+            const emp = await this.txRepo.manager.findOne(Employee, {
+              where: { id: user.EmployeeID },
+            });
+            if (emp) actionBy = emp.EmployeeName;
+          }
+        }
+      }
+
+      result.push({
+        ...h,
+        ActionName:
+          h.TransitionName ||
+          h.Transition?.TransitionName ||
+          'Chuyển trạng thái',
+        ActionDate: h.CreatedAt,
+        ActionBy: actionBy,
+        FromStatus:
+          h.FromStatus ||
+          (h.FromStatusName ? { StatusName: h.FromStatusName } : null),
+        ToStatus:
+          h.ToStatus ||
+          (h.ToStatusName ? { StatusName: h.ToStatusName } : null),
+      });
+    }
+    return result;
   }
 }
