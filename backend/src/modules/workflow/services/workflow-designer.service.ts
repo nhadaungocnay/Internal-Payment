@@ -152,7 +152,7 @@ export class WorkflowDesignerService {
           allowGlobal: node.data?.allowGlobal,
         },
         properties: node.data?.properties,
-        editable: node.data?.editable,
+        editable: node.data?.editable ?? true,
         propertiesJSON: node.data?.propertiesJSON,
       };
 
