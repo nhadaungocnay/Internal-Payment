@@ -104,3 +104,8 @@ Theo số liệu thống kê từ hệ thống Jira của khách hàng (hoạt �
      *=> Thảo luận kỹ thuật: Sẽ bổ sung thêm một trường (ví dụ: `EmployeeCurrentAction` hoặc `CurrentAssigneeID`) trực tiếp vào bảng `Transaction` hoặc `Request`. Mỗi khi luồng duyệt chuyển bước, hệ thống tự động gán ID của người (hoặc Role) chịu trách nhiệm bước tiếp theo vào trường này. Điều này giúp hiển thị ngay lập tức "Ai đang xử lý" mà không cần Query phức tạp, đồng thời cực kỳ tối ưu khi User muốn lọc "Các tờ trình đang chờ tôi duyệt".*
   3. **Đã bao lâu rồi chưa làm?** (Tính toán thời gian từ lúc bước này bắt đầu đến hiện tại - SLA Tracking).
   4. **Làm thế nào để báo người đó?** (Thêm nút "Nhắc nhở / Remind" để gửi thông báo push/email).
+
+**5. Tối ưu lại Tab Tiến trình trong Drawer "Nhật ký thay đổi"**
+- Vẫn giữ nguyên Widget "Tiến trình hiện tại" ở màn hình chính (không hoàn trả lại Timeline bên ngoài).
+- Trong Tab "Tiến trình" của Drawer, thay vì liệt kê thẳng một danh sách dài các sự kiện (flat list), cần áp dụng thuật toán nhóm (Group) các sự kiện theo từng Giai đoạn / Trạng thái tương tự như giao diện cũ.
+- Việc hiển thị theo nhóm (Giai đoạn: Bắt đầu, Giai đoạn: Chờ trưởng phòng duyệt,...) giúp User dễ nhìn và dễ bám sát luồng công việc hơn.
