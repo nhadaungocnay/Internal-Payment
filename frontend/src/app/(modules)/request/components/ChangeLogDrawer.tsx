@@ -156,7 +156,7 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
                   <div key={`${gIdx}-${i}`}>
                     <div className="flex justify-between items-start mb-1">
                       <Text strong className={h.ActionName === 'Từ chối' || h.ActionName === 'TREE_VOTE_REJECT' ? 'text-red-600' : 'text-green-600'}>
-                        {h.ActionName}
+                        {h.ActionName === 'TREE_VOTE_APPROVE' ? 'Đồng ý' : h.ActionName === 'TREE_VOTE_REJECT' ? 'Từ chối' : h.ActionName}
                       </Text>
                       <Text type="secondary" className="text-xs">
                         {dayjs(h.ActionDate).format('HH:mm:ss DD/MM/YYYY')}
