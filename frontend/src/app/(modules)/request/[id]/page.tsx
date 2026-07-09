@@ -155,7 +155,7 @@ export default function RequestDetailPage() {
   let currentGroup: { status: string, items: any[] } | null = null;
 
   history.forEach(h => {
-    const status = h.FromStatus?.StatusName || h.FromStatusName || 'Bắt đầu';
+    const status = h.FromStatus?.StatusName || h.FromStatusName || h.ToStatus?.StatusName || h.ToStatusName || 'Bắt đầu';
     if (!currentGroup || currentGroup.status !== status) {
       currentGroup = { status, items: [] };
       groupedHistory.push(currentGroup);
