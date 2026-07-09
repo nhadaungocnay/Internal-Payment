@@ -4,6 +4,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
 import { WorkflowHistory } from '../../../entities/workflow/WorkflowHistory.entity';
+import { Workflow } from '../../../entities/workflow/Workflow.entity';
+import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 import { SeqGeneratorService } from './seq-generator.service';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { caseInsensitiveLike } from '../../../utils/db.util';
@@ -49,7 +51,7 @@ export class TransactionService {
       // Fallback: If WorkflowName is missing but WorkflowID exists, try to fetch it
       if (!wfName) {
         try {
-          const wfRepo = manager.getRepository('workflow');
+          const wfRepo = manager.getRepository(Workflow);
           const wf = await wfRepo.findOne({ where: { id: txType.WorkflowID } });
           if (wf) {
             wfName = (wf as any).WorkflowName;
@@ -62,7 +64,7 @@ export class TransactionService {
 
       // Try to find the Start Node (IsInitial = true) or fallback to first status
       try {
-        const wfStatusRepo = manager.getRepository('workflow_status');
+        const wfStatusRepo = manager.getRepository(WorkflowStatus);
         const startStatus =
           (await wfStatusRepo.findOne({
             where: { WorkflowID: txType.WorkflowID, IsInitial: true },
