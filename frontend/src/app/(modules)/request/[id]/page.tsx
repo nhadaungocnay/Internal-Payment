@@ -188,7 +188,7 @@ export default function RequestDetailPage() {
           {status !== 'N/A' && !['APPROVED', 'DRAFT', 'PENDING', 'REJECTED'].includes(status) && <Tag color="purple">{status}</Tag>}
         </h1>
                 <Space>
-          {request?.StatusPropertiesJSON?.editable === true && !isEditing && (
+          {(request?.StatusPropertiesJSON?.editable === true || request?.StatusPropertiesJSON?.editable === 'true') && !isEditing && (
             <Button type="default" onClick={() => setIsEditing(true)}>Sửa</Button>
           )}
           {isEditing && (

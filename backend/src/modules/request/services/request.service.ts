@@ -245,7 +245,7 @@ export class RequestService {
         const wfs = await manager.findOne(WorkflowStatus, {
           where: { WorkflowID: req.TransactionNode.WorkflowID, StatusID: req.TransactionNode.StatusID }
         });
-        if (wfs?.PropertiesJSON?.editable !== true) {
+        if (wfs?.PropertiesJSON?.editable !== true && wfs?.PropertiesJSON?.editable !== 'true') {
           throw new BadRequestException('Tờ trình không ở trạng thái cho phép chỉnh sửa');
         }
       }
