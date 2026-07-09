@@ -65,6 +65,7 @@ import { TransactionTypeCategory } from './entities/transaction/TransactionTypeC
 import { TransactionType } from './entities/transaction/TransactionType.entity';
 import { Transaction } from './entities/transaction/Transaction.entity';
 import { TransactionLink } from './entities/transaction/TransactionLink.entity';
+import { TransactionAuditLog } from './entities/transaction/TransactionAuditLog.entity';
 
 import { Status } from './entities/workflow/Status.entity';
 import { StatusCategory } from './entities/workflow/StatusCategory.entity';
@@ -141,6 +142,7 @@ import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.
               TransactionType,
               Transaction,
               TransactionLink,
+              TransactionAuditLog,
               Status,
               StatusCategory,
               Workflow,
@@ -216,6 +218,7 @@ import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.
                 TransactionType,
                 Transaction,
                 TransactionLink,
+                TransactionAuditLog,
                 Status,
                 StatusCategory,
                 Workflow,
@@ -283,6 +286,7 @@ import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.
                 TransactionType,
                 Transaction,
                 TransactionLink,
+                TransactionAuditLog,
                 Status,
                 StatusCategory,
                 Workflow,

@@ -6,6 +6,7 @@ import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/axios';
 import dayjs from 'dayjs';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
+import { AuditLogDrawer } from '../components/AuditLogDrawer';
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 
 export default function RequestDetailPage() {
@@ -23,6 +24,7 @@ export default function RequestDetailPage() {
   
   const [transactionNodeId, setTransactionNodeId] = useState<string>('');
   const [isWfOpen, setIsWfOpen] = useState(false);
+  const [isAuditOpen, setIsAuditOpen] = useState(false);
   const [employees, setEmployees] = useState<any[]>([]);
 
   const [isEditing, setIsEditing] = useState(false);
@@ -187,7 +189,7 @@ export default function RequestDetailPage() {
           {status === 'REJECTED' && <Tag color="red">REJECTED</Tag>}
           {status !== 'N/A' && !['APPROVED', 'DRAFT', 'PENDING', 'REJECTED'].includes(status) && <Tag color="purple">{status}</Tag>}
         </h1>
-                <Space>
+        <Space>
           {(request?.StatusPropertiesJSON?.editable === true || request?.StatusPropertiesJSON?.editable === 'true') && !isEditing && (
             <Button type="default" onClick={() => setIsEditing(true)}>Sửa</Button>
           )}
@@ -209,6 +211,9 @@ export default function RequestDetailPage() {
           ))}
           {transactionNodeId && (
             <Button onClick={() => setIsWfOpen(true)}>Sơ đồ Quy trình</Button>
+          )}
+          {transactionNodeId && (
+            <Button onClick={() => setIsAuditOpen(true)}>Lịch sử chỉnh sửa</Button>
           )}
           <Button onClick={() => router.push('/request')}>Quay lại</Button>
         </Space>
@@ -508,6 +513,11 @@ export default function RequestDetailPage() {
       <WorkflowProcessModal
         open={isWfOpen}
         onCancel={() => setIsWfOpen(false)}
+        transactionId={transactionNodeId}
+      />
+      <AuditLogDrawer
+        isOpen={isAuditOpen}
+        onClose={() => setIsAuditOpen(false)}
         transactionId={transactionNodeId}
       />
     </div>

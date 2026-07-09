@@ -19,6 +19,8 @@ import { WorkflowEngineService } from '../../workflow/services/workflow-engine.s
 import { User } from '../../../entities/core/User.entity';
 import { Employee } from '../../../entities/master-data/Employee.entity';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
+import { WorkflowHistory } from '../../../entities/workflow/WorkflowHistory.entity';
+import { TransactionAuditLog } from '../../../entities/transaction/TransactionAuditLog.entity';
 
 @Injectable()
 export class RequestService {
@@ -263,6 +265,9 @@ export class RequestService {
         }
       }
 
+      // Clone original state for change tracking
+      const oldReqCopy = { ...req };
+
       // 1. Cập nhật thông tin chung
       const { Title, DepartmentID, BudgetPeriodID, ApprovalTreeID, Details } =
         payload;
@@ -318,10 +323,61 @@ export class RequestService {
 
       await manager.save(RequestDetail, newDetails);
 
+      const oldTotalAmount = req.TotalAmount;
       req.TotalAmount = totalAmount;
       req.TotalAmountRemaining = totalAmount;
 
       await manager.save(RequestEntity, req);
+
+      // Track Changes for Jira-like Audit Log
+      const changes: any[] = [];
+      const trackChange = (field: string, oldVal: any, newVal: any) => {
+        if (oldVal !== newVal && (oldVal != null || newVal != null)) {
+          changes.push({ field, oldValue: oldVal, newValue: newVal });
+        }
+      };
+
+      trackChange('Title', oldReqCopy.Title, Title);
+      trackChange('RequesterID', oldReqCopy.RequesterID, req.RequesterID);
+      trackChange('DepartmentID', oldReqCopy.DepartmentID, req.DepartmentID);
+      trackChange('BudgetPeriodID', oldReqCopy.BudgetPeriodID, req.BudgetPeriodID);
+      trackChange('ApprovalTreeID', oldReqCopy.ApprovalTreeID, req.ApprovalTreeID);
+      trackChange('BuyerID', oldReqCopy.BuyerID, req.BuyerID);
+      trackChange('TotalAmount', oldTotalAmount, totalAmount);
+      trackChange('DetailsCount', oldReqCopy.Details?.length || 0, newDetails.length);
+
+      if (changes.length > 0) {
+        let actionByName = 'Unknown';
+        if (userId) {
+          const user = await manager.findOne(User, { where: { id: userId } });
+          if (user?.EmployeeID) {
+            const emp = await manager.findOne(Employee, { where: { id: user.EmployeeID } });
+            if (emp) actionByName = emp.EmployeeName;
+          }
+        }
+
+        // 1. Audit Log (Granular changes)
+        const auditLog = manager.create(TransactionAuditLog, {
+          TransactionID: req.TransactionNodeID as any,
+          EntityType: 'Request',
+          ActionType: 'UPDATE',
+          ActionByID: userId as any,
+          ActionByName: actionByName,
+          ChangesJSON: changes,
+        });
+        await manager.save(TransactionAuditLog, auditLog);
+
+        // 2. Workflow History (Timeline event)
+        const history = manager.create(WorkflowHistory, {
+          TransactionID: req.TransactionNodeID as any,
+          TransitionName: 'Cập nhật tờ trình',
+          Comment: 'Đã cập nhật nội dung tờ trình',
+          CreatedBy: actionByName as any,
+          FromStatusID: req.TransactionNode?.StatusID,
+          ToStatusID: req.TransactionNode?.StatusID,
+        });
+        await manager.save(WorkflowHistory, history);
+      }
 
       return { success: true, message: 'Cập nhật Tờ trình thành công' };
     });
