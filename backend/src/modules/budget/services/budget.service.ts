@@ -215,12 +215,19 @@ export class BudgetService {
       throw new BadRequestException('BudgetID is required');
     }
     // Kế thừa policy từ Budget gốc nếu ko truyền vào
+    const budget = await this.findBudgetById(payload.BudgetID);
     if (!payload.OverBudgetPolicy || !payload.BudgetManagerID) {
-      const budget = await this.findBudgetById(payload.BudgetID);
       if (!payload.OverBudgetPolicy)
         payload.OverBudgetPolicy = budget.DefaultOverBudgetPolicy;
       if (!payload.BudgetManagerID)
         payload.BudgetManagerID = budget.DefaultBudgetManagerID;
+    }
+    
+    if (payload.PeriodID) {
+      const period = await this.periodRepo.findOne({ where: { id: payload.PeriodID } });
+      if (period) {
+        payload.BudgetPeriodName = `${period.PeriodName} - ${budget.BudgetName}`;
+      }
     }
     const bp = this.budgetPeriodRepo.create(payload);
     return this.budgetPeriodRepo.save(bp);

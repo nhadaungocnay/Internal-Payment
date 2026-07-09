@@ -170,7 +170,7 @@ export default function RequestCreatePage() {
             <Col span={12}>
               <Form.Item name="BudgetPeriodID" label="Nguồn Ngân sách" rules={[{ required: true }]}>
                 <Select placeholder="Chọn quỹ ngân sách" onChange={onBudgetPeriodChange}>
-                  {budgetPeriods.map(b => <Option key={b.id || b.id} value={b.id || b.id}>{b.BudgetPeriodName || b.Budget?.BudgetName}</Option>)}
+                  {budgetPeriods.map(b => <Option key={b.id || b.id} value={b.id || b.id}>{b.BudgetPeriodName || (b.Period?.PeriodName ? `${b.Period.PeriodName} - ${b.Budget?.BudgetName || ''}` : b.Budget?.BudgetName)}</Option>)}
                 </Select>
               </Form.Item>
             </Col>

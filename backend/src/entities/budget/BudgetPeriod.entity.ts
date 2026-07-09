@@ -8,6 +8,7 @@ import {
   JoinColumn,
 } from 'typeorm';
 import { Budget } from './Budget.entity';
+import { Period } from './Period.entity';
 
 @Entity('BudgetPeriod')
 export class BudgetPeriod {
@@ -22,6 +23,10 @@ export class BudgetPeriod {
 
   @Column({ type: 'uuid', nullable: true })
   PeriodID: string;
+
+  @ManyToOne(() => Period)
+  @JoinColumn({ name: 'PeriodID', referencedColumnName: 'id' })
+  Period: Period;
 
   @Column({ type: 'date', nullable: true })
   BeginDate: Date;
