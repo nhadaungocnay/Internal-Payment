@@ -4,7 +4,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource } from 'typeorm';
+import { Repository, DataSource, In } from 'typeorm';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
 import { RequestDetail } from '../../../entities/request/RequestDetail.entity';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
@@ -12,6 +12,9 @@ import { BudgetDepartment } from '../../../entities/budget/BudgetDepartment.enti
 import { Department } from '../../../entities/master-data/Department.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { ApprovalTree } from '../../../entities/master-data/ApprovalTree.entity';
+import { Product } from '../../../entities/master-data/Product.entity';
+import { Expense } from '../../../entities/master-data/Expense.entity';
+import { Unit } from '../../../entities/master-data/Unit.entity';
 import { TransactionService } from '../../transaction/services/transaction.service';
 import { BudgetService } from '../../budget/services/budget.service';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
@@ -246,7 +249,10 @@ export class RequestService {
     return this.dataSource.transaction(async (manager) => {
       const req = await manager.findOne(RequestEntity, {
         where: { id: id },
-        relations: { TransactionNode: true, Details: true },
+        relations: { 
+          TransactionNode: true, 
+          Details: { Product: true, Expense: true, Unit: true } 
+        },
       });
       if (!req) throw new NotFoundException(`Request ${id} not found`);
 
@@ -358,13 +364,47 @@ export class RequestService {
         Number(req.TotalAmount) || 0,
       );
 
-      const oldDetailsStr =
-        oldReqCopy.Details?.map((d) => `SL: ${d.Quantity}`).join(', ') || '';
-      const newDetailsStr =
-        newDetails.map((d) => `SL: ${d.Quantity}`).join(', ') || '';
+      const formatDetail = (d: any) => ({
+        SEQ: d.SEQ,
+        ProductName: d.Product?.ProductName || d.ProductName || '',
+        ExpenseName: d.Expense?.ExpenseName || d.ExpenseName || '',
+        Description: d.Description || '',
+        UnitName: d.Unit?.UnitName || d.UnitName || '',
+        Price: Number(d.Price) || 0,
+        Quantity: Number(d.Quantity) || 0,
+        Amount: Number(d.Amount) || 0,
+      });
+
+      const productIds = newDetails.map((d) => d.ProductID).filter(Boolean);
+      const expenseIds = newDetails.map((d) => d.ExpenseID).filter(Boolean);
+      const unitIds = newDetails.map((d) => d.UnitID).filter(Boolean);
+
+      const [products, expenses, units] = await Promise.all([
+        productIds.length ? manager.find(Product, { where: { id: In(productIds) } }) : [],
+        expenseIds.length ? manager.find(Expense, { where: { id: In(expenseIds) } }) : [],
+        unitIds.length ? manager.find(Unit, { where: { id: In(unitIds) } }) : [],
+      ]);
+
+      const productMap = Object.fromEntries(products.map((p) => [p.id, p]));
+      const expenseMap = Object.fromEntries(expenses.map((e) => [e.id, e]));
+      const unitMap = Object.fromEntries(units.map((u) => [u.id, u]));
+
+      const hydratedNewDetails = newDetails.map((d) => ({
+        ...d,
+        Product: productMap[d.ProductID] || null,
+        Expense: expenseMap[d.ExpenseID] || null,
+        Unit: unitMap[d.UnitID] || null,
+      }));
+
+      const oldDetailsFormatted = (oldReqCopy.Details || []).map(formatDetail);
+      const newDetailsFormatted = hydratedNewDetails.map(formatDetail);
+
+      const oldDetailsStr = JSON.stringify(oldDetailsFormatted);
+      const newDetailsStr = JSON.stringify(newDetailsFormatted);
+
       if (oldDetailsStr !== newDetailsStr) {
         changes.push({
-          field: 'Chi tiết (Số lượng)',
+          field: 'Chi tiết hàng hoá',
           oldValue: oldDetailsStr,
           newValue: newDetailsStr,
         });

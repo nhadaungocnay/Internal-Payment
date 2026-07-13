@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Drawer, Timeline, Typography, Tag, Spin, Empty, Tabs, Button, Popover, Table } from 'antd';
+import { Drawer, Timeline, Typography, Tag, Spin, Empty, Tabs, Button, Popover, Table, Modal } from 'antd';
 import { SortAscendingOutlined, SortDescendingOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import api from '@/lib/axios';
@@ -19,6 +19,8 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [workflowHistory, setWorkflowHistory] = useState<any[]>([]);
   const [sortDesc, setSortDesc] = useState(true); // default newest first
+  const [detailsModalVisible, setDetailsModalVisible] = useState(false);
+  const [currentDetails, setCurrentDetails] = useState<{oldData: any[], newData: any[]}|null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -55,7 +57,7 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
       <div className="mt-2 text-sm bg-gray-50 p-3 rounded border">
         {changes.map((c, i) => {
           // If the field is an array diff like "Chi tiết", we show a popover
-          if (c.field?.includes('Chi tiết')) {
+          if (c.field?.includes('Chi tiết (Số lượng)')) {
             const content = (
               <div className="w-80 max-h-96 overflow-y-auto">
                 <Text strong className="block mb-1">Dữ liệu cũ:</Text>
@@ -68,9 +70,33 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
               <div key={i} className="mb-2 last:mb-0">
                 <Popover content={content} title={c.field} trigger="click" placement="left">
                   <Button type="link" size="small" className="p-0 h-auto">
-                    [🔗 Xem chi tiết hàng hoá thay đổi]
+                    [🔗 Xem chi tiết (Số lượng)]
                   </Button>
                 </Popover>
+              </div>
+            );
+          }
+
+          if (c.field?.includes('Chi tiết hàng hoá')) {
+            return (
+              <div key={i} className="mb-2 last:mb-0">
+                <Button 
+                  type="link" 
+                  size="small" 
+                  className="p-0 h-auto"
+                  onClick={() => {
+                    let oldData = [];
+                    let newData = [];
+                    try {
+                      oldData = JSON.parse(c.oldValue || '[]');
+                      newData = JSON.parse(c.newValue || '[]');
+                    } catch(e) {}
+                    setCurrentDetails({ oldData, newData });
+                    setDetailsModalVisible(true);
+                  }}
+                >
+                  [🔗 Xem chi tiết hàng hoá thay đổi]
+                </Button>
               </div>
             );
           }
@@ -207,38 +233,82 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
     </div>
   );
 
+  const detailColumns = [
+    { title: '#', dataIndex: 'SEQ', width: 50 },
+    { title: 'Sản phẩm', dataIndex: 'ProductName', width: 200 },
+    { title: 'Hạng mục chi phí', dataIndex: 'ExpenseName', width: 150 },
+    { title: 'Diễn giải', dataIndex: 'Description', width: 150 },
+    { title: 'ĐVT', dataIndex: 'UnitName', width: 80 },
+    { title: 'Đơn giá', dataIndex: 'Price', render: (val: number) => val?.toLocaleString(), width: 100 },
+    { title: 'SL', dataIndex: 'Quantity', width: 80 },
+    { title: 'Thành tiền', dataIndex: 'Amount', render: (val: number) => val?.toLocaleString(), width: 120 },
+  ];
+
   return (
-    <Drawer
-      title={
-        <div className="flex justify-between items-center w-full pr-8">
-          <span>Nhật ký thay đổi</span>
-          <Button 
-            type="text" 
-            icon={sortDesc ? <SortDescendingOutlined /> : <SortAscendingOutlined />} 
-            onClick={() => setSortDesc(!sortDesc)}
-          >
-            Sắp xếp
-          </Button>
-        </div>
-      }
-      placement="right"
-      width={480}
-      onClose={onClose}
-      open={isOpen}
-      destroyOnClose
-    >
-      {loading ? (
-        <div className="flex justify-center p-10"><Spin /></div>
-      ) : (
-        <Tabs defaultActiveKey="1">
-          <TabPane tab="Tiến trình" key="1">
-            {tab1Content}
-          </TabPane>
-          <TabPane tab="Điều chỉnh" key="2">
-            {tab2Content}
-          </TabPane>
-        </Tabs>
-      )}
-    </Drawer>
+    <>
+      <Drawer
+        title={
+          <div className="flex justify-between items-center w-full pr-8">
+            <span>Nhật ký thay đổi</span>
+            <Button 
+              type="text" 
+              icon={sortDesc ? <SortDescendingOutlined /> : <SortAscendingOutlined />} 
+              onClick={() => setSortDesc(!sortDesc)}
+            >
+              Sắp xếp
+            </Button>
+          </div>
+        }
+        placement="right"
+        width={480}
+        onClose={onClose}
+        open={isOpen}
+        destroyOnClose
+      >
+        {loading ? (
+          <div className="flex justify-center p-10"><Spin /></div>
+        ) : (
+          <Tabs defaultActiveKey="1">
+            <TabPane tab="Tiến trình" key="1">
+              {tab1Content}
+            </TabPane>
+            <TabPane tab="Điều chỉnh" key="2">
+              {tab2Content}
+            </TabPane>
+          </Tabs>
+        )}
+      </Drawer>
+      <Modal
+        title="Chi tiết hàng hoá thay đổi"
+        open={detailsModalVisible}
+        onCancel={() => setDetailsModalVisible(false)}
+        footer={null}
+        width={1000}
+      >
+        {currentDetails && (
+          <div>
+            <Text strong className="block mb-2 text-lg text-red-500">Dữ liệu cũ:</Text>
+            <Table
+              dataSource={currentDetails.oldData}
+              columns={detailColumns}
+              rowKey="SEQ"
+              pagination={false}
+              size="small"
+              bordered
+              className="mb-4"
+            />
+            <Text strong className="block mb-2 text-lg text-green-500">Dữ liệu mới:</Text>
+            <Table
+              dataSource={currentDetails.newData}
+              columns={detailColumns}
+              rowKey="SEQ"
+              pagination={false}
+              size="small"
+              bordered
+            />
+          </div>
+        )}
+      </Modal>
+    </>
   );
 };
