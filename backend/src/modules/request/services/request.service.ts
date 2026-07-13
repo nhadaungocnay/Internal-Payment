@@ -362,7 +362,7 @@ export class RequestService {
         const [requesters, departments, budgetPeriods, approvalTrees, buyers] = await Promise.all([
           requesterIds.length ? manager.find(Employee, { where: { id: In(requesterIds) } }) : [],
           departmentIds.length ? manager.find(Department, { where: { id: In(departmentIds) } }) : [],
-          budgetPeriodIds.length ? manager.find(BudgetPeriod, { where: { id: In(budgetPeriodIds) }, relations: ['Period', 'Budget'] }) : [],
+          budgetPeriodIds.length ? manager.find(BudgetPeriod, { where: { id: In(budgetPeriodIds) }, relations: { Period: true, Budget: true } }) : [],
           approvalTreeIds.length ? manager.find(ApprovalTree, { where: { id: In(approvalTreeIds) } }) : [],
           buyerIds.length ? manager.find(Employee, { where: { id: In(buyerIds) } }) : [],
         ]);
