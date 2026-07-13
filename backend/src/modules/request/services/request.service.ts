@@ -367,17 +367,19 @@ export class RequestService {
           buyerIds.length ? manager.find(Employee, { where: { id: In(buyerIds) } }) : [],
         ]);
 
-        const reqMap = Object.fromEntries(requesters.map((e) => [e.id, e.EmployeeName]));
-        const deptMap = Object.fromEntries(departments.map((d) => [d.id, d.DepartmentName]));
-        const bpMap = Object.fromEntries(budgetPeriods.map((b) => [b.id, b.PeriodName]));
-        const atMap = Object.fromEntries(approvalTrees.map((t) => [t.id, t.TreeName]));
-        const buyerMap = Object.fromEntries(buyers.map((e) => [e.id, e.EmployeeName]));
+        const normalizeId = (id: any) => String(id || '').toLowerCase().trim();
 
-        if (requesterIds.length) trackChange('Người đề nghị', reqMap[oldReqCopy.RequesterID as any] || oldReqCopy.RequesterID, reqMap[req.RequesterID as any] || req.RequesterID);
-        if (departmentIds.length) trackChange('Phòng ban', deptMap[oldReqCopy.DepartmentID as any] || oldReqCopy.DepartmentID, deptMap[req.DepartmentID as any] || req.DepartmentID);
-        if (budgetPeriodIds.length) trackChange('Nguồn ngân sách', bpMap[oldReqCopy.BudgetPeriodID as any] || oldReqCopy.BudgetPeriodID, bpMap[req.BudgetPeriodID as any] || req.BudgetPeriodID);
-        if (approvalTreeIds.length) trackChange('Cây phê duyệt', atMap[oldReqCopy.ApprovalTreeID as any] || oldReqCopy.ApprovalTreeID, atMap[req.ApprovalTreeID as any] || req.ApprovalTreeID);
-        if (buyerIds.length) trackChange('Người mua hàng', buyerMap[oldReqCopy.BuyerID as any] || oldReqCopy.BuyerID, buyerMap[req.BuyerID as any] || req.BuyerID);
+        const reqMap = Object.fromEntries(requesters.map((e) => [normalizeId(e.id), e.EmployeeName]));
+        const deptMap = Object.fromEntries(departments.map((d) => [normalizeId(d.id), d.DepartmentName]));
+        const bpMap = Object.fromEntries(budgetPeriods.map((b) => [normalizeId(b.id), b.PeriodName]));
+        const atMap = Object.fromEntries(approvalTrees.map((t) => [normalizeId(t.id), t.TreeName]));
+        const buyerMap = Object.fromEntries(buyers.map((e) => [normalizeId(e.id), e.EmployeeName]));
+
+        if (requesterIds.length) trackChange('Người đề nghị', reqMap[normalizeId(oldReqCopy.RequesterID)] || oldReqCopy.RequesterID, reqMap[normalizeId(req.RequesterID)] || req.RequesterID);
+        if (departmentIds.length) trackChange('Phòng ban', deptMap[normalizeId(oldReqCopy.DepartmentID)] || oldReqCopy.DepartmentID, deptMap[normalizeId(req.DepartmentID)] || req.DepartmentID);
+        if (budgetPeriodIds.length) trackChange('Nguồn ngân sách', bpMap[normalizeId(oldReqCopy.BudgetPeriodID)] || oldReqCopy.BudgetPeriodID, bpMap[normalizeId(req.BudgetPeriodID)] || req.BudgetPeriodID);
+        if (approvalTreeIds.length) trackChange('Cây phê duyệt', atMap[normalizeId(oldReqCopy.ApprovalTreeID)] || oldReqCopy.ApprovalTreeID, atMap[normalizeId(req.ApprovalTreeID)] || req.ApprovalTreeID);
+        if (buyerIds.length) trackChange('Người mua hàng', buyerMap[normalizeId(oldReqCopy.BuyerID)] || oldReqCopy.BuyerID, buyerMap[normalizeId(req.BuyerID)] || req.BuyerID);
       }
 
       // 2. Details Tracking
