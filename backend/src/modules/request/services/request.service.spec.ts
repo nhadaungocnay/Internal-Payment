@@ -5,6 +5,7 @@ import { Request as RequestEntity } from '../../../entities/request/Request.enti
 import { TransactionService } from '../../transaction/services/transaction.service';
 import { BudgetService } from '../../budget/services/budget.service';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
+import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
 import { DataSource } from 'typeorm';
 
@@ -40,6 +41,7 @@ describe('RequestService', () => {
         { provide: BudgetService, useValue: {} },
         { provide: BudgetReconcileService, useValue: {} },
         { provide: WorkflowEngineService, useValue: {} },
+        { provide: AuditLogService, useValue: {} },
         { provide: DataSource, useValue: mockDataSource },
       ],
     }).compile();

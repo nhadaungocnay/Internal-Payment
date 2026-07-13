@@ -12,15 +12,16 @@ interface ChangeLogDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   currentStatusName?: string;
+  fieldLabels?: Record<string, string>;
 }
 
-export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId, isOpen, onClose, currentStatusName }) => {
+export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId, isOpen, onClose, currentStatusName, fieldLabels }) => {
   const [loading, setLoading] = useState(false);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [workflowHistory, setWorkflowHistory] = useState<any[]>([]);
   const [sortDesc, setSortDesc] = useState(true); // default newest first
   const [detailsModalVisible, setDetailsModalVisible] = useState(false);
-  const [currentDetails, setCurrentDetails] = useState<{oldData: any[], newData: any[]}|null>(null);
+  const [currentDetails, setCurrentDetails] = useState<{oldData: any[], newData: any[], title: string}|null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -76,8 +77,17 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
               </div>
             );
           }
+          const displayField = fieldLabels?.[c.field] || c.field;
+          const isCurrency = ['tiền', 'Amount', 'Price'].some(kw => displayField.toLowerCase().includes(kw.toLowerCase()));
+          
+          // Detect array diff
+          const isJsonArray = (str: any) => {
+            if (!str || typeof str !== 'string') return false;
+            try { const p = JSON.parse(str); return Array.isArray(p); } catch { return false; }
+          };
+          const isArrayDiff = isJsonArray(c.oldValue) || isJsonArray(c.newValue);
 
-          if (c.field?.includes('Chi tiết hàng hoá')) {
+          if (isArrayDiff) {
             return (
               <div key={i} className="mb-2 last:mb-0">
                 <Button 
@@ -91,29 +101,18 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
                       oldData = JSON.parse(c.oldValue || '[]');
                       newData = JSON.parse(c.newValue || '[]');
                     } catch(e) {}
-                    setCurrentDetails({ oldData, newData });
+                    setCurrentDetails({ oldData, newData, title: displayField });
                     setDetailsModalVisible(true);
                   }}
                 >
-                  [🔗 Xem chi tiết hàng hoá thay đổi]
+                  <span>[🔗 Xem chi tiết {String(displayField)} thay đổi]</span>
                 </Button>
               </div>
             );
           }
-          
-          const FIELD_LABELS: Record<string, string> = {
-            Title: 'Tiêu đề / Lý do',
-            RequesterID: 'Người đề nghị',
-            DepartmentID: 'Phòng ban',
-            BudgetPeriodID: 'Nguồn ngân sách',
-            ApprovalTreeID: 'Cây phê duyệt',
-            BuyerID: 'Người mua hàng',
-            TotalAmount: 'Tổng tiền',
-          };
-          const displayField = FIELD_LABELS[c.field] || c.field;
-          const isCurrency = displayField === 'Tổng tiền';
-          const displayOld = c.oldValue !== null && c.oldValue !== undefined ? (isCurrency ? Number(c.oldValue).toLocaleString() : String(c.oldValue)) : 'Trống';
-          const displayNew = c.newValue !== null && c.newValue !== undefined ? (isCurrency ? Number(c.newValue).toLocaleString() : String(c.newValue)) : 'Trống';
+
+          const displayOld = c.oldValue !== null && c.oldValue !== undefined ? (isCurrency && !isNaN(Number(c.oldValue)) ? Number(c.oldValue).toLocaleString() : String(c.oldValue)) : 'Trống';
+          const displayNew = c.newValue !== null && c.newValue !== undefined ? (isCurrency && !isNaN(Number(c.newValue)) ? Number(c.newValue).toLocaleString() : String(c.newValue)) : 'Trống';
 
           return (
             <div key={i} className="mb-2 last:mb-0">
@@ -247,16 +246,21 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
     </div>
   );
 
-  const detailColumns = [
-    { title: '#', dataIndex: 'SEQ', width: 50 },
-    { title: 'Sản phẩm', dataIndex: 'ProductName', width: 200 },
-    { title: 'Hạng mục chi phí', dataIndex: 'ExpenseName', width: 150 },
-    { title: 'Diễn giải', dataIndex: 'Description', width: 150 },
-    { title: 'ĐVT', dataIndex: 'UnitName', width: 80 },
-    { title: 'Đơn giá', dataIndex: 'Price', render: (val: number) => val?.toLocaleString(), width: 100 },
-    { title: 'SL', dataIndex: 'Quantity', width: 80 },
-    { title: 'Thành tiền', dataIndex: 'Amount', render: (val: number) => val?.toLocaleString(), width: 120 },
-  ];
+  // Auto generate table columns from keys
+  const getDynamicColumns = (dataArray: any[]) => {
+    if (!dataArray || dataArray.length === 0) return [];
+    const firstItem = dataArray[0] || {};
+    return Object.keys(firstItem).map(key => {
+      const isCurrency = ['tiền', 'Amount', 'Price', 'Đơn giá', 'Thành tiền'].some(kw => key.toLowerCase().includes(kw.toLowerCase()));
+      return {
+        title: key,
+        dataIndex: key,
+        render: (val: any) => (isCurrency && !isNaN(Number(val)) ? Number(val).toLocaleString() : val)
+      };
+    });
+  };
+
+  const currentColumns = currentDetails ? getDynamicColumns([...currentDetails.oldData, ...currentDetails.newData]) : [];
 
   return (
     <>
@@ -282,18 +286,22 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
         {loading ? (
           <div className="flex justify-center p-10"><Spin /></div>
         ) : (
-          <Tabs defaultActiveKey="1">
-            <TabPane tab="Tiến trình" key="1">
-              {tab1Content}
-            </TabPane>
-            <TabPane tab="Điều chỉnh" key="2">
-              {tab2Content}
-            </TabPane>
-          </Tabs>
+          <Tabs defaultActiveKey="1" items={[
+            {
+              key: '1',
+              label: 'Tiến trình',
+              children: tab1Content
+            },
+            {
+              key: '2',
+              label: 'Điều chỉnh',
+              children: tab2Content
+            }
+          ]} />
         )}
       </Drawer>
       <Modal
-        title="Chi tiết hàng hoá thay đổi"
+        title={`Chi tiết ${currentDetails?.title || ''} thay đổi`}
         open={detailsModalVisible}
         onCancel={() => setDetailsModalVisible(false)}
         footer={null}
@@ -304,21 +312,23 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
             <Text strong className="block mb-2 text-lg text-red-500">Dữ liệu cũ:</Text>
             <Table
               dataSource={currentDetails.oldData}
-              columns={detailColumns}
-              rowKey="SEQ"
+              columns={currentColumns}
+              rowKey={(r, i) => r.id || r.SEQ || i}
               pagination={false}
               size="small"
               bordered
               className="mb-4"
+              scroll={{ x: 'max-content' }}
             />
             <Text strong className="block mb-2 text-lg text-green-500">Dữ liệu mới:</Text>
             <Table
               dataSource={currentDetails.newData}
-              columns={detailColumns}
-              rowKey="SEQ"
+              columns={currentColumns}
+              rowKey={(r, i) => r.id || r.SEQ || i}
               pagination={false}
               size="small"
               bordered
+              scroll={{ x: 'max-content' }}
             />
           </div>
         )}

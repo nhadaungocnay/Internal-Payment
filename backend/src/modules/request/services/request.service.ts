@@ -23,7 +23,7 @@ import { User } from '../../../entities/core/User.entity';
 import { Employee } from '../../../entities/master-data/Employee.entity';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 import { WorkflowHistory } from '../../../entities/workflow/WorkflowHistory.entity';
-import { TransactionAuditLog } from '../../../entities/transaction/TransactionAuditLog.entity';
+import { AuditLogService } from '../../transaction/services/audit-log.service';
 
 @Injectable()
 export class RequestService {
@@ -34,6 +34,7 @@ export class RequestService {
     private readonly budgetService: BudgetService,
     private readonly budgetReconcileService: BudgetReconcileService,
     private readonly workflowEngineService: WorkflowEngineService,
+    private readonly auditLogService: AuditLogService,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -337,57 +338,9 @@ export class RequestService {
       await manager.save(RequestEntity, req);
 
       // Track Changes for Jira-like Audit Log
-      const changes: any[] = [];
-      const trackChange = (field: string, oldVal: any, newVal: any) => {
-        if (oldVal !== newVal && (oldVal != null || newVal != null)) {
-          changes.push({ field, oldValue: oldVal, newValue: newVal });
-        }
-      };
+      // Use the generic AuditLogService
+      const customChanges: any[] = [];
 
-      // 1. General Fields Tracking
-      trackChange('Tiêu đề / Lý do', oldReqCopy.Title, Title);
-      trackChange('Tổng tiền', Number(oldReqCopy.TotalAmount) || 0, Number(req.TotalAmount) || 0);
-
-      const fetchIds = <T>(oldId: T, newId: T) => oldId !== newId ? [oldId, newId].filter(Boolean) : [];
-      
-      const requesterIds = fetchIds(oldReqCopy.RequesterID, req.RequesterID);
-      const departmentIds = fetchIds(oldReqCopy.DepartmentID, req.DepartmentID);
-      const budgetPeriodIds = fetchIds(oldReqCopy.BudgetPeriodID, req.BudgetPeriodID);
-      const approvalTreeIds = fetchIds(oldReqCopy.ApprovalTreeID, req.ApprovalTreeID);
-      const buyerIds = fetchIds(oldReqCopy.BuyerID, req.BuyerID);
-
-      const hasEntityChanges = requesterIds.length || departmentIds.length || budgetPeriodIds.length || approvalTreeIds.length || buyerIds.length;
-      
-      if (hasEntityChanges) {
-        const [requesters, departments, budgetPeriods, approvalTrees, buyers] = await Promise.all([
-          requesterIds.length ? manager.find(Employee, { where: { id: In(requesterIds) } }) : [],
-          departmentIds.length ? manager.find(Department, { where: { id: In(departmentIds) } }) : [],
-          budgetPeriodIds.length ? manager.find(BudgetPeriod, { where: { id: In(budgetPeriodIds) }, relations: { Period: true, Budget: true } }) : [],
-          approvalTreeIds.length ? manager.find(ApprovalTree, { where: { id: In(approvalTreeIds) } }) : [],
-          buyerIds.length ? manager.find(Employee, { where: { id: In(buyerIds) } }) : [],
-        ]);
-
-        const normalizeId = (id: any) => String(id || '').toLowerCase().trim();
-
-        const reqMap = Object.fromEntries(requesters.map((e: any) => [normalizeId(e.id), e.EmployeeName]));
-        const deptMap = Object.fromEntries(departments.map((d: any) => [normalizeId(d.id), d.DepartmentName]));
-        
-        const formatBudgetPeriodName = (b: any) => {
-          if (b.BudgetPeriodName) return b.BudgetPeriodName;
-          if (b.Period?.PeriodName) return `${b.Period.PeriodName} - ${b.Budget?.BudgetName || ''}`;
-          return b.Budget?.BudgetName || b.id;
-        };
-        const bpMap = Object.fromEntries(budgetPeriods.map((b: any) => [normalizeId(b.id), formatBudgetPeriodName(b)]));
-        
-        const atMap = Object.fromEntries(approvalTrees.map((t: any) => [normalizeId(t.id), t.TreeName]));
-        const buyerMap = Object.fromEntries(buyers.map((e: any) => [normalizeId(e.id), e.EmployeeName]));
-
-        if (requesterIds.length) trackChange('Người đề nghị', reqMap[normalizeId(oldReqCopy.RequesterID)] || oldReqCopy.RequesterID, reqMap[normalizeId(req.RequesterID)] || req.RequesterID);
-        if (departmentIds.length) trackChange('Phòng ban', deptMap[normalizeId(oldReqCopy.DepartmentID)] || oldReqCopy.DepartmentID, deptMap[normalizeId(req.DepartmentID)] || req.DepartmentID);
-        if (budgetPeriodIds.length) trackChange('Nguồn ngân sách', bpMap[normalizeId(oldReqCopy.BudgetPeriodID)] || oldReqCopy.BudgetPeriodID, bpMap[normalizeId(req.BudgetPeriodID)] || req.BudgetPeriodID);
-        if (approvalTreeIds.length) trackChange('Cây phê duyệt', atMap[normalizeId(oldReqCopy.ApprovalTreeID)] || oldReqCopy.ApprovalTreeID, atMap[normalizeId(req.ApprovalTreeID)] || req.ApprovalTreeID);
-        if (buyerIds.length) trackChange('Người mua hàng', buyerMap[normalizeId(oldReqCopy.BuyerID)] || oldReqCopy.BuyerID, buyerMap[normalizeId(req.BuyerID)] || req.BuyerID);
-      }
 
       // 2. Details Tracking
       const getDetailSignature = (d: any) => `${d.ProductID || ''}-${d.ExpenseID || ''}-${d.UnitID || ''}-${d.Quantity || 0}-${d.Price || 0}-${d.Description || ''}`;
@@ -430,14 +383,48 @@ export class RequestService {
         const oldDetailsFormatted = (oldReqCopy.Details || []).map(formatDetail);
         const newDetailsFormatted = hydratedNewDetails.map(formatDetail);
 
-        changes.push({
+        customChanges.push({
           field: 'Chi tiết hàng hoá',
           oldValue: JSON.stringify(oldDetailsFormatted),
           newValue: JSON.stringify(newDetailsFormatted),
         });
       }
 
-      if (changes.length > 0) {
+      await this.auditLogService.compareAndLog(
+        req.TransactionNodeID,
+        userId,
+        oldReqCopy,
+        req,
+        {
+          entityType: 'Request',
+          fieldLabels: {
+            Title: 'Tiêu đề / Lý do',
+            RequesterID: 'Người đề nghị',
+            DepartmentID: 'Phòng ban',
+            BudgetPeriodID: 'Nguồn ngân sách',
+            ApprovalTreeID: 'Cây phê duyệt',
+            BuyerID: 'Người mua hàng',
+            TotalAmount: 'Tổng tiền',
+          },
+          uuidMappings: {
+            RequesterID: { entityTarget: Employee, nameColumn: 'EmployeeName' },
+            DepartmentID: { entityTarget: Department, nameColumn: 'DepartmentName' },
+            BudgetPeriodID: {
+              entityTarget: BudgetPeriod,
+              relations: { Period: true, Budget: true },
+              nameColumn: (b: any) => {
+                if (b.BudgetPeriodName) return b.BudgetPeriodName;
+                if (b.Period?.PeriodName) return `${b.Period.PeriodName} - ${b.Budget?.BudgetName || ''}`;
+                return b.Budget?.BudgetName || b.id;
+              }
+            },
+            ApprovalTreeID: { entityTarget: ApprovalTree, nameColumn: 'TreeName' },
+            BuyerID: { entityTarget: Employee, nameColumn: 'EmployeeName' },
+          },
+        },
+        customChanges
+      );
+
         let actionByName = 'Unknown';
         if (userId) {
           const user = await manager.findOne(User, { where: { id: userId } });
@@ -449,17 +436,6 @@ export class RequestService {
           }
         }
 
-        // 1. Audit Log (Granular changes)
-        const auditLog = manager.create(TransactionAuditLog, {
-          TransactionID: req.TransactionNodeID as any,
-          EntityType: 'Request',
-          ActionType: 'UPDATE',
-          ActionByID: userId as any,
-          ActionByName: actionByName,
-          ChangesJSON: changes,
-        });
-        await manager.save(TransactionAuditLog, auditLog);
-
         // 2. Workflow History (Timeline event)
         const history = manager.create(WorkflowHistory, {
           TransactionID: req.TransactionNodeID as any,
@@ -470,7 +446,6 @@ export class RequestService {
           ToStatusID: req.TransactionNode?.StatusID,
         });
         await manager.save(WorkflowHistory, history);
-      }
 
       return { success: true, message: 'Cập nhật Tờ trình thành công' };
     });

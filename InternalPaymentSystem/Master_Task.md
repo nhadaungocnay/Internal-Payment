@@ -13,7 +13,7 @@ Tài liệu này chi tiết hóa 71 Functional Requirements (FR), 20 Business Ru
 - [x] `[BE]` FR-CORE-02: Xây dựng RBAC Authorization (RolesGuard, Permission Interceptor).
 - [x] `[BE]` FR-CORE-05: Tích hợp MinIO/S3 cho File Storage (Upload/Download API).
 - [x] `[BE]` FR-CORE-06: Tích hợp WebSocket Gateway cho Notification.
-- [x] `[BE]` FR-CORE-07: Viết TypeORM Subscriber cho Audit Log.
+- [x] `[BE]` FR-CORE-07: Xây dựng AuditLogService dùng chung thay cho TypeORM Subscriber.
 - [x] `[BE]` FR-CORE-08: API CRUD System Config.
 - [x] `[FE]` Setup NextJS Base (Zustand, Axios Interceptor, Tailwind/CSS Base).
 - [x] `[FE]` FR-CORE-01: UI Login Page.

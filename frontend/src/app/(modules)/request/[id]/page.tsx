@@ -6,7 +6,7 @@ import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/axios';
 import dayjs from 'dayjs';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
-import { ChangeLogDrawer } from '../components/ChangeLogDrawer';
+import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import { DeleteOutlined, PlusOutlined, ClockCircleOutlined, UserOutlined, NotificationOutlined } from '@ant-design/icons';
 
 export default function RequestDetailPage() {
@@ -505,6 +505,15 @@ export default function RequestDetailPage() {
         onClose={() => setIsChangeLogOpen(false)}
         transactionId={transactionNodeId}
         currentStatusName={history.length > 0 ? (history[history.length - 1].ToStatus?.StatusName || history[history.length - 1].ToStatusName) : status}
+        fieldLabels={{
+          Title: 'Tiêu đề / Lý do',
+          RequesterID: 'Người đề nghị',
+          DepartmentID: 'Phòng ban',
+          BudgetPeriodID: 'Nguồn ngân sách',
+          ApprovalTreeID: 'Cây phê duyệt',
+          BuyerID: 'Người mua hàng',
+          TotalAmount: 'Tổng tiền',
+        }}
       />
     </div>
   );

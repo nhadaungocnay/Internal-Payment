@@ -12,6 +12,7 @@ import { SeqGeneratorService } from './services/seq-generator.service';
 import { TransactionService } from './services/transaction.service';
 import { TransactionLinkService } from './services/transaction-link.service';
 import { SearchService } from './services/search.service';
+import { AuditLogService } from './services/audit-log.service';
 
 import { TransactionController } from './controllers/transaction.controller';
 import { SearchController } from './controllers/search.controller';
@@ -46,12 +47,14 @@ import { WorkflowModule } from '../workflow/workflow.module';
     TransactionService,
     TransactionLinkService,
     SearchService,
+    AuditLogService,
   ],
   exports: [
     SeqGeneratorService,
     TransactionService,
     TransactionLinkService,
     SearchService,
+    AuditLogService,
   ],
 })
 export class TransactionModule {}
