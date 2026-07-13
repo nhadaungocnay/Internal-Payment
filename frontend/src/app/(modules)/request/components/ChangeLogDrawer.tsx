@@ -101,15 +101,29 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
             );
           }
           
+          const FIELD_LABELS: Record<string, string> = {
+            Title: 'Tiêu đề / Lý do',
+            RequesterID: 'Người đề nghị',
+            DepartmentID: 'Phòng ban',
+            BudgetPeriodID: 'Nguồn ngân sách',
+            ApprovalTreeID: 'Cây phê duyệt',
+            BuyerID: 'Người mua hàng',
+            TotalAmount: 'Tổng tiền',
+          };
+          const displayField = FIELD_LABELS[c.field] || c.field;
+          const isCurrency = displayField === 'Tổng tiền';
+          const displayOld = c.oldValue !== null && c.oldValue !== undefined ? (isCurrency ? Number(c.oldValue).toLocaleString() : String(c.oldValue)) : 'Trống';
+          const displayNew = c.newValue !== null && c.newValue !== undefined ? (isCurrency ? Number(c.newValue).toLocaleString() : String(c.newValue)) : 'Trống';
+
           return (
             <div key={i} className="mb-2 last:mb-0">
-              <Text strong className="mr-2">{c.field}:</Text>
+              <Text strong className="mr-2">{displayField}:</Text>
               <Text delete type="secondary" className="mr-2">
-                {c.oldValue !== null && c.oldValue !== undefined ? String(c.oldValue) : 'Trống'}
+                {displayOld}
               </Text>
               <span className="mx-1">→</span>
               <Text type="success">
-                {c.newValue !== null && c.newValue !== undefined ? String(c.newValue) : 'Trống'}
+                {displayNew}
               </Text>
             </div>
           );
