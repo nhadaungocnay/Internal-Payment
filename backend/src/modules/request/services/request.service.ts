@@ -336,6 +336,27 @@ export class RequestService {
 
       await manager.save(RequestEntity, req);
 
+      // Collect IDs to fetch names
+      const requesterIds = [oldReqCopy.RequesterID, req.RequesterID].filter(Boolean);
+      const departmentIds = [oldReqCopy.DepartmentID, req.DepartmentID].filter(Boolean);
+      const budgetPeriodIds = [oldReqCopy.BudgetPeriodID, req.BudgetPeriodID].filter(Boolean);
+      const approvalTreeIds = [oldReqCopy.ApprovalTreeID, req.ApprovalTreeID].filter(Boolean);
+      const buyerIds = [oldReqCopy.BuyerID, req.BuyerID].filter(Boolean);
+
+      const [requesters, departments, budgetPeriods, approvalTrees, buyers] = await Promise.all([
+        requesterIds.length ? manager.find(Employee, { where: { id: In(requesterIds) } }) : [],
+        departmentIds.length ? manager.find(Department, { where: { id: In(departmentIds) } }) : [],
+        budgetPeriodIds.length ? manager.find(BudgetPeriod, { where: { id: In(budgetPeriodIds) } }) : [],
+        approvalTreeIds.length ? manager.find(ApprovalTree, { where: { id: In(approvalTreeIds) } }) : [],
+        buyerIds.length ? manager.find(Employee, { where: { id: In(buyerIds) } }) : [],
+      ]);
+
+      const reqMap = Object.fromEntries(requesters.map((e) => [e.id, e.EmployeeName]));
+      const deptMap = Object.fromEntries(departments.map((d) => [d.id, d.DepartmentName]));
+      const bpMap = Object.fromEntries(budgetPeriods.map((b) => [b.id, b.PeriodName]));
+      const atMap = Object.fromEntries(approvalTrees.map((t) => [t.id, t.TreeName]));
+      const buyerMap = Object.fromEntries(buyers.map((e) => [e.id, e.EmployeeName]));
+
       // Track Changes for Jira-like Audit Log
       const changes: any[] = [];
       const trackChange = (field: string, oldVal: any, newVal: any) => {
@@ -344,25 +365,13 @@ export class RequestService {
         }
       };
 
-      trackChange('Title', oldReqCopy.Title, Title);
-      trackChange('RequesterID', oldReqCopy.RequesterID, req.RequesterID);
-      trackChange('DepartmentID', oldReqCopy.DepartmentID, req.DepartmentID);
-      trackChange(
-        'BudgetPeriodID',
-        oldReqCopy.BudgetPeriodID,
-        req.BudgetPeriodID,
-      );
-      trackChange(
-        'ApprovalTreeID',
-        oldReqCopy.ApprovalTreeID,
-        req.ApprovalTreeID,
-      );
-      trackChange('BuyerID', oldReqCopy.BuyerID, req.BuyerID);
-      trackChange(
-        'TotalAmount',
-        Number(oldReqCopy.TotalAmount) || 0,
-        Number(req.TotalAmount) || 0,
-      );
+      trackChange('Tiêu đề / Lý do', oldReqCopy.Title, Title);
+      trackChange('Người đề nghị', reqMap[oldReqCopy.RequesterID as any] || oldReqCopy.RequesterID, reqMap[req.RequesterID as any] || req.RequesterID);
+      trackChange('Phòng ban', deptMap[oldReqCopy.DepartmentID as any] || oldReqCopy.DepartmentID, deptMap[req.DepartmentID as any] || req.DepartmentID);
+      trackChange('Nguồn ngân sách', bpMap[oldReqCopy.BudgetPeriodID as any] || oldReqCopy.BudgetPeriodID, bpMap[req.BudgetPeriodID as any] || req.BudgetPeriodID);
+      trackChange('Cây phê duyệt', atMap[oldReqCopy.ApprovalTreeID as any] || oldReqCopy.ApprovalTreeID, atMap[req.ApprovalTreeID as any] || req.ApprovalTreeID);
+      trackChange('Người mua hàng', buyerMap[oldReqCopy.BuyerID as any] || oldReqCopy.BuyerID, buyerMap[req.BuyerID as any] || req.BuyerID);
+      trackChange('Tổng tiền', Number(oldReqCopy.TotalAmount) || 0, Number(req.TotalAmount) || 0);
 
       const formatDetail = (d: any) => ({
         SEQ: d.SEQ,
