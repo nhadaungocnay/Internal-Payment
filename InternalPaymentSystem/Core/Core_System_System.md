@@ -45,7 +45,7 @@ Tuy nhiên, theo quyết định kiến trúc mới (Stability First - Frontend 
 **Bảng liên quan:** `Attachment`, `Notification`, `AuditLog`.
 - **Attachment:** Thay vì lưu BLOB trong DB, ta lưu đường dẫn File (Local Storage hoặc AWS S3). Các chứng từ (Request/Payment) chỉ cần lưu chuỗi `AttachmentIDs` hoặc qua 1 bảng trung gian.
 - **Notification:** Cơ chế Pub/Sub. Khi Workflow Engine chạy Post-Function "Gửi thông báo", nó Insert 1 dòng vào bảng Notification và bắn WebSocket về Client, đồng thời gửi Email.
-- **AuditLog:** Ghi vết tự động ở tầng TypeORM Subscriber. Mọi lệnh INSERT/UPDATE/DELETE quan trọng đều bị ghi lại: `Ai` - `Làm gì` - `Vào lúc nào` - `Dữ liệu cũ` - `Dữ liệu mới`.
+- **AuditLog:** Quản lý tập trung qua `AuditLogService` (thay vì TypeORM Subscriber). Các chức năng sẽ truyền `oldData` và `newData` thông qua API để tự động diff dữ liệu dạng JSONB và lưu vết: `Ai` - `Làm gì` - `Vào lúc nào` - `Dữ liệu cũ` - `Dữ liệu mới`.
 
 ### 3.4. Cụm Background Jobs (Tiến trình ngầm)
 **Bảng liên quan:** `JobSchedule`.
@@ -70,4 +70,5 @@ Tuy nhiên, theo quyết định kiến trúc mới (Stability First - Frontend 
 | Cấu trúc lại AppMenu Entity | P1 | Render Sidebar |
 | Viết Module Upload File (S3/Local) | P1 | Cần cho Request & Payment |
 | Setup @nestjs/schedule | P2 | Job chạy ngầm |
-| AuditLog TypeORM Subscriber | P2 | Lưu log các bảng tài chính |
+| Cấu trúc UI Component dùng chung | P1 | Tách UI Drawer lưu lịch sử ra làm Component dung chung (ChangeLogDrawer) |
+| Xây dựng AuditLogService | P2 | Lưu log JSONB các bảng tài chính một cách độc lập |

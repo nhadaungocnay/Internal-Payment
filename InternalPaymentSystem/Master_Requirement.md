@@ -47,7 +47,7 @@
 | FR-CORE-04 | Dynamic Menu (AppMenu Tree, Role-based filter) | P1 |
 | FR-CORE-05 | File Storage (Upload, Download, Orphan Cleanup) | P1 |
 | FR-CORE-06 | Notification (WebSocket + In-app) | P1 |
-| FR-CORE-07 | Audit Log (TypeORM Subscriber, tự động ghi vết) | P2 |
+| FR-CORE-07 | Audit Log (Dùng AuditLogService, truyền dữ liệu để tự động diff và lưu lịch sử dưới dạng JSONB) | P2 |
 | FR-CORE-08 | System Config (Key-Value, Admin UI) | P1 |
 | FR-CORE-09 | Background Jobs (Cron, Scheduler) | P2 |
 
