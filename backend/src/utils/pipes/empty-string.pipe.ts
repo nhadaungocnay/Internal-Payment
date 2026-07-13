@@ -3,7 +3,11 @@ import { PipeTransform, Injectable, ArgumentMetadata } from '@nestjs/common';
 @Injectable()
 export class EmptyStringToNullPipe implements PipeTransform {
   transform(value: any, metadata: ArgumentMetadata) {
-    if (metadata.type === 'body' || metadata.type === 'query' || metadata.type === 'param') {
+    if (
+      metadata.type === 'body' ||
+      metadata.type === 'query' ||
+      metadata.type === 'param'
+    ) {
       return this.transformObject(value);
     }
     return value;

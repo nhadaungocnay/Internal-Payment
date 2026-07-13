@@ -341,13 +341,27 @@ export class RequestService {
       trackChange('Title', oldReqCopy.Title, Title);
       trackChange('RequesterID', oldReqCopy.RequesterID, req.RequesterID);
       trackChange('DepartmentID', oldReqCopy.DepartmentID, req.DepartmentID);
-      trackChange('BudgetPeriodID', oldReqCopy.BudgetPeriodID, req.BudgetPeriodID);
-      trackChange('ApprovalTreeID', oldReqCopy.ApprovalTreeID, req.ApprovalTreeID);
+      trackChange(
+        'BudgetPeriodID',
+        oldReqCopy.BudgetPeriodID,
+        req.BudgetPeriodID,
+      );
+      trackChange(
+        'ApprovalTreeID',
+        oldReqCopy.ApprovalTreeID,
+        req.ApprovalTreeID,
+      );
       trackChange('BuyerID', oldReqCopy.BuyerID, req.BuyerID);
-      trackChange('TotalAmount', Number(oldReqCopy.TotalAmount) || 0, Number(req.TotalAmount) || 0);
-      
-      const oldDetailsStr = oldReqCopy.Details?.map(d => `SL: ${d.Quantity}`).join(', ') || '';
-      const newDetailsStr = newDetails.map(d => `SL: ${d.Quantity}`).join(', ') || '';
+      trackChange(
+        'TotalAmount',
+        Number(oldReqCopy.TotalAmount) || 0,
+        Number(req.TotalAmount) || 0,
+      );
+
+      const oldDetailsStr =
+        oldReqCopy.Details?.map((d) => `SL: ${d.Quantity}`).join(', ') || '';
+      const newDetailsStr =
+        newDetails.map((d) => `SL: ${d.Quantity}`).join(', ') || '';
       if (oldDetailsStr !== newDetailsStr) {
         changes.push({
           field: 'Chi tiết (Số lượng)',
@@ -361,7 +375,9 @@ export class RequestService {
         if (userId) {
           const user = await manager.findOne(User, { where: { id: userId } });
           if (user?.EmployeeID) {
-            const emp = await manager.findOne(Employee, { where: { id: user.EmployeeID } });
+            const emp = await manager.findOne(Employee, {
+              where: { id: user.EmployeeID },
+            });
             if (emp) actionByName = emp.EmployeeName;
           }
         }

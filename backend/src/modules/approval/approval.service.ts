@@ -87,7 +87,8 @@ export class ApprovalService {
       where.Active = query.active === 'true' || query.active === true;
     }
     if (query?.isTemplate !== undefined) {
-      where.IsTemplate = query.isTemplate === 'true' || query.isTemplate === true;
+      where.IsTemplate =
+        query.isTemplate === 'true' || query.isTemplate === true;
     }
     if (query?.ApprovalTreeType) {
       where.ApprovalTreeType = query.ApprovalTreeType;

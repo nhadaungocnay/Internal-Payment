@@ -256,7 +256,7 @@ export class ApprovalRouterService {
       targetApproverId = delegation.ToEmployeeID;
     }
 
-    return targetApproverId as any;
+    return targetApproverId;
   }
 
   private async sendNotification(

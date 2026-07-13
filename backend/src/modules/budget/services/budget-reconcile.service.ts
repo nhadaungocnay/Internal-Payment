@@ -171,7 +171,11 @@ export class BudgetReconcileService {
 
     await manager.update(
       BudgetTransaction,
-      { BudgetPeriodID: sanitizeUuid(periodId) as any, Status: 'HOLD', ReferenceID: sanitizeUuid(referenceId) as any },
+      {
+        BudgetPeriodID: sanitizeUuid(periodId) as any,
+        Status: 'HOLD',
+        ReferenceID: sanitizeUuid(referenceId) as any,
+      },
       { Status: 'CANCELLED' },
     );
   }

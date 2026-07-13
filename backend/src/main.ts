@@ -17,7 +17,7 @@ async function bootstrap() {
   // Validation Pipe & Empty String Sanitization
   app.useGlobalPipes(
     new EmptyStringToNullPipe(),
-    new ValidationPipe({ transform: true, whitelist: true })
+    new ValidationPipe({ transform: true, whitelist: true }),
   );
 
   // Global Exception Filter

@@ -67,16 +67,17 @@ export class ConditionEvaluatorService {
           where: { ScriptCode: code, Active: true },
         });
         if (!scriptRecord) {
-          throw new Error(
-            `Condition Script '${code}' not found or inactive`,
-          );
+          throw new Error(`Condition Script '${code}' not found or inactive`);
         }
 
         // Execute script
-        const result = await this.scriptExecutor.run(scriptRecord.ScriptContent, {
-          txn,
-          user,
-        });
+        const result = await this.scriptExecutor.run(
+          scriptRecord.ScriptContent,
+          {
+            txn,
+            user,
+          },
+        );
         return !!result; // Ensure boolean
       }
     }

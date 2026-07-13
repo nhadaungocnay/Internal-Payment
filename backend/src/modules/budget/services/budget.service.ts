@@ -222,9 +222,11 @@ export class BudgetService {
       if (!payload.BudgetManagerID)
         payload.BudgetManagerID = budget.DefaultBudgetManagerID;
     }
-    
+
     if (payload.PeriodID) {
-      const period = await this.periodRepo.findOne({ where: { id: payload.PeriodID } });
+      const period = await this.periodRepo.findOne({
+        where: { id: payload.PeriodID },
+      });
       if (period) {
         payload.BudgetPeriodName = `${period.PeriodName} - ${budget.BudgetName}`;
       }

@@ -51,6 +51,7 @@ These are reusable building blocks called by Layer 2 skills:
 ### Layer 2: Workflow Skills (1 keyword = 1 skill)
 | Keyword | Skill | Mode |
 |---------|-------|------|
+| `[CHAT]`| `harness_chat/SKILL.md` | 💬 CHAT |
 | `[QuA]` | `harness_qa/SKILL.md` | 🔒 READ-ONLY |
 | `[CHECK]` | `harness_check/SKILL.md` | 🔒 READ-ONLY |
 | `[REVIEW]` | `harness_review/SKILL.md` | 🔒 READ-ONLY |
@@ -60,6 +61,9 @@ These are reusable building blocks called by Layer 2 skills:
 | `[FIX]` | `harness_fix/SKILL.md` | 🔧 WRITE |
 | `[PROCEED]` | `harness_proceed/SKILL.md` | 🔧 WRITE |
 | `[UPDATE]` | `harness_update/SKILL.md` | 🔧 WRITE |
+| `[REFACTOR]` | `harness_refactor/SKILL.md` | 🔧 WRITE |
+| `[TEST]` | `harness_test/SKILL.md` | 🔧 WRITE |
+| `[SEED]` | `harness_seed/SKILL.md` | 🔧 WRITE |
 | `[STABLE]` | `harness_stable/SKILL.md` | 📦 SYNC |
 | `[DOC_SYNC]` / `[DOC]` | `harness_doc_sync/SKILL.md` | 📦 SYNC |
 | `[GIT]` | `harness_git/SKILL.md` | 📦 SYNC |

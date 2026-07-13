@@ -50,7 +50,7 @@ describe('EmptyStringToNullPipe', () => {
   it('should skip transformation for non-body/query/param types', () => {
     const input = { id: '' };
     const metadata: any = { type: 'custom' };
-    
+
     const result = pipe.transform(input, metadata);
     expect(result).toEqual({ id: '' });
   });
@@ -60,7 +60,7 @@ describe('EmptyStringToNullPipe', () => {
       count: 0,
       active: false,
     };
-    
+
     const metadata: any = { type: 'body' };
     const result = pipe.transform(input, metadata);
     expect(result).toEqual({

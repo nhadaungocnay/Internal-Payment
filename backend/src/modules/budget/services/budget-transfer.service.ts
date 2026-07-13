@@ -76,7 +76,9 @@ export class BudgetTransferService {
         Title: data.Title,
         SourceBudgetPeriodID: sanitizeUuid(data.SourceBudgetPeriodID) as any,
         SourceAmount: totalAmount,
-        DestinationBudgetPeriodID: sanitizeUuid(data.DestinationBudgetPeriodID) as any,
+        DestinationBudgetPeriodID: sanitizeUuid(
+          data.DestinationBudgetPeriodID,
+        ) as any,
         DestinationAmount: totalAmount,
       });
 

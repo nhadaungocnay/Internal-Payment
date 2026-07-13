@@ -61,7 +61,9 @@ export class WorkflowEngineService {
       if (user) {
         createdByName = user.Username;
         if (user.EmployeeID) {
-          const emp = await manager.findOne(Employee, { where: { id: user.EmployeeID } });
+          const emp = await manager.findOne(Employee, {
+            where: { id: user.EmployeeID },
+          });
           if (emp) {
             createdByName = emp.EmployeeName;
           }
@@ -150,7 +152,10 @@ export class WorkflowEngineService {
                 tProps = {};
               }
             }
-            if (tProps?.conditions && Object.keys(tProps.conditions).length > 0) {
+            if (
+              tProps?.conditions &&
+              Object.keys(tProps.conditions).length > 0
+            ) {
               const met = await this.conditionEvaluator.evaluate(
                 tProps.conditions,
                 txn,
@@ -379,7 +384,10 @@ export class WorkflowEngineService {
                 tProps = {};
               }
             }
-            if (tProps?.conditions && Object.keys(tProps.conditions).length > 0) {
+            if (
+              tProps?.conditions &&
+              Object.keys(tProps.conditions).length > 0
+            ) {
               const met = await this.conditionEvaluator.evaluate(
                 tProps.conditions,
                 txn,

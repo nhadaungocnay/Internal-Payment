@@ -163,7 +163,8 @@ import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.
               AccountingCategoryApprover,
             ],
             subscribers: [AuditLogSubscriber],
-            logging: true, synchronize: process.env.DB_SYNCHRONIZE === 'true',
+            logging: true,
+            synchronize: process.env.DB_SYNCHRONIZE === 'true',
             options: {
               encrypt: false,
               trustServerCertificate: true,
@@ -239,7 +240,8 @@ import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.
                 AccountingCategoryApprover,
               ],
               subscribers: [AuditLogSubscriber],
-              logging: true, synchronize: process.env.DB_SYNCHRONIZE === 'true',
+              logging: true,
+              synchronize: process.env.DB_SYNCHRONIZE === 'true',
             }
           : {
               type: 'better-sqlite3',
