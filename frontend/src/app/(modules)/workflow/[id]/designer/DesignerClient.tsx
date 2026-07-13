@@ -17,7 +17,7 @@ import {
 import '@xyflow/react/dist/style.css';
 import { Panel, Group as PanelGroup, Separator as PanelResizeHandle } from 'react-resizable-panels';
 import { Button, Switch, Card, Select, Modal, Form, Input, Tabs } from 'antd';
-import { DeleteOutlined, PlusOutlined, MoreOutlined, CheckCircleOutlined, RightCircleOutlined, LayoutOutlined } from '@ant-design/icons';
+import { DeleteOutlined, PlusOutlined, MoreOutlined, CheckCircleOutlined, RightCircleOutlined, LayoutOutlined, EditOutlined } from '@ant-design/icons';
 
 const getNodeStyle = (data: any, categories: any[] = []) => {
   const categoryCode = data.category || 'IN_PROGRESS';
@@ -368,6 +368,52 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
   const [isAddRuleModalOpen, setIsAddRuleModalOpen] = useState(false);
   const [selectedRuleCategory, setSelectedRuleCategory] = useState('All rules');
 
+  const [isEditRuleModalOpen, setIsEditRuleModalOpen] = useState(false);
+  const [editingRule, setEditingRule] = useState<any>(null);
+  const [editRuleForm] = Form.useForm();
+
+  const handleSaveRuleEdit = () => {
+    editRuleForm.validateFields().then(values => {
+      let updatedScriptParams = {};
+      if (editingRule?.script?.ScriptCode === 'ASSIGN_TO_FIELD') {
+        updatedScriptParams = { sourceEntity: values.sourceEntity, fieldName: values.fieldName };
+      } else if (editingRule?.script?.ScriptCode === 'APPROVAL_TRANSITION') {
+        updatedScriptParams = { ApprovalTreeTypeCode: values.ApprovalTreeTypeCode };
+      } else {
+        try {
+          updatedScriptParams = JSON.parse(values.rawJson);
+        } catch (e) {
+          alert("JSON không hợp lệ");
+          return;
+        }
+      }
+      
+      const updatedScript = { ...editingRule.script, Params: updatedScriptParams };
+      
+      if (elementType === 'edge' && selectedElement) {
+        const edgeData = selectedElement.data || {};
+        const currentArray = edgeData[editingRule.key] || [];
+        const updatedArray = [...currentArray];
+        updatedArray[editingRule.idx] = updatedScript;
+        
+        updateEdgeData(selectedElement.id, 'data', {
+          ...edgeData,
+          [editingRule.key]: updatedArray
+        });
+  
+        setSelectedElement({
+          ...selectedElement,
+          data: {
+            ...edgeData,
+            [editingRule.key]: updatedArray
+          }
+        });
+      }
+
+      setIsEditRuleModalOpen(false);
+    });
+  };
+
   const RULE_CATEGORIES = [
     { type: 'CONDITION', label: 'Conditions' },
     { type: 'VALIDATOR', label: 'Validators' },
@@ -384,6 +430,12 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
         } else {
           return; // cancelled
         }
+      } else if (scriptToAdd.ScriptCode === 'ASSIGN_TO_FIELD') {
+        const sourceEntity = window.prompt("Nhập đối tượng chứa chức danh (Request, Advance, Payment, Budget):", "Advance");
+        if (!sourceEntity) return;
+        const fieldName = window.prompt("Nhập tên trường chứa ID người xử lý (VD: AccountantID, DefaultBudgetManagerID, BuyerID):", "AccountantID");
+        if (!fieldName) return;
+        scriptToAdd.Params = { sourceEntity, fieldName };
       }
 
       const edgeData = selectedElement.data || {};
@@ -735,15 +787,38 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
                                   <div className="flex-1 min-w-0">
                                     <div className="text-[13px] font-semibold text-gray-800 leading-tight mb-1 break-words">{script.ScriptName || script.ScriptCode || script.type || 'Unnamed Condition'}</div>
                                     <div className="text-[11px] text-gray-500 break-words">{script.Description}</div>
+                                    {script.Params && Object.keys(script.Params).length > 0 && (
+                                      <div className="mt-1 p-1.5 bg-gray-100 rounded border font-mono text-[10px] text-gray-600 break-words">
+                                        {JSON.stringify(script.Params)}
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
-                                <Button 
-                                  type="text" 
-                                  danger 
-                                  size="small" 
-                                  icon={<DeleteOutlined />} 
-                                  onClick={(e) => { e.stopPropagation(); handleDeleteRule('conditions', idx); }}
-                                />
+                                <div className="flex flex-col items-center justify-center shrink-0 border-l pl-1 ml-1 gap-1 py-1">
+                                  <Button 
+                                    type="text" 
+                                    size="small" 
+                                    icon={<EditOutlined />} 
+                                    className="text-gray-500 hover:text-blue-600"
+                                    onClick={(e) => { 
+                                      e.stopPropagation(); 
+                                      setEditingRule({ key: 'conditions', idx, script }); 
+                                      editRuleForm.setFieldsValue(
+                                        script.ScriptCode === 'ASSIGN_TO_FIELD' || script.ScriptCode === 'APPROVAL_TRANSITION' 
+                                          ? script.Params 
+                                          : { rawJson: JSON.stringify(script.Params || {}, null, 2) }
+                                      );
+                                      setIsEditRuleModalOpen(true); 
+                                    }}
+                                  />
+                                  <Button 
+                                    type="text" 
+                                    danger 
+                                    size="small" 
+                                    icon={<DeleteOutlined />} 
+                                    onClick={(e) => { e.stopPropagation(); handleDeleteRule('conditions', idx); }}
+                                  />
+                                </div>
                               </div>
                             ))}
                             {!(selectedElement.data?.conditions?.length) && <div className="text-[11px] text-gray-400 italic p-2 bg-gray-50 rounded border border-dashed">No conditions.</div>}
@@ -765,15 +840,38 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
                                   <div className="flex-1 min-w-0">
                                     <div className="text-[13px] font-semibold text-gray-800 leading-tight mb-1 break-words">{script.ScriptName || script.ScriptCode || script.type || 'Unnamed Validator'}</div>
                                     <div className="text-[11px] text-gray-500 break-words">{script.Description}</div>
+                                    {script.Params && Object.keys(script.Params).length > 0 && (
+                                      <div className="mt-1 p-1.5 bg-gray-100 rounded border font-mono text-[10px] text-gray-600 break-words">
+                                        {JSON.stringify(script.Params)}
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
-                                <Button 
-                                  type="text" 
-                                  danger 
-                                  size="small" 
-                                  icon={<DeleteOutlined />} 
-                                  onClick={(e) => { e.stopPropagation(); handleDeleteRule('validators', idx); }}
-                                />
+                                <div className="flex flex-col items-center justify-center shrink-0 border-l pl-1 ml-1 gap-1 py-1">
+                                  <Button 
+                                    type="text" 
+                                    size="small" 
+                                    icon={<EditOutlined />} 
+                                    className="text-gray-500 hover:text-blue-600"
+                                    onClick={(e) => { 
+                                      e.stopPropagation(); 
+                                      setEditingRule({ key: 'validators', idx, script }); 
+                                      editRuleForm.setFieldsValue(
+                                        script.ScriptCode === 'ASSIGN_TO_FIELD' || script.ScriptCode === 'APPROVAL_TRANSITION' 
+                                          ? script.Params 
+                                          : { rawJson: JSON.stringify(script.Params || {}, null, 2) }
+                                      );
+                                      setIsEditRuleModalOpen(true); 
+                                    }}
+                                  />
+                                  <Button 
+                                    type="text" 
+                                    danger 
+                                    size="small" 
+                                    icon={<DeleteOutlined />} 
+                                    onClick={(e) => { e.stopPropagation(); handleDeleteRule('validators', idx); }}
+                                  />
+                                </div>
                               </div>
                             ))}
                             {!(selectedElement.data?.validators?.length) && <div className="text-[11px] text-gray-400 italic p-2 bg-gray-50 rounded border border-dashed">No validators.</div>}
@@ -798,15 +896,38 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
                                       {script.Description}
                                       {script.Params?.ApprovalTreeTypeCode && ` (Tree: ${script.Params.ApprovalTreeTypeCode})`}
                                     </div>
+                                    {script.Params && Object.keys(script.Params).length > 0 && (
+                                      <div className="mt-1 p-1.5 bg-gray-100 rounded border font-mono text-[10px] text-gray-600 break-words">
+                                        {JSON.stringify(script.Params)}
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
-                                <Button 
-                                  type="text" 
-                                  danger 
-                                  size="small" 
-                                  icon={<DeleteOutlined />} 
-                                  onClick={(e) => { e.stopPropagation(); handleDeleteRule('postFunctions', idx); }}
-                                />
+                                <div className="flex flex-col items-center justify-center shrink-0 border-l pl-1 ml-1 gap-1 py-1">
+                                  <Button 
+                                    type="text" 
+                                    size="small" 
+                                    icon={<EditOutlined />} 
+                                    className="text-gray-500 hover:text-blue-600"
+                                    onClick={(e) => { 
+                                      e.stopPropagation(); 
+                                      setEditingRule({ key: 'postFunctions', idx, script }); 
+                                      editRuleForm.setFieldsValue(
+                                        script.ScriptCode === 'ASSIGN_TO_FIELD' || script.ScriptCode === 'APPROVAL_TRANSITION' 
+                                          ? script.Params 
+                                          : { rawJson: JSON.stringify(script.Params || {}, null, 2) }
+                                      );
+                                      setIsEditRuleModalOpen(true); 
+                                    }}
+                                  />
+                                  <Button 
+                                    type="text" 
+                                    danger 
+                                    size="small" 
+                                    icon={<DeleteOutlined />} 
+                                    onClick={(e) => { e.stopPropagation(); handleDeleteRule('postFunctions', idx); }}
+                                  />
+                                </div>
                               </div>
                             ))}
                             {!(selectedElement.data?.postFunctions?.length) && <div className="text-[11px] text-gray-400 italic p-2 bg-gray-50 rounded border border-dashed">No post-functions.</div>}
@@ -959,6 +1080,50 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
             }
           ]}
         />
+      </Modal>
+
+      <Modal
+        title="Edit rule properties"
+        open={isEditRuleModalOpen}
+        onOk={handleSaveRuleEdit}
+        onCancel={() => setIsEditRuleModalOpen(false)}
+        destroyOnClose
+      >
+        <div className="mb-4 text-sm text-gray-600">
+          Chỉnh sửa cấu hình cho <b>{editingRule?.script?.ScriptName}</b>:
+        </div>
+        
+        {editingRule?.script?.ScriptCode === 'ASSIGN_TO_FIELD' ? (
+          <Form form={editRuleForm} layout="vertical">
+            <Form.Item name="sourceEntity" label="Đối tượng chứa chức danh (VD: Request, Advance, Payment, Budget)" rules={[{ required: true }]}>
+              <Select options={[
+                { value: 'Request', label: 'Request' },
+                { value: 'Advance', label: 'Advance' },
+                { value: 'Payment', label: 'Payment' },
+                { value: 'Budget', label: 'Budget' }
+              ]} />
+            </Form.Item>
+            <Form.Item name="fieldName" label="Tên trường chứa ID người xử lý (VD: BuyerID, AccountantID)" rules={[{ required: true }]}>
+              <Input />
+            </Form.Item>
+          </Form>
+        ) : editingRule?.script?.ScriptCode === 'APPROVAL_TRANSITION' ? (
+          <Form form={editRuleForm} layout="vertical">
+            <Form.Item name="ApprovalTreeTypeCode" label="Mã cây phê duyệt" rules={[{ required: true }]}>
+              <Select options={[
+                { value: 'DEPARTMENT', label: 'DEPARTMENT (Theo phòng ban)' },
+                { value: 'ACCOUNTING_COST', label: 'ACCOUNTING_COST (Kế toán chi phí)' },
+                { value: 'ACCOUNTING_PAYMENT', label: 'ACCOUNTING_PAYMENT (Kế toán thanh toán)' }
+              ]} />
+            </Form.Item>
+          </Form>
+        ) : (
+          <Form form={editRuleForm} layout="vertical">
+            <Form.Item name="rawJson" label="Cấu hình JSON (Raw)">
+              <Input.TextArea rows={10} className="font-mono text-sm bg-gray-50" />
+            </Form.Item>
+          </Form>
+        )}
       </Modal>
     </div>
   );

@@ -15,6 +15,7 @@ import { ApprovalTree } from '../../../entities/master-data/ApprovalTree.entity'
 import { Product } from '../../../entities/master-data/Product.entity';
 import { Expense } from '../../../entities/master-data/Expense.entity';
 import { Unit } from '../../../entities/master-data/Unit.entity';
+import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { TransactionService } from '../../transaction/services/transaction.service';
 import { BudgetService } from '../../budget/services/budget.service';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
@@ -336,6 +337,10 @@ export class RequestService {
       req.TotalAmountRemaining = totalAmount;
 
       await manager.save(RequestEntity, req);
+
+      if (req.TransactionNode) {
+        await manager.save(Transaction, req.TransactionNode);
+      }
 
       // Track Changes for Jira-like Audit Log
       // Use the generic AuditLogService

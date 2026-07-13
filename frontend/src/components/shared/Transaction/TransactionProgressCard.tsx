@@ -15,8 +15,10 @@ interface WorkflowHistory {
 
 interface TransactionNode {
   CurrentAssigneeID?: string;
+  CurrentApproverID?: string;
   UpdatedAt?: string;
   CreatedAt?: string;
+  AssigneeChangedAt?: string;
 }
 
 interface TransactionProgressCardProps {
@@ -36,17 +38,24 @@ export default function TransactionProgressCard({
     ? (history[history.length - 1].ToStatus?.StatusName || history[history.length - 1].ToStatusName) 
     : (status !== 'N/A' ? status : 'Chưa bắt đầu');
 
-  const assigneeName = transactionNode?.CurrentAssigneeID
-    ? employees.find(e => (e.id || (e as any).id) === transactionNode.CurrentAssigneeID)?.EmployeeName || transactionNode.CurrentAssigneeID
+  const activeAssignee = transactionNode?.CurrentApproverID || transactionNode?.CurrentAssigneeID;
+
+  const assigneeName = activeAssignee
+    ? employees.find(e => (e.id || (e as any).id) === activeAssignee)?.EmployeeName || activeAssignee
     : 'Không xác định / Đã hoàn thành';
 
   const calculateWaitTime = () => {
-    if (!transactionNode?.UpdatedAt) return 'N/A';
-    const diffMs = dayjs().diff(dayjs(transactionNode.UpdatedAt));
+    // Ưu tiên dùng AssigneeChangedAt, nếu chưa có thì dùng tạm UpdatedAt
+    const timeRef = transactionNode?.AssigneeChangedAt || transactionNode?.UpdatedAt;
+    if (!timeRef) return 'N/A';
+    const diffMs = dayjs().diff(dayjs(timeRef));
     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
     const diffHours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+    
     if (diffDays > 0) return `${diffDays} ngày ${diffHours} giờ`;
-    if (diffHours > 0) return `${diffHours} giờ`;
+    if (diffHours > 0) return `${diffHours} giờ ${diffMinutes} phút`;
+    if (diffMinutes > 0) return `${diffMinutes} phút`;
     return 'Vừa mới cập nhật';
   };
 
@@ -81,7 +90,7 @@ export default function TransactionProgressCard({
           </div>
         </div>
 
-        {transactionNode?.CurrentAssigneeID && (
+        {activeAssignee && (
           <div className="pt-2">
             <Button type="primary" ghost block icon={<NotificationOutlined />} onClick={() => message.success('Đã gửi thông báo nhắc nhở thành công!')}>
               Nhắc nhở người xử lý

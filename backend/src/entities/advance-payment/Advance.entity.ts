@@ -13,6 +13,9 @@ export class Advance extends BaseEntity {
   @JoinColumn({ name: 'TransactionNodeID', referencedColumnName: 'id' })
   TransactionNode: Transaction;
 
+  @Column({ name: 'AccountantID', type: 'uuid', nullable: true })
+  AccountantID: string;
+
   @Column({ name: 'RequestID', type: 'uuid', nullable: true })
   RequestID: string;
 

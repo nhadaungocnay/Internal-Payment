@@ -123,7 +123,7 @@ export class AuditLogService {
         TransactionID: transactionId,
         EntityType: config.entityType,
         ActionType: 'UPDATE',
-        ActionByID: actionByUserId,
+        ActionByID: actionByUserId || undefined,
         ActionByName: actionByName,
         ChangesJSON: JSON.stringify(changes),
       });

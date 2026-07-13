@@ -44,7 +44,10 @@ export class BudgetRemainingValidator implements WorkflowElementValidator {
       return; // No budget period associated, skip validation
     }
 
-    const bp = await manager.findOne(BudgetPeriod, { where: { id: periodId } });
+    const bp = await manager.findOne(BudgetPeriod, { 
+      where: { id: periodId },
+      relations: { Budget: true },
+    });
     if (!bp) {
       throw new BadRequestException(
         'Không tìm thấy kỳ ngân sách liên kết với giao dịch.',
@@ -57,6 +60,12 @@ export class BudgetRemainingValidator implements WorkflowElementValidator {
     const available = allocated - (encumbered + expended);
 
     if (amount > available) {
+      const policy = bp.Budget?.DefaultOverBudgetPolicy || 'HARD_BLOCK';
+      
+      if (policy === 'REQUIRE_MANAGER_APPROVAL' || policy === 'ALLOW_ALL') {
+        return; // Cho phép đi tiếp để Post-Function xử lý duyệt hoặc cho qua luôn
+      }
+
       throw new BadRequestException(
         `Ngân sách còn lại của kỳ không đủ để thực hiện giao dịch này. Số dư khả dụng: ${available.toLocaleString('vi-VN')} VNĐ, Số tiền yêu cầu: ${amount.toLocaleString('vi-VN')} VNĐ.`,
       );

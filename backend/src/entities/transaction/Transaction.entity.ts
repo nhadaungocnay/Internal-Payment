@@ -102,6 +102,9 @@ export class Transaction {
   })
   CurrentAssigneeID: string;
 
+  @Column({ name: 'AssigneeChangedAt', type: 'timestamp', nullable: true })
+  AssigneeChangedAt: Date;
+
   @Column({ name: 'ApprovalTreeID', type: 'uuid', nullable: true })
   ApprovalTreeID: string;
 
