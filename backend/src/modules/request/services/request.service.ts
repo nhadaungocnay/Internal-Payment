@@ -336,27 +336,6 @@ export class RequestService {
 
       await manager.save(RequestEntity, req);
 
-      // Collect IDs to fetch names
-      const requesterIds = [oldReqCopy.RequesterID, req.RequesterID].filter(Boolean);
-      const departmentIds = [oldReqCopy.DepartmentID, req.DepartmentID].filter(Boolean);
-      const budgetPeriodIds = [oldReqCopy.BudgetPeriodID, req.BudgetPeriodID].filter(Boolean);
-      const approvalTreeIds = [oldReqCopy.ApprovalTreeID, req.ApprovalTreeID].filter(Boolean);
-      const buyerIds = [oldReqCopy.BuyerID, req.BuyerID].filter(Boolean);
-
-      const [requesters, departments, budgetPeriods, approvalTrees, buyers] = await Promise.all([
-        requesterIds.length ? manager.find(Employee, { where: { id: In(requesterIds) } }) : [],
-        departmentIds.length ? manager.find(Department, { where: { id: In(departmentIds) } }) : [],
-        budgetPeriodIds.length ? manager.find(BudgetPeriod, { where: { id: In(budgetPeriodIds) } }) : [],
-        approvalTreeIds.length ? manager.find(ApprovalTree, { where: { id: In(approvalTreeIds) } }) : [],
-        buyerIds.length ? manager.find(Employee, { where: { id: In(buyerIds) } }) : [],
-      ]);
-
-      const reqMap = Object.fromEntries(requesters.map((e) => [e.id, e.EmployeeName]));
-      const deptMap = Object.fromEntries(departments.map((d) => [d.id, d.DepartmentName]));
-      const bpMap = Object.fromEntries(budgetPeriods.map((b) => [b.id, b.PeriodName]));
-      const atMap = Object.fromEntries(approvalTrees.map((t) => [t.id, t.TreeName]));
-      const buyerMap = Object.fromEntries(buyers.map((e) => [e.id, e.EmployeeName]));
-
       // Track Changes for Jira-like Audit Log
       const changes: any[] = [];
       const trackChange = (field: string, oldVal: any, newVal: any) => {
@@ -365,57 +344,87 @@ export class RequestService {
         }
       };
 
+      // 1. General Fields Tracking
       trackChange('Tiêu đề / Lý do', oldReqCopy.Title, Title);
-      trackChange('Người đề nghị', reqMap[oldReqCopy.RequesterID as any] || oldReqCopy.RequesterID, reqMap[req.RequesterID as any] || req.RequesterID);
-      trackChange('Phòng ban', deptMap[oldReqCopy.DepartmentID as any] || oldReqCopy.DepartmentID, deptMap[req.DepartmentID as any] || req.DepartmentID);
-      trackChange('Nguồn ngân sách', bpMap[oldReqCopy.BudgetPeriodID as any] || oldReqCopy.BudgetPeriodID, bpMap[req.BudgetPeriodID as any] || req.BudgetPeriodID);
-      trackChange('Cây phê duyệt', atMap[oldReqCopy.ApprovalTreeID as any] || oldReqCopy.ApprovalTreeID, atMap[req.ApprovalTreeID as any] || req.ApprovalTreeID);
-      trackChange('Người mua hàng', buyerMap[oldReqCopy.BuyerID as any] || oldReqCopy.BuyerID, buyerMap[req.BuyerID as any] || req.BuyerID);
       trackChange('Tổng tiền', Number(oldReqCopy.TotalAmount) || 0, Number(req.TotalAmount) || 0);
 
-      const formatDetail = (d: any) => ({
-        SEQ: d.SEQ,
-        ProductName: d.Product?.ProductName || d.ProductName || '',
-        ExpenseName: d.Expense?.ExpenseName || d.ExpenseName || '',
-        Description: d.Description || '',
-        UnitName: d.Unit?.UnitName || d.UnitName || '',
-        Price: Number(d.Price) || 0,
-        Quantity: Number(d.Quantity) || 0,
-        Amount: Number(d.Amount) || 0,
-      });
+      const fetchIds = <T>(oldId: T, newId: T) => oldId !== newId ? [oldId, newId].filter(Boolean) : [];
+      
+      const requesterIds = fetchIds(oldReqCopy.RequesterID, req.RequesterID);
+      const departmentIds = fetchIds(oldReqCopy.DepartmentID, req.DepartmentID);
+      const budgetPeriodIds = fetchIds(oldReqCopy.BudgetPeriodID, req.BudgetPeriodID);
+      const approvalTreeIds = fetchIds(oldReqCopy.ApprovalTreeID, req.ApprovalTreeID);
+      const buyerIds = fetchIds(oldReqCopy.BuyerID, req.BuyerID);
 
-      const productIds = newDetails.map((d) => d.ProductID).filter(Boolean);
-      const expenseIds = newDetails.map((d) => d.ExpenseID).filter(Boolean);
-      const unitIds = newDetails.map((d) => d.UnitID).filter(Boolean);
+      const hasEntityChanges = requesterIds.length || departmentIds.length || budgetPeriodIds.length || approvalTreeIds.length || buyerIds.length;
+      
+      if (hasEntityChanges) {
+        const [requesters, departments, budgetPeriods, approvalTrees, buyers] = await Promise.all([
+          requesterIds.length ? manager.find(Employee, { where: { id: In(requesterIds) } }) : [],
+          departmentIds.length ? manager.find(Department, { where: { id: In(departmentIds) } }) : [],
+          budgetPeriodIds.length ? manager.find(BudgetPeriod, { where: { id: In(budgetPeriodIds) } }) : [],
+          approvalTreeIds.length ? manager.find(ApprovalTree, { where: { id: In(approvalTreeIds) } }) : [],
+          buyerIds.length ? manager.find(Employee, { where: { id: In(buyerIds) } }) : [],
+        ]);
 
-      const [products, expenses, units] = await Promise.all([
-        productIds.length ? manager.find(Product, { where: { id: In(productIds) } }) : [],
-        expenseIds.length ? manager.find(Expense, { where: { id: In(expenseIds) } }) : [],
-        unitIds.length ? manager.find(Unit, { where: { id: In(unitIds) } }) : [],
-      ]);
+        const reqMap = Object.fromEntries(requesters.map((e) => [e.id, e.EmployeeName]));
+        const deptMap = Object.fromEntries(departments.map((d) => [d.id, d.DepartmentName]));
+        const bpMap = Object.fromEntries(budgetPeriods.map((b) => [b.id, b.PeriodName]));
+        const atMap = Object.fromEntries(approvalTrees.map((t) => [t.id, t.TreeName]));
+        const buyerMap = Object.fromEntries(buyers.map((e) => [e.id, e.EmployeeName]));
 
-      const productMap = Object.fromEntries(products.map((p) => [p.id, p]));
-      const expenseMap = Object.fromEntries(expenses.map((e) => [e.id, e]));
-      const unitMap = Object.fromEntries(units.map((u) => [u.id, u]));
+        if (requesterIds.length) trackChange('Người đề nghị', reqMap[oldReqCopy.RequesterID as any] || oldReqCopy.RequesterID, reqMap[req.RequesterID as any] || req.RequesterID);
+        if (departmentIds.length) trackChange('Phòng ban', deptMap[oldReqCopy.DepartmentID as any] || oldReqCopy.DepartmentID, deptMap[req.DepartmentID as any] || req.DepartmentID);
+        if (budgetPeriodIds.length) trackChange('Nguồn ngân sách', bpMap[oldReqCopy.BudgetPeriodID as any] || oldReqCopy.BudgetPeriodID, bpMap[req.BudgetPeriodID as any] || req.BudgetPeriodID);
+        if (approvalTreeIds.length) trackChange('Cây phê duyệt', atMap[oldReqCopy.ApprovalTreeID as any] || oldReqCopy.ApprovalTreeID, atMap[req.ApprovalTreeID as any] || req.ApprovalTreeID);
+        if (buyerIds.length) trackChange('Người mua hàng', buyerMap[oldReqCopy.BuyerID as any] || oldReqCopy.BuyerID, buyerMap[req.BuyerID as any] || req.BuyerID);
+      }
 
-      const hydratedNewDetails = newDetails.map((d) => ({
-        ...d,
-        Product: productMap[d.ProductID] || null,
-        Expense: expenseMap[d.ExpenseID] || null,
-        Unit: unitMap[d.UnitID] || null,
-      }));
+      // 2. Details Tracking
+      const getDetailSignature = (d: any) => `${d.ProductID || ''}-${d.ExpenseID || ''}-${d.UnitID || ''}-${d.Quantity || 0}-${d.Price || 0}-${d.Description || ''}`;
+      const oldDetailsRaw = (oldReqCopy.Details || []).map(getDetailSignature).join('|');
+      const newDetailsRaw = newDetails.map(getDetailSignature).join('|');
 
-      const oldDetailsFormatted = (oldReqCopy.Details || []).map(formatDetail);
-      const newDetailsFormatted = hydratedNewDetails.map(formatDetail);
+      if (oldDetailsRaw !== newDetailsRaw) {
+        const productIds = newDetails.map((d) => d.ProductID).filter(Boolean);
+        const expenseIds = newDetails.map((d) => d.ExpenseID).filter(Boolean);
+        const unitIds = newDetails.map((d) => d.UnitID).filter(Boolean);
 
-      const oldDetailsStr = JSON.stringify(oldDetailsFormatted);
-      const newDetailsStr = JSON.stringify(newDetailsFormatted);
+        const [products, expenses, units] = await Promise.all([
+          productIds.length ? manager.find(Product, { where: { id: In(productIds) } }) : [],
+          expenseIds.length ? manager.find(Expense, { where: { id: In(expenseIds) } }) : [],
+          unitIds.length ? manager.find(Unit, { where: { id: In(unitIds) } }) : [],
+        ]);
 
-      if (oldDetailsStr !== newDetailsStr) {
+        const productMap = Object.fromEntries(products.map((p) => [p.id, p]));
+        const expenseMap = Object.fromEntries(expenses.map((e) => [e.id, e]));
+        const unitMap = Object.fromEntries(units.map((u) => [u.id, u]));
+
+        const hydratedNewDetails = newDetails.map((d) => ({
+          ...d,
+          Product: productMap[d.ProductID] || null,
+          Expense: expenseMap[d.ExpenseID] || null,
+          Unit: unitMap[d.UnitID] || null,
+        }));
+
+        const formatDetail = (d: any) => ({
+          SEQ: d.SEQ,
+          ProductName: d.Product?.ProductName || d.ProductName || '',
+          ExpenseName: d.Expense?.ExpenseName || d.ExpenseName || '',
+          Description: d.Description || '',
+          UnitName: d.Unit?.UnitName || d.UnitName || '',
+          Price: Number(d.Price) || 0,
+          Quantity: Number(d.Quantity) || 0,
+          Amount: Number(d.Amount) || 0,
+        });
+
+        const oldDetailsFormatted = (oldReqCopy.Details || []).map(formatDetail);
+        const newDetailsFormatted = hydratedNewDetails.map(formatDetail);
+
         changes.push({
           field: 'Chi tiết hàng hoá',
-          oldValue: oldDetailsStr,
-          newValue: newDetailsStr,
+          oldValue: JSON.stringify(oldDetailsFormatted),
+          newValue: JSON.stringify(newDetailsFormatted),
         });
       }
 
