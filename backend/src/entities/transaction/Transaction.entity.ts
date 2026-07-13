@@ -5,6 +5,7 @@ import {
   ManyToOne,
   JoinColumn,
   CreateDateColumn,
+  UpdateDateColumn,
 } from 'typeorm';
 import { TransactionType } from './TransactionType.entity';
 
@@ -83,6 +84,9 @@ export class Transaction {
 
   @CreateDateColumn({ name: 'CreatedAt' })
   CreatedAt: Date;
+
+  @UpdateDateColumn({ name: 'UpdatedAt', nullable: true })
+  UpdatedAt: Date;
 
   @Column({ name: 'CreatedBy', type: 'varchar', length: 255, nullable: true })
   CreatedBy: string;

@@ -7,6 +7,7 @@ import api from '@/lib/axios';
 import dayjs from 'dayjs';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
+import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import { DeleteOutlined, PlusOutlined, ClockCircleOutlined, UserOutlined, NotificationOutlined } from '@ant-design/icons';
 
 export default function RequestDetailPage() {
@@ -445,53 +446,12 @@ export default function RequestDetailPage() {
         </Col>
         
                 <Col span={8}>
-          <Card title="Tiến trình hiện tại" className="shadow-sm sticky top-6 bg-blue-50 border-blue-200">
-            <div className="flex flex-col space-y-4">
-              <div>
-                <div className="text-xs text-gray-500 mb-1 uppercase font-semibold">1. Đã làm đến đâu?</div>
-                <div className="font-bold text-blue-700 text-lg">
-                  {history.length > 0 ? (history[history.length - 1].ToStatus?.StatusName || history[history.length - 1].ToStatusName) : (status !== 'N/A' ? status : 'Chưa bắt đầu')}
-                </div>
-              </div>
-              
-              <div>
-                <div className="text-xs text-gray-500 mb-1 uppercase font-semibold">2. Ai sẽ thực hiện?</div>
-                <div className="font-medium flex items-center gap-2">
-                  <UserOutlined className="text-gray-400" />
-                  {request?.TransactionNode?.CurrentAssigneeID 
-                    ? employees.find(e => (e.id || e.id) === request.TransactionNode.CurrentAssigneeID)?.EmployeeName || request.TransactionNode.CurrentAssigneeID
-                    : 'Không xác định / Đã hoàn thành'
-                  }
-                </div>
-              </div>
-              
-              <div>
-                <div className="text-xs text-gray-500 mb-1 uppercase font-semibold">3. Đã bao lâu rồi chưa làm?</div>
-                <div className="font-medium flex items-center gap-2 text-orange-600">
-                  <ClockCircleOutlined />
-                  {request?.TransactionNode?.UpdatedAt 
-                    ? (() => {
-                        const diffMs = dayjs().diff(dayjs(request.TransactionNode.UpdatedAt));
-                        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-                        const diffHours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-                        if (diffDays > 0) return `${diffDays} ngày ${diffHours} giờ`;
-                        if (diffHours > 0) return `${diffHours} giờ`;
-                        return 'Vừa mới cập nhật';
-                      })()
-                    : 'N/A'
-                  }
-                </div>
-              </div>
-
-              {request?.TransactionNode?.CurrentAssigneeID && (
-                <div className="pt-2 border-t border-blue-100">
-                  <Button type="primary" ghost block icon={<NotificationOutlined />} onClick={() => message.success('Đã gửi thông báo nhắc nhở thành công!')}>
-                    Nhắc nhở người xử lý
-                  </Button>
-                </div>
-              )}
-            </div>
-          </Card>
+          <TransactionProgressCard 
+            transactionNode={request?.TransactionNode} 
+            history={history} 
+            status={status} 
+            employees={employees} 
+          />
         </Col>
       </Row>
 
