@@ -360,33 +360,27 @@ export class RequestService {
       
       if (hasEntityChanges) {
         const [requesters, departments, budgetPeriods, approvalTrees, buyers] = await Promise.all([
-          requesterIds.length ? manager.find(User, { where: { id: In(requesterIds) } }) : [],
+          requesterIds.length ? manager.find(Employee, { where: { id: In(requesterIds) } }) : [],
           departmentIds.length ? manager.find(Department, { where: { id: In(departmentIds) } }) : [],
-          budgetPeriodIds.length ? manager.find(BudgetPeriod, { where: { id: In(budgetPeriodIds) } }) : [],
+          budgetPeriodIds.length ? manager.find(BudgetPeriod, { where: { id: In(budgetPeriodIds) }, relations: ['Period', 'Budget'] }) : [],
           approvalTreeIds.length ? manager.find(ApprovalTree, { where: { id: In(approvalTreeIds) } }) : [],
           buyerIds.length ? manager.find(Employee, { where: { id: In(buyerIds) } }) : [],
         ]);
 
         const normalizeId = (id: any) => String(id || '').toLowerCase().trim();
 
-        // Get actual employee names for requesters (since requester is User)
-        const userEmpIds = requesters.map((u: any) => u.EmployeeID).filter(Boolean);
-        const reqEmployees = userEmpIds.length ? await manager.find(Employee, { where: { id: In(userEmpIds) } }) : [];
-        const reqEmpMap = Object.fromEntries(reqEmployees.map((e: any) => [normalizeId(e.id), e.EmployeeName]));
-
-        const reqMap = Object.fromEntries(requesters.map((u: any) => [normalizeId(u.id), reqEmpMap[normalizeId(u.EmployeeID)] || u.Username]));
+        const reqMap = Object.fromEntries(requesters.map((e: any) => [normalizeId(e.id), e.EmployeeName]));
         const deptMap = Object.fromEntries(departments.map((d: any) => [normalizeId(d.id), d.DepartmentName]));
-        const bpMap = Object.fromEntries(budgetPeriods.map((b: any) => [normalizeId(b.id), b.BudgetPeriodName]));
+        
+        const formatBudgetPeriodName = (b: any) => {
+          if (b.BudgetPeriodName) return b.BudgetPeriodName;
+          if (b.Period?.PeriodName) return `${b.Period.PeriodName} - ${b.Budget?.BudgetName || ''}`;
+          return b.Budget?.BudgetName || b.id;
+        };
+        const bpMap = Object.fromEntries(budgetPeriods.map((b: any) => [normalizeId(b.id), formatBudgetPeriodName(b)]));
+        
         const atMap = Object.fromEntries(approvalTrees.map((t: any) => [normalizeId(t.id), t.TreeName]));
         const buyerMap = Object.fromEntries(buyers.map((e: any) => [normalizeId(e.id), e.EmployeeName]));
-
-        console.log('--- DEBUG MAPS ---');
-        console.log('buyerIds:', buyerIds);
-        console.log('buyers fetched:', buyers.length);
-        console.log('buyerMap keys:', Object.keys(buyerMap));
-        console.log('old buyer:', oldReqCopy.BuyerID, 'new buyer:', req.BuyerID);
-        console.log('buyerMap lookup old:', buyerMap[normalizeId(oldReqCopy.BuyerID)]);
-        console.log('buyerMap lookup new:', buyerMap[normalizeId(req.BuyerID)]);
 
         if (requesterIds.length) trackChange('Người đề nghị', reqMap[normalizeId(oldReqCopy.RequesterID)] || oldReqCopy.RequesterID, reqMap[normalizeId(req.RequesterID)] || req.RequesterID);
         if (departmentIds.length) trackChange('Phòng ban', deptMap[normalizeId(oldReqCopy.DepartmentID)] || oldReqCopy.DepartmentID, deptMap[normalizeId(req.DepartmentID)] || req.DepartmentID);
