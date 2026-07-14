@@ -1,17 +1,23 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Form, Input, Card, Button, Select, message, Space, InputNumber, Row, Col, Tag, Timeline } from 'antd';
+import { Form, Input, Card, Button, Select, message, Space, InputNumber, Row, Col, Tag, Timeline, Table, Modal } from 'antd';
 import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/axios';
 import dayjs from 'dayjs';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
-import { DeleteOutlined, PlusOutlined, ClockCircleOutlined, UserOutlined, NotificationOutlined } from '@ant-design/icons';
+import { DeleteOutlined, PlusOutlined, ClockCircleOutlined, UserOutlined, NotificationOutlined, EditOutlined } from '@ant-design/icons';
 
 export default function RequestDetailPage() {
+  const { Option } = Select;
   const [form] = Form.useForm();
+  const [detailForm] = Form.useForm();
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+  const [editingDetailIndex, setEditingDetailIndex] = useState<number | null>(null);
+  
+  const [details, setDetails] = useState<any[]>([]);
   const router = useRouter();
   const params = useParams();
   const id = params?.id as string;
@@ -46,6 +52,7 @@ export default function RequestDetailPage() {
   useEffect(() => {
     if (!loading && request) {
       form.setFieldsValue(request);
+      setDetails(request.Details || []);
     }
   }, [loading, request, form]);
 
@@ -135,6 +142,7 @@ export default function RequestDetailPage() {
   const handleSave = async () => {
     try {
       const values = await form.validateFields();
+      values.Details = details;
       setActionLoading(true);
       await api.put(`/v1/requests/${id}`, values);
       message.success('Cập nhật thành công');
@@ -145,6 +153,52 @@ export default function RequestDetailPage() {
       message.error(err.response?.data?.message || 'Có lỗi xảy ra');
     } finally {
       setActionLoading(false);
+    }
+  };
+
+  const handleDetailProductChange = (productId: string) => {
+    const product = products.find(p => (p.id || p.id) === productId);
+    if (product) {
+      detailForm.setFieldsValue({
+        ExpenseID: product.DefaultExpenseID || product.ExpenseID,
+        UnitID: product.DefaultUnitID || product.UnitID,
+        Price: product.DefaultPrice || 0,
+      });
+    }
+  };
+
+  const openDetailModal = (index: number | null = null) => {
+    setEditingDetailIndex(index);
+    if (index !== null) {
+      const currentDetails = details;
+      detailForm.setFieldsValue(currentDetails[index] || {});
+    } else {
+      detailForm.resetFields();
+    }
+    setIsDetailModalOpen(true);
+  };
+
+  const removeDetail = (index: number) => {
+    const currentDetails = details;
+    const newDetails = [...currentDetails];
+    newDetails.splice(index, 1);
+    setDetails(newDetails);
+  };
+
+  const onSaveDetail = async () => {
+    try {
+      const values = await detailForm.validateFields();
+      const currentDetails = details;
+      const newDetails = [...currentDetails];
+      if (editingDetailIndex !== null) {
+        newDetails[editingDetailIndex] = values;
+      } else {
+        newDetails.push(values);
+      }
+      setDetails(newDetails);
+      setIsDetailModalOpen(false);
+    } catch (e) {
+      console.error('Validation Failed:', e);
     }
   };
 
@@ -201,7 +255,7 @@ export default function RequestDetailPage() {
           )}
           {isEditing && (
             <>
-              <Button onClick={() => { setIsEditing(false); form.setFieldsValue(request); }}>Hủy</Button>
+              <Button onClick={() => { setIsEditing(false); form.setFieldsValue(request); setDetails(request?.Details || []); }}>Hủy</Button>
               <Button type="primary" loading={actionLoading} onClick={handleSave}>Lưu lại</Button>
             </>
           )}
@@ -353,98 +407,176 @@ export default function RequestDetailPage() {
                   </table>
                 </div>
               ) : (
-                <Form.List name="Details">
-                  {(fields, { add, remove }) => (
-                    <>
-                      <Row gutter={8} className="font-semibold text-gray-600 mb-2 px-2 hidden md:flex">
-                        <Col span={4}>Sản phẩm</Col>
-                        <Col span={4}>Hạng mục Chi phí</Col>
-                        <Col span={4}>Diễn giải</Col>
-                        <Col span={2}>ĐVT</Col>
-                        <Col span={3}>Đơn giá</Col>
-                        <Col span={3}>Số lượng</Col>
-                        <Col span={3}>Thành tiền</Col>
-                        <Col span={1}></Col>
-                      </Row>
-                      
-                      {fields.map(({ key, name, ...restField }) => (
-                        <Row gutter={8} key={key} className="mb-2 items-start border-b border-gray-100 pb-2 md:border-none md:pb-0">
-                          <Col xs={24} md={4} className="mb-2 md:mb-0">
-                            <Form.Item {...restField} name={[name, 'ProductID']} className="mb-0">
-                              <Select 
-                                showSearch
-                                placeholder="Chọn SP..."
-                                optionFilterProp="children"
-                                onChange={(val) => handleProductChange(val, name)}
-                              >
-                                {products.map(p => <Select.Option key={p.id || p.id} value={p.id || p.id}>{p.ProductName || p.ItemName}</Select.Option>)}
-                              </Select>
-                            </Form.Item>
-                          </Col>
-                          
-                          <Col xs={24} md={4} className="mb-2 md:mb-0">
-                            <Form.Item {...restField} name={[name, 'ExpenseID']} className="mb-0">
-                              <Select showSearch placeholder="Hạng mục..." optionFilterProp="children">
-                                {expenses.map(e => <Select.Option key={e.id || e.id} value={e.id || e.id}>{e.ExpenseName || e.ItemName}</Select.Option>)}
-                              </Select>
-                            </Form.Item>
-                          </Col>
+                
+            <>
+              
+              <Table 
+                dataSource={details}
+                pagination={false}
+                rowKey={(record, index) => index?.toString() || '0'}
+                scroll={{ x: 'max-content' }}
+                summary={(pageData: readonly any[]) => {
+                  let total = 0;
+                  pageData.forEach((item: any) => {
+                    const Price = item?.Price;
+                    const Quantity = item?.Quantity;
+                    total += (Number(Price) || 0) * (Number(Quantity) || 0);
+                  });
+                  return (
+                    <Table.Summary.Row>
+                      <Table.Summary.Cell index={0} colSpan={6} className="text-right font-bold text-lg">
+                        Tổng cộng:
+                      </Table.Summary.Cell>
+                      <Table.Summary.Cell index={1} colSpan={2} className="text-right font-bold text-lg text-blue-600">
+                        {total.toLocaleString()} VNĐ
+                      </Table.Summary.Cell>
+                    </Table.Summary.Row>
+                  );
+                }}
+                columns={[
+                  {
+                    title: '#',
+                    dataIndex: 'index',
+                    key: 'index',
+                    width: 50,
+                    render: (text, record, index) => index + 1,
+                  },
+                  {
+                    title: 'Sản phẩm',
+                    dataIndex: 'ProductID',
+                    key: 'ProductID',
+                    render: (val) => products.find(p => p.id === val)?.ProductName || val
+                  },
+                  {
+                    title: 'Hạng mục chi phí',
+                    dataIndex: 'ExpenseID',
+                    key: 'ExpenseID',
+                    render: (val) => expenses.find(e => e.id === val)?.ExpenseName || val
+                  },
+                  {
+                    title: 'Diễn giải',
+                    dataIndex: 'Description',
+                    key: 'Description',
+                  },
+                  {
+                    title: 'ĐVT',
+                    dataIndex: 'UnitID',
+                    key: 'UnitID',
+                    render: (val) => units.find(u => u.id === val)?.UnitName || val
+                  },
+                  {
+                    title: 'Đơn giá',
+                    dataIndex: 'Price',
+                    key: 'Price',
+                    align: 'right',
+                    render: (val) => Number(val || 0).toLocaleString()
+                  },
+                  {
+                    title: 'Số lượng',
+                    dataIndex: 'Quantity',
+                    key: 'Quantity',
+                    align: 'right',
+                  },
+                  {
+                    title: 'Thành tiền',
+                    key: 'Total',
+                    align: 'right',
+                    render: (_, record) => (Number(record.Price || 0) * Number(record.Quantity || 0)).toLocaleString()
+                  },
+                  {
+                    title: 'Hành động',
+                    key: 'action',
+                    align: 'center',
+                    render: (_, record, index) => (
+                      <Space>
+                        <Button type="text" icon={<EditOutlined />} onClick={() => openDetailModal(index)} />
+                        <Button type="text" danger icon={<DeleteOutlined />} onClick={() => removeDetail(index)} />
+                      </Space>
+                    )
+                  }
+                ]}
+              />
+              
+              <div className="mt-4 flex justify-between">
+                <Button type="dashed" onClick={() => openDetailModal()} icon={<PlusOutlined />}>
+                  Thêm dòng chi tiết
+                </Button>
+              </div>
 
-                          <Col xs={24} md={4} className="mb-2 md:mb-0">
-                            <Form.Item {...restField} name={[name, 'Description']} className="mb-0">
-                              <Input placeholder="Diễn giải..." />
-                            </Form.Item>
-                          </Col>
-                          
-                          <Col xs={12} md={2} className="mb-2 md:mb-0">
-                            <Form.Item {...restField} name={[name, 'UnitID']} className="mb-0">
-                              <Select placeholder="ĐVT">
-                                {units.map(u => <Select.Option key={u.id || u.id} value={u.id || u.id}>{u.UnitName}</Select.Option>)}
-                              </Select>
-                            </Form.Item>
-                          </Col>
-                          
-                          <Col xs={12} md={3} className="mb-2 md:mb-0">
-                            <Form.Item {...restField} name={[name, 'Price']} className="mb-0">
-                              <InputNumber 
-                                className="w-full"
-                                formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                                parser={value => value?.replace(/\$\s?|(,*)/g, '') as any}
-                                placeholder="Đơn giá"
-                              />
-                            </Form.Item>
-                          </Col>
-                          
-                          <Col xs={12} md={3}>
-                            <Form.Item {...restField} name={[name, 'Quantity']} className="mb-0">
-                              <InputNumber className="w-full" placeholder="SL" min={1} />
-                            </Form.Item>
-                          </Col>
-                          
-                          <Col xs={12} md={3}>
-                            <Form.Item shouldUpdate={(prev, curr) => prev.Details?.[name] !== curr.Details?.[name]} className="mb-0">
-                              {({ getFieldValue }) => {
-                                const price = getFieldValue(['Details', name, 'Price']) || 0;
-                                const qty = getFieldValue(['Details', name, 'Quantity']) || 0;
-                                return <div className="p-1 px-3 bg-gray-50 border rounded text-right font-medium">{(price * qty).toLocaleString()}</div>;
-                              }}
-                            </Form.Item>
-                          </Col>
-                          
-                          <Col xs={24} md={1} className="flex justify-end items-center h-8">
-                            <Button type="text" danger icon={<DeleteOutlined />} onClick={() => remove(name)} />
-                          </Col>
-                        </Row>
-                      ))}
-                      
-                      <div className="mt-4 flex justify-between border-t pt-4">
-                        <Button type="dashed" onClick={() => add()} icon={<PlusOutlined />}>
-                          Thêm dòng chi tiết
-                        </Button>
-                      </div>
-                    </>
-                  )}
-                </Form.List>
+              <Modal
+                title={editingDetailIndex !== null ? "Sửa Chi tiết Hàng hóa / Dịch vụ" : "Thêm Chi tiết Hàng hóa / Dịch vụ"}
+                open={isDetailModalOpen}
+                onOk={onSaveDetail}
+                onCancel={() => setIsDetailModalOpen(false)}
+                width={700}
+                destroyOnClose
+              >
+                <Form form={detailForm} layout="vertical" className="mt-4">
+                  <Row gutter={16}>
+                    <Col span={12}>
+                      <Form.Item name="ProductID" label="Sản phẩm / Mặt hàng" rules={[{ required: true, message: 'Vui lòng chọn sản phẩm' }]}>
+                        <Select 
+                          showSearch
+                          placeholder="Chọn SP..."
+                          optionFilterProp="children"
+                          onChange={handleDetailProductChange}
+                        >
+                          {products.map(p => <Option key={p.id || p.id} value={p.id || p.id}>{p.ProductName || p.ItemName}</Option>)}
+                        </Select>
+                      </Form.Item>
+                    </Col>
+                    <Col span={12}>
+                      <Form.Item name="ExpenseID" label="Hạng mục chi phí" rules={[{ required: true, message: 'Vui lòng chọn hạng mục' }]}>
+                        <Select showSearch placeholder="Hạng mục..." optionFilterProp="children">
+                          {expenses.map(e => <Option key={e.id || e.id} value={e.id || e.id}>{e.ExpenseName || e.ItemName}</Option>)}
+                        </Select>
+                      </Form.Item>
+                    </Col>
+                    <Col span={24}>
+                      <Form.Item name="Description" label="Diễn giải">
+                        <Input placeholder="Diễn giải chi tiết..." />
+                      </Form.Item>
+                    </Col>
+                    <Col span={8}>
+                      <Form.Item name="UnitID" label="ĐVT" rules={[{ required: true }]}>
+                        <Select placeholder="ĐVT">
+                          {units.map(u => <Option key={u.id || u.id} value={u.id || u.id}>{u.UnitName}</Option>)}
+                        </Select>
+                      </Form.Item>
+                    </Col>
+                    <Col span={8}>
+                      <Form.Item name="Price" label="Đơn giá" rules={[{ required: true }]}>
+                        <InputNumber 
+                          className="w-full"
+                          formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                          parser={value => value?.replace(/\$\s?|(,*)/g, '') as any}
+                          placeholder="Đơn giá"
+                        />
+                      </Form.Item>
+                    </Col>
+                    <Col span={8}>
+                      <Form.Item name="Quantity" label="Số lượng" rules={[{ required: true }]}>
+                        <InputNumber className="w-full" placeholder="SL" min={1} />
+                      </Form.Item>
+                    </Col>
+                  </Row>
+                  
+                  <Form.Item shouldUpdate={(prev, curr) => prev.Price !== curr.Price || prev.Quantity !== curr.Quantity} noStyle>
+                    {({ getFieldValue }) => {
+                      const price = getFieldValue('Price') || 0;
+                      const qty = getFieldValue('Quantity') || 0;
+                      return (
+                        <div className="mt-4 p-4 bg-red-50 rounded-lg text-right">
+                          <span className="text-gray-500 mr-2">Thành tiền:</span>
+                          <span className="text-red-600 font-bold text-xl">{(price * qty).toLocaleString()} VNĐ</span>
+                        </div>
+                      );
+                    }}
+                  </Form.Item>
+                </Form>
+              </Modal>
+            </>
+
               )}
             </Card>
           </Form>
