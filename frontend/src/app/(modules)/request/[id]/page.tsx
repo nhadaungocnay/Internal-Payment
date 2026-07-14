@@ -410,92 +410,61 @@ export default function RequestDetailPage() {
                 
             <>
               
-              <Table 
-                dataSource={details}
-                pagination={false}
-                rowKey={(record, index) => index?.toString() || '0'}
-                scroll={{ x: 'max-content' }}
-                summary={(pageData: readonly any[]) => {
-                  let total = 0;
-                  pageData.forEach((item: any) => {
-                    const Price = item?.Price;
-                    const Quantity = item?.Quantity;
-                    total += (Number(Price) || 0) * (Number(Quantity) || 0);
-                  });
-                  return (
-                    <Table.Summary.Row>
-                      <Table.Summary.Cell index={0} colSpan={6} className="text-right font-bold text-lg">
-                        Tổng cộng:
-                      </Table.Summary.Cell>
-                      <Table.Summary.Cell index={1} colSpan={2} className="text-right font-bold text-lg text-blue-600">
-                        {total.toLocaleString()} VNĐ
-                      </Table.Summary.Cell>
-                    </Table.Summary.Row>
-                  );
-                }}
-                columns={[
-                  {
-                    title: '#',
-                    dataIndex: 'index',
-                    key: 'index',
-                    width: 50,
-                    render: (text, record, index) => index + 1,
-                  },
-                  {
-                    title: 'Sản phẩm',
-                    dataIndex: 'ProductID',
-                    key: 'ProductID',
-                    render: (val) => products.find(p => p.id === val)?.ProductName || val
-                  },
-                  {
-                    title: 'Hạng mục chi phí',
-                    dataIndex: 'ExpenseID',
-                    key: 'ExpenseID',
-                    render: (val) => expenses.find(e => e.id === val)?.ExpenseName || val
-                  },
-                  {
-                    title: 'Diễn giải',
-                    dataIndex: 'Description',
-                    key: 'Description',
-                  },
-                  {
-                    title: 'ĐVT',
-                    dataIndex: 'UnitID',
-                    key: 'UnitID',
-                    render: (val) => units.find(u => u.id === val)?.UnitName || val
-                  },
-                  {
-                    title: 'Đơn giá',
-                    dataIndex: 'Price',
-                    key: 'Price',
-                    align: 'right',
-                    render: (val) => Number(val || 0).toLocaleString()
-                  },
-                  {
-                    title: 'Số lượng',
-                    dataIndex: 'Quantity',
-                    key: 'Quantity',
-                    align: 'right',
-                  },
-                  {
-                    title: 'Thành tiền',
-                    key: 'Total',
-                    align: 'right',
-                    render: (_, record) => (Number(record.Price || 0) * Number(record.Quantity || 0)).toLocaleString()
-                  },
-                  {
-                    title: 'Hành động',
-                    key: 'action',
-                    align: 'center',
-                    render: (_, record, index) => (
-                      <Space>
-                        <Button type="text" icon={<EditOutlined />} onClick={() => openDetailModal(index)} />
-                        <Button type="text" danger icon={<DeleteOutlined />} onClick={() => removeDetail(index)} />
-                      </Space>
-                    )
-                  }
-                ]}
-              />
+              
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="bg-gray-50 text-gray-700">
+                      <th className="p-3 border-b text-center w-24">Hành động</th>
+                      <th className="p-3 border-b text-center w-12">#</th>
+                      <th className="p-3 border-b">Sản phẩm</th>
+                      <th className="p-3 border-b">Hạng mục chi phí</th>
+                      <th className="p-3 border-b min-w-[150px]">Diễn giải</th>
+                      <th className="p-3 border-b">ĐVT</th>
+                      <th className="p-3 border-b text-right">Đơn giá</th>
+                      <th className="p-3 border-b text-right">SL</th>
+                      <th className="p-3 border-b text-right">Thành tiền</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {details.length === 0 && (
+                      <tr>
+                        <td colSpan={9} className="p-8 text-center text-gray-400 border-b">
+                          Chưa có chi tiết nào
+                        </td>
+                      </tr>
+                    )}
+                    {details.map((d: any, idx: number) => (
+                      <tr key={idx} className="border-b">
+                        <td className="p-3 text-center">
+                          <Space>
+                            <Button type="text" icon={<EditOutlined />} onClick={() => openDetailModal(idx)} />
+                            <Button type="text" danger icon={<DeleteOutlined />} onClick={() => removeDetail(idx)} />
+                          </Space>
+                        </td>
+                        <td className="p-3 text-center">{idx + 1}</td>
+                        <td className="p-3">{products.find(p => p.id === d.ProductID)?.ProductName || d.ProductID || 'N/A'}</td>
+                        <td className="p-3">{expenses.find(e => e.id === d.ExpenseID)?.ExpenseName || d.ExpenseID || 'N/A'}</td>
+                        <td className="p-3 text-gray-600 italic">{d.Description || ''}</td>
+                        <td className="p-3">{units.find(u => u.id === d.UnitID)?.UnitName || d.UnitID || 'N/A'}</td>
+                        <td className="p-3 text-right">{Number(d.Price || 0).toLocaleString()}</td>
+                        <td className="p-3 text-right">{Number(d.Quantity || 0).toLocaleString()}</td>
+                        <td className="p-3 text-right font-medium text-blue-600">
+                          {(Number(d.Price || 0) * Number(d.Quantity || 0)).toLocaleString()}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="bg-gray-50">
+                      <td colSpan={7} className="p-3 text-right font-bold text-lg">Tổng cộng:</td>
+                      <td colSpan={2} className="p-3 text-right font-bold text-lg text-blue-600">
+                        {details.reduce((acc, item) => acc + (Number(item?.Price || 0) * Number(item?.Quantity || 0)), 0).toLocaleString()} VNĐ
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
               
               <div className="mt-4 flex justify-between">
                 <Button type="dashed" onClick={() => openDetailModal()} icon={<PlusOutlined />}>
