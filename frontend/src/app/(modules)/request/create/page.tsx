@@ -310,26 +310,27 @@ export default function RequestCreatePage() {
                 open={isDetailModalOpen}
                 onOk={onSaveDetail}
                 onCancel={() => setIsDetailModalOpen(false)}
-                width={700}
+                width={500}
                 destroyOnClose
               >
                 <Form form={detailForm} layout="vertical" className="mt-4">
                   <Row gutter={16}>
-                    <Col span={12}>
+                    <Col span={24}>
                       <Form.Item name="ProductID" label="Sản phẩm / Mặt hàng" rules={[{ required: true, message: 'Vui lòng chọn sản phẩm' }]}>
                         <Select 
                           showSearch
                           placeholder="Chọn SP..."
                           optionFilterProp="children"
                           onChange={handleDetailProductChange}
+                          style={{ width: '100%' }}
                         >
                           {products.map(p => <Option key={p.id || p.id} value={p.id || p.id}>{p.ProductName || p.ItemName}</Option>)}
                         </Select>
                       </Form.Item>
                     </Col>
-                    <Col span={12}>
+                    <Col span={24}>
                       <Form.Item name="ExpenseID" label="Hạng mục chi phí" rules={[{ required: true, message: 'Vui lòng chọn hạng mục' }]}>
-                        <Select showSearch placeholder="Hạng mục..." optionFilterProp="children">
+                        <Select showSearch placeholder="Hạng mục..." optionFilterProp="children" style={{ width: '100%' }}>
                           {expenses.map(e => <Option key={e.id || e.id} value={e.id || e.id}>{e.ExpenseName || e.ItemName}</Option>)}
                         </Select>
                       </Form.Item>
@@ -339,26 +340,26 @@ export default function RequestCreatePage() {
                         <Input placeholder="Diễn giải chi tiết..." />
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col span={24}>
                       <Form.Item name="UnitID" label="ĐVT" rules={[{ required: true }]}>
-                        <Select placeholder="ĐVT">
+                        <Select placeholder="ĐVT" style={{ width: '100%' }}>
                           {units.map(u => <Option key={u.id || u.id} value={u.id || u.id}>{u.UnitName}</Option>)}
                         </Select>
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col span={24}>
                       <Form.Item name="Price" label="Đơn giá" rules={[{ required: true }]}>
                         <InputNumber 
-                          className="w-full"
+                          style={{ width: '100%' }}
                           formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
                           parser={value => value?.replace(/\$\s?|(,*)/g, '') as any}
                           placeholder="Đơn giá"
                         />
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col span={24}>
                       <Form.Item name="Quantity" label="Số lượng" rules={[{ required: true }]}>
-                        <InputNumber className="w-full" placeholder="SL" min={1} />
+                        <InputNumber style={{ width: '100%' }} placeholder="SL" min={1} />
                       </Form.Item>
                     </Col>
                   </Row>
