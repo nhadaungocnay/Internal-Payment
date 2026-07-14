@@ -565,11 +565,11 @@ export class WorkflowEngineService {
       });
       const adv = await manager.findOne(AdvanceEntity, {
         where: { TransactionNodeID: txn.id },
-        relations: ['Request'],
+        relations: { Request: true },
       });
       const pay = await manager.findOne(PaymentEntity, {
         where: { TransactionNodeID: txn.id },
-        relations: ['Request'],
+        relations: { Request: true },
       });
 
       if (pay) periodId = pay.Request?.BudgetPeriodID || null;
@@ -579,7 +579,7 @@ export class WorkflowEngineService {
       if (periodId) {
         const bp = await manager.findOne(BudgetPeriod, {
           where: { id: periodId },
-          relations: ['Budget'],
+          relations: { Budget: true },
         });
         if (bp && bp.Budget && (bp.Budget as any)[fieldName]) {
           targetId = (bp.Budget as any)[fieldName];
@@ -588,10 +588,14 @@ export class WorkflowEngineService {
     }
 
     if (targetId) {
-      txn.CurrentAssigneeID = targetId; 
+      txn.CurrentAssigneeID = targetId;
       txn.CurrentApproverID = null as any;
       txn.AssigneeChangedAt = new Date();
-      await manager.save(Transaction, txn);
+      await manager.update(Transaction, { id: txn.id }, {
+        CurrentAssigneeID: targetId,
+        CurrentApproverID: null as any,
+        AssigneeChangedAt: txn.AssigneeChangedAt,
+      });
       this.logger.log(
         `ASSIGN_TO_FIELD: Assigned ${targetId} from ${sourceEntity}.${fieldName}`,
       );
