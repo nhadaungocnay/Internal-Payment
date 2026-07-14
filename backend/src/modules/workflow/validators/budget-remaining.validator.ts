@@ -44,7 +44,7 @@ export class BudgetRemainingValidator implements WorkflowElementValidator {
       return; // No budget period associated, skip validation
     }
 
-    const bp = await manager.findOne(BudgetPeriod, { 
+    const bp = await manager.findOne(BudgetPeriod, {
       where: { id: periodId },
       relations: { Budget: true },
     });
@@ -61,7 +61,7 @@ export class BudgetRemainingValidator implements WorkflowElementValidator {
 
     if (amount > available) {
       const policy = bp.Budget?.DefaultOverBudgetPolicy || 'HARD_BLOCK';
-      
+
       if (policy === 'REQUIRE_MANAGER_APPROVAL' || policy === 'ALLOW_ALL') {
         return; // Cho phép đi tiếp để Post-Function xử lý duyệt hoặc cho qua luôn
       }

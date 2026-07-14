@@ -40,6 +40,8 @@ import { BudgetTransferExecutor } from './executors/budget-transfer.executor';
 
 import { WorkflowValidatorFactory } from './validators/workflow-validator.factory';
 import { BudgetRemainingValidator } from './validators/budget-remaining.validator';
+import { AssignToFieldExecutor } from './executors/assign-to-field.executor';
+import { ApprovalTransitionExecutor } from './executors/approval-transition.executor';
 
 @Module({
   imports: [
@@ -83,6 +85,8 @@ import { BudgetRemainingValidator } from './validators/budget-remaining.validato
     WorkflowValidatorFactory,
     BudgetRemainingValidator,
     ApprovalTreeResolverService,
+    AssignToFieldExecutor,
+    ApprovalTransitionExecutor,
   ],
   exports: [
     WorkflowEngineService,
@@ -103,6 +107,8 @@ import { BudgetRemainingValidator } from './validators/budget-remaining.validato
     WorkflowValidatorFactory,
     BudgetRemainingValidator,
     ApprovalTreeResolverService,
+    AssignToFieldExecutor,
+    ApprovalTransitionExecutor,
   ],
 })
 export class WorkflowModule {}

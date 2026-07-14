@@ -48,7 +48,11 @@ export class AuditLogService {
       if (oldVal !== newVal && (oldVal != null || newVal != null)) {
         const displayField = config.fieldLabels[field] || field;
         if (config.excludeFields?.includes(field)) return;
-        changes.push({ field: displayField, oldValue: oldVal, newValue: newVal });
+        changes.push({
+          field: displayField,
+          oldValue: oldVal,
+          newValue: newVal,
+        });
       }
     };
 
@@ -64,7 +68,7 @@ export class AuditLogService {
       for (const [key, mapping] of Object.entries(config.uuidMappings)) {
         const oldId = oldCopy[key];
         const newId = newCopy[key];
-        
+
         if (oldId !== newId) {
           const idsToFetch = [oldId, newId].filter(Boolean);
           if (idsToFetch.length > 0) {
@@ -72,13 +76,19 @@ export class AuditLogService {
               where: { id: In(idsToFetch) },
               relations: mapping.relations,
             });
-            
-            const normalizeId = (id: any) => String(id || '').toLowerCase().trim();
+
+            const normalizeId = (id: any) =>
+              String(id || '')
+                .toLowerCase()
+                .trim();
             const entityMap = Object.fromEntries(
               entities.map((e: any) => {
-                const name = typeof mapping.nameColumn === 'function' ? mapping.nameColumn(e) : e[mapping.nameColumn as string];
+                const name =
+                  typeof mapping.nameColumn === 'function'
+                    ? mapping.nameColumn(e)
+                    : e[mapping.nameColumn];
                 return [normalizeId(e.id), name];
-              })
+              }),
             );
 
             const oldName = entityMap[normalizeId(oldId)] || oldId;
@@ -94,7 +104,7 @@ export class AuditLogService {
       for (const key of Object.keys(config.trackArrays)) {
         const oldArray = oldCopy[key] || [];
         const newArray = newCopy[key] || [];
-        
+
         const oldJson = JSON.stringify(oldArray);
         const newJson = JSON.stringify(newArray);
         if (oldJson !== newJson) {
@@ -109,7 +119,7 @@ export class AuditLogService {
         try {
           const res = await this.manager.query(
             `SELECT e."EmployeeName" FROM "User" u LEFT JOIN "Employee" e ON u."EmployeeID" = e.id WHERE u.id = $1`,
-            [actionByUserId]
+            [actionByUserId],
           );
           if (res && res.length > 0 && res[0].EmployeeName) {
             actionByName = res[0].EmployeeName;

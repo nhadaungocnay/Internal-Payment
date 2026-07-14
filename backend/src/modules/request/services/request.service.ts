@@ -251,9 +251,9 @@ export class RequestService {
     return this.dataSource.transaction(async (manager) => {
       const req = await manager.findOne(RequestEntity, {
         where: { id: id },
-        relations: { 
-          TransactionNode: true, 
-          Details: { Product: true, Expense: true, Unit: true } 
+        relations: {
+          TransactionNode: true,
+          Details: { Product: true, Expense: true, Unit: true },
         },
       });
       if (!req) throw new NotFoundException(`Request ${id} not found`);
@@ -346,10 +346,12 @@ export class RequestService {
       // Use the generic AuditLogService
       const customChanges: any[] = [];
 
-
       // 2. Details Tracking
-      const getDetailSignature = (d: any) => `${d.ProductID || ''}-${d.ExpenseID || ''}-${d.UnitID || ''}-${d.Quantity || 0}-${d.Price || 0}-${d.Description || ''}`;
-      const oldDetailsRaw = (oldReqCopy.Details || []).map(getDetailSignature).join('|');
+      const getDetailSignature = (d: any) =>
+        `${d.ProductID || ''}-${d.ExpenseID || ''}-${d.UnitID || ''}-${d.Quantity || 0}-${d.Price || 0}-${d.Description || ''}`;
+      const oldDetailsRaw = (oldReqCopy.Details || [])
+        .map(getDetailSignature)
+        .join('|');
       const newDetailsRaw = newDetails.map(getDetailSignature).join('|');
 
       if (oldDetailsRaw !== newDetailsRaw) {
@@ -358,9 +360,15 @@ export class RequestService {
         const unitIds = newDetails.map((d) => d.UnitID).filter(Boolean);
 
         const [products, expenses, units] = await Promise.all([
-          productIds.length ? manager.find(Product, { where: { id: In(productIds) } }) : [],
-          expenseIds.length ? manager.find(Expense, { where: { id: In(expenseIds) } }) : [],
-          unitIds.length ? manager.find(Unit, { where: { id: In(unitIds) } }) : [],
+          productIds.length
+            ? manager.find(Product, { where: { id: In(productIds) } })
+            : [],
+          expenseIds.length
+            ? manager.find(Expense, { where: { id: In(expenseIds) } })
+            : [],
+          unitIds.length
+            ? manager.find(Unit, { where: { id: In(unitIds) } })
+            : [],
         ]);
 
         const productMap = Object.fromEntries(products.map((p) => [p.id, p]));
@@ -385,7 +393,9 @@ export class RequestService {
           Amount: Number(d.Amount) || 0,
         });
 
-        const oldDetailsFormatted = (oldReqCopy.Details || []).map(formatDetail);
+        const oldDetailsFormatted = (oldReqCopy.Details || []).map(
+          formatDetail,
+        );
         const newDetailsFormatted = hydratedNewDetails.map(formatDetail);
 
         customChanges.push({
@@ -413,44 +423,51 @@ export class RequestService {
           },
           uuidMappings: {
             RequesterID: { entityTarget: Employee, nameColumn: 'EmployeeName' },
-            DepartmentID: { entityTarget: Department, nameColumn: 'DepartmentName' },
+            DepartmentID: {
+              entityTarget: Department,
+              nameColumn: 'DepartmentName',
+            },
             BudgetPeriodID: {
               entityTarget: BudgetPeriod,
               relations: { Period: true, Budget: true },
               nameColumn: (b: any) => {
                 if (b.BudgetPeriodName) return b.BudgetPeriodName;
-                if (b.Period?.PeriodName) return `${b.Period.PeriodName} - ${b.Budget?.BudgetName || ''}`;
+                if (b.Period?.PeriodName)
+                  return `${b.Period.PeriodName} - ${b.Budget?.BudgetName || ''}`;
                 return b.Budget?.BudgetName || b.id;
-              }
+              },
             },
-            ApprovalTreeID: { entityTarget: ApprovalTree, nameColumn: 'TreeName' },
+            ApprovalTreeID: {
+              entityTarget: ApprovalTree,
+              nameColumn: 'TreeName',
+            },
             BuyerID: { entityTarget: Employee, nameColumn: 'EmployeeName' },
           },
         },
-        customChanges
+        customChanges,
       );
 
-        let actionByName = 'Unknown';
-        if (userId) {
-          const user = await manager.findOne(User, { where: { id: userId } });
-          if (user?.EmployeeID) {
-            const emp = await manager.findOne(Employee, {
-              where: { id: user.EmployeeID },
-            });
-            if (emp) actionByName = emp.EmployeeName;
-          }
+      let actionByName = 'Unknown';
+      if (userId) {
+        const user = await manager.findOne(User, { where: { id: userId } });
+        if (user?.EmployeeID) {
+          const emp = await manager.findOne(Employee, {
+            where: { id: user.EmployeeID },
+          });
+          if (emp) actionByName = emp.EmployeeName;
         }
+      }
 
-        // 2. Workflow History (Timeline event)
-        const history = manager.create(WorkflowHistory, {
-          TransactionID: req.TransactionNodeID as any,
-          TransitionName: 'Cập nhật tờ trình',
-          Comment: 'Đã cập nhật nội dung tờ trình',
-          CreatedBy: actionByName as any,
-          FromStatusID: req.TransactionNode?.StatusID,
-          ToStatusID: req.TransactionNode?.StatusID,
-        });
-        await manager.save(WorkflowHistory, history);
+      // 2. Workflow History (Timeline event)
+      const history = manager.create(WorkflowHistory, {
+        TransactionID: req.TransactionNodeID as any,
+        TransitionName: 'Cập nhật tờ trình',
+        Comment: 'Đã cập nhật nội dung tờ trình',
+        CreatedBy: actionByName as any,
+        FromStatusID: req.TransactionNode?.StatusID,
+        ToStatusID: req.TransactionNode?.StatusID,
+      });
+      await manager.save(WorkflowHistory, history);
 
       return { success: true, message: 'Cập nhật Tờ trình thành công' };
     });

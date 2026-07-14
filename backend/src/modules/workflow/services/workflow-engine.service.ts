@@ -288,44 +288,17 @@ export class WorkflowEngineService {
               });
             }
             const pfType = pf.type || pf.code || pf.ScriptCode;
-            if (
-              [
-                'BUDGET_HOLD',
-                'BUDGET_COMMIT',
-                'BUDGET_CANCEL',
-                'BUDGET_ADJUST',
-                'BUDGET_TRANSFER',
-              ].includes(pfType)
-            ) {
-              await this.executeBudgetPostFunction(pfType, txn, manager);
-            } else if (pfType === 'APPROVAL_TRANSITION') {
-              const treeTypeCode =
-                pf.ApprovalTreeTypeCode ||
-                pf.Params?.ApprovalTreeTypeCode ||
-                'DEPARTMENT';
-              const tree = await this.approvalTreeResolver.resolveTree(
-                txn,
-                treeTypeCode,
-                manager,
-              );
-              if (tree) {
-                txn.ApprovalTreeID = tree.id;
-                txn.ApprovalTreeVersion = tree.Version || 1;
-                txn.ApprovalType = tree.ApprovalType || 'ORG';
-                txn.ApprovalResult = '';
-                txn.CurrentPriority = 0;
-                await this.approvalRouter.findNextApprover(txn, manager);
-                if (!txn.CurrentApproverID || txn.CurrentApproverID === '') {
-                  txn.ApprovalResult = 'APPROVED';
-                  needsFollowUp = true;
-                }
-              } else {
-                this.logger.warn(
-                  `APPROVAL_TRANSITION: Could not resolve tree type ${treeTypeCode}`,
-                );
+            const executor = this.executorFactory.getExecutor(pfType);
+            if (executor) {
+              const context = { needsFollowUp: false, currentUser };
+              await executor.execute(manager, txn, pf, context);
+              if (context.needsFollowUp) {
+                needsFollowUp = true;
               }
-            } else if (pfType === 'ASSIGN_TO_FIELD') {
-              await this.executeAssignToField(pf, txn, manager);
+            } else {
+              this.logger.warn(
+                `No built-in executor found for post-function type: ${pfType}`,
+              );
             }
           }
         }
@@ -514,95 +487,5 @@ export class WorkflowEngineService {
     }
 
     return available;
-  }
-
-  private async executeBudgetPostFunction(
-    type: string,
-    txn: Transaction,
-    manager: EntityManager,
-  ) {
-    this.logger.log(
-      `Executing budget post-function: ${type} for txn ${txn.TransactionSEQ}`,
-    );
-    const executor = this.executorFactory.getExecutor(type);
-    if (executor) {
-      await executor.execute(manager, txn, null);
-    } else {
-      this.logger.warn(`No built-in executor found for script code: ${type}`);
-    }
-  }
-
-  private async executeAssignToField(
-    pf: any,
-    txn: Transaction,
-    manager: EntityManager,
-  ) {
-    const params = pf.Params || {};
-    const sourceEntity = params.sourceEntity;
-    const fieldName = params.fieldName;
-
-    let targetId: string | null = null;
-
-    if (sourceEntity === 'Request') {
-      const req = await manager.findOne(RequestEntity, {
-        where: { TransactionNodeID: txn.id },
-      });
-      if (req && (req as any)[fieldName]) targetId = (req as any)[fieldName];
-    } else if (sourceEntity === 'Advance') {
-      const adv = await manager.findOne(AdvanceEntity, {
-        where: { TransactionNodeID: txn.id },
-      });
-      if (adv && (adv as any)[fieldName]) targetId = (adv as any)[fieldName];
-    } else if (sourceEntity === 'Payment') {
-      const pay = await manager.findOne(PaymentEntity, {
-        where: { TransactionNodeID: txn.id },
-      });
-      if (pay && (pay as any)[fieldName]) targetId = (pay as any)[fieldName];
-    } else if (sourceEntity === 'Budget') {
-      let periodId: string | null = null;
-      const req = await manager.findOne(RequestEntity, {
-        where: { TransactionNodeID: txn.id },
-      });
-      const adv = await manager.findOne(AdvanceEntity, {
-        where: { TransactionNodeID: txn.id },
-        relations: { Request: true },
-      });
-      const pay = await manager.findOne(PaymentEntity, {
-        where: { TransactionNodeID: txn.id },
-        relations: { Request: true },
-      });
-
-      if (pay) periodId = pay.Request?.BudgetPeriodID || null;
-      else if (adv) periodId = adv.Request?.BudgetPeriodID || null;
-      else if (req) periodId = req.BudgetPeriodID;
-
-      if (periodId) {
-        const bp = await manager.findOne(BudgetPeriod, {
-          where: { id: periodId },
-          relations: { Budget: true },
-        });
-        if (bp && bp.Budget && (bp.Budget as any)[fieldName]) {
-          targetId = (bp.Budget as any)[fieldName];
-        }
-      }
-    }
-
-    if (targetId) {
-      txn.CurrentAssigneeID = targetId;
-      txn.CurrentApproverID = null as any;
-      txn.AssigneeChangedAt = new Date();
-      await manager.update(Transaction, { id: txn.id }, {
-        CurrentAssigneeID: targetId,
-        CurrentApproverID: null as any,
-        AssigneeChangedAt: txn.AssigneeChangedAt,
-      });
-      this.logger.log(
-        `ASSIGN_TO_FIELD: Assigned ${targetId} from ${sourceEntity}.${fieldName}`,
-      );
-    } else {
-      this.logger.warn(
-        `ASSIGN_TO_FIELD: Could not resolve target ID for ${sourceEntity}.${fieldName}`,
-      );
-    }
   }
 }
