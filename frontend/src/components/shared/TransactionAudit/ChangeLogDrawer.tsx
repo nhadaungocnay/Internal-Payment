@@ -52,8 +52,17 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
   }, [isOpen, transactionId]);
 
 
-  const renderChanges = (changes: any[]) => {
-    if (!changes || changes.length === 0) return null;
+  const renderChanges = (changesInput: any) => {
+    let changes = changesInput;
+    if (typeof changesInput === 'string') {
+      try {
+        changes = JSON.parse(changesInput);
+      } catch (e) {
+        return <div className="text-red-500 mt-2">Dữ liệu log không hợp lệ</div>;
+      }
+    }
+    
+    if (!Array.isArray(changes) || changes.length === 0) return null;
     return (
       <div className="mt-2 text-sm bg-gray-50 p-3 rounded border">
         {changes.map((c, i) => {
@@ -179,6 +188,7 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
           items={sortedWfHistoryGroups.flatMap((group, gIdx) => {
             const items: any[] = [];
             items.push({
+              key: `group-${gIdx}`,
               color: 'blue',
               dot: <div className="w-2 h-2 rounded-full border-2 border-blue-500 bg-white" />,
               children: (
@@ -190,9 +200,10 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
 
             group.items.forEach((h, i) => {
               items.push({
+                key: `history-${gIdx}-${i}`,
                 color: h.ActionName === 'Từ chối' || h.ActionName === 'TREE_VOTE_REJECT' ? 'red' : 'green',
                 children: (
-                  <div key={`${gIdx}-${i}`}>
+                  <div>
                     <div className="flex justify-between items-start mb-1">
                       <Text strong className={h.ActionName === 'Từ chối' || h.ActionName === 'TREE_VOTE_REJECT' ? 'text-red-600' : 'text-green-600'}>
                         {h.ActionName === 'TREE_VOTE_APPROVE' ? 'Đồng ý' : h.ActionName === 'TREE_VOTE_REJECT' ? 'Từ chối' : h.ActionName === 'Chuyển trạng thái' ? 'Khởi tạo giao dịch' : h.ActionName}
@@ -227,9 +238,10 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
       ) : (
         <Timeline
           items={sortedAuditLogs.map((log, i) => ({
+            key: `audit-${i}`,
             color: 'purple',
             children: (
-              <div key={i}>
+              <div>
                 <div className="flex justify-between items-start mb-1">
                   <Text strong>{log.ActionByName || 'Hệ thống'}</Text>
                   <Text type="secondary" className="text-xs">
@@ -278,7 +290,7 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
           </div>
         }
         placement="right"
-        width={480}
+        styles={{ wrapper: { width: 480 } }}
         onClose={onClose}
         open={isOpen}
         destroyOnClose

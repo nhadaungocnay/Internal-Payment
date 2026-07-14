@@ -43,6 +43,12 @@ export default function RequestDetailPage() {
     fetchDictionaries();
   }, [id]);
 
+  useEffect(() => {
+    if (!loading && request) {
+      form.setFieldsValue(request);
+    }
+  }, [loading, request, form]);
+
   const fetchDictionaries = async () => {
     try {
       const [treeRes, budgetRes, prodRes, expRes, unitRes] = await Promise.all([
@@ -77,7 +83,6 @@ export default function RequestDetailPage() {
       const dataRes = await api.get(`/v1/requests/${id}`);
       const reqData = dataRes.data.data || dataRes.data;
       setRequest(reqData);
-      form.setFieldsValue(reqData);
       
       const txNode = reqData.TransactionNode;
       if (txNode) {

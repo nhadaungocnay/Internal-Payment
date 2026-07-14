@@ -14,7 +14,7 @@ import {
 
 export const getMenuItems = (router: any) => [
   {
-    key: '/org/department',
+    key: 'org',
     icon: <HomeOutlined />,
     label: 'Organization',
     children: [
