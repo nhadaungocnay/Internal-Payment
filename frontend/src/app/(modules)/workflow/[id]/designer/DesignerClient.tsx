@@ -304,7 +304,7 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             StatusName: values.StatusName,
-            StatusCode: values.StatusName.toUpperCase().replace(/\s+/g, '_'),
+            StatusCode: values.StatusCode || values.StatusName.toUpperCase().replace(/\s+/g, '_'),
             CategoryID: values.CategoryID,
             WorkflowID: workflowId
           }),
@@ -1081,8 +1081,11 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
               label: 'Create New Status',
               children: (
                 <Form form={createStatusForm} layout="vertical">
+                  <Form.Item name="StatusCode" label="Mã Trạng thái" rules={[{ required: createStatusMode === 'new' }]}>
+                    <Input placeholder="e.g. REJECTED" />
+                  </Form.Item>
                   <Form.Item name="StatusName" label="Status Name" rules={[{ required: createStatusMode === 'new' }]}>
-                    <Input placeholder="e.g. IN REVIEW" />
+                    <Input placeholder="e.g. Từ chối" />
                   </Form.Item>
                   <Form.Item name="CategoryID" label="Category (Nhóm màu)">
                     <Select
