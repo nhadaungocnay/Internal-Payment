@@ -402,20 +402,31 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
       
       if (elementType === 'edge' && selectedElement) {
         const edgeData = selectedElement.data || {};
-        const currentArray = edgeData[editingRule.key] || [];
-        const updatedArray = [...currentArray];
-        updatedArray[editingRule.idx] = updatedScript;
+        let updatedValue: any;
+
+        if (editingRule.key === 'conditions') {
+          let currentValue = edgeData.conditions;
+          if (Array.isArray(currentValue)) currentValue = { operator: 'AND', rules: currentValue };
+          const updatedRules = [...(currentValue?.rules || [])];
+          updatedRules[editingRule.idx] = updatedScript;
+          updatedValue = { ...currentValue, rules: updatedRules };
+        } else {
+          const currentArray = edgeData[editingRule.key] || [];
+          const updatedArray = [...currentArray];
+          updatedArray[editingRule.idx] = updatedScript;
+          updatedValue = updatedArray;
+        }
         
         updateEdgeData(selectedElement.id, 'data', {
           ...edgeData,
-          [editingRule.key]: updatedArray
+          [editingRule.key]: updatedValue
         });
   
         setSelectedElement({
           ...selectedElement,
           data: {
             ...edgeData,
-            [editingRule.key]: updatedArray
+            [editingRule.key]: updatedValue
           }
         });
       }
@@ -453,19 +464,28 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
         : scriptToAdd.ScriptType === 'VALIDATOR' ? 'validators' 
         : 'postFunctions';
       
-      const currentArray = edgeData[key] || [];
-      const updatedArray = [...currentArray, scriptToAdd];
+      let updatedValue: any;
+      if (key === 'conditions') {
+        let currentValue = edgeData.conditions;
+        if (!currentValue) currentValue = { operator: 'AND', rules: [] };
+        else if (Array.isArray(currentValue)) currentValue = { operator: 'AND', rules: currentValue };
+        
+        updatedValue = { ...currentValue, rules: [...currentValue.rules, scriptToAdd] };
+      } else {
+        const currentArray = edgeData[key] || [];
+        updatedValue = [...currentArray, scriptToAdd];
+      }
       
       updateEdgeData(selectedElement.id, 'data', {
         ...edgeData,
-        [key]: updatedArray
+        [key]: updatedValue
       });
       
       setSelectedElement({
         ...selectedElement,
         data: {
           ...edgeData,
-          [key]: updatedArray
+          [key]: updatedValue
         }
       });
       
@@ -476,19 +496,28 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
   const handleDeleteRule = (key: 'conditions' | 'validators' | 'postFunctions', idx: number) => {
     if (elementType === 'edge' && selectedElement) {
       const edgeData = selectedElement.data || {};
-      const currentArray = edgeData[key] || [];
-      const updatedArray = currentArray.filter((_: any, i: number) => i !== idx);
+      
+      let updatedValue: any;
+      if (key === 'conditions') {
+        let currentValue = edgeData.conditions;
+        if (Array.isArray(currentValue)) currentValue = { operator: 'AND', rules: currentValue };
+        const updatedRules = (currentValue?.rules || []).filter((_: any, i: number) => i !== idx);
+        updatedValue = { ...currentValue, rules: updatedRules };
+      } else {
+        const currentArray = edgeData[key] || [];
+        updatedValue = currentArray.filter((_: any, i: number) => i !== idx);
+      }
       
       updateEdgeData(selectedElement.id, 'data', {
         ...edgeData,
-        [key]: updatedArray
+        [key]: updatedValue
       });
 
       setSelectedElement({
         ...selectedElement,
         data: {
           ...edgeData,
-          [key]: updatedArray
+          [key]: updatedValue
         }
       });
     }
@@ -830,50 +859,88 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
                             <Button size="small" type="link" onClick={() => { setSelectedRuleCategory('CONDITION'); setIsAddRuleModalOpen(true); }}>+ Add Condition</Button>
                           </div>
                           <p className="text-[11px] text-gray-500 mb-2">Hide this transition when these aren't met</p>
-                          <div className="space-y-2">
-                            {(selectedElement.data?.conditions || []).map((script: any, idx: number) => (
-                              <div key={idx} className="border rounded-md overflow-hidden bg-white shadow-sm hover:shadow transition-shadow flex items-center justify-between pr-2">
-                                <div className="p-3 flex gap-3 items-start hover:bg-gray-50 cursor-pointer flex-1 min-w-0">
-                                  <div className="w-6 h-6 bg-[#172b4d] text-white rounded-[3px] flex items-center justify-center font-bold text-[10px] shrink-0"><LayoutOutlined /></div>
-                                  <div className="flex-1 min-w-0">
-                                    <div className="text-[13px] font-semibold text-gray-800 leading-tight mb-1 break-words">{script.ScriptName || script.ScriptCode || script.type || 'Unnamed Condition'}</div>
-                                    <div className="text-[11px] text-gray-500 break-words">{script.Description}</div>
-                                    {script.Params && Object.keys(script.Params).length > 0 && (
-                                      <div className="mt-1 p-1.5 bg-gray-100 rounded border font-mono text-[10px] text-gray-600 break-words">
-                                        {JSON.stringify(script.Params)}
-                                      </div>
-                                    )}
+                          
+                          {(() => {
+                            const conditionsObj = selectedElement.data?.conditions;
+                            const conditionRules = Array.isArray(conditionsObj) ? conditionsObj : (conditionsObj?.rules || []);
+                            const conditionOperator = Array.isArray(conditionsObj) ? 'AND' : (conditionsObj?.operator || 'AND');
+                            
+                            return (
+                              <div className="space-y-2">
+                                {conditionRules.length > 1 && (
+                                  <div className="flex items-center gap-2 mb-3 bg-blue-50 p-2 rounded border border-blue-100">
+                                    <span className="text-[11px] font-semibold text-blue-800">Match:</span>
+                                    <Select 
+                                      size="small" 
+                                      value={conditionOperator}
+                                      onChange={(val) => {
+                                        const edgeData = selectedElement.data || {};
+                                        updateEdgeData(selectedElement.id, 'data', {
+                                          ...edgeData,
+                                          conditions: { operator: val, rules: conditionRules }
+                                        });
+                                        setSelectedElement({
+                                          ...selectedElement,
+                                          data: {
+                                            ...edgeData,
+                                            conditions: { operator: val, rules: conditionRules }
+                                          }
+                                        });
+                                      }}
+                                      options={[
+                                        { value: 'AND', label: 'Tất cả điều kiện (AND)' },
+                                        { value: 'OR', label: 'Bất kỳ điều kiện nào (OR)' }
+                                      ]}
+                                      className="w-48 text-[11px]"
+                                    />
                                   </div>
-                                </div>
-                                <div className="flex flex-col items-center justify-center shrink-0 border-l pl-1 ml-1 gap-1 py-1">
-                                  <Button 
-                                    type="text" 
-                                    size="small" 
-                                    icon={<EditOutlined />} 
-                                    className="text-gray-500 hover:text-blue-600"
-                                    onClick={(e) => { 
-                                      e.stopPropagation(); 
-                                      setEditingRule({ key: 'conditions', idx, script }); 
-                                      editRuleForm.setFieldsValue(
-                                        script.ScriptCode === 'ASSIGN_TO_FIELD' || script.ScriptCode === 'APPROVAL_TRANSITION' 
-                                          ? script.Params 
-                                          : { rawJson: JSON.stringify(script.Params || {}, null, 2) }
-                                      );
-                                      setIsEditRuleModalOpen(true); 
-                                    }}
-                                  />
-                                  <Button 
-                                    type="text" 
-                                    danger 
-                                    size="small" 
-                                    icon={<DeleteOutlined />} 
-                                    onClick={(e) => { e.stopPropagation(); handleDeleteRule('conditions', idx); }}
-                                  />
-                                </div>
+                                )}
+                                
+                                {conditionRules.map((script: any, idx: number) => (
+                                  <div key={idx} className="border rounded-md overflow-hidden bg-white shadow-sm hover:shadow transition-shadow flex items-center justify-between pr-2">
+                                    <div className="p-3 flex gap-3 items-start hover:bg-gray-50 cursor-pointer flex-1 min-w-0">
+                                      <div className="w-6 h-6 bg-[#172b4d] text-white rounded-[3px] flex items-center justify-center font-bold text-[10px] shrink-0"><LayoutOutlined /></div>
+                                      <div className="flex-1 min-w-0">
+                                        <div className="text-[13px] font-semibold text-gray-800 leading-tight mb-1 break-words">{script.ScriptName || script.ScriptCode || script.type || 'Unnamed Condition'}</div>
+                                        <div className="text-[11px] text-gray-500 break-words">{script.Description}</div>
+                                        {script.Params && Object.keys(script.Params).length > 0 && (
+                                          <div className="mt-1 p-1.5 bg-gray-100 rounded border font-mono text-[10px] text-gray-600 break-words">
+                                            {JSON.stringify(script.Params)}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <div className="flex flex-col items-center justify-center shrink-0 border-l pl-1 ml-1 gap-1 py-1">
+                                      <Button 
+                                        type="text" 
+                                        size="small" 
+                                        icon={<EditOutlined />} 
+                                        className="text-gray-500 hover:text-blue-600"
+                                        onClick={(e) => { 
+                                          e.stopPropagation(); 
+                                          setEditingRule({ key: 'conditions', idx, script }); 
+                                          editRuleForm.setFieldsValue(
+                                            script.ScriptCode === 'ASSIGN_TO_FIELD' || script.ScriptCode === 'APPROVAL_TRANSITION' 
+                                              ? script.Params 
+                                              : { rawJson: JSON.stringify(script.Params || {}, null, 2) }
+                                          );
+                                          setIsEditRuleModalOpen(true); 
+                                        }}
+                                      />
+                                      <Button 
+                                        type="text" 
+                                        danger 
+                                        size="small" 
+                                        icon={<DeleteOutlined />} 
+                                        onClick={(e) => { e.stopPropagation(); handleDeleteRule('conditions', idx); }}
+                                      />
+                                    </div>
+                                  </div>
+                                ))}
+                                {conditionRules.length === 0 && <div className="text-[11px] text-gray-400 italic p-2 bg-gray-50 rounded border border-dashed">No conditions.</div>}
                               </div>
-                            ))}
-                            {!(selectedElement.data?.conditions?.length) && <div className="text-[11px] text-gray-400 italic p-2 bg-gray-50 rounded border border-dashed">No conditions.</div>}
-                          </div>
+                            );
+                          })()}
                         </div>
 
                         {/* Validators */}
