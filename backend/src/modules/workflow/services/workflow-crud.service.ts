@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
@@ -42,6 +42,18 @@ export class WorkflowCrudService {
     return this.statusRepo.find();
   }
   async createStatus(data: Partial<Status>) {
+    // Check for duplicate by name (case insensitive)
+    if (data.StatusName) {
+      const existing = await this.statusRepo
+        .createQueryBuilder('status')
+        .where('LOWER(status.StatusName) = LOWER(:name)', { name: data.StatusName })
+        .getOne();
+      
+      if (existing) {
+        return existing; // Return existing instead of creating duplicate
+      }
+    }
+
     const s = this.statusRepo.create(data);
     return this.statusRepo.save(s);
   }
@@ -50,6 +62,15 @@ export class WorkflowCrudService {
     return this.statusRepo.findOne({ where: { id: id } });
   }
   async deleteStatus(id: string) {
+    // Prevent deletion if used in WorkflowStatus
+    const usedInWorkflow = await this.statusRepo.query(
+      `SELECT count(id) FROM "WorkflowStatus" WHERE "StatusID" = $1`,
+      [id]
+    );
+    if (parseInt(usedInWorkflow[0].count) > 0) {
+      throw new BadRequestException('Không thể xoá vì trạng thái này đang được sử dụng trong bản vẽ Workflow.');
+    }
+
     await this.statusRepo.delete(id);
     return { success: true };
   }

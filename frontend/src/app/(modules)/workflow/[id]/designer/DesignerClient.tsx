@@ -36,6 +36,7 @@ const getNodeStyle = (data: any, categories: any[] = []) => {
   }
   if (categoryCode === 'TO_DO') return { background: '#f4f5f7', border: '1px solid #dfe1e6', color: '#42526e', fontWeight: 600, borderRadius: '3px', textTransform: 'uppercase', fontSize: '11px', padding: '10px' };
   if (categoryCode === 'DONE') return { background: '#e3fcef', border: '1px solid #abf5d1', color: '#006644', fontWeight: 600, borderRadius: '3px', textTransform: 'uppercase', fontSize: '11px', padding: '10px' };
+  if (categoryCode === 'DELETED') return { background: '#ffebe6', border: '1px solid #ff5630', color: '#bf2600', fontWeight: 600, borderRadius: '3px', textTransform: 'uppercase', fontSize: '11px', padding: '10px' };
   
   return { background: '#deebff', border: '1px solid #b3d4ff', color: '#0747a6', fontWeight: 600, borderRadius: '3px', textTransform: 'uppercase', fontSize: '11px', padding: '10px' };
 };
@@ -61,8 +62,8 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
   const [categories, setCategories] = useState<any[]>([]);
 
   useEffect(() => {
-    fetchMetadata().then(({ categoriesObj }) => {
-      fetchDiagram(categoriesObj);
+    fetchMetadata().then(({ categoriesObj, statusesObj }) => {
+      fetchDiagram(categoriesObj, statusesObj);
     });
   }, [workflowId]);
 
@@ -96,14 +97,21 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
     }
   };
 
-  const fetchDiagram = async (currentCategories?: any[]) => {
+  const fetchDiagram = async (currentCategories?: any[], currentStatuses?: any[]) => {
     try {
       setLoading(true);
       const res = await fetch(`${API_BASE}/v1/workflows/${workflowId}/diagram`);
       const data = await res.json();
       const activeCats = currentCategories || categories;
+      const activeStatuses = currentStatuses || statusList;
       if (data && data.nodes) {
-        setNodes(data.nodes.map((n: any) => ({ ...n, style: getNodeStyle(n.data, activeCats) })));
+        setNodes(data.nodes.map((n: any) => {
+          if (n.data.statusId && !activeStatuses.find((s: any) => s.id === n.data.statusId)) {
+            n.data.label = n.data.label + ' (Deleted)';
+            n.data.category = 'DELETED';
+          }
+          return { ...n, style: getNodeStyle(n.data, activeCats) };
+        }));
         setEdges(data.edges);
       }
     } catch (e) {
@@ -297,6 +305,7 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
           body: JSON.stringify({
             StatusName: values.StatusName,
             StatusCode: values.StatusName.toUpperCase().replace(/\s+/g, '_'),
+            CategoryID: values.CategoryID,
             WorkflowID: workflowId
           }),
         });
@@ -1074,6 +1083,16 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
                 <Form form={createStatusForm} layout="vertical">
                   <Form.Item name="StatusName" label="Status Name" rules={[{ required: createStatusMode === 'new' }]}>
                     <Input placeholder="e.g. IN REVIEW" />
+                  </Form.Item>
+                  <Form.Item name="CategoryID" label="Category (Nhóm màu)">
+                    <Select
+                      placeholder="Chọn nhóm màu"
+                      options={categories.map((c: any) => ({
+                        label: c.CategoryName,
+                        value: c.id
+                      }))}
+                      allowClear
+                    />
                   </Form.Item>
                 </Form>
               )
