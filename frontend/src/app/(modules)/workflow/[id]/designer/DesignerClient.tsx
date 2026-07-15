@@ -56,6 +56,7 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const { screenToFlowPosition } = useReactFlow();
   const [loading, setLoading] = useState(true);
+  const [showAdvancedJson, setShowAdvancedJson] = useState(false);
 
   const [statusList, setStatusList] = useState<any[]>([]);
   const [scriptList, setScriptList] = useState<any[]>([]);
@@ -682,21 +683,35 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
                     </div>
 
                     <div className="mt-4 mb-2">
-                      <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider block mb-1">Thuộc tính mở rộng (JSON)</label>
-                      <Input.TextArea
-                        rows={4}
-                        className="w-full border border-gray-300 p-2 text-sm rounded font-medium font-mono text-gray-700 focus:ring-2 focus:ring-blue-500 outline-none transition-shadow" 
-                        value={typeof selectedElement.data.PropertiesJSON === 'string' ? selectedElement.data.PropertiesJSON : (selectedElement.data.PropertiesJSON ? JSON.stringify(selectedElement.data.PropertiesJSON, null, 2) : '')}
-                        placeholder='{"stopTimer": true}'
-                        onChange={(e) => updateNodeData(selectedElement.id, 'PropertiesJSON', e.target.value)}
-                        onBlur={(e) => {
-                          try {
-                            if (e.target.value) JSON.parse(e.target.value);
-                          } catch (err) {
-                            message.error('PropertiesJSON phải là định dạng JSON hợp lệ');
-                          }
-                        }}
-                      />
+                      <Button 
+                        type="dashed" 
+                        size="small" 
+                        block 
+                        onClick={() => setShowAdvancedJson(!showAdvancedJson)}
+                        className="text-gray-500 font-medium text-xs mb-2"
+                      >
+                        {showAdvancedJson ? 'Ẩn Cấu hình Nâng cao' : '⚙️ Cấu hình Nâng cao (JSON)'}
+                      </Button>
+                      
+                      {showAdvancedJson && (
+                        <div>
+                          <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider block mb-1">Thuộc tính mở rộng (JSON)</label>
+                          <Input.TextArea
+                            rows={4}
+                            className="w-full border border-gray-300 p-2 text-sm rounded font-medium font-mono text-gray-700 focus:ring-2 focus:ring-blue-500 outline-none transition-shadow" 
+                            value={typeof selectedElement.data.PropertiesJSON === 'string' ? selectedElement.data.PropertiesJSON : (selectedElement.data.PropertiesJSON ? JSON.stringify(selectedElement.data.PropertiesJSON, null, 2) : '')}
+                            placeholder='{"stopTimer": true}'
+                            onChange={(e) => updateNodeData(selectedElement.id, 'PropertiesJSON', e.target.value)}
+                            onBlur={(e) => {
+                              try {
+                                if (e.target.value) JSON.parse(e.target.value);
+                              } catch (err) {
+                                message.error('PropertiesJSON phải là định dạng JSON hợp lệ');
+                              }
+                            }}
+                          />
+                        </div>
+                      )}
                     </div>
 
                     <div>
