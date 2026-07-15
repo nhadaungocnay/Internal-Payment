@@ -53,11 +53,27 @@ export default function RequestListPage() {
       key: 'TotalAmount',
       render: (val: number) => val ? val.toLocaleString() + ' VNĐ' : '0 VNĐ'
     },
-    { 
+    {
       title: 'Trạng thái', 
       dataIndex: ['TransactionNode', 'StatusName'], 
       key: 'StatusName',
-      render: (val: string) => <Tag color="blue">{val || 'N/A'}</Tag>
+      render: (val: string, record: any) => {
+        const cat = record.TransactionNode?.Status?.Category;
+        if (!cat) return <Tag color="default">{val || 'N/A'}</Tag>;
+        return (
+          <span style={{
+            background: cat.BackgroundColor || '#f0f0f0',
+            border: `1px solid ${cat.BorderColor || '#d9d9d9'}`,
+            color: cat.TextColor || '#000000',
+            padding: '2px 8px',
+            borderRadius: '4px',
+            fontWeight: 600,
+            fontSize: '12px'
+          }}>
+            {val || 'N/A'}
+          </span>
+        );
+      }
     },
     { 
       title: 'Ngày tạo', 

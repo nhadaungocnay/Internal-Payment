@@ -8,6 +8,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { TransactionType } from './TransactionType.entity';
+import { Status } from '../workflow/Status.entity';
 
 @Entity('Transaction')
 export class Transaction {
@@ -56,6 +57,10 @@ export class Transaction {
 
   @Column({ name: 'StatusID', type: 'uuid', nullable: true })
   StatusID: string;
+
+  @ManyToOne(() => Status, { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'StatusID' })
+  Status: Status;
 
   @Column({ name: 'StatusCode', type: 'varchar', length: 255, nullable: true })
   StatusCode: string;

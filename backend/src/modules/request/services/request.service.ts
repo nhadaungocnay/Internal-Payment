@@ -125,6 +125,8 @@ export class RequestService {
     const qb = this.requestRepo
       .createQueryBuilder('req')
       .leftJoinAndSelect('req.TransactionNode', 'tx')
+      .leftJoinAndSelect('tx.Status', 'status')
+      .leftJoinAndSelect('status.Category', 'category')
       .leftJoinAndSelect('req.Department', 'dept')
       .leftJoinAndSelect('req.BudgetPeriod', 'bp')
       .orderBy('req.CreatedAt', 'DESC');
@@ -147,7 +149,11 @@ export class RequestService {
     const req = await this.requestRepo.findOne({
       where: { id: id },
       relations: {
-        TransactionNode: true,
+        TransactionNode: {
+          Status: {
+            Category: true,
+          },
+        },
         Department: true,
         BudgetPeriod: { Budget: true, Period: true },
         ApprovalTree: true,

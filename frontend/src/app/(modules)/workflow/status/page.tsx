@@ -53,7 +53,6 @@ export default function StatusDictionaryPage() {
     form.setFieldsValue({
       StatusCode: record.StatusCode,
       StatusName: record.StatusName,
-      ColorCode: record.ColorCode,
       CategoryID: record.CategoryID
     });
     setIsModalOpen(true);
@@ -99,14 +98,7 @@ export default function StatusDictionaryPage() {
       title: 'Tên Trạng thái',
       dataIndex: 'StatusName',
       key: 'StatusName',
-      render: (text: string, record: any) => (
-        <Tag color={record.ColorCode || 'default'}>{text}</Tag>
-      )
-    },
-    {
-      title: 'Màu (ColorCode)',
-      dataIndex: 'ColorCode',
-      key: 'ColorCode',
+      render: (text: string) => <span className="font-semibold">{text}</span>
     },
     {
       title: 'Nhóm Màu Mặc định (Category)',
@@ -202,9 +194,6 @@ export default function StatusDictionaryPage() {
                 </Select.Option>
               ))}
             </Select>
-          </Form.Item>
-          <Form.Item name="ColorCode" label="Mã Màu Tag (AntD Color: success, processing, error...)">
-            <Input />
           </Form.Item>
         </Form>
       </Modal>
