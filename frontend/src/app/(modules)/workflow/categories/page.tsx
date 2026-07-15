@@ -67,8 +67,10 @@ export default function StatusCategoryPage() {
       }
       setIsModalOpen(false);
       fetchData();
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
+      const errorMsg = e?.response?.data?.message || 'Có lỗi xảy ra, vui lòng thử lại';
+      message.error(Array.isArray(errorMsg) ? errorMsg[0] : errorMsg);
     }
   };
 
