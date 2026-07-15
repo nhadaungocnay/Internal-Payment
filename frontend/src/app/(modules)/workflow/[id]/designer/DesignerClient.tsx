@@ -16,7 +16,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { Panel, Group as PanelGroup, Separator as PanelResizeHandle } from 'react-resizable-panels';
-import { Button, Switch, Card, Select, Modal, Form, Input, Tabs } from 'antd';
+import { Button, Switch, Card, Select, Modal, Form, Input, Tabs, message } from 'antd';
 import { DeleteOutlined, PlusOutlined, MoreOutlined, CheckCircleOutlined, RightCircleOutlined, LayoutOutlined, EditOutlined } from '@ant-design/icons';
 
 const getNodeStyle = (data: any, categories: any[] = []) => {
@@ -670,7 +670,34 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
                       />
                     </div>
 
+                    <div className="flex items-center justify-between p-4 border rounded shadow-sm bg-red-50 hover:shadow transition-shadow mt-2">
+                      <div>
+                        <div className="font-bold text-sm text-red-800 mb-1">Trạng thái kết thúc</div>
+                        <div className="text-[11px] text-red-600">Dừng đếm thời gian (Chờ xử lý)</div>
+                      </div>
+                      <Switch 
+                        checked={selectedElement.data.IsFinal ?? false} 
+                        onChange={(v) => updateNodeData(selectedElement.id, 'IsFinal', v)} 
+                      />
+                    </div>
 
+                    <div className="mt-4 mb-2">
+                      <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider block mb-1">Thuộc tính mở rộng (JSON)</label>
+                      <Input.TextArea
+                        rows={4}
+                        className="w-full border border-gray-300 p-2 text-sm rounded font-medium font-mono text-gray-700 focus:ring-2 focus:ring-blue-500 outline-none transition-shadow" 
+                        value={typeof selectedElement.data.PropertiesJSON === 'string' ? selectedElement.data.PropertiesJSON : (selectedElement.data.PropertiesJSON ? JSON.stringify(selectedElement.data.PropertiesJSON, null, 2) : '')}
+                        placeholder='{"stopTimer": true}'
+                        onChange={(e) => updateNodeData(selectedElement.id, 'PropertiesJSON', e.target.value)}
+                        onBlur={(e) => {
+                          try {
+                            if (e.target.value) JSON.parse(e.target.value);
+                          } catch (err) {
+                            message.error('PropertiesJSON phải là định dạng JSON hợp lệ');
+                          }
+                        }}
+                      />
+                    </div>
 
                     <div>
                       <div className="flex justify-between items-center mb-2 mt-2">

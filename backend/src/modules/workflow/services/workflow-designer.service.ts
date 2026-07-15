@@ -44,6 +44,8 @@ export class WorkflowDesignerService {
         category: status.PropertiesJSON?.ui?.category || 'IN_PROGRESS',
         allowGlobal: status.PropertiesJSON?.ui?.allowGlobal || false,
         properties: status.PropertiesJSON?.properties || [],
+        IsFinal: status.IsFinal || false,
+        PropertiesJSON: status.PropertiesJSON,
         ...status.PropertiesJSON,
       },
     }));
@@ -144,6 +146,15 @@ export class WorkflowDesignerService {
         .toUpperCase()
         .replace(/\s+/g, '_');
 
+      let customProps = {};
+      if (node.data?.PropertiesJSON) {
+        try {
+          customProps = typeof node.data.PropertiesJSON === 'string' 
+            ? JSON.parse(node.data.PropertiesJSON) 
+            : node.data.PropertiesJSON;
+        } catch (err) {}
+      }
+
       status.PropertiesJSON = {
         ...(status.PropertiesJSON || {}),
         ui: {
@@ -151,10 +162,11 @@ export class WorkflowDesignerService {
           category: node.data?.category,
           allowGlobal: node.data?.allowGlobal,
         },
-        properties: node.data?.properties,
         editable: node.data?.editable ?? true,
-        propertiesJSON: node.data?.propertiesJSON,
+        ...customProps, // Merge custom JSON properties directly
       };
+
+      status.IsFinal = node.data?.IsFinal || false;
 
       const savedStatus = await this.statusRepo.save(status);
       // Map the original frontend id to the saved id

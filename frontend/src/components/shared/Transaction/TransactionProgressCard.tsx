@@ -26,6 +26,7 @@ interface TransactionProgressCardProps {
   history?: WorkflowHistory[];
   status?: string;
   employees?: Employee[];
+  isFinal?: boolean;
 }
 
 export default function TransactionProgressCard({
@@ -33,6 +34,7 @@ export default function TransactionProgressCard({
   history = [],
   status = 'N/A',
   employees = [],
+  isFinal = false,
 }: TransactionProgressCardProps) {
   const currentStatus = history.length > 0 
     ? (history[history.length - 1].ToStatus?.StatusName || history[history.length - 1].ToStatusName) 
@@ -45,6 +47,9 @@ export default function TransactionProgressCard({
     : 'Không xác định / Đã hoàn thành';
 
   const calculateWaitTime = () => {
+    if (isFinal) {
+      return 'Đã kết thúc';
+    }
     // Ưu tiên dùng AssigneeChangedAt, nếu chưa có thì dùng tạm UpdatedAt
     const timeRef = transactionNode?.AssigneeChangedAt || transactionNode?.UpdatedAt;
     if (!timeRef) return 'N/A';

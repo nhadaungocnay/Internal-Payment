@@ -557,7 +557,8 @@ export default function RequestDetailPage() {
             transactionNode={request?.TransactionNode} 
             history={history} 
             status={status} 
-            employees={employees} 
+            employees={employees}
+            isFinal={request?.IsFinal || request?.StatusPropertiesJSON?.stopTimer}
           />
         </Col>
       </Row>

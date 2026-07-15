@@ -203,11 +203,13 @@ export class RequestService {
     }
 
     let statusProperties = null;
+    let isFinal = false;
     if (req.TransactionNode?.WorkflowID && req.TransactionNode?.StatusID) {
       const wfs = await this.dataSource.manager.findOne(WorkflowStatus, {
         where: { id: req.TransactionNode.StatusID },
       });
       statusProperties = wfs?.PropertiesJSON;
+      isFinal = wfs?.IsFinal || false;
     }
 
     return {
@@ -215,6 +217,7 @@ export class RequestService {
       RequesterName: requesterName,
       BuyerName: buyerName,
       StatusPropertiesJSON: statusProperties,
+      IsFinal: isFinal,
     };
   }
 
