@@ -75,6 +75,10 @@ These are reusable building blocks called by Layer 2 skills:
 - `persistent-memory/SKILL.md`: When remembering or recalling project knowledge.
 - `mermaid-documentation/SKILL.md`: When generating documentation diagrams.
 - `ponytail-standard/SKILL.md`: When writing or modifying code in WRITE mode. Enforces The Ladder, anti-patterns, debt tracking.
+- `security-audit-standard/SKILL.md`: When writing/modifying auth, payment, or sensitive data endpoints. Full OWASP Top 10.
+- `performance-query-checklist/SKILL.md`: When writing complex TypeORM queries or list endpoints. N+1, pagination, index checks.
+- `frontend-state-standard/SKILL.md`: When creating/modifying Zustand stores, React Context, or state hooks.
+- `docker-deployment-standard/SKILL.md`: When modifying Docker, docker-compose, or environment configs.
 
 ---
 
