@@ -13,36 +13,212 @@ import {
   ReactFlowProvider,
   useReactFlow,
   reconnectEdge,
+  Handle,
+  Position,
+  MarkerType
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { Panel, Group as PanelGroup, Separator as PanelResizeHandle } from 'react-resizable-panels';
-import { Button, Switch, Card, Select, Modal, Form, Input, Tabs, message } from 'antd';
-import { DeleteOutlined, PlusOutlined, MoreOutlined, CheckCircleOutlined, RightCircleOutlined, LayoutOutlined, EditOutlined } from '@ant-design/icons';
+import { Button, Switch, Card, Select, Modal, Form, Input, Tabs, message, Collapse, Space, Dropdown } from 'antd';
+import { DeleteOutlined, PlusOutlined, MoreOutlined, CheckCircleOutlined, RightCircleOutlined, LayoutOutlined, EditOutlined, DownOutlined, RightOutlined } from '@ant-design/icons';
 
-const getNodeStyle = (data: any, categories: any[] = []) => {
-  const categoryCode = data.category || 'IN_PROGRESS';
-  const cat = categories.find(c => c.CategoryCode === categoryCode);
-  if (cat) {
-    return {
-      background: cat.BackgroundColor || '#ffffff',
-      border: `1px solid ${cat.BorderColor || '#d9d9d9'}`,
-      color: cat.TextColor || '#000000',
-      fontWeight: 600,
-      borderRadius: '3px',
-      textTransform: 'uppercase',
-      fontSize: '11px',
-      padding: '10px'
-    };
-  }
-  if (categoryCode === 'TO_DO') return { background: '#f4f5f7', border: '1px solid #dfe1e6', color: '#42526e', fontWeight: 600, borderRadius: '3px', textTransform: 'uppercase', fontSize: '11px', padding: '10px' };
-  if (categoryCode === 'DONE') return { background: '#e3fcef', border: '1px solid #abf5d1', color: '#006644', fontWeight: 600, borderRadius: '3px', textTransform: 'uppercase', fontSize: '11px', padding: '10px' };
-  if (categoryCode === 'DELETED') return { background: '#ffebe6', border: '1px solid #ff5630', color: '#bf2600', fontWeight: 600, borderRadius: '3px', textTransform: 'uppercase', fontSize: '11px', padding: '10px' };
-  
-  return { background: '#deebff', border: '1px solid #b3d4ff', color: '#0747a6', fontWeight: 600, borderRadius: '3px', textTransform: 'uppercase', fontSize: '11px', padding: '10px' };
+const KeyValueEditor = ({ value, onChange }: { value: any, onChange: (val: any) => void }) => {
+  const [items, setItems] = useState<{key: string, value: string}[]>(() => {
+    try {
+      const obj = typeof value === 'string' ? JSON.parse(value || '{}') : (value || {});
+      return Object.keys(obj).map(k => ({ key: k, value: String(obj[k]) }));
+    } catch {
+      return [];
+    }
+  });
+
+  const handleChange = (newItems: {key: string, value: string}[]) => {
+    setItems(newItems);
+    const newObj: Record<string, any> = {};
+    newItems.forEach(item => {
+      if (item.key) {
+        try {
+          newObj[item.key] = JSON.parse(item.value); // Try to parse as JSON (boolean, number)
+        } catch {
+          newObj[item.key] = item.value; // Fallback to string
+        }
+      }
+    });
+    onChange(newObj);
+  };
+
+  return (
+    <div className="space-y-2">
+      {items.map((item, idx) => (
+        <div key={idx} className="flex items-center gap-2">
+          <Input 
+            size="small" 
+            placeholder="Key" 
+            value={item.key} 
+            onChange={e => {
+              const newItems = [...items];
+              newItems[idx].key = e.target.value;
+              handleChange(newItems);
+            }} 
+          />
+          <Input 
+            size="small" 
+            placeholder="Value" 
+            value={item.value} 
+            onChange={e => {
+              const newItems = [...items];
+              newItems[idx].value = e.target.value;
+              handleChange(newItems);
+            }} 
+          />
+          <Button 
+            type="text" 
+            danger 
+            icon={<DeleteOutlined />} 
+            size="small" 
+            onClick={() => {
+              const newItems = items.filter((_, i) => i !== idx);
+              handleChange(newItems);
+            }} 
+          />
+        </div>
+      ))}
+      <Button 
+        type="dashed" 
+        size="small" 
+        icon={<PlusOutlined />} 
+        onClick={() => handleChange([...items, { key: '', value: '' }])}
+        block
+      >
+        Add property
+      </Button>
+    </div>
+  );
 };
 
+const ConditionGroup = ({ 
+  value, 
+  onChange, 
+  onEdit, 
+  onDelete,
+  onAddRuleClick
+}: { 
+  value: any, 
+  onChange: (val: any) => void,
+  onEdit: (script: any, onSave: (v: any) => void) => void,
+  onDelete: () => void,
+  onAddRuleClick?: (onTargetSelected: (script: any) => void) => void
+}) => {
+  const operator = value?.operator || 'AND';
+  const rules = value?.rules || (Array.isArray(value) ? value : []);
+  
+  const handleOperatorChange = (op: string) => {
+    onChange({ operator: op, rules });
+  };
+
+  const handleRuleChange = (idx: number, newRule: any) => {
+    const newRules = [...rules];
+    newRules[idx] = newRule;
+    onChange({ operator, rules: newRules });
+  };
+
+  const handleRuleDelete = (idx: number) => {
+    const newRules = rules.filter((_: any, i: number) => i !== idx);
+    onChange({ operator, rules: newRules });
+  };
+
+  const handleAddChildGroup = () => {
+    onChange({
+      operator,
+      rules: [...rules, { operator: operator === 'AND' ? 'OR' : 'AND', rules: [] }]
+    });
+  };
+
+  const isGroup = (script: any) => script && Array.isArray(script.rules);
+
+  return (
+    <div className="border border-gray-200 rounded-md bg-gray-50 p-3 mb-2 shadow-sm relative">
+      <div className="absolute top-0 bottom-0 left-0 w-1 bg-blue-400 rounded-l-md"></div>
+      <div className="flex justify-between items-center mb-3">
+        <div className="flex items-center gap-2">
+          <Select 
+            size="small" 
+            value={operator}
+            onChange={handleOperatorChange}
+            options={[
+              { value: 'AND', label: 'AND' },
+              { value: 'OR', label: 'OR' }
+            ]}
+            className="w-36 text-[11px] font-bold"
+          />
+          <span className="text-[10px] text-gray-500 font-medium bg-gray-200 px-1.5 py-0.5 rounded">({rules.length})</span>
+        </div>
+        <Dropdown menu={{
+          items: [
+            { key: 'add-rule', label: 'Add rule to group', onClick: () => {
+              if (onAddRuleClick) {
+                onAddRuleClick((scriptToAdd) => {
+                  onChange({ operator, rules: [...rules, scriptToAdd] });
+                });
+              }
+            }},
+            { key: 'add-child', label: 'Add child group', onClick: handleAddChildGroup },
+            { key: 'delete-group', label: 'Remove rule group', danger: true, onClick: onDelete }
+          ]
+        }} trigger={['click']} placement="bottomRight">
+          <Button size="small" icon={<MoreOutlined />} className="text-blue-600 border-blue-200 bg-blue-50" />
+        </Dropdown>
+      </div>
+      
+      <div className="space-y-2 pl-2 border-l-2 border-gray-200 ml-2">
+        {rules.map((script: any, idx: number) => (
+          <div key={idx}>
+            {isGroup(script) ? (
+              <ConditionGroup 
+                value={script} 
+                onChange={(v) => handleRuleChange(idx, v)}
+                onEdit={onEdit}
+                onDelete={() => handleRuleDelete(idx)}
+                onAddRuleClick={onAddRuleClick}
+              />
+            ) : (
+              <div className="border rounded-md overflow-hidden bg-white shadow-sm flex items-center justify-between pr-2">
+                <div className="p-3 flex gap-3 items-start hover:bg-gray-50 cursor-pointer flex-1 min-w-0">
+                  <div className="w-6 h-6 bg-[#172b4d] text-white rounded-[3px] flex items-center justify-center font-bold text-[10px] shrink-0"><LayoutOutlined /></div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[13px] font-semibold text-gray-800 leading-tight mb-1 break-words">{script.ScriptName || script.ScriptCode || script.type || 'Unnamed Condition'}</div>
+                    <div className="text-[11px] text-gray-500 break-words">{script.Description}</div>
+                    {script.Params && Object.keys(script.Params).length > 0 && (
+                      <div className="mt-1 p-1.5 bg-gray-100 rounded border font-mono text-[10px] text-gray-600 break-words">
+                        {JSON.stringify(script.Params)}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-col items-center justify-center shrink-0 border-l pl-2 ml-1 gap-1 py-1">
+                  <Dropdown menu={{
+                    items: [
+                      { key: 'edit', label: 'Edit rule', icon: <EditOutlined />, onClick: () => onEdit(script, (updated) => handleRuleChange(idx, updated)) },
+                      { key: 'delete', label: 'Delete rule', danger: true, icon: <DeleteOutlined />, onClick: () => handleRuleDelete(idx) }
+                    ]
+                  }} trigger={['click']} placement="bottomRight">
+                    <Button type="text" size="small" icon={<MoreOutlined />} className="text-gray-500 hover:bg-gray-200" />
+                  </Dropdown>
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+        {rules.length === 0 && <div className="text-[10px] text-gray-400 italic">Empty group.</div>}
+      </div>
+    </div>
+  );
+};
+import { MultiHandleNode, getNodeStyle } from '@/components/workflow/CustomNode';
+const nodeTypes = { custom: MultiHandleNode };
+
 const initialNodes: any[] = [
-  { id: '1', position: { x: 250, y: 50 }, data: { label: 'Khởi tạo', category: 'TO_DO', allowGlobal: true }, style: getNodeStyle({ category: 'TO_DO' }) },
+  { id: '1', type: 'custom', position: { x: 250, y: 50 }, data: { label: 'Khởi tạo', category: 'TO_DO', allowGlobal: true }, style: getNodeStyle({ category: 'TO_DO' }) },
 ];
 const initialEdges: any[] = [];
 
@@ -111,9 +287,16 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
             n.data.label = n.data.label + ' (Deleted)';
             n.data.category = 'DELETED';
           }
-          return { ...n, style: getNodeStyle(n.data, activeCats) };
+          return { ...n, type: 'custom', style: getNodeStyle(n.data, activeCats) };
         }));
-        setEdges(data.edges);
+        setEdges(data.edges.map((e: any) => ({
+          ...e,
+          sourceHandle: e.data?.ui?.sourceHandle || null,
+          targetHandle: e.data?.ui?.targetHandle || null,
+          type: 'smoothstep',
+          style: { strokeWidth: 2, stroke: '#8993a4' },
+          markerEnd: { type: MarkerType.ArrowClosed, color: '#8993a4' }
+        })));
       }
     } catch (e) {
       console.error(e);
@@ -138,6 +321,8 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
           id: e.id,           // ReactFlow edge id
           source: e.source,   // References node.id
           target: e.target,   // References node.id
+          sourceHandle: e.sourceHandle || null,
+          targetHandle: e.targetHandle || null,
           label: e.label,
           data: e.data,
         })),
@@ -166,7 +351,13 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
 
   const onConnect = useCallback((params: any) => {
     setEdges((eds) => {
-      const newEdge = { ...params, id: `e${params.source}-${params.target}` };
+      const newEdge = { 
+        ...params, 
+        id: `e${params.source}-${params.target}`,
+        type: 'smoothstep',
+        style: { strokeWidth: 2, stroke: '#8993a4' },
+        markerEnd: { type: MarkerType.ArrowClosed, color: '#8993a4' }
+      };
       return addEdge(newEdge, eds);
     });
   }, [setEdges]);
@@ -217,6 +408,7 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
 
       const newNode: any = {
         id: `node-${Date.now()}`,
+        type: 'custom',
         position,
         data: { label: statusObj ? statusObj.StatusName : statusId, editable: false, properties: [], category: categoryCode, allowGlobal: false },
       };
@@ -376,10 +568,11 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
   };
 
   const [isAddRuleModalOpen, setIsAddRuleModalOpen] = useState(false);
+  const [addRuleTarget, setAddRuleTarget] = useState<((script: any) => void) | null>(null);
   const [selectedRuleCategory, setSelectedRuleCategory] = useState('All rules');
 
   const [isEditRuleModalOpen, setIsEditRuleModalOpen] = useState(false);
-  const [editingRule, setEditingRule] = useState<any>(null);
+  const [editingRule, setEditingRule] = useState<{ script: any, onSave: (updatedScript: any) => void } | null>(null);
   const [editRuleForm] = Form.useForm();
 
   const handleSaveRuleEdit = () => {
@@ -398,37 +591,9 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
         }
       }
       
-      const updatedScript = { ...editingRule.script, Params: updatedScriptParams };
-      
-      if (elementType === 'edge' && selectedElement) {
-        const edgeData = selectedElement.data || {};
-        let updatedValue: any;
-
-        if (editingRule.key === 'conditions') {
-          let currentValue = edgeData.conditions;
-          if (Array.isArray(currentValue)) currentValue = { operator: 'AND', rules: currentValue };
-          const updatedRules = [...(currentValue?.rules || [])];
-          updatedRules[editingRule.idx] = updatedScript;
-          updatedValue = { ...currentValue, rules: updatedRules };
-        } else {
-          const currentArray = edgeData[editingRule.key] || [];
-          const updatedArray = [...currentArray];
-          updatedArray[editingRule.idx] = updatedScript;
-          updatedValue = updatedArray;
-        }
-        
-        updateEdgeData(selectedElement.id, 'data', {
-          ...edgeData,
-          [editingRule.key]: updatedValue
-        });
-  
-        setSelectedElement({
-          ...selectedElement,
-          data: {
-            ...edgeData,
-            [editingRule.key]: updatedValue
-          }
-        });
+      const updatedScript = { ...editingRule?.script, Params: updatedScriptParams };
+      if (editingRule?.onSave) {
+        editingRule.onSave(updatedScript);
       }
 
       setIsEditRuleModalOpen(false);
@@ -457,6 +622,17 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
         const fieldName = window.prompt("Nhập tên trường chứa ID người xử lý (VD: AccountantID, DefaultBudgetManagerID, BuyerID):", "AccountantID");
         if (!fieldName) return;
         scriptToAdd.Params = { sourceEntity, fieldName };
+      }
+
+      if (addRuleTarget) {
+        if (scriptToAdd.ScriptType !== 'CONDITION') {
+          message.error('Bạn chỉ có thể thêm điều kiện (CONDITION) vào nhóm này.');
+          return;
+        }
+        addRuleTarget(scriptToAdd);
+        setIsAddRuleModalOpen(false);
+        setAddRuleTarget(null);
+        return;
       }
 
       const edgeData = selectedElement.data || {};
@@ -623,6 +799,7 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
           <Panel defaultSize="60%" minSize="40%">
             <div className="h-full w-full relative" ref={reactFlowWrapper}>
               <ReactFlow
+                nodeTypes={nodeTypes}
                 nodes={nodes}
                 edges={edges}
                 onNodesChange={onNodesChange}
@@ -634,7 +811,11 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
                 onPaneClick={() => { setElementType(null); setSelectedElement(null); }}
                 onDragOver={onDragOver}
                 onDrop={onDrop}
-                defaultEdgeOptions={{ type: 'smoothstep', style: { strokeWidth: 2, stroke: '#8993a4' } }}
+                defaultEdgeOptions={{ 
+                  type: 'smoothstep', 
+                  style: { strokeWidth: 2, stroke: '#8993a4' },
+                  markerEnd: { type: MarkerType.ArrowClosed, color: '#8993a4' }
+                }}
                 fitView
               >
                 <Controls />
@@ -724,20 +905,10 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
                       
                       {showAdvancedJson && (
                         <div>
-                          <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider block mb-1">Thuộc tính mở rộng (JSON)</label>
-                          <Input.TextArea
-                            rows={4}
-                            className="w-full border border-gray-300 p-2 text-sm rounded font-medium font-mono text-gray-700 focus:ring-2 focus:ring-blue-500 outline-none transition-shadow" 
-                            value={typeof selectedElement.data.PropertiesJSON === 'string' ? selectedElement.data.PropertiesJSON : (selectedElement.data.PropertiesJSON ? JSON.stringify(selectedElement.data.PropertiesJSON, null, 2) : '')}
-                            placeholder='{"stopTimer": true}'
-                            onChange={(e) => updateNodeData(selectedElement.id, 'PropertiesJSON', e.target.value)}
-                            onBlur={(e) => {
-                              try {
-                                if (e.target.value) JSON.parse(e.target.value);
-                              } catch (err) {
-                                message.error('PropertiesJSON phải là định dạng JSON hợp lệ');
-                              }
-                            }}
+                          <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider block mb-2">Thuộc tính mở rộng</label>
+                          <KeyValueEditor 
+                            value={selectedElement.data.PropertiesJSON}
+                            onChange={(val) => updateNodeData(selectedElement.id, 'PropertiesJSON', val)}
                           />
                         </div>
                       )}
@@ -851,207 +1022,194 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
                         <Button type="text" size="small" icon={<PlusOutlined />} className="text-gray-500 hover:text-gray-900" onClick={() => setIsAddRuleModalOpen(true)} />
                       </div>
                       
-                      <div className="space-y-5">
-                        {/* Conditions */}
-                        <div>
-                          <div className="flex justify-between items-center mb-1">
-                            <h5 className="text-[13px] font-semibold text-gray-800">Conditions</h5>
-                            <Button size="small" type="link" onClick={() => { setSelectedRuleCategory('CONDITION'); setIsAddRuleModalOpen(true); }}>+ Add Condition</Button>
-                          </div>
-                          <p className="text-[11px] text-gray-500 mb-2">Hide this transition when these aren't met</p>
-                          
-                          {(() => {
-                            const conditionsObj = selectedElement.data?.conditions;
-                            const conditionRules = Array.isArray(conditionsObj) ? conditionsObj : (conditionsObj?.rules || []);
-                            const conditionOperator = Array.isArray(conditionsObj) ? 'AND' : (conditionsObj?.operator || 'AND');
-                            
-                            return (
-                              <div className="space-y-2">
-                                {conditionRules.length > 1 && (
-                                  <div className="flex items-center gap-2 mb-3 bg-blue-50 p-2 rounded border border-blue-100">
-                                    <span className="text-[11px] font-semibold text-blue-800">Match:</span>
-                                    <Select 
-                                      size="small" 
-                                      value={conditionOperator}
-                                      onChange={(val) => {
+                      <Collapse 
+                        defaultActiveKey={['conditions', 'validators', 'postFunctions']} 
+                        ghost 
+                        expandIcon={({ isActive }) => <RightOutlined rotate={isActive ? 90 : 0} className="text-[10px] text-gray-400" />}
+                        className="workflow-rules-collapse"
+                        items={[
+                          {
+                            key: 'conditions',
+                            label: (
+                              <div className="flex justify-between items-center w-full pr-2">
+                                <h5 className="text-[13px] font-semibold text-gray-800">Conditions</h5>
+                                <Button size="small" type="link" onClick={(e) => { e.stopPropagation(); setSelectedRuleCategory('CONDITION'); setIsAddRuleModalOpen(true); }}>+ Add Condition</Button>
+                              </div>
+                            ),
+                            children: (
+                              <div>
+                                <p className="text-[11px] text-gray-500 mb-2">Hide this transition when these aren't met</p>
+                                {(() => {
+                                  const conditionsObj = selectedElement.data?.conditions;
+                                  const conditionRules = Array.isArray(conditionsObj) ? conditionsObj : (conditionsObj?.rules || []);
+                                  const conditionOperator = Array.isArray(conditionsObj) ? 'AND' : (conditionsObj?.operator || 'AND');
+                                  
+                                  if (conditionRules.length === 0) {
+                                    return <div className="text-[11px] text-gray-400 italic p-2 bg-gray-50 rounded border border-dashed">No conditions.</div>;
+                                  }
+
+                                  return (
+                                    <ConditionGroup 
+                                      value={{ operator: conditionOperator, rules: conditionRules }}
+                                      onChange={(newVal) => {
                                         const edgeData = selectedElement.data || {};
-                                        updateEdgeData(selectedElement.id, 'data', {
-                                          ...edgeData,
-                                          conditions: { operator: val, rules: conditionRules }
-                                        });
-                                        setSelectedElement({
-                                          ...selectedElement,
-                                          data: {
-                                            ...edgeData,
-                                            conditions: { operator: val, rules: conditionRules }
-                                          }
-                                        });
+                                        updateEdgeData(selectedElement.id, 'data', { ...edgeData, conditions: newVal });
+                                        setSelectedElement({ ...selectedElement, data: { ...edgeData, conditions: newVal } });
                                       }}
-                                      options={[
-                                        { value: 'AND', label: 'Tất cả điều kiện (AND)' },
-                                        { value: 'OR', label: 'Bất kỳ điều kiện nào (OR)' }
-                                      ]}
-                                      className="w-48 text-[11px]"
+                                      onEdit={(script, onSave) => {
+                                        setEditingRule({ script, onSave });
+                                        editRuleForm.setFieldsValue(
+                                          script.ScriptCode === 'ASSIGN_TO_FIELD' || script.ScriptCode === 'APPROVAL_TRANSITION' 
+                                            ? script.Params 
+                                            : { rawJson: JSON.stringify(script.Params || {}, null, 2) }
+                                        );
+                                        setIsEditRuleModalOpen(true); 
+                                      }}
+                                      onDelete={() => {
+                                        const edgeData = selectedElement.data || {};
+                                        updateEdgeData(selectedElement.id, 'data', { ...edgeData, conditions: { operator: conditionOperator, rules: [] } });
+                                        setSelectedElement({ ...selectedElement, data: { ...edgeData, conditions: { operator: conditionOperator, rules: [] } } });
+                                      }}
+                                      onAddRuleClick={(onTargetSelected) => {
+                                        setSelectedRuleCategory('CONDITION');
+                                        setAddRuleTarget(() => onTargetSelected);
+                                        setIsAddRuleModalOpen(true);
+                                      }}
                                     />
-                                  </div>
-                                )}
-                                
-                                {conditionRules.map((script: any, idx: number) => (
-                                  <div key={idx} className="border rounded-md overflow-hidden bg-white shadow-sm hover:shadow transition-shadow flex items-center justify-between pr-2">
-                                    <div className="p-3 flex gap-3 items-start hover:bg-gray-50 cursor-pointer flex-1 min-w-0">
-                                      <div className="w-6 h-6 bg-[#172b4d] text-white rounded-[3px] flex items-center justify-center font-bold text-[10px] shrink-0"><LayoutOutlined /></div>
-                                      <div className="flex-1 min-w-0">
-                                        <div className="text-[13px] font-semibold text-gray-800 leading-tight mb-1 break-words">{script.ScriptName || script.ScriptCode || script.type || 'Unnamed Condition'}</div>
-                                        <div className="text-[11px] text-gray-500 break-words">{script.Description}</div>
-                                        {script.Params && Object.keys(script.Params).length > 0 && (
-                                          <div className="mt-1 p-1.5 bg-gray-100 rounded border font-mono text-[10px] text-gray-600 break-words">
-                                            {JSON.stringify(script.Params)}
+                                  );
+                                })()}
+                              </div>
+                            )
+                          },
+                          {
+                            key: 'validators',
+                            label: (
+                              <div className="flex justify-between items-center w-full pr-2">
+                                <h5 className="text-[13px] font-semibold text-gray-800">Validators</h5>
+                                <Button size="small" type="link" onClick={(e) => { e.stopPropagation(); setSelectedRuleCategory('VALIDATOR'); setIsAddRuleModalOpen(true); }}>+ Add Validator</Button>
+                              </div>
+                            ),
+                            children: (
+                              <div>
+                                <p className="text-[11px] text-gray-500 mb-2">Validate details before moving the issue</p>
+                                <div className="space-y-2">
+                                  {(selectedElement.data?.validators || []).map((script: any, idx: number) => (
+                                    <div key={idx} className="border rounded-md overflow-hidden bg-white shadow-sm hover:shadow transition-shadow flex items-center justify-between pr-2">
+                                      <div className="p-3 flex gap-3 items-start hover:bg-gray-50 cursor-pointer flex-1 min-w-0">
+                                        <div className="w-6 h-6 bg-[#e3fcef] text-[#006644] rounded-full flex items-center justify-center text-[12px] shrink-0"><CheckCircleOutlined /></div>
+                                        <div className="flex-1 min-w-0">
+                                          <div className="text-[13px] font-semibold text-gray-800 leading-tight mb-1 break-words">{script.ScriptName || script.ScriptCode || script.type || 'Unnamed Validator'}</div>
+                                          <div className="text-[11px] text-gray-500 break-words">{script.Description}</div>
+                                          {script.Params && Object.keys(script.Params).length > 0 && (
+                                            <div className="mt-1 p-1.5 bg-gray-100 rounded border font-mono text-[10px] text-gray-600 break-words">
+                                              {JSON.stringify(script.Params)}
+                                            </div>
+                                          )}
+                                        </div>
+                                      </div>
+                                      <div className="flex flex-col items-center justify-center shrink-0 border-l pl-2 ml-1 gap-1 py-1">
+                                        <Dropdown menu={{
+                                          items: [
+                                            { key: 'edit', label: 'Edit rule', icon: <EditOutlined />, onClick: (e) => {
+                                              e.domEvent.stopPropagation();
+                                              setEditingRule({
+                                                script,
+                                                onSave: (updated) => {
+                                                  const currentArray = selectedElement.data.validators || [];
+                                                  const updatedArray = [...currentArray];
+                                                  updatedArray[idx] = updated;
+                                                  const edgeData = selectedElement.data || {};
+                                                  updateEdgeData(selectedElement.id, 'data', { ...edgeData, validators: updatedArray });
+                                                  setSelectedElement({ ...selectedElement, data: { ...edgeData, validators: updatedArray } });
+                                                }
+                                              }); 
+                                              editRuleForm.setFieldsValue(
+                                                script.ScriptCode === 'ASSIGN_TO_FIELD' || script.ScriptCode === 'APPROVAL_TRANSITION' 
+                                                  ? script.Params 
+                                                  : { rawJson: JSON.stringify(script.Params || {}, null, 2) }
+                                              );
+                                              setIsEditRuleModalOpen(true); 
+                                            } },
+                                            { key: 'delete', label: 'Delete rule', danger: true, icon: <DeleteOutlined />, onClick: (e) => { e.domEvent.stopPropagation(); handleDeleteRule('validators', idx); } }
+                                          ]
+                                        }} trigger={['click']} placement="bottomRight">
+                                          <Button type="text" size="small" icon={<MoreOutlined />} className="text-gray-500 hover:bg-gray-200" onClick={(e) => e.stopPropagation()} />
+                                        </Dropdown>
+                                      </div>
+                                    </div>
+                                  ))}
+                                  {!(selectedElement.data?.validators?.length) && <div className="text-[11px] text-gray-400 italic p-2 bg-gray-50 rounded border border-dashed">No validators.</div>}
+                                </div>
+                              </div>
+                            )
+                          },
+                          {
+                            key: 'postFunctions',
+                            label: (
+                              <div className="flex justify-between items-center w-full pr-2">
+                                <h5 className="text-[13px] font-semibold text-gray-800">Post-functions</h5>
+                                <Button size="small" type="link" onClick={(e) => { e.stopPropagation(); setSelectedRuleCategory('POST_FUNCTION'); setIsAddRuleModalOpen(true); }}>+ Add Post-function</Button>
+                              </div>
+                            ),
+                            children: (
+                              <div>
+                                <p className="text-[11px] text-gray-500 mb-2">Perform actions and move issue to next status</p>
+                                <div className="space-y-2">
+                                  {(selectedElement.data?.postFunctions || []).map((script: any, idx: number) => (
+                                    <div key={idx} className="border rounded-md overflow-hidden bg-white shadow-sm hover:shadow transition-shadow flex items-center justify-between pr-2">
+                                      <div className="p-3 flex gap-3 items-start hover:bg-gray-50 cursor-pointer flex-1 min-w-0">
+                                        <div className="w-6 h-6 bg-[#deebff] text-[#0747a6] rounded-full flex items-center justify-center text-[12px] shrink-0"><RightCircleOutlined /></div>
+                                        <div className="flex-1 min-w-0">
+                                          <div className="text-[13px] font-semibold text-gray-800 leading-tight mb-1 break-words">{script.ScriptName || script.ScriptCode || script.type || 'Unnamed Post-function'}</div>
+                                          <div className="text-[11px] text-gray-500 break-words">
+                                            {script.Description}
+                                            {script.Params?.ApprovalTreeTypeCode && ` (Tree: ${script.Params.ApprovalTreeTypeCode})`}
                                           </div>
-                                        )}
+                                          {script.Params && Object.keys(script.Params).length > 0 && (
+                                            <div className="mt-1 p-1.5 bg-gray-100 rounded border font-mono text-[10px] text-gray-600 break-words">
+                                              {JSON.stringify(script.Params)}
+                                            </div>
+                                          )}
+                                        </div>
+                                      </div>
+                                      <div className="flex flex-col items-center justify-center shrink-0 border-l pl-2 ml-1 gap-1 py-1">
+                                        <Dropdown menu={{
+                                          items: [
+                                            { key: 'edit', label: 'Edit rule', icon: <EditOutlined />, onClick: (e) => {
+                                              e.domEvent.stopPropagation();
+                                              setEditingRule({
+                                                script,
+                                                onSave: (updated) => {
+                                                  const currentArray = selectedElement.data.postFunctions || [];
+                                                  const updatedArray = [...currentArray];
+                                                  updatedArray[idx] = updated;
+                                                  const edgeData = selectedElement.data || {};
+                                                  updateEdgeData(selectedElement.id, 'data', { ...edgeData, postFunctions: updatedArray });
+                                                  setSelectedElement({ ...selectedElement, data: { ...edgeData, postFunctions: updatedArray } });
+                                                }
+                                              }); 
+                                              editRuleForm.setFieldsValue(
+                                                script.ScriptCode === 'ASSIGN_TO_FIELD' || script.ScriptCode === 'APPROVAL_TRANSITION' 
+                                                  ? script.Params 
+                                                  : { rawJson: JSON.stringify(script.Params || {}, null, 2) }
+                                              );
+                                              setIsEditRuleModalOpen(true); 
+                                            } },
+                                            { key: 'delete', label: 'Delete rule', danger: true, icon: <DeleteOutlined />, onClick: (e) => { e.domEvent.stopPropagation(); handleDeleteRule('postFunctions', idx); } }
+                                          ]
+                                        }} trigger={['click']} placement="bottomRight">
+                                          <Button type="text" size="small" icon={<MoreOutlined />} className="text-gray-500 hover:bg-gray-200" onClick={(e) => e.stopPropagation()} />
+                                        </Dropdown>
                                       </div>
                                     </div>
-                                    <div className="flex flex-col items-center justify-center shrink-0 border-l pl-1 ml-1 gap-1 py-1">
-                                      <Button 
-                                        type="text" 
-                                        size="small" 
-                                        icon={<EditOutlined />} 
-                                        className="text-gray-500 hover:text-blue-600"
-                                        onClick={(e) => { 
-                                          e.stopPropagation(); 
-                                          setEditingRule({ key: 'conditions', idx, script }); 
-                                          editRuleForm.setFieldsValue(
-                                            script.ScriptCode === 'ASSIGN_TO_FIELD' || script.ScriptCode === 'APPROVAL_TRANSITION' 
-                                              ? script.Params 
-                                              : { rawJson: JSON.stringify(script.Params || {}, null, 2) }
-                                          );
-                                          setIsEditRuleModalOpen(true); 
-                                        }}
-                                      />
-                                      <Button 
-                                        type="text" 
-                                        danger 
-                                        size="small" 
-                                        icon={<DeleteOutlined />} 
-                                        onClick={(e) => { e.stopPropagation(); handleDeleteRule('conditions', idx); }}
-                                      />
-                                    </div>
-                                  </div>
-                                ))}
-                                {conditionRules.length === 0 && <div className="text-[11px] text-gray-400 italic p-2 bg-gray-50 rounded border border-dashed">No conditions.</div>}
-                              </div>
-                            );
-                          })()}
-                        </div>
-
-                        {/* Validators */}
-                        <div>
-                          <div className="flex justify-between items-center mb-1">
-                            <h5 className="text-[13px] font-semibold text-gray-800">Validators</h5>
-                            <Button size="small" type="link" onClick={() => { setSelectedRuleCategory('VALIDATOR'); setIsAddRuleModalOpen(true); }}>+ Add Validator</Button>
-                          </div>
-                          <p className="text-[11px] text-gray-500 mb-2">Validate details before moving the issue</p>
-                          <div className="space-y-2">
-                            {(selectedElement.data?.validators || []).map((script: any, idx: number) => (
-                              <div key={idx} className="border rounded-md overflow-hidden bg-white shadow-sm hover:shadow transition-shadow flex items-center justify-between pr-2">
-                                <div className="p-3 flex gap-3 items-start hover:bg-gray-50 cursor-pointer flex-1 min-w-0">
-                                  <div className="w-6 h-6 bg-[#e3fcef] text-[#006644] rounded-full flex items-center justify-center text-[12px] shrink-0"><CheckCircleOutlined /></div>
-                                  <div className="flex-1 min-w-0">
-                                    <div className="text-[13px] font-semibold text-gray-800 leading-tight mb-1 break-words">{script.ScriptName || script.ScriptCode || script.type || 'Unnamed Validator'}</div>
-                                    <div className="text-[11px] text-gray-500 break-words">{script.Description}</div>
-                                    {script.Params && Object.keys(script.Params).length > 0 && (
-                                      <div className="mt-1 p-1.5 bg-gray-100 rounded border font-mono text-[10px] text-gray-600 break-words">
-                                        {JSON.stringify(script.Params)}
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-                                <div className="flex flex-col items-center justify-center shrink-0 border-l pl-1 ml-1 gap-1 py-1">
-                                  <Button 
-                                    type="text" 
-                                    size="small" 
-                                    icon={<EditOutlined />} 
-                                    className="text-gray-500 hover:text-blue-600"
-                                    onClick={(e) => { 
-                                      e.stopPropagation(); 
-                                      setEditingRule({ key: 'validators', idx, script }); 
-                                      editRuleForm.setFieldsValue(
-                                        script.ScriptCode === 'ASSIGN_TO_FIELD' || script.ScriptCode === 'APPROVAL_TRANSITION' 
-                                          ? script.Params 
-                                          : { rawJson: JSON.stringify(script.Params || {}, null, 2) }
-                                      );
-                                      setIsEditRuleModalOpen(true); 
-                                    }}
-                                  />
-                                  <Button 
-                                    type="text" 
-                                    danger 
-                                    size="small" 
-                                    icon={<DeleteOutlined />} 
-                                    onClick={(e) => { e.stopPropagation(); handleDeleteRule('validators', idx); }}
-                                  />
+                                  ))}
+                                  {!(selectedElement.data?.postFunctions?.length) && <div className="text-[11px] text-gray-400 italic p-2 bg-gray-50 rounded border border-dashed">No post-functions.</div>}
                                 </div>
                               </div>
-                            ))}
-                            {!(selectedElement.data?.validators?.length) && <div className="text-[11px] text-gray-400 italic p-2 bg-gray-50 rounded border border-dashed">No validators.</div>}
-                          </div>
-                        </div>
-
-                        {/* Post-functions */}
-                        <div>
-                          <div className="flex justify-between items-center mb-1">
-                            <h5 className="text-[13px] font-semibold text-gray-800">Post-functions</h5>
-                            <Button size="small" type="link" onClick={() => { setSelectedRuleCategory('POST_FUNCTION'); setIsAddRuleModalOpen(true); }}>+ Add Post-function</Button>
-                          </div>
-                          <p className="text-[11px] text-gray-500 mb-2">Perform actions and move issue to next status</p>
-                          <div className="space-y-2">
-                            {(selectedElement.data?.postFunctions || []).map((script: any, idx: number) => (
-                              <div key={idx} className="border rounded-md overflow-hidden bg-white shadow-sm hover:shadow transition-shadow flex items-center justify-between pr-2">
-                                <div className="p-3 flex gap-3 items-start hover:bg-gray-50 cursor-pointer flex-1 min-w-0">
-                                  <div className="w-6 h-6 bg-[#deebff] text-[#0747a6] rounded-full flex items-center justify-center text-[12px] shrink-0"><RightCircleOutlined /></div>
-                                  <div className="flex-1 min-w-0">
-                                    <div className="text-[13px] font-semibold text-gray-800 leading-tight mb-1 break-words">{script.ScriptName || script.ScriptCode || script.type || 'Unnamed Post-function'}</div>
-                                    <div className="text-[11px] text-gray-500 break-words">
-                                      {script.Description}
-                                      {script.Params?.ApprovalTreeTypeCode && ` (Tree: ${script.Params.ApprovalTreeTypeCode})`}
-                                    </div>
-                                    {script.Params && Object.keys(script.Params).length > 0 && (
-                                      <div className="mt-1 p-1.5 bg-gray-100 rounded border font-mono text-[10px] text-gray-600 break-words">
-                                        {JSON.stringify(script.Params)}
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-                                <div className="flex flex-col items-center justify-center shrink-0 border-l pl-1 ml-1 gap-1 py-1">
-                                  <Button 
-                                    type="text" 
-                                    size="small" 
-                                    icon={<EditOutlined />} 
-                                    className="text-gray-500 hover:text-blue-600"
-                                    onClick={(e) => { 
-                                      e.stopPropagation(); 
-                                      setEditingRule({ key: 'postFunctions', idx, script }); 
-                                      editRuleForm.setFieldsValue(
-                                        script.ScriptCode === 'ASSIGN_TO_FIELD' || script.ScriptCode === 'APPROVAL_TRANSITION' 
-                                          ? script.Params 
-                                          : { rawJson: JSON.stringify(script.Params || {}, null, 2) }
-                                      );
-                                      setIsEditRuleModalOpen(true); 
-                                    }}
-                                  />
-                                  <Button 
-                                    type="text" 
-                                    danger 
-                                    size="small" 
-                                    icon={<DeleteOutlined />} 
-                                    onClick={(e) => { e.stopPropagation(); handleDeleteRule('postFunctions', idx); }}
-                                  />
-                                </div>
-                              </div>
-                            ))}
-                            {!(selectedElement.data?.postFunctions?.length) && <div className="text-[11px] text-gray-400 italic p-2 bg-gray-50 rounded border border-dashed">No post-functions.</div>}
-                          </div>
-                        </div>
-                      </div>
+                            )
+                          }
+                        ]}
+                      />
                     </div>
                   </div>
                   
@@ -1109,7 +1267,7 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
       <Modal
         title="Add rule"
         open={isAddRuleModalOpen}
-        onCancel={() => setIsAddRuleModalOpen(false)}
+        onCancel={() => { setIsAddRuleModalOpen(false); setAddRuleTarget(null); }}
         footer={null}
         width={800}
         styles={{ body: { padding: 0 } }}

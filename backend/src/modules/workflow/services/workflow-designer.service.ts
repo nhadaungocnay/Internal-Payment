@@ -102,7 +102,7 @@ export class WorkflowDesignerService {
     // Collect existing transition IDs from incoming edges (those that don't start with 'e')
     const incomingExistingEdgeIds = payload.edges
       .map((e) => e.id)
-      .filter((id) => id && !id.startsWith('e'));
+      .filter((id) => id && !id.startsWith('e') && !id.startsWith('xy-'));
 
     const transitionsToDelete = currentTransitions.filter(
       (t) => !incomingExistingEdgeIds.includes(t.id),
@@ -157,13 +157,13 @@ export class WorkflowDesignerService {
 
       status.PropertiesJSON = {
         ...(status.PropertiesJSON || {}),
+        ...customProps, // Merge custom JSON properties first
         ui: {
           position: node.position,
           category: node.data?.category,
           allowGlobal: node.data?.allowGlobal,
         },
         editable: node.data?.editable ?? true,
-        ...customProps, // Merge custom JSON properties directly
       };
 
       status.IsFinal = node.data?.IsFinal || false;
@@ -174,7 +174,7 @@ export class WorkflowDesignerService {
     }
 
     for (const edge of payload.edges) {
-      const isNew = !edge.id || edge.id.startsWith('e');
+      const isNew = !edge.id || edge.id.startsWith('e') || edge.id.startsWith('xy-');
 
       let transition = isNew
         ? new WorkflowStatusTransition()
@@ -196,6 +196,11 @@ export class WorkflowDesignerService {
         conditions: edge.data?.conditions,
         validators: edge.data?.validators,
         postFunctions: edge.data?.postFunctions,
+        ui: {
+          ...(transition.PropertiesJSON?.ui || {}),
+          sourceHandle: edge.sourceHandle || null,
+          targetHandle: edge.targetHandle || null,
+        }
       };
 
       await this.transitionRepo.save(transition);

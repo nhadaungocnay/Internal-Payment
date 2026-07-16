@@ -3,7 +3,7 @@ import { Modal, Spin, message } from 'antd';
 import { ReactFlow, MiniMap, Controls, Background, useNodesState, useEdgesState, MarkerType } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import api from '@/lib/axios';
-
+import { MultiHandleNode, getNodeStyle } from '@/components/workflow/CustomNode';
 interface WorkflowProcessModalProps {
   open: boolean;
   onCancel: () => void;
@@ -42,25 +42,14 @@ export const WorkflowProcessModal: React.FC<WorkflowProcessModalProps> = ({ open
       const payload = diagRes.data;
 
       const reactFlowNodes = (payload.nodes || []).map((n: any) => {
-        const isCurrent = n.savedId === tx.StatusID;
+        const isCurrent = n.id === tx.StatusID;
+        const dataWithCurrent = { ...n.data, isCurrent, label: n.data?.label || n.name };
         return {
           id: n.id,
           position: n.data?.ui?.position || n.position || { x: 0, y: 0 },
-          data: { label: n.data?.label || n.name },
-          type: 'default',
-          style: isCurrent ? {
-            background: '#e6f7ff',
-            border: '2px solid #1890ff',
-            boxShadow: '0 0 10px rgba(24, 144, 255, 0.5)',
-            fontWeight: 'bold',
-            padding: '10px 20px',
-            borderRadius: '8px'
-          } : {
-            background: '#fff',
-            border: '1px solid #d9d9d9',
-            padding: '10px 20px',
-            borderRadius: '8px'
-          }
+          data: dataWithCurrent,
+          type: 'custom',
+          style: getNodeStyle(dataWithCurrent, payload.categories || [])
         };
       });
 
@@ -68,6 +57,8 @@ export const WorkflowProcessModal: React.FC<WorkflowProcessModalProps> = ({ open
         id: e.id,
         source: e.source,
         target: e.target,
+        sourceHandle: e.data?.ui?.sourceHandle || null,
+        targetHandle: e.data?.ui?.targetHandle || null,
         label: e.label || e.data?.label,
         type: 'smoothstep',
         markerEnd: { type: MarkerType.ArrowClosed, color: '#b1b1b7' },
@@ -84,6 +75,8 @@ export const WorkflowProcessModal: React.FC<WorkflowProcessModalProps> = ({ open
     }
   };
 
+  const nodeTypes = React.useMemo(() => ({ custom: MultiHandleNode }), []);
+
   return (
     <Modal
       title={`Sơ đồ Quy trình: ${transaction?.Title || transaction?.TransactionSEQ || ''}`}
@@ -99,6 +92,7 @@ export const WorkflowProcessModal: React.FC<WorkflowProcessModalProps> = ({ open
         </div>
       ) : (
         <ReactFlow
+          nodeTypes={nodeTypes}
           nodes={nodes}
           edges={edges}
           onNodesChange={onNodesChange}
