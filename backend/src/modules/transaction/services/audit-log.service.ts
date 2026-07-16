@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectEntityManager } from '@nestjs/typeorm';
 import { EntityManager, In } from 'typeorm';
+import { User } from '../../../entities/core/User.entity';
+import { Employee } from '../../../entities/master-data/Employee.entity';
 import { TransactionAuditLog } from '../../../entities/transaction/TransactionAuditLog.entity';
 
 export interface AuditLogConfig {
@@ -117,12 +119,14 @@ export class AuditLogService {
       let actionByName = 'Unknown';
       if (actionByUserId) {
         try {
-          const res = await this.manager.query(
-            `SELECT e."EmployeeName" FROM "User" u LEFT JOIN "Employee" e ON u."EmployeeID" = e.id WHERE u.id = $1`,
-            [actionByUserId],
-          );
-          if (res && res.length > 0 && res[0].EmployeeName) {
-            actionByName = res[0].EmployeeName;
+          const result = await this.manager
+            .createQueryBuilder(User, 'u')
+            .leftJoin(Employee, 'e', 'e.id = u.EmployeeID')
+            .where('u.id = :id', { id: actionByUserId })
+            .select('e.EmployeeName', 'EmployeeName')
+            .getRawOne<{ EmployeeName: string }>();
+          if (result?.EmployeeName) {
+            actionByName = result.EmployeeName;
           }
         } catch (e) {
           // ignore error

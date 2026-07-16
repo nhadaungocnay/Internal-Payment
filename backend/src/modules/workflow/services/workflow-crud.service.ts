@@ -1,6 +1,11 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 
 import { Workflow } from '../../../entities/workflow/Workflow.entity';
 import { Status } from '../../../entities/workflow/Status.entity';
@@ -46,9 +51,11 @@ export class WorkflowCrudService {
     if (data.StatusName) {
       const existing = await this.statusRepo
         .createQueryBuilder('status')
-        .where('LOWER(status.StatusName) = LOWER(:name)', { name: data.StatusName })
+        .where('LOWER(status.StatusName) = LOWER(:name)', {
+          name: data.StatusName,
+        })
         .getOne();
-      
+
       if (existing) {
         return existing; // Return existing instead of creating duplicate
       }
@@ -63,12 +70,13 @@ export class WorkflowCrudService {
   }
   async deleteStatus(id: string) {
     // Prevent deletion if used in WorkflowStatus
-    const usedInWorkflow = await this.statusRepo.query(
-      `SELECT count(id) FROM "WorkflowStatus" WHERE "StatusID" = $1`,
-      [id]
-    );
-    if (parseInt(usedInWorkflow[0].count) > 0) {
-      throw new BadRequestException('Không thể xoá vì trạng thái này đang được sử dụng trong bản vẽ Workflow.');
+    const usedCount = await this.statusRepo.manager.count(WorkflowStatus, {
+      where: { StatusID: id },
+    });
+    if (usedCount > 0) {
+      throw new BadRequestException(
+        'Không thể xoá vì trạng thái này đang được sử dụng trong bản vẽ Workflow.',
+      );
     }
 
     await this.statusRepo.delete(id);
