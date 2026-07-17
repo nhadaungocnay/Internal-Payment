@@ -36,3 +36,20 @@ Vì hàm này được sử dụng chung cho nhiều phân hệ (Request, Paymen
 ### Open Items
 - Không có câu hỏi nào bị treo cho phần này.
 ---
+
+## Discussion Session — 11:51
+
+### Context
+Xây dựng hệ thống Bộ lọc Động (Dynamic Filter) dùng chung cho toàn hệ thống Internal Payment. Thiết kế theo mô hình UX "Filter Pills" giống tính năng Advanced Filter của Jira/Notion, giúp giao diện gọn gàng và cho phép kết hợp nhiều tiêu chí lọc linh hoạt.
+
+### Requirements Captured
+## Functional Requirements
+| # | Feature | Description | Priority | Acceptance Criteria |
+|---|---------|-------------|----------|---------------------|
+| FR-6 | Dynamic Filter Component (Frontend) | Xây dựng shared component `<DynamicFilter builderConfig={...} />`. Giao diện có nút `[ + Thêm bộ lọc ]`. Người dùng chọn trường, sau đó giá trị tương ứng sẽ hiển thị dưới dạng Pill (Ví dụ: `Trạng thái: Mua hàng ✕`). | P1 | - Giao diện hiển thị đúng chuẩn UX Filter Pills.<br>- Tự động gom các điều kiện lọc đang active thành cấu trúc JSON hợp lệ. |
+| FR-7 | Dynamic Query Builder (Backend) | Viết Utility ở Backend để nhận tham số bộ lọc động dạng JSON từ API và tự động parse thành mệnh đề `WHERE` của TypeORM QueryBuilder. | P1 | - Hàm Utility xử lý được các toán tử thông dụng (in, eq, like, gte, lte).<br>- Giảm thiểu if/else ở tầng Service. |
+| FR-8 | Áp dụng cho Request List | Áp dụng bộ lọc động này vào màn hình Danh sách Tờ trình (Request List) thay thế ô Search cơ bản, với cấu hình các trường: Trạng thái, Phòng ban, Người đề nghị, Tổng tiền. | P1 | - Màn hình Request List hiển thị được Filter Pills và API gọi chính xác kết quả lọc. |
+
+### Open Items
+- Không có câu hỏi nào bị treo cho phần này.
+---
