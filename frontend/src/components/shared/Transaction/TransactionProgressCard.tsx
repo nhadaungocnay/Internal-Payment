@@ -80,7 +80,7 @@ export default function TransactionProgressCard({
         </div>
         
         <div>
-          <div className="text-xs text-gray-500 mb-1 uppercase font-semibold">Người thực hiện</div>
+          <div className="text-xs text-gray-500 mb-1 uppercase font-semibold">Chờ xử lý bởi</div>
           <div className="font-medium flex items-center gap-2">
             <UserOutlined className="text-gray-400" />
             {assigneeName}

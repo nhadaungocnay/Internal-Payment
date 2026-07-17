@@ -358,7 +358,7 @@ export default function RequestDetailPage() {
                     </div>
                   </Form.Item>
                 </Col>
-                {!isEditing && request?.TransactionNode?.CurrentAssigneeID && (
+                {!isEditing && request?.TransactionNode?.CurrentAssigneeID && status !== 'ĐÃ_DUYỆT_HOÀN_THÀNH' && (
                   <Col span={12}>
                     <Form.Item label="Đang chờ xử lý bởi">
                       <Input 
