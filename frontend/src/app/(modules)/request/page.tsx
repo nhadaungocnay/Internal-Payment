@@ -6,13 +6,24 @@ import { PlusOutlined, SearchOutlined, EyeOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 import dayjs from 'dayjs';
 import { useRouter } from 'next/navigation';
+import DynamicFilter, { FilterFieldConfig } from '@/components/shared/DynamicFilter/DynamicFilter';
 
 export default function RequestListPage() {
   const router = useRouter();
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [total, setTotal] = useState(0);
-  const [filterParams, setFilterParams] = useState({ search: '', page: 1, limit: 10 });
+  const [filterParams, setFilterParams] = useState({ search: '', page: 1, limit: 10, filters: '' });
+
+  const requestFilterConfig: FilterFieldConfig[] = [
+    { key: 'status.Name', label: 'Trạng thái', type: 'select', options: [
+      { label: 'MUA HÀNG', value: 'MUA HÀNG' },
+      { label: 'Đã duyệt hoàn thành', value: 'Đã duyệt hoàn thành' },
+      { label: 'Từ Chối', value: 'Từ Chối' }
+    ], defaultOp: 'in' },
+    { key: 'dept.DepartmentName', label: 'Phòng ban', type: 'text', defaultOp: 'like' },
+    { key: 'req.TotalAmount', label: 'Tổng tiền (>=)', type: 'number', defaultOp: 'gte' }
+  ];
 
   const fetchRequests = async (params = filterParams) => {
     setLoading(true);
@@ -101,6 +112,15 @@ export default function RequestListPage() {
       <div className="flex justify-between items-center mb-4">
         <h1 className="text-2xl font-semibold">Danh sách Tờ trình Mua sắm (Request)</h1>
         <Space>
+          <DynamicFilter 
+            config={requestFilterConfig} 
+            onChange={(filters) => {
+              setFilterParams(prev => {
+                if (prev.filters === filters) return prev;
+                return { ...prev, filters, page: 1 };
+              });
+            }}
+          />
           <Input.Search 
             placeholder="Tìm kiếm tờ trình..." 
             onSearch={val => setFilterParams({ ...filterParams, search: val, page: 1 })} 

@@ -25,6 +25,7 @@ import { Employee } from '../../../entities/master-data/Employee.entity';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 import { WorkflowHistory } from '../../../entities/workflow/WorkflowHistory.entity';
 import { AuditLogService } from '../../transaction/services/audit-log.service';
+import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
 
 @Injectable()
 export class RequestService {
@@ -135,6 +136,10 @@ export class RequestService {
       qb.andWhere('req.Title LIKE :search OR tx.TransactionSEQ LIKE :search', {
         search: `%${query.search}%`,
       });
+    }
+
+    if (query.filters) {
+      applyDynamicFilters(qb, query.filters, 'req');
     }
 
     const page = query.page ? parseInt(query.page) : 1;

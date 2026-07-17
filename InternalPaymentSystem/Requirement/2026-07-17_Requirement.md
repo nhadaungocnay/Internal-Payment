@@ -53,3 +53,19 @@ Xây dựng hệ thống Bộ lọc Động (Dynamic Filter) dùng chung cho to�
 ### Open Items
 - Không có câu hỏi nào bị treo cho phần này.
 ---
+
+## Discussion Session — 13:25
+
+### Context
+Chuyển đổi cấu hình hiển thị của Bộ lọc Động (Dynamic Filter) từ trạng thái Hardcode (trong Frontend) sang dạng Data-driven (được quản lý bởi Database). Thay vì tạo cấu trúc bảng phức tạp, hệ thống sẽ sử dụng bảng `SystemConfig` có sẵn để lưu chuỗi JSON cấu hình theo từng Module (Ví dụ: `REQUEST_FILTER`). Frontend sẽ gọi API lấy JSON này để render các Dropdown trường cần lọc. Điều này giúp Admin có quyền tùy biến bộ lọc cho mọi trang mà không cần lập trình viên can thiệp sửa code.
+
+### Requirements Captured
+## Functional Requirements
+| # | Feature | Description | Priority | Acceptance Criteria |
+|---|---------|-------------|----------|---------------------|
+| FR-9 | Cấu hình Filter bằng SystemConfig (Backend) | Dùng bảng `SystemConfig` để lưu cấu hình bộ lọc. Tạo seed data ban đầu với `ConfigKey` = `REQUEST_FILTER` và `Value` là mảng JSON cấu hình của màn hình Tờ trình Mua sắm. Đảm bảo API `GET /v1/system-configs/:key` hoạt động. | P1 | - Có bản ghi JSON trong DB cho `REQUEST_FILTER`.<br>- API trả về đúng chuỗi JSON. |
+| FR-10 | Áp dụng SystemConfig cho DynamicFilter (Frontend) | Cập nhật màn hình Danh sách Tờ trình (hoặc viết hook dùng chung). Trước khi render `<DynamicFilter>`, trang sẽ gọi API lấy cấu hình từ Backend, parse JSON và truyền vào prop `config`. | P1 | - Dropdown của nút `[+ Thêm bộ lọc]` được render từ dữ liệu API trả về, không còn hardcode trong `page.tsx`. |
+
+### Open Items
+- Không có câu hỏi nào bị treo.
+---

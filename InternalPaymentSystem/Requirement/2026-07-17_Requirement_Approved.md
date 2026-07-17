@@ -24,3 +24,15 @@
 - Giao diện hiển thị đúng chuẩn UX Filter Pills, tự gom data thành JSON hợp lệ.
 - Hàm Utility Backend xử lý được các toán tử thông dụng (in, eq, like, gte, lte).
 - Màn hình Request List hiển thị được Filter Pills và API gọi chính xác kết quả lọc.
+
+## Approved Items — 2026-07-17 13:26
+
+| # | Requirement | Priority | Approved By |
+|---|-------------|----------|-------------|
+| FR-9 | Cấu hình Filter bằng SystemConfig (Backend) | P1 | User |
+| FR-10 | Áp dụng SystemConfig cho DynamicFilter (Frontend) | P1 | User |
+
+### Acceptance Criteria
+- Có bản ghi JSON trong bảng `SystemConfig` cho key `REQUEST_FILTER`.
+- API `GET /v1/system-configs/:key` hoạt động và trả về đúng chuỗi JSON.
+- Dropdown của nút `[+ Thêm bộ lọc]` trên UI được render động từ dữ liệu API trả về, không còn hardcode trong `page.tsx`.
