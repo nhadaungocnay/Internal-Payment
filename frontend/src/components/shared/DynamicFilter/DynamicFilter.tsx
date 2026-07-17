@@ -1,12 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Dropdown, Button, Space, Select, Input, InputNumber, MenuProps } from 'antd';
 import { PlusOutlined, CloseOutlined } from '@ant-design/icons';
+import api from '@/lib/axios';
 
 export interface FilterFieldConfig {
   key: string;
   label: string;
-  type: 'text' | 'number' | 'select' | 'date';
+  type: 'text' | 'number' | 'select' | 'date' | 'api-select';
   options?: { label: string; value: any }[]; // Used if type === 'select'
+  apiUrl?: string; // Used if type === 'api-select'
+  labelField?: string; // Used if type === 'api-select'
+  valueField?: string; // Used if type === 'api-select'
   defaultOp?: 'eq' | 'in' | 'like' | 'gte' | 'lte';
 }
 
@@ -18,12 +22,68 @@ export interface ActiveFilter {
   op: string;
   value: any;
   options?: any[];
+  apiUrl?: string;
+  labelField?: string;
+  valueField?: string;
 }
 
 interface DynamicFilterProps {
   config: FilterFieldConfig[];
   onChange: (filtersJSON: string) => void;
 }
+
+interface AsyncSelectFilterProps {
+  apiUrl: string;
+  valueField?: string;
+  labelField?: string;
+  value: any;
+  onChange: (val: any) => void;
+}
+
+const AsyncSelectFilter = ({ apiUrl, valueField = 'id', labelField = 'name', value, onChange }: AsyncSelectFilterProps) => {
+  const [options, setOptions] = useState<{ label: string; value: any }[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const res = await api.get(apiUrl);
+        const rawData = Array.isArray(res.data) ? res.data : (res.data?.data || []);
+        if (active) {
+          setOptions(rawData.map((item: any) => ({
+            label: item[labelField] || item.name || item.id,
+            value: item[valueField] || item.id
+          })));
+        }
+      } catch (err) {
+        console.error('Failed to load filter options from ' + apiUrl, err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    fetchData();
+    return () => {
+      active = false;
+    };
+  }, [apiUrl, valueField, labelField]);
+
+  return (
+    <Select
+      mode="multiple"
+      size="small"
+      variant="borderless"
+      placeholder={loading ? 'Đang tải...' : 'Chọn...'}
+      value={value}
+      onChange={onChange}
+      options={options}
+      loading={loading}
+      style={{ minWidth: 120 }}
+      dropdownMatchSelectWidth={false}
+    />
+  );
+};
 
 export default function DynamicFilter({ config, onChange }: DynamicFilterProps) {
   const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
@@ -32,7 +92,7 @@ export default function DynamicFilter({ config, onChange }: DynamicFilterProps) 
 
   // Notify parent on change
   useEffect(() => {
-    const validFilters = activeFilters.filter(f => f.value !== undefined && f.value !== null && f.value !== '');
+    const validFilters = activeFilters.filter(f => f.value !== undefined && f.value !== null && (Array.isArray(f.value) ? f.value.length > 0 : f.value !== ''));
     const jsonStr = JSON.stringify(validFilters.map(f => ({
       field: f.field,
       op: f.op,
@@ -49,15 +109,17 @@ export default function DynamicFilter({ config, onChange }: DynamicFilterProps) 
     const fieldConf = config.find(c => c.key === info.key);
     if (!fieldConf) return;
 
-    // Check if already exists to avoid duplicate pills for same field, or allow it. We'll allow it.
     const newFilter: ActiveFilter = {
       id: Math.random().toString(36).substring(7),
       field: fieldConf.key,
       label: fieldConf.label,
       type: fieldConf.type,
-      op: fieldConf.defaultOp || (fieldConf.type === 'text' ? 'like' : fieldConf.type === 'select' ? 'in' : 'eq'),
-      value: fieldConf.type === 'select' ? [] : '',
-      options: fieldConf.options
+      op: fieldConf.defaultOp || (fieldConf.type === 'text' ? 'like' : (fieldConf.type === 'select' || fieldConf.type === 'api-select') ? 'in' : 'eq'),
+      value: (fieldConf.type === 'select' || fieldConf.type === 'api-select') ? [] : '',
+      options: fieldConf.options,
+      apiUrl: fieldConf.apiUrl,
+      labelField: fieldConf.labelField,
+      valueField: fieldConf.valueField
     };
 
     setActiveFilters([...activeFilters, newFilter]);
@@ -95,6 +157,15 @@ export default function DynamicFilter({ config, onChange }: DynamicFilterProps) 
                 options={f.options}
                 style={{ minWidth: 100 }}
                 dropdownMatchSelectWidth={false}
+              />
+            )}
+            {f.type === 'api-select' && (
+              <AsyncSelectFilter
+                apiUrl={f.apiUrl || ''}
+                labelField={f.labelField}
+                valueField={f.valueField}
+                value={f.value}
+                onChange={(val) => handleValueChange(f.id, val)}
               />
             )}
             {f.type === 'text' && (
