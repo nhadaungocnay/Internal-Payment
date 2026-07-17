@@ -52,10 +52,24 @@ const AsyncSelectFilter = ({ apiUrl, valueField = 'id', labelField = 'name', val
         const res = await api.get(apiUrl);
         const rawData = Array.isArray(res.data) ? res.data : (res.data?.data || []);
         if (active) {
-          setOptions(rawData.map((item: any) => ({
-            label: item[labelField] || item.name || item.id,
-            value: item[valueField] || item.id
-          })));
+          setOptions(rawData.map((item: any) => {
+            let label = item[labelField];
+            if (!label) {
+              if (item.Period && item.Budget) {
+                label = `${item.Period.PeriodName} - ${item.Budget.BudgetName}`;
+              } else if (item.Budget) {
+                label = item.Budget.BudgetName;
+              } else if (item.Period) {
+                label = item.Period.PeriodName;
+              } else {
+                label = item.name || item.id;
+              }
+            }
+            return {
+              label,
+              value: item[valueField] || item.id
+            };
+          }));
         }
       } catch (err) {
         console.error('Failed to load filter options from ' + apiUrl, err);

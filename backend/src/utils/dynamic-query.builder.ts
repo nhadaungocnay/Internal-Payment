@@ -38,7 +38,7 @@ export function applyDynamicFilters<T extends ObjectLiteral>(
           break;
         case 'in':
           if (Array.isArray(filter.value) && filter.value.length > 0) {
-            qb.andWhere(`${fieldPath} IN (:${paramName})`, { [paramName]: filter.value });
+            qb.andWhere(`${fieldPath} IN (:...${paramName})`, { [paramName]: filter.value });
           }
           break;
         case 'like':
