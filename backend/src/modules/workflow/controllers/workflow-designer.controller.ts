@@ -1,6 +1,8 @@
-import { Controller, Get, Put, Param, Body } from '@nestjs/common';
+import { Controller, Get, Put, Param, Body, UseGuards } from '@nestjs/common';
+import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { WorkflowDesignerService } from '../services/workflow-designer.service';
 
+@UseGuards(JwtAuthGuard)
 @Controller('v1/workflows/:id/diagram')
 export class WorkflowDesignerController {
   constructor(

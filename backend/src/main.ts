@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import helmet from 'helmet';
 import { winstonLogger } from './logger/winston.logger';
 import { GlobalExceptionFilter } from './utils/filters/global-exception.filter';
 import { EmptyStringToNullPipe } from './utils/pipes/empty-string.pipe';
@@ -11,8 +12,14 @@ async function bootstrap() {
     logger: winstonLogger,
   });
 
+  // Security Headers
+  app.use(helmet());
+
   // Enable CORS
-  app.enableCors();
+  app.enableCors({
+    origin: process.env.CORS_ORIGIN || 'http://localhost:3001',
+    credentials: true,
+  });
 
   // Validation Pipe & Empty String Sanitization
   app.useGlobalPipes(

@@ -6,9 +6,12 @@ import {
   Param,
   Delete,
   Query,
+  UseGuards,
 } from '@nestjs/common';
+import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { BudgetTransferService } from '../services/budget-transfer.service';
 
+@UseGuards(JwtAuthGuard)
 @Controller('v1/budgets/transfers')
 export class BudgetTransferController {
   constructor(private readonly service: BudgetTransferService) {}

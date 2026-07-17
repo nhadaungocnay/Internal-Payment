@@ -8,7 +8,9 @@ import {
   Body,
   Query,
   BadRequestException,
+  UseGuards,
 } from '@nestjs/common';
+import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Not } from 'typeorm';
@@ -18,6 +20,7 @@ import { TransactionTypeCategory } from '../../../entities/transaction/Transacti
 import { Workflow } from '../../../entities/workflow/Workflow.entity';
 
 @ApiTags('Transaction Types')
+@UseGuards(JwtAuthGuard)
 @Controller('v1/transaction-types')
 export class TransactionTypeController {
   constructor(

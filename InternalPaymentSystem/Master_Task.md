@@ -100,3 +100,4 @@ Tài liệu này chi tiết hóa 71 Functional Requirements (FR), 20 Business Ru
 - [ ] `[QA]` Test FR-WF-09: Sandbox timeout test (Infinite loop test).
 - [ ] `[QA]` Test FR-PAY-06: Chống Double Payment test.
 - [ ] `[DBA]` Tối ưu NFR-08: Indexing cho Full-Text Search.
+- [x] `[SEC]` Security Audit (OWASP Top 10): Áp dụng Helmet, Throttler, Auth Guard.

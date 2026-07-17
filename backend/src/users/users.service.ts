@@ -20,6 +20,7 @@ export class UsersService {
 
   async findAll(): Promise<User[]> {
     return this.usersRepository.find({
+      select: { id: true, Username: true, EmployeeID: true, Active: true },
       order: { Username: 'ASC' },
     });
   }

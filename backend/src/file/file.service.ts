@@ -26,7 +26,11 @@ export class FileService {
   }
 
   async getFile(id: string) {
-    const filePath = path.join(this.uploadPath, id);
+    const safeName = path.basename(id);
+    const filePath = path.join(this.uploadPath, safeName);
+    if (!filePath.startsWith(this.uploadPath)) {
+      throw new NotFoundException('Invalid file path');
+    }
     if (!fs.existsSync(filePath)) {
       throw new NotFoundException('File not found');
     }

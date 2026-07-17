@@ -3,6 +3,8 @@ dotenv.config();
 
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { SystemSeedService } from './system-config/system-seed.service';
@@ -92,6 +94,10 @@ import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.
 
 @Module({
   imports: [
+    ThrottlerModule.forRoot([{
+      ttl: 60000,
+      limit: 100,
+    }]),
     TypeOrmModule.forRoot(
       (process.env.DB_TYPE || 'better-sqlite3') === 'mssql'
         ? {
@@ -331,6 +337,13 @@ import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.
     AdvancePaymentModule,
   ],
   controllers: [AppController],
-  providers: [AppService, SystemSeedService],
+  providers: [
+    AppService,
+    SystemSeedService,
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+  ],
 })
 export class AppModule {}

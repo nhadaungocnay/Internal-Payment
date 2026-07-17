@@ -25,7 +25,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       const res = exception.getResponse();
       message = typeof res === 'string' ? res : (res as any).message || res;
     } else if (exception instanceof Error) {
-      message = exception.message;
+      // M-02: Do not expose raw internal error message to client.
+      // But log the real error message on server side.
+      message = 'Internal server error';
     }
 
     this.logger.error(
