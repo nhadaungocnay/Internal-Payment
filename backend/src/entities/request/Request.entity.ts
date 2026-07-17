@@ -5,6 +5,7 @@ import {
   JoinColumn,
   OneToMany,
   Index,
+  AfterLoad,
 } from 'typeorm';
 import { BaseEntity } from '../core/Base.entity';
 import { Transaction } from '../transaction/Transaction.entity';
@@ -12,6 +13,7 @@ import { Department } from '../master-data/Department.entity';
 import { BudgetPeriod } from '../budget/BudgetPeriod.entity';
 import { ApprovalTree } from '../master-data/ApprovalTree.entity';
 import { RequestDetail } from './RequestDetail.entity';
+import { readNumberToWords } from '../../utils/number-to-words.util';
 
 @Entity('Request')
 export class Request extends BaseEntity {
@@ -91,4 +93,13 @@ export class Request extends BaseEntity {
 
   @OneToMany(() => RequestDetail, (detail) => detail.Request, { cascade: true })
   Details: RequestDetail[];
+
+  TotalAmountText?: string;
+
+  @AfterLoad()
+  addTotalAmountText() {
+    if (this.TotalAmount !== undefined && this.TotalAmount !== null) {
+      this.TotalAmountText = readNumberToWords(Number(this.TotalAmount));
+    }
+  }
 }

@@ -351,11 +351,16 @@ export default function RequestDetailPage() {
                     </Form.Item>
                   )}
                 </Col>
-                <Col span={12}>
+                <Col span={24}>
                   <Form.Item label="Tổng tiền">
                     <div className="text-xl font-bold text-blue-600">
                       {Number(request?.TotalAmount || 0).toLocaleString()} VNĐ
                     </div>
+                    {request?.TotalAmountText && (
+                      <div className="text-sm italic text-gray-500 mt-1">
+                        (Bằng chữ: {request.TotalAmountText} đồng)
+                      </div>
+                    )}
                   </Form.Item>
                 </Col>
                 {!isEditing && request?.TransactionNode?.CurrentAssigneeID && status !== 'ĐÃ_DUYỆT_HOÀN_THÀNH' && (
