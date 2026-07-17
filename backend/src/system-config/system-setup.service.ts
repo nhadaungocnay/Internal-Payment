@@ -84,6 +84,11 @@ export class SystemSetupService {
         { key: 'SMTP_PORT', value: dto.smtpPort || '', type: 'string' },
         { key: 'SMTP_USER', value: dto.smtpUser || '', type: 'string' },
         { key: 'SMTP_PASS', value: dto.smtpPass || '', type: 'string' },
+        {
+          key: 'REQUEST_FILTER',
+          value: '[{"key":"status.Name","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ Chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"dept.DepartmentName","label":"Phòng ban","type":"text","defaultOp":"like"},{"key":"req.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
+          type: 'JSON',
+        },
       ];
 
       for (const conf of configs) {

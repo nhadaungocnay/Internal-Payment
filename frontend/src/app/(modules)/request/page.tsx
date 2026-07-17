@@ -14,16 +14,42 @@ export default function RequestListPage() {
   const [loading, setLoading] = useState(false);
   const [total, setTotal] = useState(0);
   const [filterParams, setFilterParams] = useState({ search: '', page: 1, limit: 10, filters: '' });
+  const [requestFilterConfig, setRequestFilterConfig] = useState<FilterFieldConfig[]>([]);
 
-  const requestFilterConfig: FilterFieldConfig[] = [
-    { key: 'status.Name', label: 'Trạng thái', type: 'select', options: [
-      { label: 'MUA HÀNG', value: 'MUA HÀNG' },
-      { label: 'Đã duyệt hoàn thành', value: 'Đã duyệt hoàn thành' },
-      { label: 'Từ Chối', value: 'Từ Chối' }
-    ], defaultOp: 'in' },
-    { key: 'dept.DepartmentName', label: 'Phòng ban', type: 'text', defaultOp: 'like' },
-    { key: 'req.TotalAmount', label: 'Tổng tiền (>=)', type: 'number', defaultOp: 'gte' }
-  ];
+  useEffect(() => {
+    const fetchFilterConfig = async () => {
+      try {
+        let res;
+        try {
+          res = await api.get('/v1/system-config/REQUEST_FILTER');
+        } catch (err: any) {
+          if (err.response?.status === 404) {
+            // Fallback for un-restarted backend
+            res = await api.get('/system-config/REQUEST_FILTER');
+          } else {
+            throw err;
+          }
+        }
+        
+        console.log('Filter Config API Response:', res?.data);
+        
+        let configStr = null;
+        if (res?.data?.ConfigValue) configStr = res.data.ConfigValue;
+        else if (res?.data?.data?.ConfigValue) configStr = res.data.data.ConfigValue;
+        else if (res?.data && typeof res.data === 'string') configStr = res.data;
+        else if (res?.data?.value) configStr = res.data.value;
+
+        if (configStr) {
+          setRequestFilterConfig(JSON.parse(configStr));
+        } else {
+          console.error('ConfigValue not found in response:', res?.data);
+        }
+      } catch (err) {
+        console.error('Failed to load filter config', err);
+      }
+    };
+    fetchFilterConfig();
+  }, []);
 
   const fetchRequests = async (params = filterParams) => {
     setLoading(true);

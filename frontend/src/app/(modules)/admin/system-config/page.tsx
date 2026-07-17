@@ -13,7 +13,13 @@ export default function SystemConfigPage() {
   const fetchConfigs = async () => {
     setLoading(true);
     try {
-      const res = await apiClient.get('/system-config');
+      let res;
+      try {
+        res = await apiClient.get('/v1/system-config');
+      } catch (err: any) {
+        if (err.response?.status === 404) res = await apiClient.get('/system-config');
+        else throw err;
+      }
       setData(res.data);
     } catch (error) {
       message.error('Failed to load configs');
@@ -28,7 +34,12 @@ export default function SystemConfigPage() {
 
   const handleDelete = async (key: string) => {
     try {
-      await apiClient.delete(`/system-config/${key}`);
+      try {
+        await apiClient.delete(`/v1/system-config/${key}`);
+      } catch (err: any) {
+        if (err.response?.status === 404) await apiClient.delete(`/system-config/${key}`);
+        else throw err;
+      }
       message.success('Deleted successfully');
       fetchConfigs();
     } catch (e) {
@@ -38,12 +49,19 @@ export default function SystemConfigPage() {
 
   const onSave = async (values: any) => {
     try {
-      await apiClient.post('/system-config', {
+      const payload = {
         key: values.ConfigKey,
         value: values.ConfigValue,
         type: values.DataType,
         description: values.Description,
-      });
+      };
+      
+      try {
+        await apiClient.post('/v1/system-config', payload);
+      } catch (err: any) {
+        if (err.response?.status === 404) await apiClient.post('/system-config', payload);
+        else throw err;
+      }
       message.success('Saved successfully');
       setIsModalOpen(false);
       form.resetFields();

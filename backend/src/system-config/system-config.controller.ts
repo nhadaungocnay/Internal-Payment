@@ -14,7 +14,7 @@ import { ApiTags } from '@nestjs/swagger';
 
 @ApiTags('SystemConfig')
 @UseGuards(JwtAuthGuard)
-@Controller('system-config')
+@Controller('v1/system-config')
 export class SystemConfigController {
   constructor(private readonly configService: SystemConfigService) {}
 
