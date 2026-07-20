@@ -14,11 +14,23 @@ export default function UsersClient() {
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null);
   const [editingEmail, setEditingEmail] = useState<string>('');
   const [editingPhoneNumber, setEditingPhoneNumber] = useState<string>('');
+  const [rolesList, setRolesList] = useState<any[]>([]);
+  const [selectedRoleIds, setSelectedRoleIds] = useState<string[]>([]);
 
   useEffect(() => {
     fetchUsers();
     fetchEmployees();
+    fetchRoles();
   }, []);
+
+  const fetchRoles = async () => {
+    try {
+      const res = await apiClient.get('/roles');
+      setRolesList(res.data);
+    } catch (error) {
+      console.error(error);
+    }
+  };
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -47,6 +59,7 @@ export default function UsersClient() {
     setSelectedEmployeeId(record.EmployeeID);
     setEditingEmail(record.Email || '');
     setEditingPhoneNumber(record.PhoneNumber || '');
+    setSelectedRoleIds(record.RoleIDs || []);
     setIsModalOpen(true);
   };
 
@@ -56,6 +69,7 @@ export default function UsersClient() {
         EmployeeID: selectedEmployeeId,
         Email: editingEmail,
         PhoneNumber: editingPhoneNumber,
+        RoleIDs: selectedRoleIds,
       });
       message.success('Cập nhật người dùng thành công');
       setIsModalOpen(false);
@@ -81,6 +95,17 @@ export default function UsersClient() {
       title: 'Điện thoại',
       dataIndex: 'PhoneNumber',
       key: 'PhoneNumber',
+    },
+    {
+      title: 'Vai trò (Roles)',
+      key: 'RoleIDs',
+      render: (_: any, record: any) => {
+        if (!record.RoleIDs || record.RoleIDs.length === 0) return <Tag>Chưa phân quyền</Tag>;
+        return record.RoleIDs.map((rId: string) => {
+          const r = rolesList.find(role => role.id === rId);
+          return r ? <Tag color="geekblue" key={rId}>{r.RoleCode}</Tag> : null;
+        });
+      },
     },
     {
       title: 'Nhân viên (Mapped)',
@@ -168,6 +193,19 @@ export default function UsersClient() {
           placeholder="Nhập số điện thoại"
           value={editingPhoneNumber}
           onChange={(e) => setEditingPhoneNumber(e.target.value)}
+        />
+        
+        <div style={{ marginBottom: 8, marginTop: 16 }}>Phân quyền hệ thống:</div>
+        <Select
+          mode="multiple"
+          style={{ width: '100%' }}
+          placeholder="Chọn các vai trò"
+          value={selectedRoleIds}
+          onChange={(vals) => setSelectedRoleIds(vals)}
+          options={rolesList.map((r: any) => ({
+            value: r.id,
+            label: `${r.RoleCode} - ${r.RoleName}`,
+          }))}
         />
       </Modal>
     </div>

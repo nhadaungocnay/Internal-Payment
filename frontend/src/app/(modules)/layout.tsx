@@ -22,6 +22,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import GlobalSearchBar from '@/components/transaction/GlobalSearchBar';
 
 import { getMenuItems } from '@/lib/menu-config';
+import { apiClient } from '@/lib/axios';
 
 import { io, Socket } from 'socket.io-client';
 
@@ -30,9 +31,45 @@ const { Header, Sider, Content } = Layout;
 export default function ModulesLayout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [openKeys, setOpenKeys] = useState<string[]>([]);
+  const [allowedMenuPaths, setAllowedMenuPaths] = useState<string[]>([]);
   const { user, logout } = useAuthStore();
   const router = useRouter();
   const pathname = usePathname();
+
+  useEffect(() => {
+    const initAuthAndMenus = async () => {
+      let currentUser = user;
+      const token = localStorage.getItem('access_token');
+      if (!token) {
+        router.push('/login');
+        return;
+      }
+
+      if (!currentUser) {
+        try {
+          const profileRes = await apiClient.get('/auth/me');
+          useAuthStore.getState().login(token, profileRes.data);
+          currentUser = profileRes.data;
+        } catch (e) {
+          console.error('Failed to fetch profile', e);
+          logout();
+          router.push('/login');
+          return;
+        }
+      }
+
+      if (currentUser) {
+        try {
+          const res = await apiClient.get('/menus/my-menus');
+          setAllowedMenuPaths(res.data.map((m: any) => m.RoutePath));
+        } catch (e) {
+          console.error('Failed to fetch menus', e);
+        }
+      }
+    };
+
+    initAuthAndMenus();
+  }, [user, router, logout]);
 
   useEffect(() => {
     const token = localStorage.getItem('access_token');
@@ -126,7 +163,20 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
     ],
   };
 
-  const menuItems = getMenuItems(router);
+  const allMenuItems = getMenuItems(router);
+  const filterMenu = (items: any[], allowedPaths: string[]): any[] => {
+    return items.filter(item => {
+      if (allowedPaths.includes(item.key)) return true;
+      if (item.children) {
+        item.children = filterMenu(item.children, allowedPaths);
+        return item.children.length > 0;
+      }
+      return false;
+    });
+  };
+  
+  const menuItems = allowedMenuPaths.length > 0 ? filterMenu(allMenuItems, allowedMenuPaths) : [];
+
 
   return (
     <Layout className="h-screen overflow-hidden">

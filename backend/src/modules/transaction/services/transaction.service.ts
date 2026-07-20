@@ -277,8 +277,10 @@ export class TransactionService {
 
       const isApprover = await this.checkIfUserIsInApprovalFlow(tx.id, currentUser);
       const isWatcher = await this.checkIfUserIsWatcher(tx.id, currentUser.id);
+      
+      const hasGlobalAccess = currentUser.roles?.some((r: string) => ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r));
 
-      if (!isCreator && !isBuyer && !isApprover && !isWatcher) {
+      if (!hasGlobalAccess && !isCreator && !isBuyer && !isApprover && !isWatcher) {
         throw new ForbiddenException('Bạn không có quyền truy cập tờ trình này.');
       }
     }

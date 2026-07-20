@@ -92,6 +92,8 @@ import { PaymentDetail } from './entities/advance-payment/PaymentDetail.entity';
 import { AdvancePayment } from './entities/advance-payment/AdvancePayment.entity';
 import { AccountingCategoryApprover } from './entities/advance-payment/AccountingCategoryApprover.entity';
 import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.module';
+import { RolesModule } from './roles/roles.module';
+import { MenusModule } from './menus/menus.module';
 
 @Module({
   imports: [
@@ -340,6 +342,8 @@ import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.
     WorkflowModule,
     RequestModule,
     AdvancePaymentModule,
+    RolesModule,
+    MenusModule,
   ],
   controllers: [AppController],
   providers: [

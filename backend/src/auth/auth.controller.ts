@@ -1,5 +1,6 @@
-import { Controller, Request, Post, UseGuards, Body } from '@nestjs/common';
+import { Controller, Request, Post, Get, UseGuards, Body } from '@nestjs/common';
 import { LocalAuthGuard } from './guards/local-auth.guard';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { AuthService } from './auth.service';
 import { ApiTags, ApiBody, ApiOperation } from '@nestjs/swagger';
 import { LoginDto } from './dto/login.dto';
@@ -17,5 +18,12 @@ export class AuthController {
   @ApiBody({ type: LoginDto })
   async login(@Request() req: any) {
     return this.authService.login(req.user);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('me')
+  @ApiOperation({ summary: 'Get current logged-in user profile' })
+  async getProfile(@Request() req: any) {
+    return req.user;
   }
 }

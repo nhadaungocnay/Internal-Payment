@@ -18,6 +18,16 @@ export class UsersService {
     return this.usersRepository.findOne({ where: { id: id } });
   }
 
+  async getUserRoles(userId: string): Promise<string[]> {
+    const roles = await this.usersRepository.manager.query(
+      `SELECT r."RoleCode" FROM "Role" r
+       INNER JOIN "UserRole" ur ON r.id = ur."RoleID"
+       WHERE ur."UserID" = $1`,
+      [userId]
+    );
+    return roles.map((r: any) => r.RoleCode);
+  }
+
   async findAll(): Promise<any[]> {
     const users = await this.usersRepository.find({
       select: { id: true, Username: true, EmployeeID: true, Active: true, Email: true, PhoneNumber: true },
@@ -48,6 +58,12 @@ export class UsersService {
         }
       }
 
+      const userRoles = await this.usersRepository.manager.query(
+        `SELECT "RoleID" FROM "UserRole" WHERE "UserID" = $1`,
+        [u.id]
+      );
+      const roleIds = userRoles.map((r: any) => r.RoleID);
+
       result.push({
         id: u.id,
         Username: u.Username,
@@ -58,21 +74,35 @@ export class UsersService {
         Email: email,
         PhoneNumber: u.PhoneNumber || '',
         DepartmentName: departmentName,
+        RoleIDs: roleIds,
       });
     }
     return result;
   }
 
-  async update(id: string, updateData: Partial<User>): Promise<User> {
-    if (updateData.EmployeeID) {
+  async update(id: string, updateData: Partial<User> & { RoleIDs?: string[] }): Promise<User> {
+    const { RoleIDs, ...userData } = updateData;
+    
+    if (userData.EmployeeID) {
       const existing = await this.usersRepository.findOne({
-        where: { EmployeeID: updateData.EmployeeID }
+        where: { EmployeeID: userData.EmployeeID }
       });
       if (existing && existing.id !== id) {
         throw new ConflictException('Nhân viên này đã được liên kết với một tài khoản khác.');
       }
     }
-    await this.usersRepository.update(id, updateData);
+    await this.usersRepository.update(id, userData);
+
+    if (RoleIDs) {
+      await this.usersRepository.manager.query(`DELETE FROM "UserRole" WHERE "UserID" = $1`, [id]);
+      for (const roleId of RoleIDs) {
+        await this.usersRepository.manager.query(
+          `INSERT INTO "UserRole" ("id", "UserID", "RoleID") VALUES (uuid_generate_v4(), $1, $2)`,
+          [id, roleId]
+        );
+      }
+    }
+
     return this.usersRepository.findOne({ where: { id } }) as Promise<User>;
   }
 }

@@ -20,6 +20,7 @@ interface UserDetail {
   EmployeeCode: string;
   Email: string;
   DepartmentName: string;
+  Active: boolean;
 }
 
 interface WatcherWidgetProps {

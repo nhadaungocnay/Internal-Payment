@@ -5,7 +5,8 @@ import { Role } from '../entities/core/Role.entity';
 import { User } from '../entities/core/User.entity';
 import { UserRole } from '../entities/core/UserRole.entity';
 import { StatusCategory } from '../entities/workflow/StatusCategory.entity';
-
+import { AppMenu } from '../entities/core/AppMenu.entity';
+import { ModelAccess } from '../entities/core/ModelAccess.entity';
 @Injectable()
 export class SystemSeedService implements OnApplicationBootstrap {
   private readonly logger = new Logger(SystemSeedService.name);
@@ -21,18 +22,71 @@ export class SystemSeedService implements OnApplicationBootstrap {
     try {
       const manager = queryRunner.manager;
 
-      // 1. Seed ADMIN Role
-      const roleId = '00000000-0000-0000-0000-000000000001';
-      let adminRole = await manager.findOne(Role, { where: { id: roleId } });
-      if (!adminRole) {
-        adminRole = manager.create(Role, {
-          id: roleId,
-          RoleCode: 'ADMIN',
-          RoleName: 'System Administrator',
-        });
-        await manager.save(Role, adminRole);
-        this.logger.log('Seeded ADMIN role.');
+      // 1. Seed Roles
+      const roles = [
+        { id: '00000000-0000-0000-0000-000000000001', RoleCode: 'ADMIN', RoleName: 'System Administrator' },
+        { id: '00000000-0000-0000-0000-000000000010', RoleCode: 'CFO', RoleName: 'Giám đốc tài chính' },
+        { id: '00000000-0000-0000-0000-000000000011', RoleCode: 'ACCOUNTANT', RoleName: 'Kế toán' },
+        { id: '00000000-0000-0000-0000-000000000012', RoleCode: 'MANAGER', RoleName: 'Quản lý' },
+        { id: '00000000-0000-0000-0000-000000000013', RoleCode: 'USER', RoleName: 'Nhân viên' },
+      ];
+
+      for (const role of roles) {
+        let exists = await manager.findOne(Role, { where: { RoleCode: role.RoleCode } });
+        if (!exists) {
+          const newRole = manager.create(Role, {
+            id: role.id,
+            RoleCode: role.RoleCode,
+            RoleName: role.RoleName,
+          });
+          await manager.save(Role, newRole);
+          this.logger.log(`Seeded ${role.RoleCode} role.`);
+        }
       }
+      
+      const roleId = roles[0].id; // ADMIN role
+
+      // 1.1 Seed AppMenu for ADMIN
+      const menus = [
+        { id: 'b0000000-0000-0000-0000-000000000001', Name: 'Dashboard', RoutePath: '/', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER', Sequence: 1 },
+        { id: 'b0000000-0000-0000-0000-000000000002', Name: 'Giao dịch', RoutePath: 'transaction', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER', Sequence: 2 },
+        { id: 'b0000000-0000-0000-0000-000000000004', Name: 'Tổ chức (Org)', RoutePath: 'org', RolesAllowed: 'ADMIN,ACCOUNTANT,CFO', Sequence: 3 },
+        { id: 'b0000000-0000-0000-0000-000000000005', Name: 'Master Data', RoutePath: 'master-data', RolesAllowed: 'ADMIN,ACCOUNTANT,CFO', Sequence: 4 },
+        { id: 'b0000000-0000-0000-0000-000000000006', Name: 'Phê duyệt', RoutePath: 'approval', RolesAllowed: 'ADMIN,MANAGER,CFO,USER', Sequence: 5 },
+        { id: 'b0000000-0000-0000-0000-000000000007', Name: 'Ngân sách', RoutePath: 'budget', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT', Sequence: 6 },
+        { id: 'b0000000-0000-0000-0000-000000000008', Name: 'Tờ trình', RoutePath: '/request', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER', Sequence: 7 },
+        { id: 'b0000000-0000-0000-0000-000000000009', Name: 'Tạm ứng', RoutePath: '/advance-payment/advance', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER', Sequence: 8 },
+        { id: 'b0000000-0000-0000-0000-000000000010', Name: 'Thanh toán', RoutePath: '/advance-payment/payment', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER', Sequence: 9 },
+        { id: 'b0000000-0000-0000-0000-000000000011', Name: 'Không gian Kế toán', RoutePath: 'accountant', RolesAllowed: 'ADMIN,ACCOUNTANT,CFO', Sequence: 10 },
+        { id: 'b0000000-0000-0000-0000-000000000012', Name: 'Workflow Engine', RoutePath: 'workflow', RolesAllowed: 'ADMIN', Sequence: 11 },
+        { id: 'b0000000-0000-0000-0000-000000000003', Name: 'Cấu hình hệ thống', RoutePath: 'system-config-group', RolesAllowed: 'ADMIN', Sequence: 99 }
+      ];
+      for (const menu of menus) {
+        let exists = await manager.findOne(AppMenu, { where: { id: menu.id } });
+        if (!exists) {
+          const newMenu = manager.create(AppMenu, menu);
+          await manager.save(AppMenu, newMenu);
+          this.logger.log(`Seeded AppMenu ${menu.Name}`);
+        }
+      }
+
+      // 1.2 Seed ModelAccess for ADMIN
+      const models = ['Transaction', 'Request', 'AppMenu', 'Role', 'User', 'Employee'];
+      for (const model of models) {
+        let exists = await manager.findOne(ModelAccess, { where: { RoleID: roleId, ModelName: model } });
+        if (!exists) {
+          const newAccess = manager.create(ModelAccess, {
+            RoleID: roleId,
+            ModelName: model,
+            CanRead: true,
+            CanCreate: true,
+            CanUpdate: true,
+            CanDelete: true,
+          });
+          await manager.save(ModelAccess, newAccess);
+        }
+      }
+      this.logger.log(`Seeded ModelAccess for ADMIN role.`);
 
       // 2. Seed Admin User
       if (process.env.NODE_ENV !== 'production') {
