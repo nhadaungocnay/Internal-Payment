@@ -71,5 +71,37 @@ Việc bổ sung bộ lọc đa chiều yêu cầu Backend phải tối ưu hóa
   - **Lọc Khoảng thời gian (Date/Time):** Sử dụng `MoreThanOrEqual` (>=) cho Từ ngày và `LessThanOrEqual` (<=) cho Đến ngày. Đảm bảo Normalize Timezone thống nhất (chỉ lấy phần ngày `YYYY-MM-DD` nếu không cần giờ phút).
   - **Lọc Chính xác (Exact Match):** Đối với các Khóa ngoại (`ID`) hoặc Enum (Trạng thái), dùng toán tử `Equal` (`=`).
 - **Tối ưu hóa Database (Indexing):**
-  - Đảm bảo các cột thường xuyên được dùng để lọc chính xác (Foreign Keys như `BudgetManagerID`, `PeriodID`) đã được đánh Index.
   - Cột `Active` nên có Index ghép (Composite Index) nếu thường xuyên kết hợp truy vấn.
+
+---
+
+## [2026-07-20] Thiết lập URL Thân thiện (Friendly URLs) & Hệ thống Phân quyền (System Authorization)
+
+### 1. Tính năng URL Thân thiện (Friendly URLs)
+- **Mục tiêu:** Thay thế ID dạng UUID phức tạp trên URL trang chi tiết tờ trình/giao dịch thành mã số thân thiện dễ đọc, dễ nhớ (như Jira ticket `/browse/DN-15495`).
+- **Phạm vi & Đường dẫn:**
+  - Áp dụng **Phương án B** (Cổng điều phối chung).
+  - Định dạng URL Frontend: `/transaction/[code]` (Ví dụ: `http://localhost:3001/transaction/REQ_OPEX-28`).
+  - Frontend sử dụng cổng Dynamic Router Dispatcher tại `frontend/src/app/(modules)/transaction/[code]/page.tsx` để tự động render giao diện chi tiết dựa trên `TransactionTypeCode` từ Backend.
+  - API Backend: `GET /v1/transactions/code/:code`.
+- **Database & Tối ưu hóa:**
+  - Mã hiển thị được lưu ở trường `TransactionSEQ` thuộc bảng `Transaction`.
+  - Bắt buộc tạo chỉ mục `@Index({ unique: true })` cho `TransactionSEQ` để tối ưu hóa truy vấn tìm kiếm $O(1)$.
+
+### 2. Thiết kế Phân quyền Hệ thống (System Authorization & Watchers)
+- **Mục tiêu:** Kiểm soát truy cập chặt chẽ (Ngăn chặn lỗ hổng IDOR) và hỗ trợ cơ chế người theo dõi ad-hoc.
+- **Quy tắc Kiểm tra Quyền cấp Giao dịch (Transaction Access Rule):**
+  - Người dùng được phép xem giao dịch nếu thỏa mãn một trong các điều kiện (OR):
+    `hasAccess = isCreator || isBuyer || isApprover || isWatcher || isAdmin || hasAuditorRole`
+  - Loại bỏ hoàn toàn cơ chế tự động cho xem nếu cùng phòng ban (`isSameDepartment`) để bảo mật thông tin nhạy cảm.
+- **Cơ chế Watcher (Người theo dõi):**
+  - Tạo bảng trung gian `TransactionWatcher` (lưu quan hệ giữa `TransactionID` và `UserID`) với Index Unique kép để tránh lưu trùng lặp.
+  - Cung cấp API quản lý danh sách watcher và widget giao diện Frontend hỗ trợ xem/thêm/bớt người theo dõi.
+- **Phân quyền cấp độ Trang / Module (Role Matrix):**
+  - Chặn hiển thị menu sidebar ở Frontend và bảo vệ API ở Backend dựa trên ma trận vai trò (Admin, Accountant/CFO, Manager, Employee).
+  - Admin có toàn quyền (Config, Workflow, Org); Kế toán/CFO có quyền xem cấu hình đối chiếu; Nhân viên thường chỉ được xem/thao tác trên các tờ trình cá nhân.
+
+### 3. Tiêu chuẩn Sẵn sàng Multi-Tenant (Multi-Tenant Readiness)
+- Thống nhất không viết code chạy đa công ty (Multi-Company/Multi-DB) ngay lập tức để tránh phình to code (YAGNI).
+- Tuy nhiên, toàn bộ database (TypeORM) và logic check quyền được thiết kế tập trung để sẵn sàng chèn thêm cột `companyId` và bộ lọc tự động trong tương lai mà không cần cấu trúc lại mã nguồn.
+
