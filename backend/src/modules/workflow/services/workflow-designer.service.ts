@@ -149,9 +149,10 @@ export class WorkflowDesignerService {
       let customProps = {};
       if (node.data?.PropertiesJSON) {
         try {
-          customProps = typeof node.data.PropertiesJSON === 'string' 
-            ? JSON.parse(node.data.PropertiesJSON) 
-            : node.data.PropertiesJSON;
+          customProps =
+            typeof node.data.PropertiesJSON === 'string'
+              ? JSON.parse(node.data.PropertiesJSON)
+              : node.data.PropertiesJSON;
         } catch (err) {}
       }
 
@@ -174,7 +175,8 @@ export class WorkflowDesignerService {
     }
 
     for (const edge of payload.edges) {
-      const isNew = !edge.id || edge.id.startsWith('e') || edge.id.startsWith('xy-');
+      const isNew =
+        !edge.id || edge.id.startsWith('e') || edge.id.startsWith('xy-');
 
       let transition = isNew
         ? new WorkflowStatusTransition()
@@ -200,7 +202,7 @@ export class WorkflowDesignerService {
           ...(transition.PropertiesJSON?.ui || {}),
           sourceHandle: edge.sourceHandle || null,
           targetHandle: edge.targetHandle || null,
-        }
+        },
       };
 
       await this.transitionRepo.save(transition);

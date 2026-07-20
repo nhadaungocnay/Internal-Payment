@@ -34,13 +34,16 @@ export const readNumberToWords = (num: number): string => {
         mTemp = mTemp + ' tỷ';
 
         if (sNumber.substring(i + 1, i + 4) === '000') i = i + 3;
-        if (i < mLen - 1 && sNumber.substring(i + 1, i + 4) === '000') i = i + 3;
-        if (i < mLen - 1 && sNumber.substring(i + 1, i + 4) === '000') i = i + 3;
+        if (i < mLen - 1 && sNumber.substring(i + 1, i + 4) === '000')
+          i = i + 3;
+        if (i < mLen - 1 && sNumber.substring(i + 1, i + 4) === '000')
+          i = i + 3;
       } else if (mGroup === 6) {
         mTemp = mTemp + ' triệu';
 
         if (sNumber.substring(i + 1, i + 4) === '000') i = i + 3;
-        if (i < mLen - 1 && sNumber.substring(i + 1, i + 4) === '000') i = i + 3;
+        if (i < mLen - 1 && sNumber.substring(i + 1, i + 4) === '000')
+          i = i + 3;
       } else if (mGroup === 3) {
         mTemp = mTemp + ' nghìn';
 

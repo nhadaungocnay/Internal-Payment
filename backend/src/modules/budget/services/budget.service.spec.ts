@@ -61,7 +61,7 @@ describe('BudgetService - getBudgets', () => {
 
     service = module.get<BudgetService>(BudgetService);
     budgetRepo = module.get<Repository<Budget>>(getRepositoryToken(Budget));
-    
+
     // Reset the query builder before each test
     jest.clearAllMocks();
   });
@@ -74,7 +74,10 @@ describe('BudgetService - getBudgets', () => {
       const result = await service.getBudgets({});
 
       expect(mockBudgetRepository.createQueryBuilder).toHaveBeenCalledWith('b');
-      expect(mockQueryBuilder.orderBy).toHaveBeenCalledWith('b.CreatedAt', 'DESC');
+      expect(mockQueryBuilder.orderBy).toHaveBeenCalledWith(
+        'b.CreatedAt',
+        'DESC',
+      );
       expect(mockQueryBuilder.andWhere).not.toHaveBeenCalled();
       expect(result).toEqual(mockResult);
     });
@@ -85,29 +88,42 @@ describe('BudgetService - getBudgets', () => {
 
       const result = await service.getBudgets({ search: 'Test' });
 
-      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith('LOWER(b.BudgetName) LIKE LOWER(:search)', {
-        search: '%Test%',
-      });
+      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
+        'LOWER(b.BudgetName) LIKE LOWER(:search)',
+        {
+          search: '%Test%',
+        },
+      );
       expect(result).toEqual(mockResult);
     });
 
     it('should apply active condition when active param is true', async () => {
-      const mockResult = [{ id: 'b3', BudgetName: 'Active Budget', Active: true }];
+      const mockResult = [
+        { id: 'b3', BudgetName: 'Active Budget', Active: true },
+      ];
       mockQueryBuilder.getMany.mockResolvedValueOnce(mockResult);
 
       const result = await service.getBudgets({ active: 'true' });
 
-      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith('b.Active = :active', { active: true });
+      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
+        'b.Active = :active',
+        { active: true },
+      );
       expect(result).toEqual(mockResult);
     });
-    
+
     it('should apply active condition when active param is false', async () => {
-      const mockResult = [{ id: 'b3', BudgetName: 'Inactive Budget', Active: false }];
+      const mockResult = [
+        { id: 'b3', BudgetName: 'Inactive Budget', Active: false },
+      ];
       mockQueryBuilder.getMany.mockResolvedValueOnce(mockResult);
 
       const result = await service.getBudgets({ active: 'false' });
 
-      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith('b.Active = :active', { active: false });
+      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
+        'b.Active = :active',
+        { active: false },
+      );
       expect(result).toEqual(mockResult);
     });
 
@@ -118,7 +134,10 @@ describe('BudgetService - getBudgets', () => {
 
       const result = await service.getBudgets({ managerId });
 
-      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith('b.DefaultBudgetManagerID = :managerId', { managerId });
+      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
+        'b.DefaultBudgetManagerID = :managerId',
+        { managerId },
+      );
       expect(result).toEqual(mockResult);
     });
 
@@ -132,14 +151,16 @@ describe('BudgetService - getBudgets', () => {
       const result = await service.getBudgets({ approvalTreeId: treeId });
 
       // Check that andWhere was called with a function
-      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(expect.any(Function));
-      
-      const subqueryFn = (mockQueryBuilder.andWhere as jest.Mock).mock.calls.find(
-        call => typeof call[0] === 'function'
+      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
+        expect.any(Function),
+      );
+
+      const subqueryFn = mockQueryBuilder.andWhere.mock.calls.find(
+        (call) => typeof call[0] === 'function',
       )?.[0];
-      
+
       expect(subqueryFn).toBeDefined();
-      
+
       // Mock the subQuery object
       const subQueryMock = {
         subQuery: jest.fn().mockReturnThis(),
@@ -148,16 +169,22 @@ describe('BudgetService - getBudgets', () => {
         where: jest.fn().mockReturnThis(),
         getQuery: jest.fn().mockReturnValue('SELECT ... FROM ... WHERE ...'),
       };
-      
+
       const subResult = subqueryFn(subQueryMock);
-      
+
       expect(subQueryMock.subQuery).toHaveBeenCalled();
       expect(subQueryMock.select).toHaveBeenCalledWith('bat.BudgetID');
-      expect(subQueryMock.from).toHaveBeenCalledWith('BudgetApprovalTree', 'bat');
-      expect(subQueryMock.where).toHaveBeenCalledWith('bat.ApprovalTreeID = :treeId', { treeId });
+      expect(subQueryMock.from).toHaveBeenCalledWith(
+        'BudgetApprovalTree',
+        'bat',
+      );
+      expect(subQueryMock.where).toHaveBeenCalledWith(
+        'bat.ApprovalTreeID = :treeId',
+        { treeId },
+      );
       expect(subQueryMock.getQuery).toHaveBeenCalled();
       expect(subResult).toBe('b.id IN SELECT ... FROM ... WHERE ...');
-      
+
       expect(result).toEqual(mockResult);
     });
   });

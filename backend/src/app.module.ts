@@ -94,10 +94,12 @@ import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.
 
 @Module({
   imports: [
-    ThrottlerModule.forRoot([{
-      ttl: 60000,
-      limit: 100,
-    }]),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: 100,
+      },
+    ]),
     TypeOrmModule.forRoot(
       (process.env.DB_TYPE || 'better-sqlite3') === 'mssql'
         ? {
