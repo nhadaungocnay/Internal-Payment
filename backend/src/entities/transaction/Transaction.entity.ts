@@ -6,7 +6,10 @@ import {
   JoinColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  Index,
+  OneToMany,
 } from 'typeorm';
+import { TransactionWatcher } from './TransactionWatcher.entity';
 import { TransactionType } from './TransactionType.entity';
 import { Status } from '../workflow/Status.entity';
 
@@ -18,6 +21,7 @@ export class Transaction {
   @Column({ name: 'SEQ', type: 'int', nullable: true })
   SEQ: number;
 
+  @Index({ unique: true })
   @Column({
     name: 'TransactionSEQ',
     type: 'varchar',
@@ -132,4 +136,10 @@ export class Transaction {
 
   @Column({ name: 'CostApprovalTreeID', type: 'uuid', nullable: true })
   CostApprovalTreeID: string;
+
+  @OneToMany(() => TransactionWatcher, (watcher) => watcher.TransactionNode)
+  Watchers: TransactionWatcher[];
+
+  @Column({ name: 'CompanyID', type: 'uuid', nullable: true })
+  CompanyID: string;
 }

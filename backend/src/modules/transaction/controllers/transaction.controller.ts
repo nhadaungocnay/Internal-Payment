@@ -8,6 +8,7 @@ import {
   ParseIntPipe,
   Query,
   UseGuards,
+  Delete,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -97,5 +98,36 @@ export class TransactionController {
     } finally {
       await queryRunner.release();
     }
+  }
+
+  @Get('code/:code')
+  @ApiOperation({ summary: 'Lấy chi tiết giao dịch bằng mã TransactionSEQ' })
+  async getTransactionByCode(@Param('code') code: string, @Req() req: any) {
+    return this.transactionService.findOneByCode(code, req.user);
+  }
+
+  @Get(':id/watchers')
+  @ApiOperation({ summary: 'Lấy danh sách người theo dõi của giao dịch' })
+  async getWatchers(@Param('id') id: string) {
+    return this.transactionService.getWatchers(id);
+  }
+
+  @Post(':id/watchers')
+  @ApiOperation({ summary: 'Thêm người theo dõi vào giao dịch' })
+  async addWatcher(
+    @Param('id') id: string,
+    @Body() body: { UserID: string }
+  ) {
+    return this.transactionService.addWatcher(id, body.UserID);
+  }
+
+  @Delete(':id/watchers/:userId')
+  @ApiOperation({ summary: 'Xóa người theo dõi khỏi giao dịch' })
+  async removeWatcher(
+    @Param('id') id: string,
+    @Param('userId') userId: string
+  ) {
+    await this.transactionService.removeWatcher(id, userId);
+    return { success: true };
   }
 }

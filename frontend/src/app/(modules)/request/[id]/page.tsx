@@ -9,6 +9,7 @@ import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import { DeleteOutlined, PlusOutlined, ClockCircleOutlined, UserOutlined, NotificationOutlined, EditOutlined } from '@ant-design/icons';
+import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 
 export default function RequestDetailPage() {
   const { Option } = Select;
@@ -565,6 +566,11 @@ export default function RequestDetailPage() {
             employees={employees}
             isFinal={request?.IsFinal || request?.StatusPropertiesJSON?.stopTimer}
           />
+          {transactionNodeId && (
+            <div className="mt-4">
+              <WatcherWidget transactionId={transactionNodeId} />
+            </div>
+          )}
         </Col>
       </Row>
 

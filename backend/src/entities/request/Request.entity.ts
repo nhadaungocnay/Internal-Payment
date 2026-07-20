@@ -94,6 +94,9 @@ export class Request extends BaseEntity {
   @OneToMany(() => RequestDetail, (detail) => detail.Request, { cascade: true })
   Details: RequestDetail[];
 
+  @Column({ name: 'CompanyID', type: 'uuid', nullable: true })
+  CompanyID: string;
+
   TotalAmountText?: string;
 
   @AfterLoad()

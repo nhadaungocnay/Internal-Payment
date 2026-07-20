@@ -6,6 +6,7 @@ import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/axios';
 import dayjs from 'dayjs';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
+import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 
 export default function PaymentDetailPage() {
   const [form] = Form.useForm();
@@ -214,6 +215,11 @@ export default function PaymentDetailPage() {
             />
             {history.length === 0 && <p className="text-gray-500 italic">Chưa có lịch sử</p>}
           </Card>
+          {transactionNodeId && (
+            <div className="mt-4">
+              <WatcherWidget transactionId={transactionNodeId} />
+            </div>
+          )}
         </Col>
       </Row>
 

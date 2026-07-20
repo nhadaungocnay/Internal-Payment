@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { EntityManager, Repository, FindOptionsWhere } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
@@ -11,6 +11,7 @@ import { Employee } from '../../../entities/master-data/Employee.entity';
 import { SeqGeneratorService } from './seq-generator.service';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { caseInsensitiveLike } from '../../../utils/db.util';
+import { TransactionWatcher } from '../../../entities/transaction/TransactionWatcher.entity';
 
 @Injectable()
 export class TransactionService {
@@ -233,5 +234,167 @@ export class TransactionService {
       });
     }
     return result;
+  }
+
+  async findOneByCode(code: string, currentUser: any): Promise<any> {
+    const tx = await this.txRepo.findOne({ where: { TransactionSEQ: code } });
+    if (!tx) {
+      throw new NotFoundException(`Transaction with code ${code} not found`);
+    }
+
+    const roles = currentUser.roles || [];
+    const isGlobalRole = roles.some((role: string) =>
+      ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(role.toUpperCase()),
+    );
+
+    if (!isGlobalRole) {
+      const txType = await this.txRepo.manager.findOne(TransactionType, {
+        where: { id: tx.TransactionTypeID },
+      });
+
+      let requesterId = null;
+      let buyerId = null;
+      let targetPayload = null;
+
+      if (txType && txType.TargetEntity) {
+        const targetRepo = this.txRepo.manager.getRepository(txType.TargetEntity);
+        targetPayload = await targetRepo.findOne({
+          where: { TransactionNodeID: tx.id },
+        });
+
+        if (targetPayload) {
+          requesterId = targetPayload.RequesterID || targetPayload.CreatedBy;
+          buyerId = targetPayload.BuyerID;
+        }
+      }
+
+      const isCreator =
+        tx.CreatedBy === currentUser.id ||
+        (requesterId && (requesterId === currentUser.id || requesterId === currentUser.employeeId));
+
+      const isBuyer =
+        buyerId && (buyerId === currentUser.id || buyerId === currentUser.employeeId);
+
+      const isApprover = await this.checkIfUserIsInApprovalFlow(tx.id, currentUser);
+      const isWatcher = await this.checkIfUserIsWatcher(tx.id, currentUser.id);
+
+      if (!isCreator && !isBuyer && !isApprover && !isWatcher) {
+        throw new ForbiddenException('Bạn không có quyền truy cập tờ trình này.');
+      }
+    }
+
+    const txType = await this.txRepo.manager.findOne(TransactionType, {
+      where: { id: tx.TransactionTypeID },
+    });
+
+    let payload = null;
+    if (txType && txType.TargetEntity) {
+      const targetRepo = this.txRepo.manager.getRepository(txType.TargetEntity);
+      payload = await targetRepo.findOne({
+        where: { TransactionNodeID: tx.id },
+        relations: this.getRelationsForTargetEntity(txType.TargetEntity),
+      });
+    }
+
+    const history = await this.getHistory(tx.id);
+
+    return {
+      id: tx.id,
+      TransactionSEQ: tx.TransactionSEQ,
+      TransactionTypeCode: tx.TransactionTypeCode,
+      Title: tx.Title,
+      StatusName: tx.StatusName,
+      StatusCode: tx.StatusCode,
+      TotalAmount: payload?.TotalAmount || tx.SEQ,
+      Payload: payload,
+      WorkflowDetails: {
+        CurrentApproverID: tx.CurrentApproverID,
+        History: history,
+      },
+    };
+  }
+
+  async checkIfUserIsInApprovalFlow(transactionId: string, currentUser: any): Promise<boolean> {
+    const tx = await this.txRepo.findOne({ where: { id: transactionId } });
+    if (tx) {
+      if (tx.CurrentApproverID && (tx.CurrentApproverID === currentUser.employeeId || tx.CurrentApproverID === currentUser.id)) {
+        return true;
+      }
+    }
+
+    const historyCount = await this.txRepo.manager.count(WorkflowHistory, {
+      where: { TransactionID: transactionId, CreatedBy: currentUser.id }
+    });
+    return historyCount > 0;
+  }
+
+  async checkIfUserIsWatcher(transactionId: string, userId: string): Promise<boolean> {
+    const watcherCount = await this.txRepo.manager.count(TransactionWatcher, {
+      where: { TransactionID: transactionId, UserID: userId }
+    });
+    return watcherCount > 0;
+  }
+
+  async getWatchers(transactionId: string): Promise<any[]> {
+    const watchers = await this.txRepo.manager.find(TransactionWatcher, {
+      where: { TransactionID: transactionId },
+      relations: { UserNode: true },
+    });
+
+    const result = [];
+    for (const w of watchers) {
+      let employeeName = '';
+      let employeeCode = '';
+      if (w.UserNode?.EmployeeID) {
+        const emp = await this.txRepo.manager.findOne(Employee, {
+          where: { id: w.UserNode.EmployeeID },
+        });
+        if (emp) {
+          employeeName = emp.EmployeeName;
+          employeeCode = emp.EmployeeCode || '';
+        }
+      }
+      result.push({
+        id: w.id,
+        UserID: w.UserID,
+        Username: w.UserNode?.Username,
+        EmployeeCode: employeeCode,
+        EmployeeName: employeeName || w.UserNode?.Username,
+      });
+    }
+    return result;
+  }
+
+  async addWatcher(transactionId: string, userId: string): Promise<any> {
+    const existing = await this.txRepo.manager.findOne(TransactionWatcher, {
+      where: { TransactionID: transactionId, UserID: userId },
+    });
+    if (existing) return existing;
+
+    const watcher = this.txRepo.manager.create(TransactionWatcher, {
+      TransactionID: transactionId,
+      UserID: userId,
+    });
+    return this.txRepo.manager.save(TransactionWatcher, watcher);
+  }
+
+  async removeWatcher(transactionId: string, userId: string): Promise<void> {
+    await this.txRepo.manager.delete(TransactionWatcher, {
+      TransactionID: transactionId,
+      UserID: userId,
+    });
+  }
+
+  private getRelationsForTargetEntity(entityName: string): any {
+    if (entityName === 'Request') {
+      return { Department: true, BudgetPeriod: true, Details: true };
+    }
+    if (entityName === 'Advance') {
+      return { Department: true, BudgetPeriod: true, Details: true };
+    }
+    if (entityName === 'Payment') {
+      return { Department: true, BudgetPeriod: true, Details: true };
+    }
+    return {};
   }
 }

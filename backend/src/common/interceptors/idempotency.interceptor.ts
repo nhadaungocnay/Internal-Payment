@@ -1,46 +1,67 @@
 import {
-  CallHandler,
-  ExecutionContext,
   Injectable,
   NestInterceptor,
+  ExecutionContext,
+  CallHandler,
   ConflictException,
 } from '@nestjs/common';
-import { Observable } from 'rxjs';
-
-const IDEMPOTENCY_CACHE = new Map<string, number>();
-const TTL = 10000; // 10 seconds
+import { Observable, of } from 'rxjs';
+import { tap } from 'rxjs/operators';
 
 @Injectable()
 export class IdempotencyInterceptor implements NestInterceptor {
+  private cache = new Map<string, { response: any; expiresAt: number }>();
+  private readonly TTL = 2 * 60 * 1000; // 2 minutes
+
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const request = context.switchToHttp().getRequest();
-    const idempotencyKey = request.headers['idempotency-key'];
 
-    if (!idempotencyKey) {
+    if (!['POST', 'PUT', 'PATCH'].includes(request.method)) {
+      return next.handle();
+    }
+
+    const key = request.headers['idempotency-key'];
+    if (!key || typeof key !== 'string') {
       return next.handle();
     }
 
     const now = Date.now();
-    const cachedTime = IDEMPOTENCY_CACHE.get(idempotencyKey);
+    this.cleanExpiredKeys(now);
 
-    if (cachedTime && now - cachedTime < TTL) {
-      throw new ConflictException('Duplicate request detected. Please wait.');
+    const cached = this.cache.get(key);
+    if (cached) {
+      if (cached.expiresAt > now) {
+        if (cached.response === undefined) {
+          throw new ConflictException(
+            'Giao dịch đang được xử lý, vui lòng không gửi trùng lặp.'
+          );
+        }
+        return of(cached.response);
+      } else {
+        this.cache.delete(key);
+      }
     }
 
-    IDEMPOTENCY_CACHE.set(idempotencyKey, now);
+    // Set temporary state to mark as processing
+    this.cache.set(key, { response: undefined, expiresAt: now + this.TTL });
 
-    // Simple cleanup to prevent memory leaks if many keys are stored
-    if (IDEMPOTENCY_CACHE.size > 5000) {
-      this.cleanupCache(now);
-    }
-
-    return next.handle();
+    return next.handle().pipe(
+      tap({
+        next: (response) => {
+          this.cache.set(key, { response, expiresAt: Date.now() + this.TTL });
+        },
+        error: () => {
+          // If transaction failed, allow retry by deleting the key from cache
+          this.cache.delete(key);
+        },
+      })
+    );
   }
 
-  private cleanupCache(now: number) {
-    for (const [key, time] of IDEMPOTENCY_CACHE.entries()) {
-      if (now - time > TTL) {
-        IDEMPOTENCY_CACHE.delete(key);
+  private cleanExpiredKeys(now: number) {
+    for (const [key, value] of this.cache.entries()) {
+      if (value.expiresAt <= now) {
+        this.cache.delete(key);
       }
     }
   }
