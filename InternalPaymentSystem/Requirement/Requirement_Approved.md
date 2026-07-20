@@ -105,3 +105,15 @@ Việc bổ sung bộ lọc đa chiều yêu cầu Backend phải tối ưu hóa
 - Thống nhất không viết code chạy đa công ty (Multi-Company/Multi-DB) ngay lập tức để tránh phình to code (YAGNI).
 - Tuy nhiên, toàn bộ database (TypeORM) và logic check quyền được thiết kế tập trung để sẵn sàng chèn thêm cột `companyId` và bộ lọc tự động trong tương lai mà không cần cấu trúc lại mã nguồn.
 
+### 4. Ràng buộc Unique 1-to-1 User/Employee & Đồng bộ Mapping SSO
+- **Mục tiêu**: Đảm bảo cấu trúc gán tài khoản đăng nhập (User) cho nhân viên nghiệp vụ (Employee) là duy nhất 1-to-1, ngăn ngừa gán trùng lặp và mở rộng trường phục vụ tích hợp SSO/LDAP sau này.
+- **Ràng buộc Unique 1-to-1**:
+  - Gán chỉ mục `Unique` cho cột `EmployeeID` trong bảng `User` dưới database.
+  - Logic nghiệp vụ ở cả 2 màn hình quản lý (Tài khoản & Nhân viên) bắt buộc phải kiểm tra chéo, chỉ cho phép liên kết nếu đối tượng mới chưa được gán cho bất kỳ tài khoản/nhân viên nào khác.
+- **Mở rộng User Profile**:
+  - Bổ sung cột `Email` và `PhoneNumber` vào thực thể `User`.
+- **Cơ chế gợi ý & Phê duyệt Mapping (Admin Approval UI)**:
+  - Khi đồng bộ SSO/LDAP hoặc import file, hệ thống tự động đề xuất ánh xạ User-Employee dựa trên Email/Mã NV/Số điện thoại.
+  - Cung cấp giao diện bảng (Excel-like interface) hiển thị trạng thái đề xuất để Admin có thể xem xét, chỉnh sửa đè (override) thủ công từng cặp và nhấn nút "Phê duyệt" để hoàn tất đồng bộ mapping hàng loạt.
+
+

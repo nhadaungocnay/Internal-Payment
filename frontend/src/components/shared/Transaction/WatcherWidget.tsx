@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Card, Tooltip, Button, Select, Popconfirm, message, Spin, Space } from 'antd';
-import { EyeOutlined, UserAddOutlined, DeleteOutlined } from '@ant-design/icons';
+import { Card, Tooltip, Button, Select, Popconfirm, message, Spin, Space, Modal, Table, Input } from 'antd';
+import { EyeOutlined, UserAddOutlined, DeleteOutlined, UnorderedListOutlined, SearchOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 
 interface Watcher {
@@ -13,16 +13,31 @@ interface Watcher {
   EmployeeName: string;
 }
 
+interface UserDetail {
+  id: string;
+  Username: string;
+  EmployeeName: string;
+  EmployeeCode: string;
+  Email: string;
+  DepartmentName: string;
+}
+
 interface WatcherWidgetProps {
   transactionId: string;
 }
 
 export default function WatcherWidget({ transactionId }: WatcherWidgetProps) {
   const [watchers, setWatchers] = useState<Watcher[]>([]);
-  const [users, setUsers] = useState<any[]>([]);
+  const [users, setUsers] = useState<UserDetail[]>([]);
   const [loading, setLoading] = useState(false);
   const [adding, setAdding] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+
+  // Advanced search modal states
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalSearchText, setModalSearchText] = useState('');
+  const [modalDeptFilter, setModalDeptFilter] = useState<string | null>(null);
+  const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
 
   useEffect(() => {
     if (transactionId) {
@@ -72,6 +87,30 @@ export default function WatcherWidget({ transactionId }: WatcherWidgetProps) {
     }
   };
 
+  const handleAddMultipleWatchers = async () => {
+    if (selectedRowKeys.length === 0) return;
+    setAdding(true);
+    try {
+      // Loop to add multiple watchers
+      await Promise.all(
+        selectedRowKeys.map((userId) =>
+          api.post(`/v1/transactions/${transactionId}/watchers`, {
+            UserID: userId,
+          })
+        )
+      );
+      message.success(`Đã thêm thành công ${selectedRowKeys.length} người theo dõi.`);
+      setSelectedRowKeys([]);
+      setIsModalOpen(false);
+      fetchWatchers();
+    } catch (err: any) {
+      console.error('Failed to add multiple watchers:', err);
+      message.error('Có lỗi xảy ra khi thêm danh sách người theo dõi.');
+    } finally {
+      setAdding(false);
+    }
+  };
+
   const handleRemoveWatcher = async (userId: string) => {
     try {
       await api.delete(`/v1/transactions/${transactionId}/watchers/${userId}`);
@@ -87,13 +126,67 @@ export default function WatcherWidget({ transactionId }: WatcherWidgetProps) {
     (u) => !watchers.some((w) => w.UserID === u.id)
   );
 
+  // Get list of unique departments for filter dropdown in advanced modal
+  const departments = Array.from(
+    new Set(availableUsers.map((u) => u.DepartmentName).filter(Boolean))
+  );
+
+  // Filter available users for advanced modal table
+  const filteredUsersForModal = availableUsers.filter((u) => {
+    const matchesSearch =
+      (u.EmployeeName || '').toLowerCase().includes(modalSearchText.toLowerCase()) ||
+      (u.Username || '').toLowerCase().includes(modalSearchText.toLowerCase()) ||
+      (u.EmployeeCode || '').toLowerCase().includes(modalSearchText.toLowerCase()) ||
+      (u.Email || '').toLowerCase().includes(modalSearchText.toLowerCase());
+
+    const matchesDept = !modalDeptFilter || u.DepartmentName === modalDeptFilter;
+
+    return matchesSearch && matchesDept;
+  });
+
+  const columns = [
+    {
+      title: 'Mã NV',
+      dataIndex: 'EmployeeCode',
+      key: 'EmployeeCode',
+      render: (text: string) => text || '-',
+    },
+    {
+      title: 'Họ và tên',
+      dataIndex: 'EmployeeName',
+      key: 'EmployeeName',
+      render: (text: string, record: UserDetail) => record.EmployeeName || record.Username,
+    },
+    {
+      title: 'Bộ phận / Phòng ban',
+      dataIndex: 'DepartmentName',
+      key: 'DepartmentName',
+      render: (text: string) => text || '-',
+    },
+    {
+      title: 'Email',
+      dataIndex: 'Email',
+      key: 'Email',
+      render: (text: string) => text || '-',
+    },
+  ];
+
   return (
     <Card
       title={
-        <Space>
-          <EyeOutlined style={{ color: '#1890ff' }} />
-          <span>Người theo dõi ({watchers.length})</span>
-        </Space>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+          <Space>
+            <EyeOutlined style={{ color: '#1890ff' }} />
+            <span>Người theo dõi ({watchers.length})</span>
+          </Space>
+          <Button
+            type="text"
+            size="small"
+            icon={<UnorderedListOutlined style={{ color: '#1890ff' }} />}
+            onClick={() => setIsModalOpen(true)}
+            title="Tìm kiếm nâng cao"
+          />
+        </div>
       }
       size="small"
       style={{
@@ -162,7 +255,7 @@ export default function WatcherWidget({ transactionId }: WatcherWidgetProps) {
               }
               options={availableUsers.map((u) => ({
                 value: u.id,
-                label: u.Username,
+                label: `${u.EmployeeCode ? `[${u.EmployeeCode}] ` : ''}${u.EmployeeName} - ${u.DepartmentName || 'Không có bộ phận'} (${u.Email || u.Username})`,
               }))}
             />
             <Button
@@ -178,6 +271,53 @@ export default function WatcherWidget({ transactionId }: WatcherWidgetProps) {
           </Space.Compact>
         </div>
       </Spin>
+
+      {/* Advanced search modal */}
+      <Modal
+        title="Tìm kiếm & Thêm người theo dõi nâng cao"
+        open={isModalOpen}
+        onOk={handleAddMultipleWatchers}
+        onCancel={() => {
+          setIsModalOpen(false);
+          setSelectedRowKeys([]);
+        }}
+        confirmLoading={adding}
+        width={750}
+        okText={`Thêm (${selectedRowKeys.length})`}
+        cancelText="Hủy"
+      >
+        <div style={{ marginBottom: 16, display: 'flex', gap: 12 }}>
+          <Input
+            placeholder="Tìm theo Tên, Email, Username, Mã NV..."
+            prefix={<SearchOutlined />}
+            value={modalSearchText}
+            onChange={(e) => setModalSearchText(e.target.value)}
+            style={{ flex: 1 }}
+            allowClear
+          />
+          <Select
+            placeholder="Lọc theo Phòng ban..."
+            style={{ width: 220 }}
+            value={modalDeptFilter}
+            onChange={(val) => setModalDeptFilter(val)}
+            allowClear
+            options={departments.map((dept) => ({ value: dept, label: dept }))}
+          />
+        </div>
+        
+        <Table
+          rowSelection={{
+            type: 'checkbox',
+            selectedRowKeys,
+            onChange: (keys) => setSelectedRowKeys(keys),
+          }}
+          columns={columns}
+          dataSource={filteredUsersForModal.map((u) => ({ ...u, key: u.id }))}
+          size="small"
+          pagination={{ pageSize: 8 }}
+          scroll={{ y: 280 }}
+        />
+      </Modal>
     </Card>
   );
 }

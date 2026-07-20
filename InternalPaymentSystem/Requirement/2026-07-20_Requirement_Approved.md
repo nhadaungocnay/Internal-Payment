@@ -36,3 +36,23 @@
   - Tạo mới thực thể và bảng database `TransactionWatcher` để lưu thông tin người theo dõi ad-hoc.
   - Xây dựng API và widget giao diện Frontend cho phép xem danh sách và thêm/bớt Watcher.
 
+## Approved Items — 2026-07-20 15:45
+
+| # | Requirement | Priority | Approved By |
+|---|-------------|----------|-------------|
+| FR-5 | Ràng buộc Unique 1-to-1 User/Employee | P0 | User |
+| FR-6 | Bổ sung trường Email và Phone vào User | P0 | User |
+| FR-7 | Cơ chế đối chiếu & Phê duyệt Mapping SSO | P0 | User |
+
+### Acceptance Criteria
+- **Ràng buộc Unique 1-to-1**: Thiết lập `@Column({ unique: true, nullable: true })` cho `EmployeeID` trong bảng `User`. Khi gán từ màn hình User hoặc Employee, hệ thống phải check chéo để đảm bảo không gán trùng cho người đã được liên kết.
+- **Bổ sung Email và Phone vào User**: Thêm cột `Email` và `PhoneNumber` (hoặc `Phone`) vào bảng `User` để hỗ trợ ánh xạ tự động khi chạy đồng bộ SSO/LDAP.
+- **Khắc phục lỗi gán Employee**: Sửa lỗi API cập nhật tài khoản để gán đúng `EmployeeID` và cập nhật chính xác cột "Nhân viên (Mapped)" trên UI quản trị User.
+- **Phê duyệt Mapping SSO/LDAP**: Cấu hình tài liệu thiết kế màn hình đối chiếu & duyệt mapping tự động của Admin (cho phép admin override trước khi ghi nhận đồng bộ).
+
+### Decisions Made
+- D-8: Đồng ý bổ sung ràng buộc unique cho `EmployeeID` trong bảng `User` để ép buộc ràng buộc 1-to-1 ở mức Database.
+- D-9: Bổ sung cột `Email` và `PhoneNumber` vào bảng `User`.
+- D-10: Thiết kế tài liệu luồng đồng bộ mapping SSO/LDAP kết hợp màn hình duyệt/mapping của Admin.
+
+

@@ -95,5 +95,16 @@ Thảo luận về cách phân chia quyền truy cập các màn hình chức n�
 - **Frontend (Page Guard):** Dùng Component wrapper (ví dụ: `<RoleGuard allowedRoles={['ADMIN']}>`) hoặc kiểm tra Route trong Next.js Middleware để ẩn/hiển thị các menu trên Sidebar và chặn truy cập URL trang Admin/Workflow.
 - **Backend (API Guard):** Áp dụng `@UseGuards(RolesGuard)` và decorator `@Roles('ADMIN')` trên các Controller cấu hình (`system-config`, `workflow-designer`, `org`).
 
+## Yêu cầu bổ sung 2: Ràng buộc 1-to-1 User/Employee & Cơ chế đồng bộ/Mapping SSO
 
+### Nội dung thảo luận
+1. **Ràng buộc Unique 1-to-1**: Mỗi User chỉ được liên kết với duy nhất 1 Employee và ngược lại. Khi thay đổi liên kết sang User hoặc Employee khác, chỉ cho phép nếu User/Employee mới đó chưa được gán cho ai. Có thể gán liên kết này từ màn hình quản lý User hoặc màn hình Employee đều được.
+2. **Khắc phục lỗi gán Employee**: Hiện tại trên màn hình quản lý User khi gán Employee và lưu, hệ thống báo thành công nhưng dữ liệu không thay đổi. Cần kiểm tra lại API cập nhật User để nhận đúng `EmployeeID`.
+3. **Thêm trường Email và Số điện thoại vào bảng User**: Khi tích hợp đồng bộ tự động SSO/LDAP trong tương lai, bảng `User` cần lưu thêm trường `Email` và `PhoneNumber` để phục vụ ánh xạ tự động với bảng `Employee`.
+4. **Cơ chế đối chiếu Mapping tự động (SSO/Excel Import)**: Thiết lập màn hình quản lý cho phép Admin lựa chọn cấu hình mapping tự động (gợi ý tự động dựa trên Email, Mã NV hoặc Số điện thoại). Màn hình này sẽ có bảng dữ liệu hiển thị trạng thái đề xuất mapping (tương tự như màn hình import Excel) để Admin xem xét, tự chỉnh sửa (override) thủ công và nhấn phê duyệt để hoàn tất đồng bộ.
+
+### Quyết định (Decision)
+- **D-8**: Đồng ý bổ sung ràng buộc unique cho `EmployeeID` trong bảng `User` để ép buộc ràng buộc 1-to-1 ở mức Database.
+- **D-9**: Bổ sung cột `Email` và `PhoneNumber` (hoặc `Phone`) vào bảng `User`.
+- **D-10**: Thiết kế tài liệu luồng đồng bộ mapping SSO/LDAP kết hợp màn hình duyệt/mapping của Admin (Excel-like confirmation).
 

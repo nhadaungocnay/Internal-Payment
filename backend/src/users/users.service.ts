@@ -18,11 +18,47 @@ export class UsersService {
     return this.usersRepository.findOne({ where: { id: id } });
   }
 
-  async findAll(): Promise<User[]> {
-    return this.usersRepository.find({
-      select: { id: true, Username: true, EmployeeID: true, Active: true },
+  async findAll(): Promise<any[]> {
+    const users = await this.usersRepository.find({
+      where: { Active: true },
+      select: { id: true, Username: true, EmployeeID: true },
       order: { Username: 'ASC' },
     });
+
+    const result = [];
+    for (const u of users) {
+      let employeeName = '';
+      let employeeCode = '';
+      let email = '';
+      let departmentName = '';
+
+      if (u.EmployeeID) {
+        try {
+          const emp = await this.usersRepository.manager.findOne('Employee' as any, {
+            where: { id: u.EmployeeID },
+            relations: ['Department'],
+          } as any);
+          if (emp) {
+            employeeName = emp.EmployeeName;
+            employeeCode = emp.EmployeeCode || '';
+            email = emp.Email || '';
+            departmentName = emp.Department?.DepartmentName || '';
+          }
+        } catch (e) {
+          // Ignore if table/relation doesn't exist yet
+        }
+      }
+
+      result.push({
+        id: u.id,
+        Username: u.Username,
+        EmployeeName: employeeName || u.Username,
+        EmployeeCode: employeeCode,
+        Email: email,
+        DepartmentName: departmentName,
+      });
+    }
+    return result;
   }
 
   async update(id: string, updateData: Partial<User>): Promise<User> {
