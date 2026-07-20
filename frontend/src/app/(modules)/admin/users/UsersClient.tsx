@@ -128,10 +128,16 @@ export default function UsersClient() {
           optionFilterProp="children"
           value={selectedEmployeeId}
           onChange={(val) => setSelectedEmployeeId(val)}
-          options={employees.map((e: any) => ({
-            value: e.id,
-            label: `${e.EmployeeName} - ${e.EmployeeCode}`,
-          }))}
+          options={employees.map((e: any) => {
+            const isAlreadyMapped = users.some(
+              (u) => u.EmployeeID === e.id && u.id !== editingUser?.id
+            );
+            return {
+              value: e.id,
+              label: `${e.EmployeeName} - ${e.EmployeeCode}${isAlreadyMapped ? ' (Đã được gán)' : ''}`,
+              disabled: isAlreadyMapped,
+            };
+          })}
         />
       </Modal>
     </div>

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../entities/core/User.entity';
@@ -20,8 +20,7 @@ export class UsersService {
 
   async findAll(): Promise<any[]> {
     const users = await this.usersRepository.find({
-      where: { Active: true },
-      select: { id: true, Username: true, EmployeeID: true },
+      select: { id: true, Username: true, EmployeeID: true, Active: true, Email: true, PhoneNumber: true },
       order: { Username: 'ASC' },
     });
 
@@ -29,7 +28,7 @@ export class UsersService {
     for (const u of users) {
       let employeeName = '';
       let employeeCode = '';
-      let email = '';
+      let email = u.Email || '';
       let departmentName = '';
 
       if (u.EmployeeID) {
@@ -41,7 +40,7 @@ export class UsersService {
           if (emp) {
             employeeName = emp.EmployeeName;
             employeeCode = emp.EmployeeCode || '';
-            email = emp.Email || '';
+            if (!email) email = emp.Email || '';
             departmentName = emp.Department?.DepartmentName || '';
           }
         } catch (e) {
@@ -52,9 +51,12 @@ export class UsersService {
       result.push({
         id: u.id,
         Username: u.Username,
+        EmployeeID: u.EmployeeID,
+        Active: u.Active,
         EmployeeName: employeeName || u.Username,
         EmployeeCode: employeeCode,
         Email: email,
+        PhoneNumber: u.PhoneNumber || '',
         DepartmentName: departmentName,
       });
     }
@@ -62,6 +64,14 @@ export class UsersService {
   }
 
   async update(id: string, updateData: Partial<User>): Promise<User> {
+    if (updateData.EmployeeID) {
+      const existing = await this.usersRepository.findOne({
+        where: { EmployeeID: updateData.EmployeeID }
+      });
+      if (existing && existing.id !== id) {
+        throw new ConflictException('Nhân viên này đã được liên kết với một tài khoản khác.');
+      }
+    }
     await this.usersRepository.update(id, updateData);
     return this.usersRepository.findOne({ where: { id } }) as Promise<User>;
   }

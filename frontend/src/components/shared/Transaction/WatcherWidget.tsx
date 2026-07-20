@@ -123,7 +123,7 @@ export default function WatcherWidget({ transactionId }: WatcherWidgetProps) {
   };
 
   const availableUsers = users.filter(
-    (u) => !watchers.some((w) => w.UserID === u.id)
+    (u) => u.Active && !watchers.some((w) => w.UserID === u.id)
   );
 
   // Get list of unique departments for filter dropdown in advanced modal
