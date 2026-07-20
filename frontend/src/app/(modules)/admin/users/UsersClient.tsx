@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Table, Button, Space, Modal, Select, message, Tag } from 'antd';
+import { Table, Button, Space, Modal, Select, message, Tag, Input } from 'antd';
 import { EditOutlined } from '@ant-design/icons';
 import { apiClient } from '@/lib/axios';
 
@@ -12,6 +12,8 @@ export default function UsersClient() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<any>(null);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null);
+  const [editingEmail, setEditingEmail] = useState<string>('');
+  const [editingPhoneNumber, setEditingPhoneNumber] = useState<string>('');
 
   useEffect(() => {
     fetchUsers();
@@ -43,6 +45,8 @@ export default function UsersClient() {
   const handleEdit = (record: any) => {
     setEditingUser(record);
     setSelectedEmployeeId(record.EmployeeID);
+    setEditingEmail(record.Email || '');
+    setEditingPhoneNumber(record.PhoneNumber || '');
     setIsModalOpen(true);
   };
 
@@ -50,6 +54,8 @@ export default function UsersClient() {
     try {
       await apiClient.put(`/users/${editingUser.id}`, {
         EmployeeID: selectedEmployeeId,
+        Email: editingEmail,
+        PhoneNumber: editingPhoneNumber,
       });
       message.success('Cập nhật người dùng thành công');
       setIsModalOpen(false);
@@ -65,6 +71,16 @@ export default function UsersClient() {
       title: 'Username',
       dataIndex: 'Username',
       key: 'Username',
+    },
+    {
+      title: 'Email',
+      dataIndex: 'Email',
+      key: 'Email',
+    },
+    {
+      title: 'Điện thoại',
+      dataIndex: 'PhoneNumber',
+      key: 'PhoneNumber',
     },
     {
       title: 'Nhân viên (Mapped)',
@@ -138,6 +154,20 @@ export default function UsersClient() {
               disabled: isAlreadyMapped,
             };
           })}
+        />
+
+        <div style={{ marginBottom: 8, marginTop: 16 }}>Email (SSO/LDAP):</div>
+        <Input
+          placeholder="Nhập email"
+          value={editingEmail}
+          onChange={(e) => setEditingEmail(e.target.value)}
+        />
+        
+        <div style={{ marginBottom: 8, marginTop: 16 }}>Số điện thoại (SSO):</div>
+        <Input
+          placeholder="Nhập số điện thoại"
+          value={editingPhoneNumber}
+          onChange={(e) => setEditingPhoneNumber(e.target.value)}
         />
       </Modal>
     </div>
