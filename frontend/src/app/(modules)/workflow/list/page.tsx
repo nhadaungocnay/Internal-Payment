@@ -5,6 +5,8 @@ import { Table, Button, Space, Input, Tag, Modal, Form, message } from 'antd';
 import { PlusOutlined, EditOutlined, ShareAltOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 
+import api from '@/lib/axios';
+
 export default function WorkflowListPage() {
   const router = useRouter();
   const [searchText, setSearchText] = useState('');
@@ -16,16 +18,14 @@ export default function WorkflowListPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form] = Form.useForm();
 
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
-
   const fetchData = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/v1/workflows-crud/workflows`);
-      const json = await res.json();
-      setData(json);
+      const res = await api.get('/v1/workflows-crud/workflows');
+      setData(res.data);
     } catch (e) {
       console.error(e);
+      message.error('Lỗi khi tải danh sách quy trình');
     } finally {
       setLoading(false);
     }
@@ -50,7 +50,7 @@ export default function WorkflowListPage() {
   const handleDelete = async (id: string) => {
     if (!confirm('Bạn có chắc muốn xoá? Lưu ý: Có thể ảnh hưởng đến giao dịch đang chạy.')) return;
     try {
-      await fetch(`${API_BASE}/v1/workflows-crud/workflows/${id}`, { method: 'DELETE' });
+      await api.delete(`/v1/workflows-crud/workflows/${id}`);
       message.success('Đã xoá');
       fetchData();
     } catch (e) {
@@ -61,23 +61,18 @@ export default function WorkflowListPage() {
   const handleOk = async () => {
     try {
       const values = await form.validateFields();
-      const url = editingId ? `${API_BASE}/v1/workflows-crud/workflows/${editingId}` : `${API_BASE}/v1/workflows-crud/workflows`;
-      const method = editingId ? 'PUT' : 'POST';
-      
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(values),
-      });
-      if (res.ok) {
-        message.success('Lưu thành công');
-        setIsModalOpen(false);
-        fetchData();
+      if (editingId) {
+        await api.put(`/v1/workflows-crud/workflows/${editingId}`, values);
       } else {
+        await api.post('/v1/workflows-crud/workflows', values);
+      }
+      message.success('Lưu thành công');
+      setIsModalOpen(false);
+      fetchData();
+    } catch (e: any) {
+      if (e.name !== 'ValidationError') {
         message.error('Có lỗi khi lưu');
       }
-    } catch (e) {
-      // validation error
     }
   };
 
