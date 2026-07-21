@@ -95,14 +95,20 @@ Khi user mở 1 trang (ví dụ: Danh sách Giao dịch), trình duyệt thườ
 
 ---
 
-#### 🎯 Khuyến nghị của BA & DBA
+→ **Quyết định chọn Phương án B cải tiến (In-Memory Cache với Auto-Invalidation):**
+- **Lý do:** Khi kiểm thử thực tế, phương án A (JWT Payload) gây ra lỗi trễ cập nhật nghiêm trọng (User bị 403 khi Admin đổi quyền do token cũ vẫn mang quyền cũ).
+- **Cơ chế cải tiến:** 
+  - Lưu cache quyền trên RAM Server (TTL 5 phút) để triệt tiêu query DB khi duyệt API.
+  - Khi Admin gọi `updateRolePermissions`, thực hiện gọi `UsersService.clearPermissionsCache()` để xóa sạch cache trên RAM lập tức.
+  - Request tiếp theo sẽ nạp lại quyền tươi nhất từ DB và lưu lại vào RAM.
+  - Giao diện Frontend vẫn được cập nhật quyền mới realtime qua F5 hoặc reload trang (nhờ `/auth/me` luôn query DB trực tiếp).
 
-Đối với hệ thống **Thanh toán Nội bộ** (Internal Payment), đặc thù:
-- Số lượng user hữu hạn (nhân viên nội bộ công ty).
-- Quyền hạn ít khi thay đổi (chỉ Admin mới sửa, và hiếm khi sửa).
-- Ưu tiên tốc độ phản hồi giao diện.
+#### ⚠️ Rủi ro & Biện pháp giảm thiểu của Phương án B
 
-→ **Phương án A (JWT Payload)** là phù hợp nhất cho giai đoạn hiện tại, kết hợp thêm cơ chế Frontend tự động refresh token khi Admin cập nhật quyền để bù đắp nhược điểm.
+| # | Rủi ro | Mức độ | Biện pháp giảm thiểu |
+|---|--------|:---:|---------------------|
+| R-1 | Cache bị phình to bộ nhớ nếu số lượng người dùng quá lớn | 🟡 | TTL chỉ đặt 5 phút và lượng User trong hệ thống nội bộ rất nhỏ (< 1000 users) nên RAM tiêu thụ không đáng kể. |
+| R-2 | Môi trường Cluster nhiều máy chủ (Multi-server) bị lệch cache | 🟡 | Hiện tại hệ thống chạy đơn máy chủ (Single instance). Nếu sau này scale-out nhiều máy chủ, sẽ chuyển Map tĩnh này sang sử dụng Redis Cache để đồng bộ toàn bộ cụm. |
 
 ### 6.2. Kiểm soát URL tham số động phức tạp (Path Parameters)
 
