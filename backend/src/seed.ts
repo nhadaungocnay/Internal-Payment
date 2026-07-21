@@ -40,7 +40,7 @@ async function bootstrap() {
       where: { Username: 'admin' },
     });
     if (!adminUser) {
-      const hash = await bcrypt.hash('admin123', 10);
+      const hash = await bcrypt.hash('admin', 10);
       adminUser = userRepository.create({
         Username: 'admin',
         PasswordHash: hash,

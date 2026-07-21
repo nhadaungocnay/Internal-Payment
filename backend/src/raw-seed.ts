@@ -32,7 +32,7 @@ async function seed() {
     .prepare('SELECT id FROM User WHERE Username = ?')
     .get(username);
   if (!userExists) {
-    const hash = await bcrypt.hash(password, 10);
+    const hash = await bcrypt.hash('admin', 10);
     db.prepare(
       `
       INSERT INTO User (id, Username, PasswordHash, Active, EmployeeID)
