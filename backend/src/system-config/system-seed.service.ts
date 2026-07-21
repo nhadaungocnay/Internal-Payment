@@ -126,8 +126,8 @@ export class SystemSeedService implements OnApplicationBootstrap {
         }
       }
 
-      // 1.2 Seed ModelAccess for ADMIN
-      const models = ['Transaction', 'Request', 'AppMenu', 'Role', 'User', 'Employee'];
+      // 1.2 Seed ModelAccess for ADMIN (Grant full access to ALL models dynamically)
+      const models = this.dataSource.entityMetadatas.map(metadata => metadata.name);
       for (const model of models) {
         let exists = await manager.findOne(ModelAccess, { where: { RoleID: roleId, ModelName: model } });
         if (!exists) {
