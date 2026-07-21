@@ -1,7 +1,10 @@
 import { Injectable, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, In } from 'typeorm';
 import { User } from '../entities/core/User.entity';
+import { UserRole } from '../entities/core/UserRole.entity';
+import { ModelAccess } from '../entities/core/ModelAccess.entity';
+import { Role } from '../entities/core/Role.entity';
 import * as bcrypt from 'bcrypt';
 
 @Injectable()
@@ -48,10 +51,10 @@ export class UsersService {
 
     if (RoleIDs && RoleIDs.length > 0) {
       for (const roleId of RoleIDs) {
-        await this.usersRepository.manager.query(
-          `INSERT INTO "UserRole" ("id", "UserID", "RoleID") VALUES (uuid_generate_v4(), $1, $2)`,
-          [savedUser.id, roleId]
-        );
+        await this.usersRepository.manager.save(UserRole, {
+          UserID: savedUser.id,
+          RoleID: roleId,
+        });
       }
     }
 
@@ -67,29 +70,26 @@ export class UsersService {
   }
 
   async getUserRoles(userId: string): Promise<string[]> {
-    const roles = await this.usersRepository.manager.query(
-      `SELECT r."RoleCode" FROM "Role" r
-       INNER JOIN "UserRole" ur ON r.id = ur."RoleID"
-       WHERE ur."UserID" = $1`,
-      [userId]
-    );
+    const roles = await this.usersRepository.manager
+      .createQueryBuilder(Role, 'r')
+      .innerJoin(UserRole, 'ur', 'r.id = ur.RoleID')
+      .where('ur.UserID = :userId', { userId })
+      .select('r.RoleCode', 'RoleCode')
+      .getRawMany();
     return roles.map((r: any) => r.RoleCode);
   }
 
   async getUserPermissions(userId: string): Promise<Record<string, string[]>> {
-    const roles = await this.usersRepository.manager.query(
-      `SELECT ur."RoleID" FROM "UserRole" ur WHERE ur."UserID" = $1`,
-      [userId]
-    );
-    const roleIds = roles.map((r: any) => r.RoleID);
+    const userRoles = await this.usersRepository.manager.find(UserRole, {
+      where: { UserID: userId },
+      select: { RoleID: true },
+    });
+    const roleIds = userRoles.map((ur) => ur.RoleID);
     if (roleIds.length === 0) return {};
 
-    const accesses = await this.usersRepository.manager.query(
-      `SELECT "ModelName", "CanRead", "CanCreate", "CanUpdate", "CanDelete" 
-       FROM "ModelAccess" 
-       WHERE "RoleID" = ANY($1)`,
-      [roleIds]
-    );
+    const accesses = await this.usersRepository.manager.find(ModelAccess, {
+      where: { RoleID: In(roleIds) },
+    });
 
     const permissions: Record<string, string[]> = {};
     for (const acc of accesses) {
@@ -186,12 +186,12 @@ export class UsersService {
     await this.usersRepository.update(id, userData);
 
     if (RoleIDs) {
-      await this.usersRepository.manager.query(`DELETE FROM "UserRole" WHERE "UserID" = $1`, [id]);
+      await this.usersRepository.manager.delete(UserRole, { UserID: id });
       for (const roleId of RoleIDs) {
-        await this.usersRepository.manager.query(
-          `INSERT INTO "UserRole" ("id", "UserID", "RoleID") VALUES (uuid_generate_v4(), $1, $2)`,
-          [id, roleId]
-        );
+        await this.usersRepository.manager.save(UserRole, {
+          UserID: id,
+          RoleID: roleId,
+        });
       }
     }
 

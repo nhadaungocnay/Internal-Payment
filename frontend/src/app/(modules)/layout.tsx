@@ -165,15 +165,23 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
 
     // Clean pathname to match RoutePath
     let routePath = pathname;
-    if (routePath.endsWith('/create')) {
-      routePath = routePath.replace(/\/create$/, '');
-    } else {
+    const allMenuPaths = dbMenus.map(m => m.RoutePath?.startsWith('/') ? m.RoutePath : `/${m.RoutePath}`);
+    const uuidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+    
+    // Strip trailing variables or action words iteratively until we find a match or hit static root
+    while (routePath && routePath !== '/' && !allMenuPaths.includes(routePath)) {
       const parts = routePath.split('/');
       const lastPart = parts[parts.length - 1];
-      const uuidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
-      if (uuidRegex.test(lastPart) || !isNaN(Number(lastPart))) {
+      if (
+        uuidRegex.test(lastPart) || 
+        !isNaN(Number(lastPart)) || 
+        ['create', 'details', 'designer', 'edit', 'view'].includes(lastPart) ||
+        lastPart.length > 25
+      ) {
         parts.pop();
-        routePath = parts.join('/');
+        routePath = parts.join('/') || '/';
+      } else {
+        break;
       }
     }
 
@@ -188,7 +196,6 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
     }
 
     // Check if the route is defined in DB menus. If not in DB menus, allow (like profile page or custom routes)
-    const allMenuPaths = dbMenus.map(m => m.RoutePath?.startsWith('/') ? m.RoutePath : `/${m.RoutePath}`);
     if (!allMenuPaths.includes(routePath)) {
       return true;
     }

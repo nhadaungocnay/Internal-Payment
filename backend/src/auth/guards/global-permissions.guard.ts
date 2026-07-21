@@ -16,13 +16,12 @@ export function mapRequestPathToMenuPath(path: string): string | null {
     cleanPath = '/' + cleanPath;
   }
 
+  // Prioritized matching (most specific routes first)
+
   // 1. Transaction Module
-  if (cleanPath === '/transactions') return '/transaction/list';
-  if (cleanPath.startsWith('/transactions/')) {
-    return '/transaction/list';
-  }
-  if (cleanPath === '/transaction-types') return '/transaction/types';
-  if (cleanPath === '/transaction-types/categories') return '/transaction/categories';
+  if (cleanPath.startsWith('/transaction-types/categories')) return '/transaction/categories';
+  if (cleanPath.startsWith('/transaction-types')) return '/transaction/types';
+  if (cleanPath.startsWith('/transactions')) return '/transaction/list';
 
   // 2. Org Module
   if (cleanPath.startsWith('/org/employee')) return '/org/employee';
@@ -48,8 +47,8 @@ export function mapRequestPathToMenuPath(path: string): string | null {
   if (cleanPath.startsWith('/budgets/approval-trees')) return '/budget/approval-tree';
   if (cleanPath.startsWith('/budgets/allocations')) return '/budget/allocation';
   if (cleanPath.startsWith('/budgets/transactions')) return '/budget/transactions';
-  if (cleanPath === '/budgets/periods' || cleanPath.startsWith('/budgets/periods/')) return '/budget/period';
-  if (cleanPath === '/budgets' || cleanPath.startsWith('/budgets/')) return '/budget/list';
+  if (cleanPath.startsWith('/budgets/periods')) return '/budget/period';
+  if (cleanPath.startsWith('/budgets')) return '/budget/list';
 
   // 6. Request Module
   if (cleanPath.startsWith('/requests')) return '/request';
@@ -59,11 +58,11 @@ export function mapRequestPathToMenuPath(path: string): string | null {
   if (cleanPath.startsWith('/advance-payment/payment')) return '/advance-payment/payment';
 
   // 8. Admin Configs
+  if (cleanPath.startsWith('/system-config/test-data')) return '/admin/test-data';
+  if (cleanPath.startsWith('/system-config')) return '/admin/system-config';
   if (cleanPath.startsWith('/users')) return '/admin/users';
   if (cleanPath.startsWith('/roles')) return '/admin/roles';
   if (cleanPath.startsWith('/menus')) return '/admin/menus';
-  if (cleanPath.startsWith('/system-config/test-data')) return '/admin/test-data';
-  if (cleanPath.startsWith('/system-config')) return '/admin/system-config';
 
   // 9. Workflow Engine
   if (cleanPath.startsWith('/workflows-crud/categories')) return '/workflow/status';
