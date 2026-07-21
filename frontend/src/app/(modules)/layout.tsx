@@ -163,13 +163,12 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
     // Skip checks for Dashboard or Login
     if (pathname === '/' || pathname === '/login') return true;
 
-    // Clean pathname to match RoutePath
     let routePath = pathname;
-    const allMenuPaths = dbMenus.map(m => m.RoutePath?.startsWith('/') ? m.RoutePath : `/${m.RoutePath}`);
+    const myMenuPaths = dbMenus.map(m => m.RoutePath?.startsWith('/') ? m.RoutePath : `/${m.RoutePath}`);
     const uuidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
     
     // Strip trailing variables or action words iteratively until we find a match or hit static root
-    while (routePath && routePath !== '/' && !allMenuPaths.includes(routePath)) {
+    while (routePath && routePath !== '/' && !myMenuPaths.includes(routePath)) {
       const parts = routePath.split('/');
       const lastPart = parts[parts.length - 1];
       if (
@@ -185,21 +184,17 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
       }
     }
 
-    const hasConfig = user.permissions && Object.prototype.hasOwnProperty.call(user.permissions, routePath);
-    if (user.roles?.includes('ADMIN') && !hasConfig) {
+    // Admin has full access
+    if (user.roles?.includes('ADMIN')) {
       return true;
     }
 
-    if (hasConfig) {
-      const actions = user.permissions[routePath] || [];
-      return actions.includes('read');
-    }
-
-    // Check if the route is defined in DB menus. If not in DB menus, allow (like profile page or custom routes)
-    if (!allMenuPaths.includes(routePath)) {
+    // If the path is explicitly assigned to this user's menus, allow it
+    if (myMenuPaths.includes(routePath)) {
       return true;
     }
 
+    // Otherwise block (since it's a dynamic menu app, non-matched routes are considered unauthorized unless it's Dashboard/Login)
     return false;
   }, [user, pathname, dbMenus]);
 
