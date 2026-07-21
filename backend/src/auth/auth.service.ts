@@ -23,9 +23,7 @@ export class AuthService {
   }
 
   async login(user: any) {
-    const roles = await this.usersService.getUserRoles(user.id);
-    const permissions = await this.usersService.getUserPermissions(user.id);
-    const payload = { username: user.Username, sub: user.id, roles, permissions };
+    const payload = { username: user.Username, sub: user.id };
     return {
       access_token: this.jwtService.sign(payload),
       refresh_token: this.jwtService.sign(payload, { expiresIn: '7d' }),

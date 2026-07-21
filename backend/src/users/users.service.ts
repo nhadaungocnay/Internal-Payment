@@ -9,10 +9,40 @@ import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class UsersService {
+  // In-Memory cache for user roles and permissions
+  private static permissionsCache = new Map<string, { roles: string[]; permissions: any; expiresAt: number }>();
+
   constructor(
     @InjectRepository(User)
     private usersRepository: Repository<User>,
   ) {}
+
+  static clearPermissionsCache(userId?: string) {
+    if (userId) {
+      UsersService.permissionsCache.delete(userId);
+    } else {
+      UsersService.permissionsCache.clear();
+    }
+  }
+
+  async getCachedUserRolesAndPermissions(userId: string): Promise<{ roles: string[]; permissions: Record<string, string[]> }> {
+    const now = Date.now();
+    const cached = UsersService.permissionsCache.get(userId);
+    if (cached && cached.expiresAt > now) {
+      return { roles: cached.roles, permissions: cached.permissions };
+    }
+
+    const roles = await this.getUserRoles(userId);
+    const permissions = await this.getUserPermissions(userId);
+
+    UsersService.permissionsCache.set(userId, {
+      roles,
+      permissions,
+      expiresAt: now + 5 * 60 * 1000, // 5 minutes TTL
+    });
+
+    return { roles, permissions };
+  }
 
   async create(createData: Partial<User> & { Password?: string; RoleIDs?: string[] }): Promise<User> {
     const { Password, RoleIDs, ...userData } = createData;

@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { Role } from '../entities/core/Role.entity';
 import { ModelAccess } from '../entities/core/ModelAccess.entity';
 import { AppMenu } from '../entities/core/AppMenu.entity';
+import { UsersService } from '../users/users.service';
 
 @Injectable()
 export class RolesService {
@@ -79,5 +80,8 @@ export class RolesService {
         await this.menuRepo.save(menu);
       }
     }
+
+    // Clear permissions cache to apply new permissions immediately
+    UsersService.clearPermissionsCache();
   }
 }
