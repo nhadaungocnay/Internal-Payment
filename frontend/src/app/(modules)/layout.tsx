@@ -157,6 +157,45 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
     'system-config-group'
   ];
 
+  const canAccessCurrentPage = useMemo(() => {
+    if (!user) return true; // wait for profile load
+    
+    // Skip checks for Dashboard or Login
+    if (pathname === '/' || pathname === '/login') return true;
+
+    // Clean pathname to match RoutePath
+    let routePath = pathname;
+    if (routePath.endsWith('/create')) {
+      routePath = routePath.replace(/\/create$/, '');
+    } else {
+      const parts = routePath.split('/');
+      const lastPart = parts[parts.length - 1];
+      const uuidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+      if (uuidRegex.test(lastPart) || !isNaN(Number(lastPart))) {
+        parts.pop();
+        routePath = parts.join('/');
+      }
+    }
+
+    const hasConfig = user.permissions && Object.prototype.hasOwnProperty.call(user.permissions, routePath);
+    if (user.roles?.includes('ADMIN') && !hasConfig) {
+      return true;
+    }
+
+    if (hasConfig) {
+      const actions = user.permissions[routePath] || [];
+      return actions.includes('read');
+    }
+
+    // Check if the route is defined in DB menus. If not in DB menus, allow (like profile page or custom routes)
+    const allMenuPaths = dbMenus.map(m => m.RoutePath?.startsWith('/') ? m.RoutePath : `/${m.RoutePath}`);
+    if (!allMenuPaths.includes(routePath)) {
+      return true;
+    }
+
+    return false;
+  }, [user, pathname, dbMenus]);
+
   const onOpenChange = (keys: string[]) => {
     const latestOpenKey = keys.find((key) => openKeys.indexOf(key) === -1);
     if (latestOpenKey && rootSubmenuKeys.indexOf(latestOpenKey) === -1) {
@@ -224,7 +263,15 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
           </div>
         </Header>
         <Content className="m-6 p-6 bg-white rounded-lg shadow-sm overflow-auto">
-          {children}
+          {canAccessCurrentPage ? children : (
+            <div className="flex flex-col items-center justify-center h-full text-center py-20 bg-gray-50 rounded-lg border border-dashed border-gray-300 m-4">
+              <div className="text-red-500 text-5xl mb-4">🚫</div>
+              <h2 className="text-2xl font-bold text-gray-800 mb-2">Quyền truy cập bị từ chối</h2>
+              <p className="text-gray-500 max-w-md">
+                Bạn không có quyền xem trang này. Vui lòng liên hệ quản trị viên để được cấp quyền truy cập.
+              </p>
+            </div>
+          )}
         </Content>
       </Layout>
     </Layout>

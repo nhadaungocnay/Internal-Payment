@@ -1,0 +1,142 @@
+import {
+  Injectable,
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { UsersService } from '../../users/users.service';
+
+export function mapRequestPathToMenuPath(path: string): string | null {
+  let cleanPath = path.split('?')[0].replace(/\/$/, '');
+  if (cleanPath.startsWith('/v1')) {
+    cleanPath = cleanPath.substring(3);
+  }
+  if (!cleanPath.startsWith('/')) {
+    cleanPath = '/' + cleanPath;
+  }
+
+  // 1. Transaction Module
+  if (cleanPath === '/transactions') return '/transaction/list';
+  if (cleanPath.startsWith('/transactions/')) {
+    return '/transaction/list';
+  }
+  if (cleanPath === '/transaction-types') return '/transaction/types';
+  if (cleanPath === '/transaction-types/categories') return '/transaction/categories';
+
+  // 2. Org Module
+  if (cleanPath.startsWith('/org/employee')) return '/org/employee';
+  if (cleanPath.startsWith('/org/department')) return '/org/department';
+  if (cleanPath.startsWith('/org/position')) return '/org/position';
+
+  // 3. Expense Module
+  if (cleanPath.startsWith('/expense/categories')) return '/expense/categories';
+  if (cleanPath.startsWith('/expense/subcategories')) return '/expense/subcategories';
+  if (cleanPath.startsWith('/expense/items')) return '/expense/items';
+
+  // 4. Product Module
+  if (cleanPath.startsWith('/product/categories')) return '/product/categories';
+  if (cleanPath.startsWith('/product/subcategories')) return '/product/subcategories';
+  if (cleanPath.startsWith('/product/product-units')) return '/product/product-units';
+  if (cleanPath.startsWith('/product/units')) return '/product/units';
+  if (cleanPath.startsWith('/product/items')) return '/product/items';
+
+  // 5. Budget Module
+  if (cleanPath.startsWith('/budgets/transfers')) return '/budget/transfers';
+  if (cleanPath.startsWith('/budgets/changes')) return '/budget/changes';
+  if (cleanPath.startsWith('/budgets/owners')) return '/budget/owners';
+  if (cleanPath.startsWith('/budgets/approval-trees')) return '/budget/approval-tree';
+  if (cleanPath.startsWith('/budgets/allocations')) return '/budget/allocation';
+  if (cleanPath.startsWith('/budgets/transactions')) return '/budget/transactions';
+  if (cleanPath === '/budgets/periods' || cleanPath.startsWith('/budgets/periods/')) return '/budget/period';
+  if (cleanPath === '/budgets' || cleanPath.startsWith('/budgets/')) return '/budget/list';
+
+  // 6. Request Module
+  if (cleanPath.startsWith('/requests')) return '/request';
+
+  // 7. Advance Payment
+  if (cleanPath.startsWith('/advance-payment/advance')) return '/advance-payment/advance';
+  if (cleanPath.startsWith('/advance-payment/payment')) return '/advance-payment/payment';
+
+  // 8. Admin Configs
+  if (cleanPath.startsWith('/users')) return '/admin/users';
+  if (cleanPath.startsWith('/roles')) return '/admin/roles';
+  if (cleanPath.startsWith('/menus')) return '/admin/menus';
+  if (cleanPath.startsWith('/system-config/test-data')) return '/admin/test-data';
+  if (cleanPath.startsWith('/system-config')) return '/admin/system-config';
+
+  // 9. Workflow Engine
+  if (cleanPath.startsWith('/workflows-crud/categories')) return '/workflow/status';
+  if (cleanPath.startsWith('/workflows-crud')) return '/workflow/list';
+  if (cleanPath.startsWith('/workflows')) return '/workflow/list';
+
+  return null;
+}
+
+@Injectable()
+export class GlobalPermissionsGuard implements CanActivate {
+  constructor(
+    private readonly jwtService: JwtService,
+    private readonly usersService: UsersService,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest();
+    
+    // Skip public or setup paths
+    if (request.path.startsWith('/system-setup') || request.path.startsWith('/auth/login')) {
+      return true;
+    }
+
+    const menuPath = mapRequestPathToMenuPath(request.path);
+    if (!menuPath) {
+      return true; // Not a protected business path
+    }
+
+    let user = request.user;
+    if (!user) {
+      const authHeader = request.headers.authorization;
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        const token = authHeader.substring(7);
+        try {
+          const secret = process.env.JWT_SECRET;
+          const payload = this.jwtService.verify(token, { secret });
+          const dbUser = await this.usersService.findById(payload.sub);
+          if (dbUser && dbUser.Active) {
+            const roles = await this.usersService.getUserRoles(payload.sub);
+            const permissions = await this.usersService.getUserPermissions(payload.sub);
+            user = { id: payload.sub, userId: payload.sub, username: payload.username, employeeId: dbUser.EmployeeID, roles, permissions };
+            request.user = user;
+          }
+        } catch (e) {
+          // Token invalid or expired
+        }
+      }
+    }
+
+    if (!user) {
+      throw new ForbiddenException('User not authenticated');
+    }
+
+    // Admin override: if role is ADMIN and no explicit permission config, allow
+    const hasConfig = user.permissions && Object.prototype.hasOwnProperty.call(user.permissions, menuPath);
+    if (user.roles?.includes('ADMIN') && !hasConfig) {
+      return true;
+    }
+
+    const method = request.method;
+    let action: 'read' | 'create' | 'update' | 'delete' = 'read';
+    if (method === 'POST') action = 'create';
+    else if (method === 'PUT' || method === 'PATCH') action = 'update';
+    else if (method === 'DELETE') action = 'delete';
+
+    const userPermissions = user.permissions?.[menuPath] || [];
+    const hasPermission = userPermissions.includes(action);
+    
+    if (!hasPermission) {
+      throw new ForbiddenException(`Insufficient permissions: ${action} on ${menuPath}`);
+    }
+
+    return true;
+  }
+}

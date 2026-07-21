@@ -8,6 +8,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { SystemSeedService } from './system-config/system-seed.service';
+import { GlobalPermissionsGuard } from './auth/guards/global-permissions.guard';
 
 import { User } from './entities/core/User.entity';
 import { Role } from './entities/core/Role.entity';
@@ -352,6 +353,10 @@ import { MenusModule } from './menus/menus.module';
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: GlobalPermissionsGuard,
     },
   ],
 })
