@@ -11,10 +11,10 @@ export class MenusService {
   ) {}
 
   async getMyMenus(roles: string[]) {
-    const allMenus = await this.menuRepo.find({ order: { Sequence: 'ASC' } });
-    if (roles.includes('ADMIN')) {
-      return allMenus;
-    }
+    const allMenus = await this.menuRepo.find({
+      where: { Active: true },
+      order: { Sequence: 'ASC' },
+    });
     return allMenus.filter(m => {
       if (!m.RolesAllowed) return false;
       const allowed = m.RolesAllowed.split(',').map(r => r.trim());
@@ -24,5 +24,10 @@ export class MenusService {
 
   async findAll() {
     return this.menuRepo.find({ order: { Sequence: 'ASC' } });
+  }
+
+  async update(id: string, updateData: Partial<AppMenu>): Promise<AppMenu> {
+    await this.menuRepo.update(id, updateData);
+    return this.menuRepo.findOne({ where: { id } }) as Promise<AppMenu>;
   }
 }

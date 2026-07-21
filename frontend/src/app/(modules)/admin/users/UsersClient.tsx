@@ -73,6 +73,8 @@ export default function UsersClient() {
     setEditingEmail(record.Email || '');
     setEditingPhoneNumber(record.PhoneNumber || '');
     setSelectedRoleIds(record.RoleIDs || []);
+    setNewUsername(record.Username || '');
+    setNewPassword(''); // Reset password input when editing
     setIsModalOpen(true);
   };
 
@@ -80,6 +82,8 @@ export default function UsersClient() {
     try {
       if (editingUser) {
         await apiClient.put(`/users/${editingUser.id}`, {
+          Username: newUsername,
+          Password: newPassword ? newPassword : undefined,
           EmployeeID: selectedEmployeeId,
           Email: editingEmail,
           PhoneNumber: editingPhoneNumber,
@@ -191,30 +195,22 @@ export default function UsersClient() {
         onCancel={() => setIsModalOpen(false)}
         destroyOnClose
       >
-        {editingUser ? (
-          <div style={{ marginBottom: 16 }}>
-            <strong>Username: </strong> {editingUser?.Username}
-          </div>
-        ) : (
-          <>
-            <div style={{ marginBottom: 16 }}>
-              <div style={{ marginBottom: 8 }}>Username:</div>
-              <Input
-                placeholder="Nhập tên đăng nhập"
-                value={newUsername}
-                onChange={(e) => setNewUsername(e.target.value)}
-              />
-            </div>
-            <div style={{ marginBottom: 16 }}>
-              <div style={{ marginBottom: 8 }}>Mật khẩu khởi tạo:</div>
-              <Input.Password
-                placeholder="Nhập mật khẩu"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-              />
-            </div>
-          </>
-        )}
+        <div style={{ marginBottom: 16 }}>
+          <div style={{ marginBottom: 8 }}>Username:</div>
+          <Input
+            placeholder="Nhập tên đăng nhập"
+            value={newUsername}
+            onChange={(e) => setNewUsername(e.target.value)}
+          />
+        </div>
+        <div style={{ marginBottom: 16 }}>
+          <div style={{ marginBottom: 8 }}>{editingUser ? 'Mật khẩu mới (Để trống nếu không đổi):' : 'Mật khẩu khởi tạo:'}</div>
+          <Input.Password
+            placeholder={editingUser ? 'Nhập mật khẩu mới' : 'Nhập mật khẩu'}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+          />
+        </div>
         <div style={{ marginBottom: 8 }}>Gán Nhân viên (Employee):</div>
         <Select
           style={{ width: '100%' }}

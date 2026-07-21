@@ -57,7 +57,7 @@ export class SystemSetupService {
       // 2. Create User
       const hashedPassword = await bcrypt.hash(dto.adminPassword, 10);
       const adminUser = manager.create(User, {
-        Username: dto.adminUsername,
+        Username: dto.adminUsername?.toLowerCase(),
         PasswordHash: hashedPassword,
         Email: dto.adminEmail,
         DisplayName: dto.adminDisplayName || dto.adminUsername,

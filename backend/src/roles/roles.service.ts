@@ -27,7 +27,11 @@ export class RolesService {
     const role = await this.roleRepo.findOne({ where: { id: roleId } });
     const menus = await this.menuRepo.find();
     const allowedMenus = menus
-      .filter(m => m.RolesAllowed?.includes(role?.RoleCode || ''))
+      .filter(m => {
+        if (!m.RolesAllowed) return false;
+        const allowed = m.RolesAllowed.split(',').map(r => r.trim());
+        return allowed.includes(role?.RoleCode || '');
+      })
       .map(m => m.id);
 
     return {

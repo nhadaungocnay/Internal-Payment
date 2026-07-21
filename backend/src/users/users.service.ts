@@ -15,10 +15,11 @@ export class UsersService {
     const { Password, RoleIDs, ...userData } = createData;
 
     // Check username conflict
-    const username = userData.Username;
+    const username = userData.Username?.toLowerCase();
     if (!username) {
       throw new ConflictException('Username không được để trống.');
     }
+    userData.Username = username;
     const existingUsername = await this.findOneByUsername(username);
     if (existingUsername) {
       throw new ConflictException('Username đã tồn tại trên hệ thống.');
@@ -58,7 +59,7 @@ export class UsersService {
   }
 
   async findOneByUsername(username: string): Promise<User | null> {
-    return this.usersRepository.findOne({ where: { Username: username } });
+    return this.usersRepository.findOne({ where: { Username: username.toLowerCase() } });
   }
 
   async findById(id: string): Promise<User | null> {
@@ -73,6 +74,36 @@ export class UsersService {
       [userId]
     );
     return roles.map((r: any) => r.RoleCode);
+  }
+
+  async getUserPermissions(userId: string): Promise<Record<string, string[]>> {
+    const roles = await this.usersRepository.manager.query(
+      `SELECT ur."RoleID" FROM "UserRole" ur WHERE ur."UserID" = $1`,
+      [userId]
+    );
+    const roleIds = roles.map((r: any) => r.RoleID);
+    if (roleIds.length === 0) return {};
+
+    const accesses = await this.usersRepository.manager.query(
+      `SELECT "ModelName", "CanRead", "CanCreate", "CanUpdate", "CanDelete" 
+       FROM "ModelAccess" 
+       WHERE "RoleID" = ANY($1)`,
+      [roleIds]
+    );
+
+    const permissions: Record<string, string[]> = {};
+    for (const acc of accesses) {
+      const model = acc.ModelName;
+      if (!permissions[model]) {
+        permissions[model] = [];
+      }
+      const actions = permissions[model];
+      if (acc.CanRead && !actions.includes('read')) actions.push('read');
+      if (acc.CanCreate && !actions.includes('create')) actions.push('create');
+      if (acc.CanUpdate && !actions.includes('update')) actions.push('update');
+      if (acc.CanDelete && !actions.includes('delete')) actions.push('delete');
+    }
+    return permissions;
   }
 
   async findAll(): Promise<any[]> {
@@ -127,9 +158,23 @@ export class UsersService {
     return result;
   }
 
-  async update(id: string, updateData: Partial<User> & { RoleIDs?: string[] }): Promise<User> {
-    const { RoleIDs, ...userData } = updateData;
+  async update(id: string, updateData: Partial<User> & { Password?: string; RoleIDs?: string[] }): Promise<User> {
+    const { Password, RoleIDs, ...userData } = updateData;
     
+    if (userData.Username) {
+      const username = userData.Username.toLowerCase();
+      const existing = await this.findOneByUsername(username);
+      if (existing && existing.id !== id) {
+        throw new ConflictException('Username này đã được sử dụng.');
+      }
+      userData.Username = username;
+    }
+
+    if (Password) {
+      const passwordHash = await bcrypt.hash(Password, 10);
+      (userData as any).PasswordHash = passwordHash;
+    }
+
     if (userData.EmployeeID) {
       const existing = await this.usersRepository.findOne({
         where: { EmployeeID: userData.EmployeeID }

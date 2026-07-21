@@ -1,37 +1,32 @@
 "use client";
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Layout, Menu, Button, Dropdown, Avatar, notification } from 'antd';
+import * as Icons from '@ant-design/icons';
 import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
-  SettingOutlined,
   UserOutlined,
-  LogoutOutlined,
-  TeamOutlined,
-  BankOutlined,
-  MoneyCollectOutlined,
-  AppstoreOutlined,
-  PartitionOutlined,
-  SwapOutlined,
-  FileTextOutlined,
-  WalletOutlined,
-  DesktopOutlined
+  LogoutOutlined
 } from '@ant-design/icons';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useRouter, usePathname } from 'next/navigation';
 import GlobalSearchBar from '@/components/transaction/GlobalSearchBar';
-
-import { getMenuItems } from '@/lib/menu-config';
 import { apiClient } from '@/lib/axios';
-
 import { io, Socket } from 'socket.io-client';
 
 const { Header, Sider, Content } = Layout;
 
+// Helper to dynamically get Antd Icon components by name
+const getIconElement = (iconName: string) => {
+  if (!iconName) return null;
+  const IconComponent = (Icons as any)[iconName];
+  return IconComponent ? React.createElement(IconComponent) : null;
+};
+
 export default function ModulesLayout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [openKeys, setOpenKeys] = useState<string[]>([]);
-  const [allowedMenuPaths, setAllowedMenuPaths] = useState<string[]>([]);
+  const [dbMenus, setDbMenus] = useState<any[]>([]);
   const { user, logout } = useAuthStore();
   const router = useRouter();
   const pathname = usePathname();
@@ -61,7 +56,7 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
       if (currentUser) {
         try {
           const res = await apiClient.get('/menus/my-menus');
-          setAllowedMenuPaths(res.data.map((m: any) => m.RoutePath));
+          setDbMenus(res.data);
         } catch (e) {
           console.error('Failed to fetch menus', e);
         }
@@ -86,7 +81,6 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
     });
 
     socket.on('notification', (data) => {
-      // Expecting { type: 'info'|'success'|'warning', message: string, description?: string }
       if (data && data.message) {
         const type = (data.type || 'info') as 'success' | 'info' | 'warning' | 'error';
         notification[type]({
@@ -103,9 +97,39 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
     };
   }, []);
 
+  // Dynamically build the nested menu tree from database menus list
+  const menuItems = useMemo(() => {
+    const buildMenuTree = (list: any[], parentId: string | null = null): any[] => {
+      return list
+        .filter(item => {
+          if (parentId === null) {
+            return !item.ParentID;
+          }
+          return item.ParentID === parentId;
+        })
+        .sort((a, b) => (a.Sequence || 0) - (b.Sequence || 0))
+        .map(item => {
+          const children = buildMenuTree(list, item.id);
+          
+          const path = item.RoutePath;
+          const isFolder = path === 'expense-group' || path === 'product-group' || path === 'system-config-group' || path === 'org' || path === 'master-data' || path === 'approval' || path === 'budget' || path === 'transaction' || path === 'workflow';
+          
+          const key = isFolder ? path : (path?.startsWith('/') ? path : `/${path}`);
+          
+          return {
+            key: key || item.id,
+            icon: getIconElement(item.Icon),
+            label: item.Name,
+            children: children.length > 0 ? children : undefined,
+            onClick: (!isFolder && path) ? () => router.push(key) : undefined
+          };
+        });
+    };
+    return buildMenuTree(dbMenus, null);
+  }, [dbMenus, router]);
+
   // Auto-expand menu based on current path
   useEffect(() => {
-    const items = getMenuItems(router);
     const findParentKeys = (menuArray: any[], target: string): string[] | null => {
       for (const item of menuArray) {
         if (item.key === target) return [];
@@ -117,11 +141,11 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
       return null;
     };
     
-    const parentKeys = findParentKeys(items, pathname);
+    const parentKeys = findParentKeys(menuItems, pathname);
     if (parentKeys && parentKeys.length > 0) {
       setOpenKeys(parentKeys);
     }
-  }, [pathname, router]);
+  }, [pathname, menuItems]);
 
   const rootSubmenuKeys = [
     '/org/department', 
@@ -163,19 +187,6 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
     ],
   };
 
-  const allMenuItems = getMenuItems(router);
-  const filterMenu = (items: any[], allowedPaths: string[]): any[] => {
-    return items.filter(item => {
-      if (allowedPaths.includes(item.key)) return true;
-      if (item.children) {
-        item.children = filterMenu(item.children, allowedPaths);
-        return item.children.length > 0;
-      }
-      return false;
-    });
-  };
-  
-  const menuItems = allowedMenuPaths.length > 0 ? filterMenu(allMenuItems, allowedMenuPaths) : [];
 
 
   return (

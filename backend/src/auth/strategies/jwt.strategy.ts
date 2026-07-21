@@ -23,6 +23,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException();
     }
     const roles = await this.usersService.getUserRoles(payload.sub);
-    return { id: payload.sub, userId: payload.sub, username: payload.username, employeeId: user.EmployeeID, roles };
+    const permissions = await this.usersService.getUserPermissions(payload.sub);
+    return { id: payload.sub, userId: payload.sub, username: payload.username, employeeId: user.EmployeeID, roles, permissions };
   }
 }

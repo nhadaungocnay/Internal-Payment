@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Card, Table, Button, Space, Modal, Form, Input, Select, message, Popconfirm, Tag } from 'antd';
 import { PlusOutlined, EditOutlined, DeleteOutlined, PartitionOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
+import { usePermissions } from '@/hooks/usePermissions';
 
 const { Option } = Select;
 
@@ -14,6 +15,8 @@ export default function TransactionTypesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form] = Form.useForm();
+
+  const { canCreate, canUpdate, canDelete } = usePermissions('/transaction/types');
 
   useEffect(() => {
     fetchData();
@@ -122,15 +125,17 @@ export default function TransactionTypesPage() {
       key: 'action',
       render: (_: any, record: any) => (
         <Space size="middle">
-          <Button type="text" icon={<EditOutlined />} onClick={() => handleOpenModal(record)} />
-          <Popconfirm
-            title="Bạn có chắc chắn muốn xóa?"
-            onConfirm={() => handleDelete(record.id)}
-            okText="Có"
-            cancelText="Không"
-          >
-            <Button type="text" danger icon={<DeleteOutlined />} />
-          </Popconfirm>
+          {canUpdate && <Button type="text" icon={<EditOutlined />} onClick={() => handleOpenModal(record)} />}
+          {canDelete && (
+            <Popconfirm
+              title="Bạn có chắc chắn muốn xóa?"
+              onConfirm={() => handleDelete(record.id)}
+              okText="Có"
+              cancelText="Không"
+            >
+              <Button type="text" danger icon={<DeleteOutlined />} />
+            </Popconfirm>
+          )}
         </Space>
       ),
     },
@@ -140,7 +145,7 @@ export default function TransactionTypesPage() {
     <div className="p-6">
       <Card 
         title={<><PartitionOutlined /> Cấu hình Loại Giao dịch</>}
-        extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => handleOpenModal()}>Tạo mới</Button>}
+        extra={canCreate && <Button type="primary" icon={<PlusOutlined />} onClick={() => handleOpenModal()}>Tạo mới</Button>}
       >
         <Table 
           columns={columns} 

@@ -29,6 +29,9 @@ export class AppMenu {
   @Column({ type: 'varchar', length: 500, nullable: true })
   RolesAllowed: string;
 
+  @Column({ type: 'boolean', default: true })
+  Active: boolean;
+
   @CreateDateColumn()
   CreatedAt: Date;
 

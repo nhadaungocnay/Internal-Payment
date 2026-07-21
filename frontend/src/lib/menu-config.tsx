@@ -256,6 +256,11 @@ export const getMenuItems = (router: any) => [
         onClick: () => router.push('/admin/roles'),
       },
       {
+        key: '/admin/menus',
+        label: 'Quản lý Menu Động',
+        onClick: () => router.push('/admin/menus'),
+      },
+      {
         key: '/admin/test-data',
         label: 'Dữ liệu mẫu (Test Data)',
         onClick: () => router.push('/admin/test-data'),
