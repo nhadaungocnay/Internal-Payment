@@ -16,6 +16,8 @@ export default function UsersClient() {
   const [editingPhoneNumber, setEditingPhoneNumber] = useState<string>('');
   const [rolesList, setRolesList] = useState<any[]>([]);
   const [selectedRoleIds, setSelectedRoleIds] = useState<string[]>([]);
+  const [newUsername, setNewUsername] = useState<string>('');
+  const [newPassword, setNewPassword] = useState<string>('');
 
   useEffect(() => {
     fetchUsers();
@@ -54,6 +56,17 @@ export default function UsersClient() {
     }
   };
 
+  const handleCreate = () => {
+    setEditingUser(null);
+    setSelectedEmployeeId(null);
+    setEditingEmail('');
+    setEditingPhoneNumber('');
+    setSelectedRoleIds([]);
+    setNewUsername('');
+    setNewPassword('');
+    setIsModalOpen(true);
+  };
+
   const handleEdit = (record: any) => {
     setEditingUser(record);
     setSelectedEmployeeId(record.EmployeeID);
@@ -65,18 +78,34 @@ export default function UsersClient() {
 
   const handleSave = async () => {
     try {
-      await apiClient.put(`/users/${editingUser.id}`, {
-        EmployeeID: selectedEmployeeId,
-        Email: editingEmail,
-        PhoneNumber: editingPhoneNumber,
-        RoleIDs: selectedRoleIds,
-      });
-      message.success('Cập nhật người dùng thành công');
+      if (editingUser) {
+        await apiClient.put(`/users/${editingUser.id}`, {
+          EmployeeID: selectedEmployeeId,
+          Email: editingEmail,
+          PhoneNumber: editingPhoneNumber,
+          RoleIDs: selectedRoleIds,
+        });
+        message.success('Cập nhật người dùng thành công');
+      } else {
+        if (!newUsername || !newPassword) {
+          message.error('Username và Password là bắt buộc khi tạo mới');
+          return;
+        }
+        await apiClient.post('/users', {
+          Username: newUsername,
+          Password: newPassword,
+          EmployeeID: selectedEmployeeId,
+          Email: editingEmail,
+          PhoneNumber: editingPhoneNumber,
+          RoleIDs: selectedRoleIds,
+        });
+        message.success('Tạo mới người dùng thành công');
+      }
       setIsModalOpen(false);
       fetchUsers();
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
-      message.error('Lỗi khi cập nhật người dùng');
+      message.error(error.response?.data?.message || 'Có lỗi xảy ra');
     }
   };
 
@@ -143,6 +172,11 @@ export default function UsersClient() {
 
   return (
     <div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
+        <Button type="primary" onClick={handleCreate}>
+          Thêm tài khoản
+        </Button>
+      </div>
       <Table
         columns={columns}
         dataSource={users}
@@ -151,15 +185,36 @@ export default function UsersClient() {
       />
 
       <Modal
-        title="Sửa thông tin User"
+        title={editingUser ? 'Sửa thông tin User' : 'Thêm mới User'}
         open={isModalOpen}
         onOk={handleSave}
         onCancel={() => setIsModalOpen(false)}
         destroyOnClose
       >
-        <div style={{ marginBottom: 16 }}>
-          <strong>Username: </strong> {editingUser?.Username}
-        </div>
+        {editingUser ? (
+          <div style={{ marginBottom: 16 }}>
+            <strong>Username: </strong> {editingUser?.Username}
+          </div>
+        ) : (
+          <>
+            <div style={{ marginBottom: 16 }}>
+              <div style={{ marginBottom: 8 }}>Username:</div>
+              <Input
+                placeholder="Nhập tên đăng nhập"
+                value={newUsername}
+                onChange={(e) => setNewUsername(e.target.value)}
+              />
+            </div>
+            <div style={{ marginBottom: 16 }}>
+              <div style={{ marginBottom: 8 }}>Mật khẩu khởi tạo:</div>
+              <Input.Password
+                placeholder="Nhập mật khẩu"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+            </div>
+          </>
+        )}
         <div style={{ marginBottom: 8 }}>Gán Nhân viên (Employee):</div>
         <Select
           style={{ width: '100%' }}

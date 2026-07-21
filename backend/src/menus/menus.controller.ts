@@ -12,4 +12,9 @@ export class MenusController {
     const roles = req.user.roles || [];
     return this.menusService.getMyMenus(roles);
   }
+
+  @Get()
+  async findAll() {
+    return this.menusService.findAll();
+  }
 }

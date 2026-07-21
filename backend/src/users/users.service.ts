@@ -2,6 +2,7 @@ import { Injectable, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../entities/core/User.entity';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class UsersService {
@@ -9,6 +10,52 @@ export class UsersService {
     @InjectRepository(User)
     private usersRepository: Repository<User>,
   ) {}
+
+  async create(createData: Partial<User> & { Password?: string; RoleIDs?: string[] }): Promise<User> {
+    const { Password, RoleIDs, ...userData } = createData;
+
+    // Check username conflict
+    const username = userData.Username;
+    if (!username) {
+      throw new ConflictException('Username không được để trống.');
+    }
+    const existingUsername = await this.findOneByUsername(username);
+    if (existingUsername) {
+      throw new ConflictException('Username đã tồn tại trên hệ thống.');
+    }
+
+    // Check EmployeeID conflict
+    if (userData.EmployeeID) {
+      const existingEmp = await this.usersRepository.findOne({
+        where: { EmployeeID: userData.EmployeeID }
+      });
+      if (existingEmp) {
+        throw new ConflictException('Nhân viên này đã được liên kết với một tài khoản khác.');
+      }
+    }
+
+    // Hash password
+    const passwordHash = await bcrypt.hash(Password || '123456', 10);
+
+    const newUser = this.usersRepository.create({
+      ...userData,
+      PasswordHash: passwordHash,
+      Active: userData.Active ?? true,
+    });
+
+    const savedUser = await this.usersRepository.save(newUser);
+
+    if (RoleIDs && RoleIDs.length > 0) {
+      for (const roleId of RoleIDs) {
+        await this.usersRepository.manager.query(
+          `INSERT INTO "UserRole" ("id", "UserID", "RoleID") VALUES (uuid_generate_v4(), $1, $2)`,
+          [savedUser.id, roleId]
+        );
+      }
+    }
+
+    return savedUser;
+  }
 
   async findOneByUsername(username: string): Promise<User | null> {
     return this.usersRepository.findOne({ where: { Username: username } });

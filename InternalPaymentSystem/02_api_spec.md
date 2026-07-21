@@ -100,3 +100,82 @@
 - `POST /auth/login` ➔ Áp dụng **Rate Limiting** (Ngăn brute-force).
 - `POST /v1/requests` ➔ Áp dụng **Rate Limiting** & **Idempotency** (Chống trùng lặp tờ trình).
 - `POST /v1/requests/:id/submit` ➔ Áp dụng **Rate Limiting** & **Idempotency** (Chống trùng lặp bấm gửi duyệt).
+
+---
+
+### 3.4 Nhóm API Phân quyền & Quản lý Tài khoản (Roles, Menus, Users)
+
+#### 1. Lấy thông tin tài khoản hiện tại (Profile)
+* **Method:** `GET`
+* **Path:** `/auth/me`
+* **Headers:** `Authorization: Bearer <token>`
+* **Response (HTTP 200):**
+```json
+{
+  "id": "user-uuid",
+  "userId": "user-uuid",
+  "username": "admin",
+  "employeeId": "emp-uuid",
+  "roles": ["ADMIN"]
+}
+```
+
+#### 2. Lấy danh sách toàn bộ Menu cấu hình
+* **Method:** `GET`
+* **Path:** `/menus`
+* **Headers:** `Authorization: Bearer <token>`
+* **Response (HTTP 200):** Danh sách toàn bộ các AppMenu bao gồm: id, Name, RoutePath, RolesAllowed, Sequence.
+
+#### 3. Lấy danh sách vai trò hệ thống (Roles)
+* **Method:** `GET`
+* **Path:** `/roles`
+* **Headers:** `Authorization: Bearer <token>`
+* **Response (HTTP 200):** Danh sách các Role (id, RoleCode, RoleName). Quyền truy cập: ADMIN.
+
+#### 4. Xem chi tiết phân quyền của một vai trò
+* **Method:** `GET`
+* **Path:** `/roles/:id/permissions`
+* **Headers:** `Authorization: Bearer <token>`
+* **URL Parameter:** `id` (UUID của Role)
+* **Response (HTTP 200):**
+```json
+{
+  "models": [
+    { "id": "...", "RoleID": "...", "ModelName": "Transaction", "CanRead": true, "CanCreate": true, "CanUpdate": true, "CanDelete": true }
+  ],
+  "menus": ["menu-uuid-1", "menu-uuid-2"]
+}
+```
+
+#### 5. Cập nhật phân quyền của một vai trò
+* **Method:** `PUT`
+* **Path:** `/roles/:id/permissions`
+* **Headers:** `Authorization: Bearer <token>`
+* **URL Parameter:** `id` (UUID của Role)
+* **Request Body:**
+```json
+{
+  "menus": ["menu-uuid-1", "menu-uuid-2"],
+  "models": [
+    { "ModelName": "Transaction", "CanRead": true, "CanCreate": true, "CanUpdate": true, "CanDelete": true }
+  ]
+}
+```
+* **Response (HTTP 200):** `{ "success": true }`
+
+#### 6. Tạo mới tài khoản (User)
+* **Method:** `POST`
+* **Path:** `/users`
+* **Headers:** `Authorization: Bearer <token>`
+* **Request Body:**
+```json
+{
+  "Username": "newuser",
+  "Password": "password123",
+  "EmployeeID": "emp-uuid",
+  "Email": "newuser@company.com",
+  "PhoneNumber": "0987654321",
+  "RoleIDs": ["role-uuid-1"]
+}
+```
+* **Response (HTTP 201):** Bản ghi User vừa tạo (không bao gồm PasswordHash).

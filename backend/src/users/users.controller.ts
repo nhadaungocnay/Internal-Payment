@@ -1,4 +1,4 @@
-import { Controller, Get, Put, Param, Body, UseGuards } from '@nestjs/common';
+import { Controller, Get, Put, Post, Param, Body, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { UsersService } from './users.service';
@@ -16,6 +16,12 @@ export class UsersController {
   @ApiOperation({ summary: 'Get all users' })
   async findAll() {
     return this.usersService.findAll();
+  }
+
+  @Post()
+  @ApiOperation({ summary: 'Create a new user' })
+  async create(@Body() body: Partial<User> & { Password?: string; RoleIDs?: string[] }) {
+    return this.usersService.create(body);
   }
 
   @Put(':id')

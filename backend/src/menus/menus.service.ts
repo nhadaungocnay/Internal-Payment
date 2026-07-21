@@ -21,4 +21,8 @@ export class MenusService {
       return allowed.some(r => roles.includes(r));
     });
   }
+
+  async findAll() {
+    return this.menuRepo.find({ order: { Sequence: 'ASC' } });
+  }
 }
