@@ -17,7 +17,7 @@ async function bootstrap() {
 
   // Enable CORS
   app.enableCors({
-    origin: (origin, callback) => {
+    origin: (origin: string, callback: (err: Error | null, allow?: boolean) => void) => {
       if (!origin || process.env.NODE_ENV !== 'production') {
         // Trong môi trường dev, cho phép mọi origin để tránh lỗi CORS khó chịu
         return callback(null, true);
