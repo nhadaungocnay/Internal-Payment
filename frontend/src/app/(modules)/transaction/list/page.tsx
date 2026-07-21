@@ -7,6 +7,7 @@ import { TransactionGraphModal } from '@/components/transaction/TransactionGraph
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import dayjs from 'dayjs';
 import { useRouter } from 'next/navigation';
+import { usePermissions } from '@/hooks/usePermissions';
 
 export default function TransactionListPage() {
   const router = useRouter();
@@ -19,7 +20,10 @@ export default function TransactionListPage() {
   const [wfModalOpen, setWfModalOpen] = useState(false);
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
 
+  const { canRead } = usePermissions('/transaction/list');
+
   const fetchTransactions = async (params = filterParams) => {
+    if (!canRead) return;
     setLoading(true);
     try {
       const res = await api.get('/v1/transactions', { params });
@@ -34,8 +38,22 @@ export default function TransactionListPage() {
   };
 
   useEffect(() => {
-    fetchTransactions(filterParams);
-  }, [filterParams]);
+    if (canRead) {
+      fetchTransactions(filterParams);
+    }
+  }, [filterParams, canRead]);
+
+  if (!canRead) {
+    return (
+      <div className="p-6">
+        <Card title={<><PartitionOutlined /> Cấu hình Giao dịch</>}>
+          <div className="text-red-500 text-center py-8">
+            Bạn không có quyền xem thông tin giao dịch. Vui lòng liên hệ quản trị viên.
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   const handleTableChange = (pagination: any) => {
     setFilterParams({ ...filterParams, page: pagination.current, limit: pagination.pageSize });
