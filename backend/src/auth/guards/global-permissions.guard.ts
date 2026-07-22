@@ -59,9 +59,11 @@ export function mapRequestPathToMenuPath(path: string): string | null {
 
   // 8. Admin Configs
   if (cleanPath.startsWith('/system-config/test-data')) return '/admin/test-data';
-  if (cleanPath.startsWith('/system-config')) return '/admin/system-config';
+  if (cleanPath === '/system-config') return '/admin/system-config';
+  if (cleanPath.startsWith('/system-config/')) return null; // Allow reading specific config keys
   if (cleanPath.startsWith('/users')) return '/admin/users';
   if (cleanPath.startsWith('/roles')) return '/admin/roles';
+  if (cleanPath === '/menus/my-menus') return null; // Allow fetching own menu configuration
   if (cleanPath.startsWith('/menus')) return '/admin/menus';
 
   // 9. Workflow Engine
