@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
-import { EntityManager, Repository, FindOptionsWhere } from 'typeorm';
+import { EntityManager, Repository, FindOptionsWhere, In } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
@@ -193,25 +193,45 @@ export class TransactionService {
       relations: { FromStatus: true, ToStatus: true, Transition: true },
     });
 
+    // 1. Gather all UUIDs for CreatedBy
+    const uuidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+    const userIds = Array.from(new Set(
+      historyList
+        .map(h => h.CreatedBy)
+        .filter(cb => cb && uuidRegex.test(cb))
+    ));
+
+    // 2. Fetch Users in Batch
+    let userMap = new Map<string, any>();
+    let empMap = new Map<string, any>();
+
+    if (userIds.length > 0) {
+      const users = await this.txRepo.manager.find(User, {
+        where: { id: In(userIds) }
+      });
+      userMap = new Map(users.map(u => [u.id, u]));
+
+      // 3. Gather EmployeeIDs and Fetch Employees in Batch
+      const employeeIds = Array.from(new Set(
+        users.map(u => u.EmployeeID).filter(Boolean)
+      ));
+      if (employeeIds.length > 0) {
+        const emps = await this.txRepo.manager.find(Employee, {
+          where: { id: In(employeeIds) }
+        });
+        empMap = new Map(emps.map(e => [e.id, e]));
+      }
+    }
+
     const result = [];
     for (const h of historyList) {
       let actionBy = h.CreatedBy;
-      // If it looks like a UUID, try to resolve it
-      if (
-        actionBy &&
-        /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(
-          actionBy,
-        )
-      ) {
-        const user = await this.txRepo.manager.findOne(User, {
-          where: { id: actionBy },
-        });
+      if (actionBy && uuidRegex.test(actionBy)) {
+        const user = userMap.get(actionBy);
         if (user) {
           actionBy = user.Username;
           if (user.EmployeeID) {
-            const emp = await this.txRepo.manager.findOne(Employee, {
-              where: { id: user.EmployeeID },
-            });
+            const emp = empMap.get(user.EmployeeID);
             if (emp) actionBy = emp.EmployeeName;
           }
         }
