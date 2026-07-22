@@ -51,6 +51,9 @@ export class AdvanceService {
 
       for (const d of Details || []) {
         const amount = Number(d.Amount) || 0;
+        if (amount <= 0) {
+          throw new BadRequestException('Số tiền tạm ứng phải lớn hơn 0');
+        }
         totalAmount += amount;
 
         const detail = manager.create(AdvanceDetail, {

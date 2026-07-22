@@ -81,6 +81,9 @@ export class RequestService {
       for (const d of Details || []) {
         const qty = Number(d.Quantity) || 0;
         const price = Number(d.Price) || 0;
+        if (qty <= 0 || price <= 0) {
+          throw new BadRequestException('Số lượng và đơn giá phải lớn hơn 0');
+        }
         const amount = qty * price;
         totalAmount += amount;
 

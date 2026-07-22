@@ -61,6 +61,9 @@ export class PaymentService {
       for (const d of Details || []) {
         const empAmount = Number(d.EmployeeAmount) || 0;
         const accAmount = Number(d.AccountantAmount) || empAmount; // Default to employee's amount
+        if (empAmount <= 0 || accAmount <= 0) {
+          throw new BadRequestException('Số tiền thanh toán phải lớn hơn 0');
+        }
         totalAmount += empAmount;
 
         const detail = manager.create(PaymentDetail, {
