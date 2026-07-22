@@ -1,52 +1,34 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Card, Table, Descriptions, Progress, Tag, Button } from 'antd';
+import Card from 'antd/es/card';
+import Table from 'antd/es/table';
+import Descriptions from 'antd/es/descriptions';
+import Progress from 'antd/es/progress';
+import Tag from 'antd/es/tag';
+import Button from 'antd/es/button';
 import type { ColumnsType } from 'antd/es/table';
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import { useParams, useRouter } from 'next/navigation';
 import api from '@/lib/axios';
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 
 export default function BudgetPeriodDetailPage() {
   const params = useParams();
   const router = useRouter();
   const id = params.id as string;
 
-  const [periodData, setPeriodData] = useState<any>(null);
-  const [transactions, setTransactions] = useState<any[]>([]);
-  const [budgets, setBudgets] = useState<any[]>([]);
-  const [periods, setPeriods] = useState<any[]>([]);
-  const [employees, setEmployees] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: periodData } = useSWR<any>(id ? `/v1/budgets/periods/${id}` : null, fetcher);
+  const { data: txRes } = useSWR<any>(id ? `/v1/budget-transactions?budgetPeriodId=${id}&limit=1000` : null, fetcher);
+  const { data: budgets = [] } = useSWR<any[]>('/v1/budgets', fetcher);
+  const { data: periods = [] } = useSWR<any[]>('/v1/budgets/master/periods', fetcher);
+  const { data: employees = [] } = useSWR<any[]>('/org/employees', fetcher);
+  
+  const transactions = txRes?.data || [];
+  const loading = !periodData;
 
-  useEffect(() => {
-    if (id) {
-      fetchDetail();
-    }
-  }, [id]);
 
-  const fetchDetail = async () => {
-    try {
-      setLoading(true);
-      const [bpRes, txRes, bRes, pRes, eRes] = await Promise.all([
-        api.get(`/v1/budgets/periods/${id}`),
-        api.get('/v1/budget-transactions', { params: { budgetPeriodId: id, limit: 1000 } }),
-        api.get('/v1/budgets'),
-        api.get('/v1/budgets/master/periods'),
-        api.get('/org/employees')
-      ]);
-
-      setPeriodData(bpRes.data);
-      setTransactions(txRes.data.data);
-      setBudgets(bRes.data);
-      setPeriods(pRes.data);
-      setEmployees(eRes.data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   if (!periodData) return <div className="p-8">Loading...</div>;
 

@@ -1,39 +1,41 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Table, Button, Space, Input, Tag, Modal, Form, message } from 'antd';
+import Table from 'antd/es/table';
+import Button from 'antd/es/button';
+import Space from 'antd/es/space';
+import Input from 'antd/es/input';
+import Tag from 'antd/es/tag';
+import Modal from 'antd/es/modal';
+import Form from 'antd/es/form';
+import message from 'antd/es/message';
 import { PlusOutlined, EditOutlined, ShareAltOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 
 import api from '@/lib/axios';
 
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 export default function WorkflowListPage() {
   const router = useRouter();
   const [searchText, setSearchText] = useState('');
   
-  const [data, setData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  const { data: data = [], error, isLoading: loading, mutate: fetchData } = useSWR<any[]>(
+    '/v1/workflows-crud/workflows',
+    fetcher
+  );
+
+  if (error) {
+    message.error(error.response?.data?.message || 'Lỗi khi tải dữ liệu');
+  }
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form] = Form.useForm();
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const res = await api.get('/v1/workflows-crud/workflows');
-      setData(res.data);
-    } catch (e) {
-      console.error(e);
-      message.error('Lỗi khi tải danh sách quy trình');
-    } finally {
-      setLoading(false);
-    }
-  };
+  
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  
 
   const handleCreate = () => {
     setEditingId(null);

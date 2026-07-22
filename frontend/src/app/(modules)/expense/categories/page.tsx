@@ -1,13 +1,24 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import { Table, Button, Space, Modal, Form, Input, Switch, message, Popconfirm, Drawer, Select } from 'antd';
+import Table from 'antd/es/table';
+import Button from 'antd/es/button';
+import Space from 'antd/es/space';
+import Modal from 'antd/es/modal';
+import Form from 'antd/es/form';
+import Input from 'antd/es/input';
+import Switch from 'antd/es/switch';
+import message from 'antd/es/message';
+import Popconfirm from 'antd/es/popconfirm';
+import Drawer from 'antd/es/drawer';
+import Select from 'antd/es/select';
 import { PlusOutlined, EditOutlined, DeleteOutlined, FilterOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 import { ExcelToolbar } from '@/components/common/ExcelToolbar';
 
 export default function ExpenseCategories() {
-  const [data, setData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form] = Form.useForm();
@@ -20,16 +31,21 @@ export default function ExpenseCategories() {
   const [filterParams, setFilterParams] = useState<any>({});
   const [filterForm] = Form.useForm();
 
-  const fetchData = async (params = filterParams) => {
-    setLoading(true);
-    try {
-      const res = await api.get('/expense/categories', { params });
-      setData(res.data);
-    } catch (error) {}
-    setLoading(false);
-  };
+  const qs = new URLSearchParams(
+    Object.entries(filterParams).reduce((acc: Record<string, string>, [key, value]) => {
+      if (value) acc[key] = String(value);
+      return acc;
+    }, {})
+  ).toString();
 
-  useEffect(() => { fetchData(filterParams); }, [filterParams]);
+  const { data = [], error, isLoading: loading, mutate: fetchData } = useSWR<any[]>(
+    `/expense/categories?${qs}`,
+    fetcher
+  );
+
+  if (error) {
+    message.error(error.response?.data?.message || 'Error loading data');
+  }
 
   const onFinish = async (values: any) => {
     try {

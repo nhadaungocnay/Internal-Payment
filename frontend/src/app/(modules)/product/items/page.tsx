@@ -1,43 +1,56 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import { Table, Button, Space, Modal, Form, Input, Select, Popconfirm, Drawer, message, Switch } from 'antd';
+import Table from 'antd/es/table';
+import Button from 'antd/es/button';
+import Space from 'antd/es/space';
+import Modal from 'antd/es/modal';
+import Form from 'antd/es/form';
+import Input from 'antd/es/input';
+import Select from 'antd/es/select';
+import Popconfirm from 'antd/es/popconfirm';
+import Drawer from 'antd/es/drawer';
+import message from 'antd/es/message';
+import Switch from 'antd/es/switch';
 import { PlusOutlined, EditOutlined, DeleteOutlined, FilterOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 import { ExcelToolbar } from '@/components/common/ExcelToolbar';
 
 export default function Products() {
-  const [data, setData] = useState<any[]>([]);
+  
   const [subCategories, setSubCategories] = useState<any[]>([]);
   const [expenses, setExpenses] = useState<any[]>([]);
   const [units, setUnits] = useState<any[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form] = Form.useForm();
-  const [loading, setLoading] = useState(false);
-  
   // Bulk Delete
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
 
   // Filter
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [filterParams, setFilterParams] = useState<any>({});
+
+  const qs = new URLSearchParams(
+    Object.entries(filterParams || {}).reduce((acc: Record<string, string>, [key, value]) => {
+      if (value) acc[key] = String(value);
+      return acc;
+    }, {})
+  ).toString();
+
+  const { data: data = [], error, isLoading: loading, mutate: fetchData } = useSWR<any[]>(
+    `/product/items?${qs}`,
+    fetcher
+  );
+
+  if (error) {
+    message.error(error.response?.data?.message || 'Lỗi khi tải dữ liệu');
+  }
   const [filterForm] = Form.useForm();
   
-  const fetchData = async (params = filterParams) => { 
-    setLoading(true);
-    try {
-      const res = await api.get('/product/items', { params }); setData(res.data); 
-      const subRes = await api.get('/product/subcategories'); setSubCategories(subRes.data);
-      const expRes = await api.get('/expense/items'); setExpenses(expRes.data);
-      const unitRes = await api.get('/product/units'); setUnits(unitRes.data);
-    } catch (error: any) {
-      const errorMessage = error.response?.data?.message || 'Failed to load data';
-      message.error(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  };
-  useEffect(() => { fetchData(filterParams); }, [filterParams]);
+  
+  
 
   const onFinish = async (values: any) => {
     if (editingId) await api.patch(`/product/items/${editingId}`, values);

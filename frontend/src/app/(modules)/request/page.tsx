@@ -1,7 +1,13 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Table, Button, Space, Input, Card, message, Tag } from 'antd';
+import Table from 'antd/es/table';
+import Button from 'antd/es/button';
+import Space from 'antd/es/space';
+import Input from 'antd/es/input';
+import Card from 'antd/es/card';
+import message from 'antd/es/message';
+import Tag from 'antd/es/tag';
 import { PlusOutlined, SearchOutlined, EyeOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 import dayjs from 'dayjs';

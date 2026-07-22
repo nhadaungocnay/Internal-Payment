@@ -1,50 +1,35 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Table, Card, Button, Modal, Form, Select, Space, message, Popconfirm } from 'antd';
+import Table from 'antd/es/table';
+import Card from 'antd/es/card';
+import Button from 'antd/es/button';
+import Modal from 'antd/es/modal';
+import Form from 'antd/es/form';
+import Select from 'antd/es/select';
+import Space from 'antd/es/space';
+import message from 'antd/es/message';
+import Popconfirm from 'antd/es/popconfirm';
 import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 export default function BudgetApprovalTreePage() {
-  const [data, setData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  const { data: data = [], error, isLoading: loading, mutate: fetchData } = useSWR<any[]>(
+    '/v1/budgets/approval-trees',
+    fetcher
+  );
+
+  const { data: budgets = [] } = useSWR<any[]>('/v1/budgets', fetcher);
+  const { data: trees = [] } = useSWR<any[]>('/v1/approval/trees', fetcher);
+
+  if (error) {
+    message.error(error.response?.data?.message || 'Lỗi khi tải dữ liệu');
+  }
+  
   const [isModalOpen, setIsModalOpen] = useState(false);
-  
-  // Lookups
-  const [budgets, setBudgets] = useState<any[]>([]);
-  const [trees, setTrees] = useState<any[]>([]);
-  
   const [form] = Form.useForm();
-
-  useEffect(() => {
-    fetchData();
-    fetchLookups();
-  }, []);
-
-  const fetchLookups = async () => {
-    try {
-      const [bRes, tRes] = await Promise.all([
-        api.get('/v1/budgets'),
-        api.get('/approval/trees'),
-      ]);
-      setBudgets(bRes.data);
-      setTrees(tRes.data);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      const res = await api.get('/v1/budgets/approval-trees');
-      setData(res.data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleCreate = () => {
     form.resetFields();

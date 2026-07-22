@@ -1,10 +1,21 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Form, Input, Card, Button, Select, message, Space, InputNumber, Row, Col } from 'antd';
+import Form from 'antd/es/form';
+import Input from 'antd/es/input';
+import Card from 'antd/es/card';
+import Button from 'antd/es/button';
+import Select from 'antd/es/select';
+import message from 'antd/es/message';
+import Space from 'antd/es/space';
+import InputNumber from 'antd/es/input-number';
+import Row from 'antd/es/row';
+import Col from 'antd/es/col';
 import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/axios';
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 
 const { Option } = Select;
 
@@ -12,26 +23,8 @@ export default function CreateBudgetChangePage() {
   const [form] = Form.useForm();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [periods, setPeriods] = useState<any[]>([]);
-  const [expenses, setExpenses] = useState<any[]>([]);
-
-  useEffect(() => {
-    fetchLookups();
-  }, []);
-
-  const fetchLookups = async () => {
-    try {
-      const [pRes, eRes] = await Promise.all([
-        api.get('/v1/budgets/periods'),
-        api.get('/expense/items')
-      ]);
-      setPeriods(pRes.data);
-      setExpenses(eRes.data);
-    } catch (err) {
-      console.error(err);
-      message.error('Lỗi khi tải dữ liệu từ điển');
-    }
-  };
+  const { data: periods = [] } = useSWR<any[]>('/v1/budgets/periods', fetcher);
+  const { data: expenses = [] } = useSWR<any[]>('/expense/items', fetcher);
 
   const onFinish = async (values: any) => {
     try {

@@ -1,6 +1,16 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import { Table, Button, Space, Modal, Form, Input, message, Popconfirm, Select, DatePicker, Drawer } from 'antd';
+import Table from 'antd/es/table';
+import Button from 'antd/es/button';
+import Space from 'antd/es/space';
+import Modal from 'antd/es/modal';
+import Form from 'antd/es/form';
+import Input from 'antd/es/input';
+import message from 'antd/es/message';
+import Popconfirm from 'antd/es/popconfirm';
+import Select from 'antd/es/select';
+import DatePicker from 'antd/es/date-picker';
+import Drawer from 'antd/es/drawer';
 import { PlusOutlined, EditOutlined, DeleteOutlined, FilterOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 import moment from 'moment';

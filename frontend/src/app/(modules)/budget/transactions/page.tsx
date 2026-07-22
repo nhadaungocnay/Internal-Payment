@@ -1,58 +1,47 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Table, Card, Space, Input, Button, Drawer, Form, Select, DatePicker } from 'antd';
+import Table from 'antd/es/table';
+import Card from 'antd/es/card';
+import Space from 'antd/es/space';
+import Input from 'antd/es/input';
+import Button from 'antd/es/button';
+import Drawer from 'antd/es/drawer';
+import Form from 'antd/es/form';
+import Select from 'antd/es/select';
+import DatePicker from 'antd/es/date-picker';
 import type { ColumnsType } from 'antd/es/table';
 import { FilterOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 
 const { Option } = Select;
 
 export default function BudgetTransactionsPage() {
-  const [data, setData] = useState<any[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(false);
-  
-  const [periods, setPeriods] = useState<any[]>([]);
-  const [budgets, setBudgets] = useState<any[]>([]);
+
 
   const [filterParams, setFilterParams] = useState<any>({ page: 1, limit: 20 });
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [filterForm] = Form.useForm();
 
-  useEffect(() => {
-    fetchMasterData();
-  }, []);
+  const qs = new URLSearchParams(
+    Object.entries(filterParams).reduce((acc: Record<string, string>, [key, value]) => {
+      if (value) acc[key] = String(value);
+      return acc;
+    }, {})
+  ).toString();
 
-  useEffect(() => {
-    fetchData(filterParams);
-  }, [filterParams]);
+  const { data: resData, isLoading: loading } = useSWR<any>(
+    `/v1/budget-transactions?${qs}`,
+    fetcher
+  );
+  
+  const data = resData?.data || [];
+  const total = resData?.total || 0;
 
-  const fetchMasterData = async () => {
-    try {
-      const [pRes, bRes] = await Promise.all([
-        api.get('/v1/budgets/master/periods'),
-        api.get('/v1/budgets')
-      ]);
-      setPeriods(pRes.data);
-      setBudgets(bRes.data);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const fetchData = async (params: any) => {
-    try {
-      setLoading(true);
-      const res = await api.get('/v1/budget-transactions', { params });
-      setData(res.data.data);
-      setTotal(res.data.total);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: periods = [] } = useSWR<any[]>('/v1/budgets/master/periods', fetcher);
+  const { data: budgets = [] } = useSWR<any[]>('/v1/budgets', fetcher);
 
   const columns: ColumnsType<any> = [
     { title: 'Ngày GD', dataIndex: 'TransactionDate', render: (val) => new Date(val).toLocaleString() },

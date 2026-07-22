@@ -1,15 +1,27 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Table, Card, Button, Modal, Form, Input, Space, message, Popconfirm, Drawer, Select, DatePicker } from 'antd';
+import Table from 'antd/es/table';
+import Card from 'antd/es/card';
+import Button from 'antd/es/button';
+import Modal from 'antd/es/modal';
+import Form from 'antd/es/form';
+import Input from 'antd/es/input';
+import Space from 'antd/es/space';
+import message from 'antd/es/message';
+import Popconfirm from 'antd/es/popconfirm';
+import Drawer from 'antd/es/drawer';
+import Select from 'antd/es/select';
+import DatePicker from 'antd/es/date-picker';
 import { PlusOutlined, EditOutlined, DeleteOutlined, FilterOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 import { ExcelToolbar } from '@/components/common/ExcelToolbar';
 import dayjs from 'dayjs';
 
 export default function PeriodListPage() {
-  const [periods, setPeriods] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   
@@ -21,23 +33,27 @@ export default function PeriodListPage() {
   // Filter
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [filterParams, setFilterParams] = useState<any>({});
+
+  const qs = new URLSearchParams(
+    Object.entries(filterParams || {}).reduce((acc: Record<string, string>, [key, value]) => {
+      if (value) acc[key] = String(value);
+      return acc;
+    }, {})
+  ).toString();
+
+  const { data: periods = [], error, isLoading: loading, mutate: fetchPeriods } = useSWR<any[]>(
+    `/v1/budgets/master/periods?${qs}`,
+    fetcher
+  );
+
+  if (error) {
+    message.error(error.response?.data?.message || 'Lỗi khi tải dữ liệu');
+  }
   const [filterForm] = Form.useForm();
 
-  useEffect(() => {
-    fetchPeriods(filterParams);
-  }, [filterParams]);
+  
 
-  const fetchPeriods = async (params = filterParams) => {
-    try {
-      setLoading(true);
-      const res = await api.get('/v1/budgets/master/periods', { params });
-      setPeriods(res.data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  
 
   const handleEdit = (record: any) => {
     setEditingId(record.id);

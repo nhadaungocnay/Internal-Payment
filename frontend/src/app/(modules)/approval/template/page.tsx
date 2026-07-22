@@ -1,6 +1,18 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import { Table, Button, Space, Modal, Form, Input, Switch, message, Popconfirm, Select, Card, InputNumber, Tag } from 'antd';
+import Table from 'antd/es/table';
+import Button from 'antd/es/button';
+import Space from 'antd/es/space';
+import Modal from 'antd/es/modal';
+import Form from 'antd/es/form';
+import Input from 'antd/es/input';
+import Switch from 'antd/es/switch';
+import message from 'antd/es/message';
+import Popconfirm from 'antd/es/popconfirm';
+import Select from 'antd/es/select';
+import Card from 'antd/es/card';
+import InputNumber from 'antd/es/input-number';
+import Tag from 'antd/es/tag';
 import { PlusOutlined, EditOutlined, DeleteOutlined, FilterOutlined, SortAscendingOutlined, CopyOutlined, ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 

@@ -1,58 +1,56 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Table, Card, Button, Modal, Form, Input, Space, message, Drawer, DatePicker, Select, Popconfirm } from 'antd';
+import Table from 'antd/es/table';
+import Card from 'antd/es/card';
+import Button from 'antd/es/button';
+import Modal from 'antd/es/modal';
+import Form from 'antd/es/form';
+import Input from 'antd/es/input';
+import Space from 'antd/es/space';
+import message from 'antd/es/message';
+import Drawer from 'antd/es/drawer';
+import DatePicker from 'antd/es/date-picker';
+import Select from 'antd/es/select';
+import Popconfirm from 'antd/es/popconfirm';
 import { PlusOutlined, EditOutlined, FilterOutlined, DeleteOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 import { ExcelToolbar } from '@/components/common/ExcelToolbar';
 
 export default function BudgetOwnerListPage() {
-  const [owners, setOwners] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  
-  // Lookups
-  const [budgets, setBudgets] = useState<any[]>([]);
-  const [departments, setDepartments] = useState<any[]>([]);
 
-  // Filter States
   const [filterParams, setFilterParams] = useState<any>({});
+  
+  const qs = new URLSearchParams(
+    Object.entries(filterParams || {}).reduce((acc: Record<string, string>, [key, value]) => {
+      if (value) acc[key] = String(value);
+      return acc;
+    }, {})
+  ).toString();
+
+  const { data: owners = [], error, isLoading: loading, mutate: fetchOwners } = useSWR<any[]>(
+    `/v1/budgets/owners?${qs}`,
+    fetcher
+  );
+
+  const { data: budgets = [] } = useSWR<any[]>('/v1/budgets', fetcher);
+  const { data: departments = [] } = useSWR<any[]>('/org/departments', fetcher);
+
+  if (error) {
+    message.error(error.response?.data?.message || 'Lỗi khi tải dữ liệu');
+  }
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const [filterForm] = Form.useForm();
   
   const [form] = Form.useForm();
 
-  useEffect(() => {
-    fetchOwners();
-    fetchLookups();
-  }, []);
 
-  const fetchLookups = async () => {
-    try {
-      const [bRes, dRes] = await Promise.all([
-        api.get('/v1/budgets'),
-        api.get('/org/departments'),
-      ]);
-      setBudgets(bRes.data);
-      setDepartments(dRes.data);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const fetchOwners = async (params = filterParams) => {
-    try {
-      setLoading(true);
-      const res = await api.get('/v1/budgets/owners', { params });
-      setOwners(res.data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleEdit = (record: any) => {
     setEditingId(record.id);
@@ -99,7 +97,6 @@ export default function BudgetOwnerListPage() {
   const handleSearch = (value: string) => {
     const newParams = { ...filterParams, search: value };
     setFilterParams(newParams);
-    fetchOwners(newParams);
   };
 
   const handleApplyFilter = (values: any) => {
@@ -112,14 +109,12 @@ export default function BudgetOwnerListPage() {
       endDate: values.dateRange ? values.dateRange[1].format('YYYY-MM-DD') : undefined,
     };
     setFilterParams(newParams);
-    fetchOwners(newParams);
     setIsFilterDrawerOpen(false);
   };
 
   const clearFilter = () => {
     filterForm.resetFields();
     setFilterParams({});
-    fetchOwners({});
     setIsFilterDrawerOpen(false);
   };
 

@@ -1,13 +1,23 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import { Table, Button, Space, Modal, Form, Input, Select, Popconfirm, Drawer, message } from 'antd';
+import Table from 'antd/es/table';
+import Button from 'antd/es/button';
+import Space from 'antd/es/space';
+import Modal from 'antd/es/modal';
+import Form from 'antd/es/form';
+import Input from 'antd/es/input';
+import Select from 'antd/es/select';
+import Popconfirm from 'antd/es/popconfirm';
+import Drawer from 'antd/es/drawer';
+import message from 'antd/es/message';
 import { PlusOutlined, EditOutlined, DeleteOutlined, FilterOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 import { ExcelToolbar } from '@/components/common/ExcelToolbar';
 
 export default function ExpenseSubCategories() {
-  const [data, setData] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form] = Form.useForm();
@@ -20,19 +30,26 @@ export default function ExpenseSubCategories() {
   const [filterParams, setFilterParams] = useState<any>({});
   const [filterForm] = Form.useForm();
 
-  const fetchData = async (params = filterParams) => {
-    try {
-      const res = await api.get('/expense/subcategories', { params });
-      setData(res.data);
-      const catRes = await api.get('/expense/categories');
-      setCategories(catRes.data);
-    } catch (error: any) {
-      const errorMessage = error.response?.data?.message || 'Failed to fetch data';
-      message.error(errorMessage);
-    }
-  };
+  const qs = new URLSearchParams(
+    Object.entries(filterParams).reduce((acc: Record<string, string>, [key, value]) => {
+      if (value) acc[key] = String(value);
+      return acc;
+    }, {})
+  ).toString();
 
-  useEffect(() => { fetchData(filterParams); }, [filterParams]);
+  const { data = [], error, isLoading: loading, mutate: fetchData } = useSWR<any[]>(
+    `/expense/subcategories?${qs}`,
+    fetcher
+  );
+
+  const { data: categories = [], error: catError } = useSWR<any[]>(
+    '/expense/categories',
+    fetcher
+  );
+
+  if (error || catError) {
+    message.error((error || catError)?.response?.data?.message || 'Failed to fetch data');
+  }
 
   const onFinish = async (values: any) => {
     if (editingId) await api.patch(`/expense/subcategories/${editingId}`, values);
@@ -96,6 +113,7 @@ export default function ExpenseSubCategories() {
         columns={columns} 
         dataSource={data} 
         rowKey="id" 
+        loading={loading}
         rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
       />
       <Modal title={editingId ? 'Edit' : 'Add'} open={isModalOpen} onCancel={() => setIsModalOpen(false)} onOk={() => form.submit()}>

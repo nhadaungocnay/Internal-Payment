@@ -1,7 +1,19 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Table, Card, Button, Modal, Form, Select, Space, message, InputNumber, Input, Popconfirm, Drawer, DatePicker } from 'antd';
+import Table from 'antd/es/table';
+import Card from 'antd/es/card';
+import Button from 'antd/es/button';
+import Modal from 'antd/es/modal';
+import Form from 'antd/es/form';
+import Select from 'antd/es/select';
+import Space from 'antd/es/space';
+import message from 'antd/es/message';
+import InputNumber from 'antd/es/input-number';
+import Input from 'antd/es/input';
+import Popconfirm from 'antd/es/popconfirm';
+import Drawer from 'antd/es/drawer';
+import DatePicker from 'antd/es/date-picker';
 import type { ColumnsType } from 'antd/es/table';
 import { PlusOutlined, EditOutlined, DeleteOutlined, FilterOutlined } from '@ant-design/icons';
 import { ExcelToolbar } from '@/components/common/ExcelToolbar';

@@ -1,44 +1,37 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Card, Typography, message, Tag, Space, Avatar, Button } from 'antd';
+import Card from 'antd/es/card';
+import Typography from 'antd/es/typography';
+import message from 'antd/es/message';
+import Tag from 'antd/es/tag';
+import Space from 'antd/es/space';
+import Avatar from 'antd/es/avatar';
+import Button from 'antd/es/button';
 import { CheckCircleOutlined, ClockCircleOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 
 const { Title, Text } = Typography;
 
 export default function AccountantWorkspacePage() {
-  const [tasks, setTasks] = useState({
-    todo: [],
-    inProgress: [],
-    done: []
-  });
-  const [loading, setLoading] = useState(false);
+  const { data: res, error, isLoading: loading, mutate: fetchTasks } = useSWR<any>(
+    '/v1/advance-payment/payments',
+    fetcher
+  );
 
-  useEffect(() => {
-    fetchTasks();
-  }, []);
+  const allTasks = res?.data || [];
 
-  const fetchTasks = async () => {
-    setLoading(true);
-    try {
-      // Mock data since we haven't fully implemented the dispatcher backend yet.
-      // In a real scenario, this would call GET /v1/advance-payment/accountant-tasks
-      const res = await api.get('/v1/advance-payment/payments');
-      const allTasks = res.data.data;
-      
-      setTasks({
-        todo: allTasks.filter((t: any) => t.TransactionNode?.StatusCode === 'PENDING'),
-        inProgress: allTasks.filter((t: any) => t.TransactionNode?.StatusCode === 'ACCOUNTING'),
-        done: allTasks.filter((t: any) => t.TransactionNode?.StatusCode === 'APPROVED' || t.TransactionNode?.StatusCode === 'COMPLETED'),
-      });
-    } catch (e) {
-      console.error(e);
-      message.error('Lỗi khi tải danh sách công việc');
-    } finally {
-      setLoading(false);
-    }
+  const tasks = {
+    todo: allTasks.filter((t: any) => t.TransactionNode?.StatusCode === 'PENDING'),
+    inProgress: allTasks.filter((t: any) => t.TransactionNode?.StatusCode === 'ACCOUNTING'),
+    done: allTasks.filter((t: any) => t.TransactionNode?.StatusCode === 'APPROVED' || t.TransactionNode?.StatusCode === 'COMPLETED'),
   };
+
+  if (error) {
+    message.error('Lỗi khi tải danh sách công việc');
+  }
 
   const KanbanColumn = ({ title, items, color, icon }: any) => (
     <div className="bg-gray-50 rounded-lg p-4 h-full min-h-[600px] border">

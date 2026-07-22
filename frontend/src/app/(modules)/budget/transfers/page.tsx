@@ -1,38 +1,52 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Table, Card, Button, Space, message, Popconfirm, Tag, Drawer, Form, Input, Select } from 'antd';
+import Table from 'antd/es/table';
+import Card from 'antd/es/card';
+import Button from 'antd/es/button';
+import Space from 'antd/es/space';
+import message from 'antd/es/message';
+import Popconfirm from 'antd/es/popconfirm';
+import Tag from 'antd/es/tag';
+import Drawer from 'antd/es/drawer';
+import Form from 'antd/es/form';
+import Input from 'antd/es/input';
+import Select from 'antd/es/select';
 import { PlusOutlined, DeleteOutlined, EyeOutlined, FilterOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/axios';
 
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 const { Option } = Select;
 
 export default function BudgetTransferListPage() {
-  const [transfers, setTransfers] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [filterParams, setFilterParams] = useState<any>({});
+
+  const qs = new URLSearchParams(
+    Object.entries(filterParams || {}).reduce((acc: Record<string, string>, [key, value]) => {
+      if (value) acc[key] = String(value);
+      return acc;
+    }, {})
+  ).toString();
+
+  const { data: transfers = [], error, isLoading: loading, mutate: fetchTransfers } = useSWR<any[]>(
+    `/v1/budgets/transfers?${qs}`,
+    fetcher
+  );
+
+  if (error) {
+    message.error(error.response?.data?.message || 'Lỗi khi tải dữ liệu');
+  }
   const [filterForm] = Form.useForm();
   const router = useRouter();
 
-  useEffect(() => {
-    fetchTransfers(filterParams);
-  }, [filterParams]);
+  
 
-  const fetchTransfers = async (params = filterParams) => {
-    try {
-      setLoading(true);
-      const res = await api.get('/v1/budgets/transfers', { params });
-      setTransfers(res.data);
-    } catch (err) {
-      console.error(err);
-      message.error('Lỗi tải danh sách điều chuyển');
-    } finally {
-      setLoading(false);
-    }
-  };
+  
 
   const columns = [
     { title: 'Tiêu đề', dataIndex: 'Title', key: 'Title' },

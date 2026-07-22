@@ -1,9 +1,21 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Form, Input, Card, Button, Select, message, Space, InputNumber, Row, Col, Tag } from 'antd';
+import Form from 'antd/es/form';
+import Input from 'antd/es/input';
+import Card from 'antd/es/card';
+import Button from 'antd/es/button';
+import Select from 'antd/es/select';
+import message from 'antd/es/message';
+import Space from 'antd/es/space';
+import InputNumber from 'antd/es/input-number';
+import Row from 'antd/es/row';
+import Col from 'antd/es/col';
+import Tag from 'antd/es/tag';
 import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/axios';
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 import { TransactionGraphModal } from '@/components/transaction/TransactionGraphModal';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 
@@ -13,55 +25,38 @@ export default function ViewBudgetChangePage() {
   const [form] = Form.useForm();
   const router = useRouter();
   const params = useParams();
-  const id = params?.id;
-  const [loading, setLoading] = useState(true);
-  const [periods, setPeriods] = useState<any[]>([]);
-  const [expenses, setExpenses] = useState<any[]>([]);
-  const [status, setStatus] = useState<string>('');
-  const [availableTransitions, setAvailableTransitions] = useState<any[]>([]);
+  const id = params?.id as string;
   const [actionLoading, setActionLoading] = useState(false);
   const [transactionNodeId, setTransactionNodeId] = useState<string>('');
   const [isGraphOpen, setIsGraphOpen] = useState(false);
   const [isWfOpen, setIsWfOpen] = useState(false);
 
+  const { data: periods = [] } = useSWR<any[]>('/v1/budgets/periods', fetcher);
+  const { data: expenses = [] } = useSWR<any[]>('/expense/items?withDeleted=true', fetcher);
+  const { data: changeData, isLoading: loading, mutate: fetchLookupsAndData } = useSWR<any>(
+    id ? `/v1/budgets/changes/${id}` : null, 
+    fetcher
+  );
+
+  const txNode = changeData?.transactionNode;
+  const status = txNode?.StatusCode || 'N/A';
+
   useEffect(() => {
-    fetchLookupsAndData();
-  }, [id]);
-
-  const fetchLookupsAndData = async () => {
-    try {
-      const [pRes, eRes, dataRes] = await Promise.all([
-        api.get('/v1/budgets/periods'),
-        api.get('/expense/items?withDeleted=true'),
-        api.get(`/v1/budgets/changes/${id}`)
-      ]);
-      setPeriods(pRes.data);
-      setExpenses(eRes.data);
-      form.setFieldsValue(dataRes.data);
-      const txNode = dataRes.data.transactionNode;
-      if (txNode) {
-        setStatus(txNode.StatusCode);
-        setTransactionNodeId(txNode.id);
-        fetchTransitions(txNode.id);
-      } else {
-        setStatus('N/A');
-      }
-    } catch (err) {
-      console.error(err);
-      message.error('Lỗi khi tải chi tiết phiếu điều chỉnh');
-    } finally {
-      setLoading(false);
+    if (txNode) {
+      setTransactionNodeId(txNode.id);
     }
-  };
+  }, [txNode]);
 
-  const fetchTransitions = async (txId: string) => {
-    try {
-      const res = await api.get(`/v1/transactions/${txId}/available-transitions`);
-      setAvailableTransitions(res.data);
-    } catch (e) {
-      console.error(e);
+  useEffect(() => {
+    if (changeData) {
+      form.setFieldsValue(changeData);
     }
-  };
+  }, [changeData, form]);
+
+  const { data: availableTransitions = [] } = useSWR<any[]>(
+    txNode?.id ? `/v1/transactions/${txNode.id}/available-transitions` : null,
+    fetcher
+  );
 
   const handleTransition = async (transitionId: string) => {
     setActionLoading(true);

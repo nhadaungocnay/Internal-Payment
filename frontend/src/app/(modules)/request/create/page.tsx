@@ -1,7 +1,20 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Form, Input, Select, Button, Card, Row, Col, Space, InputNumber, message, Typography, Progress, Table, Modal } from 'antd';
+import Form from 'antd/es/form';
+import Input from 'antd/es/input';
+import Select from 'antd/es/select';
+import Button from 'antd/es/button';
+import Card from 'antd/es/card';
+import Row from 'antd/es/row';
+import Col from 'antd/es/col';
+import Space from 'antd/es/space';
+import InputNumber from 'antd/es/input-number';
+import message from 'antd/es/message';
+import Typography from 'antd/es/typography';
+import Progress from 'antd/es/progress';
+import Table from 'antd/es/table';
+import Modal from 'antd/es/modal';
 import { SaveOutlined, SendOutlined, PlusOutlined, DeleteOutlined, ArrowLeftOutlined, EditOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 import { useRouter } from 'next/navigation';
