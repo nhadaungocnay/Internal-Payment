@@ -144,6 +144,46 @@ export class SystemSeedService implements OnApplicationBootstrap {
       }
       this.logger.log(`Seeded ModelAccess for ADMIN role.`);
 
+      // 1.3 Seed default ModelAccess for other roles based on AppMenu.RolesAllowed
+      const dbRoles = await manager.find(Role);
+      const dbMenus = await manager.find(AppMenu);
+      for (const menu of dbMenus) {
+        if (!menu.RolesAllowed || !menu.RoutePath) continue;
+        const allowedRoles = menu.RolesAllowed.split(',').map(r => r.trim()).filter(Boolean);
+        const routePath = menu.RoutePath.startsWith('/') ? menu.RoutePath : `/${menu.RoutePath}`;
+        
+        for (const roleCode of allowedRoles) {
+          if (roleCode === 'ADMIN') continue; // ADMIN already handled dynamically
+          const matchingRole = dbRoles.find(r => r.RoleCode === roleCode);
+          if (!matchingRole) continue;
+          
+          let access = await manager.findOne(ModelAccess, { 
+            where: { RoleID: matchingRole.id, ModelName: routePath } 
+          });
+          
+          if (!access) {
+            access = manager.create(ModelAccess, {
+              RoleID: matchingRole.id,
+              ModelName: routePath,
+              CanRead: true,
+              CanCreate: true,
+              CanUpdate: true,
+              CanDelete: roleCode === 'USER' ? false : true,
+            });
+            await manager.save(ModelAccess, access);
+          } else if (!access.CanRead && !access.CanCreate && !access.CanUpdate && !access.CanDelete) {
+            // If it exists but all are false, enable them by default
+            access.CanRead = true;
+            access.CanCreate = true;
+            access.CanUpdate = true;
+            access.CanDelete = roleCode === 'USER' ? false : true;
+            await manager.save(ModelAccess, access);
+          }
+        }
+      }
+      this.logger.log('Seeded default ModelAccess permissions for non-ADMIN roles.');
+
+
       // 2. Seed Admin User
       if (process.env.NODE_ENV !== 'production') {
         const userId = '00000000-0000-0000-0000-000000000002';
