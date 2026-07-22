@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Form, Input, Select, Button, Card, Row, Col, Space, InputNumber, message, Typography, Alert } from 'antd';
 import { SaveOutlined, SendOutlined, PlusOutlined, DeleteOutlined, ArrowLeftOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
@@ -11,6 +11,7 @@ const { Title, Text } = Typography;
 
 export default function AdvanceCreatePage() {
   const router = useRouter();
+  const idempotencyKeyRef = useRef(typeof window !== 'undefined' && window.crypto?.randomUUID ? window.crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36));
   const [form] = Form.useForm();
   
   const [txTypes, setTxTypes] = useState<any[]>([]);
@@ -72,7 +73,9 @@ export default function AdvanceCreatePage() {
         ...values,
       };
 
-      const res = await api.post('/v1/advance-payment/advances', payload);
+      const res = await api.post('/v1/advance-payment/advances', payload, {
+        headers: { 'Idempotency-Key': idempotencyKeyRef.current }
+      });
       const createdId = res.data?.data?.id || res.data?.id;
 
       if (submit && createdId) {

@@ -12,9 +12,11 @@ apiClient.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
     
-    // Add Idempotency-Key for modifying requests
+    // Add Idempotency-Key for modifying requests if not already provided
     if (config.method && ['post', 'put', 'patch'].includes(config.method.toLowerCase())) {
-      config.headers['Idempotency-Key'] = crypto.randomUUID();
+      if (!config.headers['Idempotency-Key']) {
+        config.headers['Idempotency-Key'] = crypto.randomUUID();
+      }
     }
     
     return config;

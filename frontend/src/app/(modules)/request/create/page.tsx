@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Form, Input, Select, Button, Card, Row, Col, Space, InputNumber, message, Typography, Progress, Table, Modal } from 'antd';
 import { SaveOutlined, SendOutlined, PlusOutlined, DeleteOutlined, ArrowLeftOutlined, EditOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
@@ -11,6 +11,7 @@ const { Title, Text } = Typography;
 
 export default function RequestCreatePage() {
   const router = useRouter();
+  const idempotencyKeyRef = useRef(typeof window !== 'undefined' && window.crypto?.randomUUID ? window.crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36));
   const [form] = Form.useForm();
   const [detailForm] = Form.useForm();
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
@@ -148,7 +149,9 @@ export default function RequestCreatePage() {
       const values = await form.validateFields();
       values.Details = details;
       setLoading(true);
-      const res = await api.post('/v1/requests', values);
+      const res = await api.post('/v1/requests', values, {
+        headers: { 'Idempotency-Key': idempotencyKeyRef.current }
+      });
       message.success('Đã lưu Tờ trình thành công');
       // res.data should have the created request (id)
       const createdId = res.data?.data?.id || res.data?.id;

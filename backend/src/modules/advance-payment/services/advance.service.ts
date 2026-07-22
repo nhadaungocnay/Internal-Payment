@@ -13,6 +13,7 @@ import { BudgetService } from '../../budget/services/budget.service';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
 import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
 import { Request } from '../../../entities/request/Request.entity';
+import { AuditLogService } from '../../transaction/services/audit-log.service';
 
 @Injectable()
 export class AdvanceService {
@@ -23,6 +24,7 @@ export class AdvanceService {
     private readonly budgetService: BudgetService,
     private readonly budgetReconcileService: BudgetReconcileService,
     private readonly workflowEngineService: WorkflowEngineService,
+    private readonly auditLogService: AuditLogService,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -79,6 +81,32 @@ export class AdvanceService {
         d.AdvanceID = savedAdv.id;
         await manager.save(AdvanceDetail, d);
       }
+
+      // Log transaction creation
+      await this.auditLogService.compareAndLog(
+        txNode.id,
+        userId,
+        null,
+        savedAdv,
+        {
+          entityType: 'Advance',
+          fieldLabels: {
+            Title: 'Tiêu đề / Lý do',
+            RequestID: 'Tờ trình tham chiếu',
+            AdvanceAmount: 'Tổng tiền tạm ứng',
+          },
+          uuidMappings: {
+            RequestID: { entityTarget: Request, nameColumn: 'Title' },
+          },
+        },
+        [
+          {
+            field: 'Hành động',
+            oldValue: null,
+            newValue: 'Khởi tạo Đề nghị Tạm ứng',
+          },
+        ],
+      );
 
       return savedAdv;
     });

@@ -121,6 +121,51 @@ export class RequestService {
         await manager.save(RequestDetail, d);
       }
 
+      // Log transaction creation
+      await this.auditLogService.compareAndLog(
+        txNode.id,
+        userId,
+        null,
+        savedReq,
+        {
+          entityType: 'Request',
+          fieldLabels: {
+            Title: 'Tiêu đề / Lý do',
+            RequesterID: 'Người đề nghị',
+            DepartmentID: 'Phòng ban',
+            BudgetPeriodID: 'Nguồn ngân sách',
+            ApprovalTreeID: 'Cây phê duyệt',
+            BuyerID: 'Người mua hàng',
+            TotalAmount: 'Tổng tiền',
+          },
+          uuidMappings: {
+            RequesterID: { entityTarget: Employee, nameColumn: 'EmployeeName' },
+            DepartmentID: {
+              entityTarget: Department,
+              nameColumn: 'DepartmentName',
+            },
+            BudgetPeriodID: {
+              entityTarget: BudgetPeriod,
+              relations: { Period: true, Budget: true },
+              nameColumn: (b: any) =>
+                `${b?.Budget?.BudgetName || ''} - ${b?.Period?.PeriodName || ''}`,
+            },
+            ApprovalTree: {
+              entityTarget: ApprovalTree,
+              nameColumn: 'ApprovalTreeName',
+            },
+            BuyerID: { entityTarget: Employee, nameColumn: 'EmployeeName' },
+          },
+        },
+        [
+          {
+            field: 'Hành động',
+            oldValue: null,
+            newValue: 'Khởi tạo Tờ trình thanh toán',
+          },
+        ],
+      );
+
       return savedReq;
     });
   }
