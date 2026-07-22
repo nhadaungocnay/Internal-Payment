@@ -55,6 +55,7 @@ These are reusable building blocks called by Layer 2 skills:
 | `[QuA]` | `harness_qa/SKILL.md` | 🔒 READ-ONLY |
 | `[CHECK]` | `harness_check/SKILL.md` | 🔒 READ-ONLY |
 | `[REVIEW]` | `harness_review/SKILL.md` | 🔒 READ-ONLY |
+| `[AUDIT_ALL]` | `harness_audit_all/SKILL.md` | 🔒 READ-ONLY |
 | `[TALK]` | `harness_talk/SKILL.md` | 📝 PLAN-ONLY |
 | `[APPROVE]` | `harness_approve/SKILL.md` | 📝 PLAN-ONLY |
 | `[PLAN]` | `harness_plan/SKILL.md` | 📝 PLAN-ONLY |
