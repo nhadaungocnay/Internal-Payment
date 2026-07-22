@@ -1,8 +1,14 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import { Table, Button, Space, Input, Card, message } from 'antd';
+import Table from 'antd/es/table';
+import Button from 'antd/es/button';
+import Space from 'antd/es/space';
+import Input from 'antd/es/input';
+import Card from 'antd/es/card';
+import message from 'antd/es/message';
 import { PartitionOutlined, SearchOutlined, EyeOutlined, BuildOutlined } from '@ant-design/icons';
-import api from '@/lib/axios';
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 import { TransactionGraphModal } from '@/components/transaction/TransactionGraphModal';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import dayjs from 'dayjs';
@@ -11,37 +17,30 @@ import { usePermissions } from '@/hooks/usePermissions';
 
 export default function TransactionListPage() {
   const router = useRouter();
-  const [data, setData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [total, setTotal] = useState(0);
   const [filterParams, setFilterParams] = useState({ search: '', page: 1, limit: 10 });
-
   const [graphModalOpen, setGraphModalOpen] = useState(false);
   const [wfModalOpen, setWfModalOpen] = useState(false);
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
 
   const { canRead } = usePermissions('/transaction/list');
 
-  const fetchTransactions = async (params = filterParams) => {
-    if (!canRead) return;
-    setLoading(true);
-    try {
-      const res = await api.get('/v1/transactions', { params });
-      setData(res.data.data);
-      setTotal(res.data.total);
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Không thể tải danh sách giao dịch';
-      message.error(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const qs = new URLSearchParams({
+    page: String(filterParams.page),
+    limit: String(filterParams.limit),
+    search: filterParams.search,
+  }).toString();
 
-  useEffect(() => {
-    if (canRead) {
-      fetchTransactions(filterParams);
-    }
-  }, [filterParams, canRead]);
+  const { data: response, error, isLoading: loading } = useSWR(
+    canRead ? `/v1/transactions?${qs}` : null,
+    fetcher
+  );
+
+  if (error) {
+    message.error(error.response?.data?.message || 'Không thể tải danh sách giao dịch');
+  }
+
+  const data = response?.data || [];
+  const total = response?.total || 0;
 
   if (!canRead) {
     return (

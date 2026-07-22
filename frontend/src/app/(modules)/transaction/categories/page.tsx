@@ -1,32 +1,33 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import { Card, Table, Button, Space, Modal, Form, Input, message, Popconfirm } from 'antd';
+import Card from 'antd/es/card';
+import Table from 'antd/es/table';
+import Button from 'antd/es/button';
+import Space from 'antd/es/space';
+import Modal from 'antd/es/modal';
+import Form from 'antd/es/form';
+import Input from 'antd/es/input';
+import message from 'antd/es/message';
+import Popconfirm from 'antd/es/popconfirm';
 import { PlusOutlined, EditOutlined, DeleteOutlined, FolderOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 
 export default function TransactionCategoriesPage() {
-  const [categories, setCategories] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form] = Form.useForm();
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  const { data: categories = [], isLoading: loading, error, mutate: fetchData } = useSWR(
+    '/v1/transaction-types/categories',
+    fetcher
+  );
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const res = await api.get('/v1/transaction-types/categories');
-      setCategories(res.data || []);
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Lỗi khi tải dữ liệu';
-      message.error(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  };
+  if (error) {
+    message.error(error.response?.data?.message || 'Lỗi khi tải dữ liệu');
+  }
 
   const handleOpenModal = (record?: any) => {
     if (record) {

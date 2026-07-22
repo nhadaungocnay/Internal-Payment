@@ -1,12 +1,23 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import { Table, Button, Space, Modal, Form, Input, Switch, message, Popconfirm, InputNumber, Drawer } from 'antd';
+import Table from 'antd/es/table';
+import Button from 'antd/es/button';
+import Space from 'antd/es/space';
+import Modal from 'antd/es/modal';
+import Form from 'antd/es/form';
+import Input from 'antd/es/input';
+import Switch from 'antd/es/switch';
+import message from 'antd/es/message';
+import Popconfirm from 'antd/es/popconfirm';
+import InputNumber from 'antd/es/input-number';
+import Drawer from 'antd/es/drawer';
 import { PlusOutlined, EditOutlined, DeleteOutlined, FilterOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 
 export default function PositionPage() {
-  const [data, setData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form] = Form.useForm();
@@ -19,22 +30,21 @@ export default function PositionPage() {
   const [filterParams, setFilterParams] = useState<any>({});
   const [filterForm] = Form.useForm();
 
-  const fetchPositions = async (params = filterParams) => {
-    setLoading(true);
-    try {
-      const res = await api.get('/org/positions', { params });
-      setData(res.data);
-    } catch (error: any) {
-      const errorMessage = error.response?.data?.message || 'Failed to load positions';
-      message.error(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const qs = new URLSearchParams(
+    Object.entries(filterParams).reduce((acc: Record<string, string>, [key, value]) => {
+      if (value) acc[key] = String(value);
+      return acc;
+    }, {})
+  ).toString();
 
-  useEffect(() => {
-    fetchPositions(filterParams);
-  }, [filterParams]);
+  const { data = [], error, isLoading: loading, mutate: fetchPositions } = useSWR(
+    `/org/positions?${qs}`,
+    fetcher
+  );
+
+  if (error) {
+    message.error(error.response?.data?.message || 'Failed to load positions');
+  }
 
   const handleAdd = () => {
     setEditingId(null);

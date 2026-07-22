@@ -1,14 +1,24 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import { Table, Button, Space, Modal, Form, Input, Switch, message, Popconfirm, Select, Drawer } from 'antd';
+import Table from 'antd/es/table';
+import Button from 'antd/es/button';
+import Space from 'antd/es/space';
+import Modal from 'antd/es/modal';
+import Form from 'antd/es/form';
+import Input from 'antd/es/input';
+import Switch from 'antd/es/switch';
+import message from 'antd/es/message';
+import Popconfirm from 'antd/es/popconfirm';
+import Select from 'antd/es/select';
+import Drawer from 'antd/es/drawer';
 import { PlusOutlined, EditOutlined, DeleteOutlined, FilterOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 import { ExcelToolbar } from '@/components/common/ExcelToolbar';
 
 export default function EmployeePage() {
-  const [data, setData] = useState<any[]>([]);
-  const [departments, setDepartments] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form] = Form.useForm();
@@ -21,30 +31,26 @@ export default function EmployeePage() {
   const [filterParams, setFilterParams] = useState<any>({});
   const [filterForm] = Form.useForm();
 
-  const fetchEmployees = async (params = filterParams) => {
-    setLoading(true);
-    try {
-      const res = await api.get('/org/employees', { params });
-      setData(res.data);
-    } catch (error: any) {
-      const errorMessage = error.response?.data?.message || 'Failed to load employees';
-      message.error(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const qs = new URLSearchParams(
+    Object.entries(filterParams).reduce((acc: Record<string, string>, [key, value]) => {
+      if (value) acc[key] = String(value);
+      return acc;
+    }, {})
+  ).toString();
 
-  const fetchDepartments = async () => {
-    try {
-      const res = await api.get('/org/departments');
-      setDepartments(res.data);
-    } catch (error) {}
-  };
+  const { data = [], error, isLoading: loading, mutate: fetchEmployees } = useSWR(
+    `/org/employees?${qs}`,
+    fetcher
+  );
 
-  useEffect(() => {
-    fetchEmployees(filterParams);
-    fetchDepartments();
-  }, [filterParams]);
+  const { data: departments = [], error: deptError } = useSWR(
+    '/org/departments',
+    fetcher
+  );
+
+  if (error || deptError) {
+    message.error(error?.response?.data?.message || 'Failed to load data');
+  }
 
   const handleAdd = () => {
     setEditingId(null);

@@ -2,32 +2,31 @@
 
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Spin, Alert, Button, Result } from 'antd';
-import api from '@/lib/axios';
+import Spin from 'antd/es/spin';
+import Alert from 'antd/es/alert';
+import Button from 'antd/es/button';
+import Result from 'antd/es/result';
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 
 export default function TransactionDispatcherPage() {
   const params = useParams();
   const router = useRouter();
   const code = params?.code as string;
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [internalError, setInternalError] = useState<string | null>(null);
+
+  const { data: tx, error: fetchError, isLoading, mutate: retryFetch } = useSWR(
+    code ? `/v1/transactions/code/${code}` : null,
+    fetcher,
+    { revalidateOnFocus: false }
+  );
 
   useEffect(() => {
-    if (code) {
-      dispatchTransaction();
-    }
-  }, [code]);
-
-  const dispatchTransaction = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await api.get(`/v1/transactions/code/${code}`);
-      const tx = response.data;
-
-      if (!tx || !tx.TransactionTypeCode || !tx.Payload) {
-        throw new Error('Dữ liệu giao dịch không hợp lệ.');
+    if (tx) {
+      if (!tx.TransactionTypeCode || !tx.Payload) {
+        setInternalError('Dữ liệu giao dịch không hợp lệ.');
+        return;
       }
 
       const payloadId = tx.Payload.id;
@@ -43,17 +42,19 @@ export default function TransactionDispatcherPage() {
           router.replace(`/advance-payment/payment/${payloadId}`);
           break;
         default:
-          throw new Error(`Loại giao dịch không hỗ trợ: ${tx.TransactionTypeCode}`);
+          setInternalError(`Loại giao dịch không hỗ trợ: ${tx.TransactionTypeCode}`);
       }
-    } catch (err: any) {
-      console.error('Failed to dispatch transaction:', err);
-      const msg = err.response?.data?.message || err.message || 'Không thể tìm thấy hoặc truy cập giao dịch.';
-      setError(msg);
-      setLoading(false);
     }
+  }, [tx, router]);
+
+  const error = internalError || (fetchError && (fetchError.response?.data?.message || fetchError.message || 'Không thể tìm thấy hoặc truy cập giao dịch.'));
+
+  const dispatchTransaction = () => {
+    setInternalError(null);
+    retryFetch();
   };
 
-  if (loading) {
+  if (isLoading && !error) {
     return (
       <div
         style={{

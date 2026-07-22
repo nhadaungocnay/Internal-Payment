@@ -1,45 +1,40 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import { Card, Table, Button, Space, Modal, Form, Input, Select, message, Popconfirm, Tag } from 'antd';
+import Card from 'antd/es/card';
+import Table from 'antd/es/table';
+import Button from 'antd/es/button';
+import Space from 'antd/es/space';
+import Modal from 'antd/es/modal';
+import Form from 'antd/es/form';
+import Input from 'antd/es/input';
+import Select from 'antd/es/select';
+import message from 'antd/es/message';
+import Popconfirm from 'antd/es/popconfirm';
+import Tag from 'antd/es/tag';
 import { PlusOutlined, EditOutlined, DeleteOutlined, PartitionOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 import { usePermissions } from '@/hooks/usePermissions';
 
 const { Option } = Select;
 
 export default function TransactionTypesPage() {
-  const [types, setTypes] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
-  const [workflows, setWorkflows] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form] = Form.useForm();
 
   const { canCreate, canUpdate, canDelete } = usePermissions('/transaction/types');
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  const { data: types = [], isLoading: typesLoading, mutate: mutateTypes, error: typesError } = useSWR<any[]>('/v1/transaction-types', fetcher);
+  const { data: categories = [] } = useSWR<any[]>('/v1/transaction-types/categories', fetcher);
+  const { data: workflows = [] } = useSWR<any[]>('/v1/workflows-crud/workflows', (url: string) => fetcher(url).catch(() => []));
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const [typeRes, catRes, wfRes] = await Promise.all([
-        api.get('/v1/transaction-types'),
-        api.get('/v1/transaction-types/categories'),
-        api.get('/v1/workflows-crud/workflows').catch(() => ({ data: [] }))
-      ]);
-      setTypes(typeRes.data || []);
-      setCategories(catRes.data || []);
-      setWorkflows(wfRes.data || []);
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Lỗi khi tải dữ liệu';
-      message.error(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  };
+  if (typesError) {
+    message.error(typesError.response?.data?.message || 'Lỗi khi tải dữ liệu');
+  }
+
+  const loading = typesLoading;
 
   const handleOpenModal = (record?: any) => {
     if (record) {
@@ -63,7 +58,7 @@ export default function TransactionTypesPage() {
         message.success('Tạo mới thành công');
       }
       setIsModalOpen(false);
-      fetchData();
+      mutateTypes();
     } catch (err: any) {
       const errorMessage = err.response?.data?.message || 'Có lỗi xảy ra, vui lòng kiểm tra lại';
       message.error(errorMessage);
@@ -74,7 +69,7 @@ export default function TransactionTypesPage() {
     try {
       await api.delete(`/v1/transaction-types/${id}`);
       message.success('Xóa thành công');
-      fetchData();
+      mutateTypes();
     } catch (err: any) {
       const errorMessage = err.response?.data?.message || 'Lỗi khi xóa dữ liệu';
       message.error(errorMessage);

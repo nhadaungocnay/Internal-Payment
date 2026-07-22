@@ -1,8 +1,13 @@
 'use client';
-import React, { useEffect, useState } from 'react';
-import { Modal, Card, Spin, Empty } from 'antd';
+import React from 'react';
+import Modal from 'antd/es/modal';
+import Card from 'antd/es/card';
+import Spin from 'antd/es/spin';
+import Empty from 'antd/es/empty';
+import Alert from 'antd/es/alert';
 import { FileOutlined } from '@ant-design/icons';
-import api from '@/lib/axios';
+import useSWR from 'swr';
+import { fetcher } from '@/lib/swr-fetcher';
 
 interface TransactionType {
   id: string;
@@ -18,26 +23,12 @@ interface Props {
 }
 
 export default function TransactionTypeSelector({ open, categoryCode, onCancel, onSelect }: Props) {
-  const [types, setTypes] = useState<TransactionType[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (open && categoryCode) {
-      fetchTypes();
-    }
-  }, [open, categoryCode]);
-
-  const fetchTypes = async () => {
-    setLoading(true);
-    try {
-      const res = await api.get(`/v1/transaction-types?categoryCode=${categoryCode}`);
-      setTypes(res.data || []);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  // SWR handles fetching, caching, deduplication, and loading state automatically.
+  // Passing null as the key prevents fetching when modal is closed or categoryCode is empty.
+  const { data: types = [], isLoading, error } = useSWR<TransactionType[]>(
+    open && categoryCode ? `/v1/transaction-types?categoryCode=${categoryCode}` : null,
+    fetcher
+  );
 
   return (
     <Modal
@@ -47,7 +38,17 @@ export default function TransactionTypeSelector({ open, categoryCode, onCancel, 
       footer={null}
       width={600}
     >
-      <Spin spinning={loading}>
+      {error && (
+        <Alert
+          message="Lỗi lấy dữ liệu"
+          description="Không thể tải danh sách loại giao dịch. Vui lòng thử lại sau."
+          type="error"
+          showIcon
+          style={{ marginBottom: '16px' }}
+        />
+      )}
+      
+      <Spin spinning={isLoading}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '16px', marginTop: '16px' }}>
           {types.map(type => (
             <Card
@@ -61,7 +62,7 @@ export default function TransactionTypeSelector({ open, categoryCode, onCancel, 
               <div style={{ fontSize: '12px', color: '#888' }}>{type.TransactionTypeCode}</div>
             </Card>
           ))}
-          {types.length === 0 && !loading && (
+          {types.length === 0 && !isLoading && !error && (
             <div style={{ gridColumn: '1 / -1' }}>
               <Empty description="Chưa có loại giao dịch nào" />
             </div>
