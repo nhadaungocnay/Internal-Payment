@@ -112,7 +112,7 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
           const children = buildMenuTree(list, item.id);
           
           const path = item.RoutePath;
-          const isFolder = path === 'expense-group' || path === 'product-group' || path === 'system-config-group' || path === 'org' || path === 'master-data' || path === 'approval' || path === 'budget' || path === 'transaction' || path === 'workflow';
+          const isFolder = children.length > 0 || path === 'expense-group' || path === 'product-group' || path === 'system-config-group' || path === 'org' || path === 'master-data' || path === 'approval' || path === 'budget' || path === 'transaction' || path === 'workflow';
           
           const key = isFolder ? path : (path?.startsWith('/') ? path : `/${path}`);
           
@@ -160,8 +160,8 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
   const canAccessCurrentPage = useMemo(() => {
     if (!user) return true; // wait for profile load
     
-    // Skip checks for Dashboard or Login
-    if (pathname === '/' || pathname === '/login') return true;
+    // Skip checks for Dashboard, Login, or Demo workspace
+    if (pathname === '/' || pathname === '/login' || pathname === '/workspace/requester') return true;
 
     let routePath = pathname;
     const myMenuPaths = dbMenus.map(m => m.RoutePath?.startsWith('/') ? m.RoutePath : `/${m.RoutePath}`);
