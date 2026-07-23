@@ -21,6 +21,7 @@ import '@xyflow/react/dist/style.css';
 import { Panel, Group as PanelGroup, Separator as PanelResizeHandle } from 'react-resizable-panels';
 import { Button, Switch, Card, Select, Modal, Form, Input, Tabs, message, Collapse, Space, Dropdown } from 'antd';
 import { DeleteOutlined, PlusOutlined, MoreOutlined, CheckCircleOutlined, RightCircleOutlined, LayoutOutlined, EditOutlined, DownOutlined, RightOutlined } from '@ant-design/icons';
+import api from '@/lib/axios';
 
 const KeyValueEditor = ({ value, onChange }: { value: any, onChange: (val: any) => void }) => {
   const [items, setItems] = useState<{key: string, value: string}[]>(() => {
@@ -277,8 +278,8 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
   const fetchDiagram = async (currentCategories?: any[], currentStatuses?: any[]) => {
     try {
       setLoading(true);
-      const res = await fetch(`${API_BASE}/v1/workflows/${workflowId}/diagram`);
-      const data = await res.json();
+      const res = await api.get(`/v1/workflows/${workflowId}/diagram`);
+      const data = res.data;
       const activeCats = currentCategories || categories;
       const activeStatuses = currentStatuses || statusList;
       if (data && data.nodes) {
@@ -327,23 +328,16 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
           data: e.data,
         })),
       };
-      const res = await fetch(`${API_BASE}/v1/workflows/${workflowId}/diagram`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
-      if (res.ok) {
+      const res = await api.put(`/v1/workflows/${workflowId}/diagram`, payload);
+      if (res.status === 200) {
         alert('Lưu cấu hình thành công!');
         fetchDiagram();
       } else {
-        const errText = await res.text();
-        alert('Có lỗi khi lưu: ' + errText);
+        alert('Có lỗi khi lưu: ' + res.statusText);
       }
     } catch (error: any) {
       console.error(error);
-      alert('Có lỗi khi lưu: ' + error.message);
+      alert('Có lỗi khi lưu: ' + (error.response?.data?.message || error.message));
     } finally {
       setLoading(false);
     }
