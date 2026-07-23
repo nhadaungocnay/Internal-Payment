@@ -5,42 +5,38 @@
 This workspace operates on a strict pipeline. All deliverables are generated systematically.
 
 ### Phase 0: Quality Audit & Review (QA — READ-ONLY)
-**Triggered by:** `[QuA]`, `[CHECK]`, `[REVIEW]`
-- **`[QuA]`**: Quality Audit — read-only analysis of system health, skills, rules, code quality. Output: audit report artifact. **NEVER writes code.**
-- **`[CHECK]`**: Compare actual code against documentation. Output: discrepancy report to `_workspace/Compare/`. **NEVER writes code.**
-- **`[REVIEW]`**: PR-style code review. Output: code review report artifact. **NEVER writes code.**
+**Triggered by:** `/audit`
+- **`/audit`**: Quality Audit — read-only analysis of system health, rules, code quality, or architecture comparison. Output: audit report to `_workspace/4-Audit/`. **NEVER writes code.**
 
 ### Phase 1: Preparation & Requirements (BA/Architect)
-**Triggered by:** `[TALK]`, `[APPROVE]`, `[PLAN]`
-- **`[TALK]`**: BA logs discussion into `./InternalPaymentSystem/Requirement/[yyyy-MM-dd]_Requirement.md`. **Rule:** Append only, never overwrite.
-- **`[APPROVE]`**: Finalize approved items into `_Requirement_Approved.md`. Trigger `[DOC_SYNC]`.
-- **`[PLAN]`**: 
-  1. Compile the finalized requirements and save to `_workspace/00_input.md`.
-  2. Determine the Execution Mode based on scope (Frontend only, Backend only, Full Pipeline).
-  3. The Architect then strictly generates:
-     - `_workspace/01_architecture.md` (System design & NFRs — **with Mermaid diagrams**)
-     - `_workspace/02_api_spec.md` (API Schema)
-     - `_workspace/03_db_schema.md` (Database ERD — **with Mermaid ER diagram**)
-  4. Create `implementation_plan.md` artifact and **WAIT for user approval**.
+**Triggered by:** `/discuss`, `/plan-feature`, `/log-bug`, `/log-task`
+- **`/discuss`**: BA logs discussion into `_workspace/1-Discuss/Requirements/[Feature]_Req.md`.
+- **`/plan-feature`**: Reads Requirements, bumps Minor Version, designs technical solution, breaks down into Tasks (`TASK-XXX.md`), and places them in `## OPEN` on Kanban Board.
+- **`/log-bug`**: Analyzes bug, writes solution or investigation blueprint to Task, bumps Patch Version, places in `## OPEN`.
+- **`/log-task`**: Standalone task creation for minor features/tweaks without full requirement plan. Places in `## OPEN`.
 
 ### Phase 2: Execution (BE / FE / DevOps)
-**Triggered by:** `[PROCEED]`, `[FIX]`, `[UPDATE]`
+**Triggered by:** `/run-queue`
+- **`/run-queue`**: The only workflow allowed to modify code. Fetches Tasks from `## OPEN`, changes status to `IN_PROGRESS`, executes Blueprint, applies Domain Checklists, runs tests, and moves to `## REVIEW`.
 - **Pre-flight Check:** MUST call `_sub_preflight` (git backup, GitNexus, docker).
 - **Context Loading:** MUST call `_sub_context_loader` (persona, memory, checklists).
-- **`[PROCEED]`**: Full plan execution. Requires approved plan. Multiple modules.
-- **`[FIX]`**: Bug fix. Reproduce → Impact → Plan → Wait → Fix → Verify. Single issue.
-- **`[UPDATE]`**: Minor patch. 1-3 files only. Auto-escalates to `[PLAN]` if scope too large.
 - **Post-execution:** MUST call `_sub_post_execution` (re-index, doc sync, memory, walkthrough).
-- **Task Tracking:** Update `task.md` artifact continuously.
 
 ### Phase 3: Review & Sync
 **Triggered automatically upon code completion or via `[DOC_SYNC]`, `[GIT]`**
-- **`[DOC_SYNC]`**: Read source code → update `_workspace/` docs → copy to `InternalPaymentSystem/`.
+- **`[DOC_SYNC]`**: Read source code → update `_workspace/` docs → copy to `_workspace/5-Knowledge_Base/`.
 - **`[GIT]`**: Generate Conventional Commits message → commit → push.
 
 ---
 
 ## 2. SKILL ARCHITECTURE (3 Layers)
+
+### 2.1 Skill Naming Conventions
+To maintain a clean and standardized workspace, all Agent Skills must follow these naming prefixes:
+1. `_sub_[name]`: **Internal Sub-Workflows** (e.g., `_sub_preflight`, `_sub_post_execution`). These are never triggered directly by the user.
+2. `domain_[name]`: **Domain Checklists** (e.g., `domain_ui_standard`, `domain_api_standard`). These enforce strict rules for specific coding tasks.
+3. `util_[name]`: **Utility Skills** (e.g., `util_persistent_memory`, `util_mermaid_diagrams`). These provide general tools and helper functions across multiple domains.
+4. `.agents/workflows/[name].md`: **Workflows** (e.g., `discuss.md`, `run-queue.md`). These are mapped directly to `/slash` commands.
 
 ### Layer 1: Shared Sub-Skills (Internal — NOT triggered by keywords)
 These are reusable building blocks called by Layer 2 skills:
@@ -48,38 +44,38 @@ These are reusable building blocks called by Layer 2 skills:
 - `_sub_context_loader/SKILL.md`: Load persona + project memory + checklists + docs.
 - `_sub_post_execution/SKILL.md`: Re-index + verify changes + memory update + doc sync + walkthrough.
 
-### Layer 2: Workflow Skills (1 keyword = 1 skill)
-| Keyword | Skill | Mode |
+### Layer 2: Workflow Skills
+| Keyword | Workflow File | Mode |
 |---------|-------|------|
-| `[CHAT]`| `harness_chat/SKILL.md` | 💬 CHAT |
-| `[QuA]` | `harness_qa/SKILL.md` | 🔒 READ-ONLY |
-| `[CHECK]` | `harness_check/SKILL.md` | 🔒 READ-ONLY |
-| `[REVIEW]` | `harness_review/SKILL.md` | 🔒 READ-ONLY |
-| `[AUDIT_ALL]` | `harness_audit_all/SKILL.md` | 🔒 READ-ONLY |
-| `[TALK]` | `harness_talk/SKILL.md` | 📝 PLAN-ONLY |
-| `[APPROVE]` | `harness_approve/SKILL.md` | 📝 PLAN-ONLY |
-| `[PLAN]` | `harness_plan/SKILL.md` | 📝 PLAN-ONLY |
-| `[FIX]` | `harness_fix/SKILL.md` | 🔧 WRITE |
-| `[PROCEED]` | `harness_proceed/SKILL.md` | 🔧 WRITE |
-| `[UPDATE]` | `harness_update/SKILL.md` | 🔧 WRITE |
-| `[REFACTOR]` | `harness_refactor/SKILL.md` | 🔧 WRITE |
-| `[TEST]` | `harness_test/SKILL.md` | 🔧 WRITE |
-| `[SEED]` | `harness_seed/SKILL.md` | 🔧 WRITE |
-| `[STABLE]` | `harness_stable/SKILL.md` | 📦 SYNC |
-| `[DOC_SYNC]` / `[DOC]` | `harness_doc_sync/SKILL.md` | 📦 SYNC |
-| `[GIT]` | `harness_git/SKILL.md` | 📦 SYNC |
+| `/chat`| `.agents/workflows/chat.md` | 💬 CHAT |
+| `/discuss` | `.agents/workflows/discuss.md` | 📝 PLAN-ONLY |
+| `/log-bug` | `.agents/workflows/log-bug.md` | 📝 PLAN-ONLY |
+| `/log-task` | `.agents/workflows/log-task.md` | 📝 PLAN-ONLY |
+| `/plan-feature` | `.agents/workflows/plan-feature.md` | 📝 PLAN-ONLY |
+| `/run-queue` | `.agents/workflows/run-queue.md` | 🔧 WRITE |
+| `/start` | `.agents/workflows/start.md` | 🔧 COMMAND |
+| `/shutdown` | `.agents/workflows/shutdown.md` | 🔧 COMMAND |
+| `/sync-tasks` | `.agents/workflows/sync-tasks.md` | 📦 SYNC |
+| `/audit` | `.agents/workflows/audit.md` | 🔒 READ-ONLY |
+| `[DOC_SYNC]` / `[GIT]` | Legacy Sync | 📦 SYNC |
 
 ### Layer 3: Domain Checklists (Called by Layer 2 when relevant)
-- `api-standard-checklist/SKILL.md`: When Backend writes a new API endpoint.
-- `ui-component-standard/SKILL.md`: When Frontend creates a new UI Component.
-- `cross-rdbms-audit/SKILL.md`: When `[CHECK]` + database context.
-- `persistent-memory/SKILL.md`: When remembering or recalling project knowledge.
-- `mermaid-documentation/SKILL.md`: When generating documentation diagrams.
-- `ponytail-standard/SKILL.md`: When writing or modifying code in WRITE mode. Enforces The Ladder, anti-patterns, debt tracking.
-- `security-audit-standard/SKILL.md`: When writing/modifying auth, payment, or sensitive data endpoints. Full OWASP Top 10.
-- `performance-query-checklist/SKILL.md`: When writing complex TypeORM queries or list endpoints. N+1, pagination, index checks.
-- `frontend-state-standard/SKILL.md`: When creating/modifying Zustand stores, React Context, or state hooks.
-- `docker-deployment-standard/SKILL.md`: When modifying Docker, docker-compose, or environment configs.
+- `domain_api_standard/SKILL.md`: When Backend writes a new API endpoint.
+- `domain_ui_standard/SKILL.md`: When Frontend creates a new UI Component.
+- `domain_cross_rdbms/SKILL.md`: When `[CHECK]` + database context.
+- `domain_ponytail_standard/SKILL.md`: When writing or modifying code in WRITE mode. Enforces The Ladder, anti-patterns, debt tracking.
+- `domain_security_audit/SKILL.md`: When writing/modifying auth, payment, or sensitive data endpoints. Full OWASP Top 10.
+- `domain_performance_query/SKILL.md`: When writing complex TypeORM queries or list endpoints. N+1, pagination, index checks.
+- `domain_state_management/SKILL.md`: When creating/modifying Zustand stores, React Context, or state hooks.
+- `domain_docker_deployment/SKILL.md`: When modifying Docker, docker-compose, or environment configs.
+- `domain_db_seed/SKILL.md`: When generating mock data or database seeds.
+- `domain_test_standard/SKILL.md`: When writing unit or E2E tests.
+- `util_persistent_memory/SKILL.md`: When remembering or recalling project knowledge.
+- `util_mermaid_diagrams/SKILL.md`: When generating documentation diagrams.
+- `util_requirement_analysis/SKILL.md`: When generating solution comparison matrices during `/discuss`.
+- `util_doc_sync/SKILL.md`: When automatically syncing code changes to documentation (via `_sub_post_execution`).
+- `util_git_commit/SKILL.md`: When generating conventional commit messages automatically.
+- `util_git_stable/SKILL.md`: When marking or verifying a stable git tag baseline.
 
 ---
 
