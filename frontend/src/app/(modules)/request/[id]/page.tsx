@@ -16,9 +16,14 @@ import Timeline from 'antd/es/timeline';
 import Table from 'antd/es/table';
 import Modal from 'antd/es/modal';
 import { useRouter, useParams } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import api from '@/lib/axios';
 import dayjs from 'dayjs';
-import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
+
+const WorkflowProcessModal = dynamic(
+  () => import('@/components/workflow/WorkflowProcessModal').then(mod => mod.WorkflowProcessModal),
+  { ssr: false }
+);
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import { DeleteOutlined, PlusOutlined, ClockCircleOutlined, UserOutlined, NotificationOutlined, EditOutlined } from '@ant-design/icons';
