@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import { Card, Button, message } from 'antd';
 import { UserOutlined, ClockCircleOutlined, NotificationOutlined } from '@ant-design/icons';

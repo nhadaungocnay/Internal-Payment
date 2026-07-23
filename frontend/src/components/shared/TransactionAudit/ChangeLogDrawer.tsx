@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
 import { Drawer, Timeline, Typography, Tag, Spin, Empty, Tabs, Button, Popover, Table, Modal } from 'antd';
 import { SortAscendingOutlined, SortDescendingOutlined } from '@ant-design/icons';

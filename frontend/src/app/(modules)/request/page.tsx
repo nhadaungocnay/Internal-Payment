@@ -94,7 +94,7 @@ export default function RequestListPage() {
       title: 'Tổng tiền', 
       dataIndex: 'TotalAmount', 
       key: 'TotalAmount',
-      render: (val: number) => val ? val.toLocaleString() + ' VNĐ' : '0 VNĐ'
+      render: (val: any) => val ? Number(val).toLocaleString('vi-VN') + ' VNĐ' : '0 VNĐ'
     },
     {
       title: 'Trạng thái', 
