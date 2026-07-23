@@ -18,9 +18,9 @@ This workspace operates on a strict pipeline. All deliverables are generated sys
 ### Phase 2: Execution (BE / FE / DevOps)
 **Triggered by:** `/run-queue`
 - **`/run-queue`**: The only workflow allowed to modify code. Fetches Tasks from `## OPEN`, changes status to `IN_PROGRESS`, executes Blueprint, applies Domain Checklists, runs tests, and moves to `## REVIEW`.
-- **Pre-flight Check:** MUST call `_sub_preflight` (git backup, GitNexus, docker).
-- **Context Loading:** MUST call `_sub_context_loader` (persona, memory, checklists).
-- **Post-execution:** MUST call `_sub_post_execution` (re-index, doc sync, memory, walkthrough).
+- **Pre-flight Check:** MUST call `core-preflight` (git backup, GitNexus, docker).
+- **Context Loading:** MUST call `core-context-loader` (persona, memory, checklists).
+- **Post-execution:** MUST call `core-post-execution` (re-index, doc sync, memory, walkthrough).
 
 ### Phase 3: Review & Sync
 **Triggered automatically upon code completion or via `[DOC_SYNC]`, `[GIT]`**
@@ -33,16 +33,16 @@ This workspace operates on a strict pipeline. All deliverables are generated sys
 
 ### 2.1 Skill Naming Conventions
 To maintain a clean and standardized workspace, all Agent Skills must follow these naming prefixes:
-1. `_sub_[name]`: **Internal Sub-Workflows** (e.g., `_sub_preflight`, `_sub_post_execution`). These are never triggered directly by the user.
+1. `_sub_[name]`: **Internal Sub-Workflows** (e.g., `core-preflight`, `core-post-execution`). These are never triggered directly by the user.
 2. `domain_[name]`: **Domain Checklists** (e.g., `domain_ui_standard`, `domain_api_standard`). These enforce strict rules for specific coding tasks.
 3. `util_[name]`: **Utility Skills** (e.g., `util_persistent_memory`, `util_mermaid_diagrams`). These provide general tools and helper functions across multiple domains.
 4. `.agents/workflows/[name].md`: **Workflows** (e.g., `discuss.md`, `run-queue.md`). These are mapped directly to `/slash` commands.
 
 ### Layer 1: Shared Sub-Skills (Internal — NOT triggered by keywords)
 These are reusable building blocks called by Layer 2 skills:
-- `_sub_preflight/SKILL.md`: Git backup + GitNexus analyze + Docker check.
-- `_sub_context_loader/SKILL.md`: Load persona + project memory + checklists + docs.
-- `_sub_post_execution/SKILL.md`: Re-index + verify changes + memory update + doc sync + walkthrough.
+- `core-preflight/SKILL.md`: Git backup + GitNexus analyze + Docker check.
+- `core-context-loader/SKILL.md`: Load persona + project memory + checklists + docs.
+- `core-post-execution/SKILL.md`: Re-index + verify changes + memory update + doc sync + walkthrough.
 
 ### Layer 2: Workflow Skills
 | Keyword | Workflow File | Mode |
@@ -73,14 +73,14 @@ These are reusable building blocks called by Layer 2 skills:
 - `util_persistent_memory/SKILL.md`: When remembering or recalling project knowledge.
 - `util_mermaid_diagrams/SKILL.md`: When generating documentation diagrams.
 - `util_requirement_analysis/SKILL.md`: When generating solution comparison matrices during `/discuss`.
-- `util_doc_sync/SKILL.md`: When automatically syncing code changes to documentation (via `_sub_post_execution`).
+- `util_doc_sync/SKILL.md`: When automatically syncing code changes to documentation (via `core-post-execution`).
 - `util_git_commit/SKILL.md`: When generating conventional commit messages automatically.
 - `util_git_stable/SKILL.md`: When marking or verifying a stable git tag baseline.
 
 ---
 
 ## 3. AGENT ROLES & PERSONAS
-To execute tasks, read your specific Persona constraints from `.agent/knowledge/`:
+To execute tasks, read your specific Persona constraints from `.agents/knowledge/`:
 - `business_analyst_persona.md`: Requirements analysis, ADRs, `01_architecture.md`, `02_api_spec.md`.
 - `database_architect_persona.md`: DB Modeling, `03_db_schema.md`.
 - `backend_engineer_persona.md`: API implementation, Business Logic.
