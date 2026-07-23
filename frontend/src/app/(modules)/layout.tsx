@@ -174,7 +174,7 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
       if (
         uuidRegex.test(lastPart) || 
         !isNaN(Number(lastPart)) || 
-        ['create', 'details', 'designer', 'edit', 'view'].includes(lastPart) ||
+        ['create', 'details', 'designer', 'edit', 'view', 'workspace'].includes(lastPart) ||
         lastPart.length > 25
       ) {
         parts.pop();
