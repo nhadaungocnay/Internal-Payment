@@ -11,7 +11,7 @@ import Space from 'antd/es/space';
 import InputNumber from 'antd/es/input-number';
 import Row from 'antd/es/row';
 import Col from 'antd/es/col';
-import Tag from 'antd/es/tag';
+import Dropdown from 'antd/es/dropdown';
 import Timeline from 'antd/es/timeline';
 import Table from 'antd/es/table';
 import Modal from 'antd/es/modal';
@@ -260,13 +260,8 @@ export default function RequestDetailPage() {
   return (
     <div className="p-6 max-w-6xl mx-auto">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold flex items-center gap-3">
-          Chi tiết Tờ trình Mua sắm
-          {status === 'APPROVED' && <Tag color="green">APPROVED</Tag>}
-          {status === 'DRAFT' && <Tag color="default">DRAFT</Tag>}
-          {status === 'PENDING' && <Tag color="blue">PENDING</Tag>}
-          {status === 'REJECTED' && <Tag color="red">REJECTED</Tag>}
-          {status !== 'N/A' && !['APPROVED', 'DRAFT', 'PENDING', 'REJECTED'].includes(status) && <Tag color="purple">{status}</Tag>}
+        <h1 className="text-2xl font-bold">
+          Chi tiết {request?.TransactionNode?.TransactionSEQ || 'Tờ trình Mua sắm'}
         </h1>
         <Space>
           {(request?.StatusPropertiesJSON?.editable === true || request?.StatusPropertiesJSON?.editable === 'true') && !isEditing && (
@@ -278,16 +273,41 @@ export default function RequestDetailPage() {
               <Button type="primary" loading={actionLoading} onClick={handleSave}>Lưu lại</Button>
             </>
           )}
-          {!isEditing && availableTransitions.map(t => (
-            <Button 
-              key={t.id} 
-              type="primary" 
-              loading={actionLoading}
-              onClick={() => handleTransition(t.id)}
-            >
-              {t.TransitionName}
-            </Button>
-          ))}
+          {!isEditing && availableTransitions.length > 0 && (
+            availableTransitions.length <= 2 ? (
+              availableTransitions.map(t => (
+                <Button 
+                  key={t.id} 
+                  type="primary" 
+                  loading={actionLoading}
+                  onClick={() => handleTransition(t.id)}
+                >
+                  {t.TransitionName}
+                </Button>
+              ))
+            ) : (
+              <>
+                <Button 
+                  type="primary" 
+                  loading={actionLoading}
+                  onClick={() => handleTransition(availableTransitions[0].id)}
+                >
+                  {availableTransitions[0].TransitionName}
+                </Button>
+                <Dropdown 
+                  menu={{
+                    items: availableTransitions.slice(1).map(t => ({
+                      key: t.id,
+                      label: t.TransitionName,
+                      onClick: () => handleTransition(t.id),
+                    })),
+                  }}
+                >
+                  <Button>Thao tác khác</Button>
+                </Dropdown>
+              </>
+            )
+          )}
           {transactionNodeId && (
             <Button onClick={() => setIsWfOpen(true)}>Sơ đồ Quy trình</Button>
           )}
