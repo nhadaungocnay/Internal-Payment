@@ -1,9 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Card, Button, message } from 'antd';
 import { UserOutlined, ClockCircleOutlined, NotificationOutlined } from '@ant-design/icons';
-import dayjs from 'dayjs';
+import {
+  getTimezoneOffset,
+  formatSystemDate,
+  calculateSystemWaitTime,
+} from '@/lib/timezone';
 
 interface Employee {
   id?: string;
@@ -38,6 +42,14 @@ export default function TransactionProgressCard({
   employees = [],
   isFinal = false,
 }: TransactionProgressCardProps) {
+  const [offsetReady, setOffsetReady] = React.useState(false);
+
+  useEffect(() => {
+    getTimezoneOffset()
+      .then(() => setOffsetReady(true))
+      .catch(() => setOffsetReady(true));
+  }, []);
+
   const currentStatus = history.length > 0 
     ? (history[history.length - 1].ToStatus?.StatusName || history[history.length - 1].ToStatusName) 
     : (status !== 'N/A' ? status : 'Chưa bắt đầu');
@@ -45,34 +57,16 @@ export default function TransactionProgressCard({
   const activeAssignee = transactionNode?.CurrentApproverID || transactionNode?.CurrentAssigneeID;
 
   const assigneeName = activeAssignee
-    ? employees.find(e => (e.id || (e as any).id) === activeAssignee)?.EmployeeName || activeAssignee
+    ? employees.find((e: Employee) => e.id === activeAssignee)?.EmployeeName || activeAssignee
     : 'Không xác định / Đã hoàn thành';
 
-  const calculateWaitTime = () => {
-    if (isFinal) {
-      return 'Đã kết thúc';
-    }
-    // Ưu tiên dùng AssigneeChangedAt, nếu chưa có thì dùng tạm UpdatedAt
-    const timeRef = transactionNode?.AssigneeChangedAt || transactionNode?.UpdatedAt;
-    if (!timeRef) return 'N/A';
-    const diffMs = dayjs().diff(dayjs(timeRef));
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-    const diffHours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-    const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-    
-    if (diffDays > 0) return `${diffDays} ngày ${diffHours} giờ`;
-    if (diffHours > 0) return `${diffHours} giờ ${diffMinutes} phút`;
-    if (diffMinutes > 0) return `${diffMinutes} phút`;
-    return 'Vừa mới cập nhật';
-  };
-
-  const formatDate = (dateString?: string) => {
-    if (!dateString) return 'N/A';
-    return dayjs(dateString).format('HH:mm - DD/MM/YYYY');
-  };
+  const waitTime = calculateSystemWaitTime(
+    transactionNode?.AssigneeChangedAt || transactionNode?.UpdatedAt,
+    isFinal,
+  );
 
   return (
-    <Card title="TIẾN TRÌNH HIỆN TẠI" className="shadow-sm sticky top-6 bg-white border-gray-200">
+    <Card title="TIẾN TRÌNH HIỆN TẠI" className={`shadow-sm sticky top-6 bg-white border-gray-200 ${offsetReady ? '' : ''}`}>
       <div className="flex flex-col space-y-4">
         <div>
           <div className="text-xs text-slate-500 mb-1 uppercase font-semibold">Trạng thái</div>
@@ -93,7 +87,7 @@ export default function TransactionProgressCard({
           <div className="text-xs text-slate-500 mb-1 uppercase font-semibold">Chờ xử lý</div>
           <div className="font-medium flex items-center gap-2 text-orange-500">
             <ClockCircleOutlined />
-            {calculateWaitTime()}
+            {waitTime}
           </div>
         </div>
 
@@ -110,11 +104,11 @@ export default function TransactionProgressCard({
         <div className="text-sm text-slate-600 space-y-1">
           <div className="flex items-center gap-2">
             <ClockCircleOutlined className="text-slate-400" />
-            <span className="font-medium">Ngày tạo:</span> {formatDate(transactionNode?.CreatedAt)}
+            <span className="font-medium">Ngày tạo:</span> {formatSystemDate(transactionNode?.CreatedAt)}
           </div>
           <div className="flex items-center gap-2">
             <ClockCircleOutlined className="text-slate-400" />
-            <span className="font-medium">Cập nhật lần cuối:</span> {formatDate(transactionNode?.UpdatedAt)}
+            <span className="font-medium">Cập nhật lần cuối:</span> {formatSystemDate(transactionNode?.UpdatedAt)}
           </div>
         </div>
 

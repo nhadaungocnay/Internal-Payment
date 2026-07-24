@@ -80,6 +80,7 @@ export class SystemSetupService {
           value: dto.defaultCurrency || 'VND',
           type: 'string',
         },
+        { key: 'TIMEZONE_OFFSET', value: '7', type: 'string' },
         { key: 'SMTP_HOST', value: dto.smtpHost || '', type: 'string' },
         { key: 'SMTP_PORT', value: dto.smtpPort || '', type: 'string' },
         { key: 'SMTP_USER', value: dto.smtpUser || '', type: 'string' },
