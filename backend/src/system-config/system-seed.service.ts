@@ -263,6 +263,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
       // 4. Seed default SystemConfig
       const configs = [
         { key: 'TIMEZONE_OFFSET', value: '7', type: 'string' },
+        { key: 'SYSTEM_CURRENCY', value: 'VND', type: 'string' },
       ];
 
       for (const conf of configs) {

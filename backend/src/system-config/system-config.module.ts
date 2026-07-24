@@ -8,6 +8,7 @@ import { SystemConfig } from '../entities/core/SystemConfig.entity';
 
 import { SystemSetupService } from './system-setup.service';
 import { SystemSetupController } from './system-setup.controller';
+import { SystemConfigPublicController } from './system-config-public.controller';
 import { User } from '../entities/core/User.entity';
 import { Role } from '../entities/core/Role.entity';
 import { UserRole } from '../entities/core/UserRole.entity';
@@ -19,6 +20,7 @@ import { UserRole } from '../entities/core/UserRole.entity';
     SystemConfigController,
     TestDataController,
     SystemSetupController,
+    SystemConfigPublicController,
   ],
 })
 export class SystemConfigModule {}
