@@ -21,5 +21,18 @@ export function useSystemFormatter() {
     return format.dateTime(parsed, 'short');
   };
 
-  return { formatCurrency, formatDate, systemCurrency };
+  const formatDateTime = (date: Date | string): string => {
+    const parsed = typeof date === 'string' ? new Date(date) : date;
+    return format.dateTime(parsed, {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour12: false,
+    });
+  };
+
+  return { formatCurrency, formatDate, formatDateTime, systemCurrency };
 }

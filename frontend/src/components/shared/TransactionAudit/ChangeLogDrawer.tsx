@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Drawer, Timeline, Typography, Tag, Spin, Empty, Tabs, Button, Popover, Table, Modal } from 'antd';
 import { SortAscendingOutlined, SortDescendingOutlined } from '@ant-design/icons';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import api from '@/lib/axios';
 
 const { Text } = Typography;
@@ -21,19 +22,7 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [workflowHistory, setWorkflowHistory] = useState<any[]>([]);
 
-  const formatDateTime = useCallback((dateStr: string) => {
-    const date = new Date(dateStr);
-    // Format: HH:mm:ss DD/MM/YYYY — matched to the original dayjs format
-    return date.toLocaleDateString('vi-VN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour12: false,
-    });
-  }, []);
+  const { formatDateTime } = useSystemFormatter();
   const [sortDesc, setSortDesc] = useState(true); // default newest first
   const [detailsModalVisible, setDetailsModalVisible] = useState(false);
   const [currentDetails, setCurrentDetails] = useState<{oldData: any[], newData: any[], title: string}|null>(null);
