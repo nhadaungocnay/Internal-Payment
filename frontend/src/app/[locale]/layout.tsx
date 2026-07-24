@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import "./globals.css";
 import { AntdRegistry } from '@ant-design/nextjs-registry';
+import AntdConfigProvider from '@/components/common/AntdConfigProvider';
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -26,7 +27,11 @@ export default async function LocaleLayout({
     <html lang={locale}>
       <body className={inter.className}>
         <NextIntlClientProvider locale={locale} messages={messages}>
-          <AntdRegistry>{children}</AntdRegistry>
+          <AntdRegistry>
+            <AntdConfigProvider>
+              {children}
+            </AntdConfigProvider>
+          </AntdRegistry>
         </NextIntlClientProvider>
       </body>
     </html>

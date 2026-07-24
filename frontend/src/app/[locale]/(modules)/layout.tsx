@@ -9,8 +9,10 @@ import {
   LogoutOutlined
 } from '@ant-design/icons';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useAppStore } from '@/store/useAppStore';
 import { useRouter, usePathname } from 'next/navigation';
 import GlobalSearchBar from '@/components/transaction/GlobalSearchBar';
+import LanguageSwitcher from '@/components/common/LanguageSwitcher';
 import { apiClient } from '@/lib/axios';
 import { io, Socket } from 'socket.io-client';
 
@@ -64,6 +66,9 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
     };
 
     initAuthAndMenus();
+
+    // Fetch system currency in parallel (idempotent — store handles caching)
+    useAppStore.getState().fetchSystemCurrency();
   }, [user, router, logout]);
 
   useEffect(() => {
@@ -258,6 +263,7 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
             {/* You can pass a dark prop or class to GlobalSearchBar if needed */}
             <GlobalSearchBar />
           </div>
+          <LanguageSwitcher />
           <div className="flex items-center gap-4">
             <span className="font-medium text-slate-200">{user?.username || 'Admin'}</span>
             <Dropdown menu={userMenu} placement="bottomRight">
