@@ -12,6 +12,8 @@ import {
 import { TransactionWatcher } from './TransactionWatcher.entity';
 import { TransactionType } from './TransactionType.entity';
 import { Status } from '../workflow/Status.entity';
+import { WorkflowStatus } from '../workflow/WorkflowStatus.entity';
+import { Employee } from '../master-data/Employee.entity';
 
 @Entity('Transaction')
 export class Transaction {
@@ -105,11 +107,22 @@ export class Transaction {
 
   @Column({
     name: 'CurrentAssigneeID',
-    type: 'varchar',
-    length: 255,
+    type: 'uuid',
     nullable: true,
   })
   CurrentAssigneeID: string;
+
+  @ManyToOne(() => Employee, { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'CurrentAssigneeID' })
+  CurrentAssignee: Employee;
+
+  @ManyToOne(() => Employee, { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'CurrentApproverID' })
+  CurrentApprover: Employee;
+
+  @ManyToOne(() => WorkflowStatus, { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'StatusID' })
+  WorkflowStatusNode: WorkflowStatus;
 
   @Column({ name: 'AssigneeChangedAt', type: 'timestamp', nullable: true })
   AssigneeChangedAt: Date;

@@ -96,8 +96,9 @@ export default function RequestListPage() {
       dataIndex: ['TransactionNode', 'StatusName'], 
       key: 'StatusName',
       render: (val: string, record: any) => {
-        const cat = record.TransactionNode?.Status?.Category;
-        if (!cat) return <Tag color="default">{val || 'N/A'}</Tag>;
+        const cat = record.TransactionNode?.WorkflowStatusNode?.Status?.Category;
+        const statusName = record.TransactionNode?.StatusName || val;
+        if (!cat) return <Tag color="default">{statusName || 'N/A'}</Tag>;
         return (
           <span style={{
             background: cat.BackgroundColor || '#f0f0f0',

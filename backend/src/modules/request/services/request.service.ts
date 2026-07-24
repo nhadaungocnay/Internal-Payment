@@ -174,7 +174,10 @@ export class RequestService {
     const qb = this.requestRepo
       .createQueryBuilder('req')
       .leftJoinAndSelect('req.TransactionNode', 'tx')
-      .leftJoinAndSelect('tx.Status', 'status')
+      .leftJoinAndSelect('tx.CurrentAssignee', 'assignee')
+      .leftJoinAndSelect('tx.CurrentApprover', 'approver')
+      .leftJoinAndSelect('tx.WorkflowStatusNode', 'wfs')
+      .leftJoinAndSelect('wfs.Status', 'status')
       .leftJoinAndSelect('status.Category', 'category')
       .leftJoinAndSelect('req.Department', 'dept')
       .leftJoinAndSelect('req.BudgetPeriod', 'bp')
@@ -203,8 +206,10 @@ export class RequestService {
       where: { id: id },
       relations: {
         TransactionNode: {
-          Status: {
-            Category: true,
+          WorkflowStatusNode: {
+            Status: {
+              Category: true,
+            },
           },
         },
         Department: true,
