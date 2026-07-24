@@ -2,6 +2,7 @@ import { Injectable, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
 import { User } from '../entities/core/User.entity';
+import { Employee } from '../entities/master-data/Employee.entity';
 import { UserRole } from '../entities/core/UserRole.entity';
 import { ModelAccess } from '../entities/core/ModelAccess.entity';
 import { Role } from '../entities/core/Role.entity';
@@ -151,10 +152,10 @@ export class UsersService {
 
       if (u.EmployeeID) {
         try {
-          const emp = await this.usersRepository.manager.findOne('Employee' as any, {
+          const emp = await this.usersRepository.manager.findOne(Employee, {
             where: { id: u.EmployeeID },
-            relations: ['Department'],
-          } as any);
+            relations: { Department: true },
+          });
           if (emp) {
             employeeName = emp.EmployeeName;
             employeeCode = emp.EmployeeCode || '';
