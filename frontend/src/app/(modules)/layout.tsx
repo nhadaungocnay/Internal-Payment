@@ -232,14 +232,14 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
 
   return (
     <Layout className="h-screen overflow-hidden">
-      <Sider trigger={null} collapsible collapsed={collapsed} className="bg-blue-900 overflow-y-auto custom-scrollbar" width={250}>
-        <div className="h-16 flex items-center justify-center text-white font-bold text-xl tracking-wider sticky top-0 bg-blue-900 z-10">
+      <Sider trigger={null} collapsible collapsed={collapsed} className="bg-[#0f172a] overflow-y-auto custom-scrollbar border-r border-slate-800" width={250}>
+        <div className="h-16 flex items-center justify-center text-white font-bold text-xl tracking-wider sticky top-0 bg-[#1e40af] z-10 shadow-sm">
           {collapsed ? 'IPS' : 'Internal Payment'}
         </div>
         <Menu
           theme="dark"
           mode="inline"
-          className="bg-blue-900"
+          className="bg-[#0f172a] text-slate-300 custom-dark-menu"
           selectedKeys={[pathname]}
           openKeys={openKeys}
           onOpenChange={onOpenChange}
@@ -247,24 +247,25 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
         />
       </Sider>
       <Layout>
-        <Header className="bg-white px-4 flex justify-between items-center shadow-sm z-10">
+        <Header className="bg-[#0f172a] px-4 flex justify-between items-center shadow-sm z-10 border-b border-slate-800">
           <Button
             type="text"
-            icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+            icon={collapsed ? <MenuUnfoldOutlined className="text-white" /> : <MenuFoldOutlined className="text-white" />}
             onClick={() => setCollapsed(!collapsed)}
-            className="text-lg w-16 h-16"
+            className="text-lg w-16 h-16 hover:bg-slate-800"
           />
           <div className="flex-1 max-w-2xl ml-4">
+            {/* You can pass a dark prop or class to GlobalSearchBar if needed */}
             <GlobalSearchBar />
           </div>
           <div className="flex items-center gap-4">
-            <span className="font-medium text-gray-700">{user?.username || 'Admin'}</span>
+            <span className="font-medium text-slate-200">{user?.username || 'Admin'}</span>
             <Dropdown menu={userMenu} placement="bottomRight">
-              <Avatar icon={<UserOutlined />} className="cursor-pointer bg-blue-600" />
+              <Avatar icon={<UserOutlined />} className="cursor-pointer bg-[#3b82f6]" />
             </Dropdown>
           </div>
         </Header>
-        <Content className="m-6 p-6 bg-white rounded-lg shadow-sm overflow-auto">
+        <Content className="bg-[#f8fafc] p-6 overflow-auto">
           {canAccessCurrentPage ? children : (
             <div className="flex flex-col items-center justify-center h-full text-center py-20 bg-gray-50 rounded-lg border border-dashed border-gray-300 m-4">
               <div className="text-red-500 text-5xl mb-4">🚫</div>

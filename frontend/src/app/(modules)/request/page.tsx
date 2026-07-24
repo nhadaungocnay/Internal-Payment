@@ -86,11 +86,6 @@ export default function RequestListPage() {
     },
     { title: 'Tiêu đề', dataIndex: 'Title', key: 'Title' },
     { 
-      title: 'Phòng ban', 
-      dataIndex: ['Department', 'DepartmentName'], 
-      key: 'DepartmentName' 
-    },
-    { 
       title: 'Tổng tiền', 
       dataIndex: 'TotalAmount', 
       key: 'TotalAmount',
@@ -118,25 +113,22 @@ export default function RequestListPage() {
         );
       }
     },
-    { 
-      title: 'Ngày tạo', 
-      dataIndex: 'CreationTimestamp', 
-      key: 'CreationTimestamp',
-      render: (val: string) => val ? dayjs(val).format('DD/MM/YYYY HH:mm') : ''
+    {
+      title: 'Chờ xử lý bởi',
+      key: 'Assignee',
+      render: (_: any, record: any) => {
+        const node = record.TransactionNode;
+        if (!node) return '-';
+        // In case the API populates relations, try to get the name, otherwise fallback to ID
+        return node.CurrentAssignee?.EmployeeName || node.CurrentApprover?.EmployeeName || node.CurrentAssigneeID || node.CurrentApproverID || 'Chưa xác định / Đã xong';
+      }
     },
     {
-      title: 'Thao tác',
-      key: 'actions',
-      render: (_: any, record: any) => (
-        <Space>
-          <Button 
-            icon={<EyeOutlined />} 
-            onClick={() => router.push(`/request/${record.id}`)}
-            title="Chi tiết" 
-          />
-        </Space>
-      ),
-    },
+      title: 'Cây phê duyệt',
+      dataIndex: ['TransactionNode', 'Workflow', 'Name'],
+      key: 'WorkflowName',
+      render: (val: string) => val || '-'
+    }
   ];
 
   return (
@@ -175,6 +167,10 @@ export default function RequestListPage() {
           pagination={{ current: filterParams.page, pageSize: filterParams.limit, total }}
           onChange={handleTableChange}
           scroll={{ x: 1000 }}
+          onRow={(record) => ({
+            onClick: () => router.push(`/request/${record.id}`),
+            className: 'cursor-pointer hover:bg-gray-50'
+          })}
         />
       </Card>
     </div>

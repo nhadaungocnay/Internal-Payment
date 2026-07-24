@@ -72,26 +72,26 @@ export default function TransactionProgressCard({
   };
 
   return (
-    <Card title="TIẾN TRÌNH HIỆN TẠI" className="shadow-sm sticky top-6 bg-blue-50 border-blue-200">
+    <Card title="TIẾN TRÌNH HIỆN TẠI" className="shadow-sm sticky top-6 bg-white border-gray-200">
       <div className="flex flex-col space-y-4">
         <div>
-          <div className="text-xs text-gray-500 mb-1 uppercase font-semibold">Trạng thái</div>
-          <div className="font-bold text-blue-700 text-lg">
+          <div className="text-xs text-slate-500 mb-1 uppercase font-semibold">Trạng thái</div>
+          <div className="font-bold text-blue-600 text-lg">
             {currentStatus}
           </div>
         </div>
         
         <div>
-          <div className="text-xs text-gray-500 mb-1 uppercase font-semibold">Chờ xử lý bởi</div>
+          <div className="text-xs text-slate-500 mb-1 uppercase font-semibold">Chờ xử lý bởi</div>
           <div className="font-medium flex items-center gap-2">
-            <UserOutlined className="text-gray-400" />
+            <UserOutlined className="text-slate-400" />
             {assigneeName}
           </div>
         </div>
         
         <div>
-          <div className="text-xs text-gray-500 mb-1 uppercase font-semibold">Chờ xử lý</div>
-          <div className="font-medium flex items-center gap-2 text-orange-600">
+          <div className="text-xs text-slate-500 mb-1 uppercase font-semibold">Chờ xử lý</div>
+          <div className="font-medium flex items-center gap-2 text-orange-500">
             <ClockCircleOutlined />
             {calculateWaitTime()}
           </div>
@@ -105,15 +105,15 @@ export default function TransactionProgressCard({
           </div>
         )}
 
-        <hr className="border-blue-200 my-2" />
+        <hr className="border-slate-100 my-2" />
 
-        <div className="text-sm text-gray-600 space-y-1">
+        <div className="text-sm text-slate-600 space-y-1">
           <div className="flex items-center gap-2">
-            <ClockCircleOutlined className="text-gray-400" />
+            <ClockCircleOutlined className="text-slate-400" />
             <span className="font-medium">Ngày tạo:</span> {formatDate(transactionNode?.CreatedAt)}
           </div>
           <div className="flex items-center gap-2">
-            <ClockCircleOutlined className="text-gray-400" />
+            <ClockCircleOutlined className="text-slate-400" />
             <span className="font-medium">Cập nhật lần cuối:</span> {formatDate(transactionNode?.UpdatedAt)}
           </div>
         </div>

@@ -53,6 +53,7 @@ These are reusable building blocks called by Layer 2 skills:
 | `/log-bug` | `.agents/workflows/log-bug.md` | 📝 PLAN-ONLY |
 | `/log-task` | `.agents/workflows/log-task.md` | 📝 PLAN-ONLY |
 | `/plan-feature` | `.agents/workflows/plan-feature.md` | 📝 PLAN-ONLY |
+| `/review-task` | `.agents/workflows/review-task.md` | 🔒 READ-ONLY |
 | `/run-queue` | `.agents/workflows/run-queue.md` | 🔧 WRITE |
 | `/start` | `.agents/workflows/start.md` | 🔧 COMMAND |
 | `/shutdown` | `.agents/workflows/shutdown.md` | 🔧 COMMAND |
