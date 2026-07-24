@@ -1,0 +1,42 @@
+{
+  "app": {
+    "title": "Internal Payment System",
+    "description": "Enterprise Internal Payment ERP",
+    "shortTitle": "IPS"
+  },
+  "auth": {
+    "welcomeBack": "Welcome Back",
+    "signInPrompt": "Please sign in to your account",
+    "signIn": "Sign In",
+    "username": "Username",
+    "password": "Password",
+    "usernameRequired": "Please input your Username!",
+    "passwordRequired": "Please input your Password!",
+    "loginSuccess": "Login successful",
+    "loginFailed": "Invalid username or password",
+    "logout": "Logout",
+    "profile": "Profile"
+  },
+  "common": {
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "search": "Search",
+    "noData": "No data",
+    "back": "Back",
+    "next": "Next",
+    "submit": "Submit"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "approval": "Approval",
+    "budget": "Budget",
+    "transaction": "Transaction",
+    "workflow": "Workflow",
+    "admin": "Admin"
+  }
+}

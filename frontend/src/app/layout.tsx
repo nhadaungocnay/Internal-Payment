@@ -1,25 +1,9 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
-import "./globals.css";
-import { AntdRegistry } from '@ant-design/nextjs-registry';
-
-const inter = Inter({ subsets: ["latin"] });
-
-export const metadata: Metadata = {
-  title: "Internal Payment System",
-  description: "Enterprise Internal Payment ERP",
-};
-
+// Root layout - minimal pass-through.
+// All HTML structure and providers are in [locale]/layout.tsx
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return (
-    <html lang="en">
-      <body className={inter.className}>
-        <AntdRegistry>{children}</AntdRegistry>
-      </body>
-    </html>
-  );
+  return children;
 }
