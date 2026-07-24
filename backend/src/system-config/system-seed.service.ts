@@ -187,7 +187,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
       // 2. Seed Admin User
       if (process.env.NODE_ENV !== 'production') {
         const userId = '00000000-0000-0000-0000-000000000002';
-        let adminUser = await manager.findOne(User, { where: { id: userId } });
+        let adminUser = await manager.findOne(User, { where: [{ id: userId }, { Username: 'admin' }] });
         if (!adminUser) {
           // Gán cho Trưởng phòng IT (EmployeeID cố định e0000000-0000-0000-0000-000000000002)
           adminUser = manager.create(User, {
