@@ -48,6 +48,7 @@ These are reusable building blocks called by Layer 2 skills:
 | Keyword | Workflow File | Mode |
 |---------|-------|------|
 | `/chat`| `.agents/workflows/chat.md` | 💬 CHAT |
+| `/design-ui` | `.agents/workflows/design-ui.md` | 📝 PLAN-ONLY |
 | `/discuss` | `.agents/workflows/discuss.md` | 📝 PLAN-ONLY |
 | `/log-bug` | `.agents/workflows/log-bug.md` | 📝 PLAN-ONLY |
 | `/log-task` | `.agents/workflows/log-task.md` | 📝 PLAN-ONLY |
@@ -62,6 +63,7 @@ These are reusable building blocks called by Layer 2 skills:
 ### Layer 3: Domain Checklists (Called by Layer 2 when relevant)
 - `domain_api_standard/SKILL.md`: When Backend writes a new API endpoint.
 - `domain_ui_standard/SKILL.md`: When Frontend creates a new UI Component.
+- `domain_ui_craft_standard/SKILL.md`: When Frontend creates/refactors a visual component, enforcing the 9 Universal UI Craft Rules (anti-ai-slop, typography, colors).
 - `domain_cross_rdbms/SKILL.md`: When `[CHECK]` + database context.
 - `domain_ponytail_standard/SKILL.md`: When writing or modifying code in WRITE mode. Enforces The Ladder, anti-patterns, debt tracking.
 - `domain_security_audit/SKILL.md`: When writing/modifying auth, payment, or sensitive data endpoints. Full OWASP Top 10.
