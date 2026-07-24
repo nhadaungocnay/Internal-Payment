@@ -7,6 +7,7 @@ import { UserRole } from '../entities/core/UserRole.entity';
 import { StatusCategory } from '../entities/workflow/StatusCategory.entity';
 import { AppMenu } from '../entities/core/AppMenu.entity';
 import { ModelAccess } from '../entities/core/ModelAccess.entity';
+import { SystemConfig } from '../entities/core/SystemConfig.entity';
 @Injectable()
 export class SystemSeedService implements OnApplicationBootstrap {
   private readonly logger = new Logger(SystemSeedService.name);
@@ -256,6 +257,26 @@ export class SystemSeedService implements OnApplicationBootstrap {
           });
           await manager.save(StatusCategory, newCat);
           this.logger.log(`Seeded Status Category: ${cat.CategoryCode}`);
+        }
+      }
+
+      // 4. Seed default SystemConfig
+      const configs = [
+        { key: 'TIMEZONE_OFFSET', value: '7', type: 'string' },
+      ];
+
+      for (const conf of configs) {
+        let exists = await manager.findOne(SystemConfig, {
+          where: { ConfigKey: conf.key },
+        });
+        if (!exists) {
+          const newConfig = manager.create(SystemConfig, {
+            ConfigKey: conf.key,
+            ConfigValue: conf.value,
+            DataType: conf.type,
+          });
+          await manager.save(SystemConfig, newConfig);
+          this.logger.log(`Seeded SystemConfig ${conf.key}=${conf.value}`);
         }
       }
 
