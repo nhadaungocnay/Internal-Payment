@@ -1,6 +1,5 @@
 import React from 'react';
 import { Drawer, Tabs, Timeline, Tag } from 'antd';
-import dayjs from 'dayjs';
 
 interface ChangeLogDrawerProps {
   open: boolean;

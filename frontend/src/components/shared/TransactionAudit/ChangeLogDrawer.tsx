@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Drawer, Timeline, Typography, Tag, Spin, Empty, Tabs, Button, Popover, Table, Modal } from 'antd';
 import { SortAscendingOutlined, SortDescendingOutlined } from '@ant-design/icons';
-import dayjs from 'dayjs';
 import api from '@/lib/axios';
 
 const { Text } = Typography;
@@ -21,6 +20,20 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
   const [loading, setLoading] = useState(false);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [workflowHistory, setWorkflowHistory] = useState<any[]>([]);
+
+  const formatDateTime = useCallback((dateStr: string) => {
+    const date = new Date(dateStr);
+    // Format: HH:mm:ss DD/MM/YYYY — matched to the original dayjs format
+    return date.toLocaleDateString('vi-VN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour12: false,
+    });
+  }, []);
   const [sortDesc, setSortDesc] = useState(true); // default newest first
   const [detailsModalVisible, setDetailsModalVisible] = useState(false);
   const [currentDetails, setCurrentDetails] = useState<{oldData: any[], newData: any[], title: string}|null>(null);
@@ -156,7 +169,7 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
     
     const prev = currentGroup.items[currentGroup.items.length - 1];
     let isRedundant = false;
-    if (prev && prev.ActionBy === h.ActionBy && dayjs(h.ActionDate).diff(dayjs(prev.ActionDate), 'second') < 5) {
+    if (prev && prev.ActionBy === h.ActionBy && Math.abs(new Date(h.ActionDate).getTime() - new Date(prev.ActionDate).getTime()) < 5000) {
       if ((h.ActionName === 'Từ chối' && prev.ActionName === 'TREE_VOTE_REJECT') ||
           (h.ActionName === 'Duyệt thông qua' && prev.ActionName === 'TREE_VOTE_APPROVE')) {
         isRedundant = true;
@@ -211,7 +224,7 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
                         {h.ActionName === 'TREE_VOTE_APPROVE' ? 'Đồng ý' : h.ActionName === 'TREE_VOTE_REJECT' ? 'Từ chối' : h.ActionName === 'Chuyển trạng thái' ? 'Khởi tạo giao dịch' : h.ActionName}
                       </Text>
                       <Text type="secondary" className="text-xs">
-                        {dayjs(h.ActionDate).format('HH:mm:ss DD/MM/YYYY')}
+                        {formatDateTime(h.ActionDate)}
                       </Text>
                     </div>
                     <div>Bởi: <Text strong>{h.ActionByName || h.ActionBy}</Text></div>
@@ -247,7 +260,7 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
                 <div className="flex justify-between items-start mb-1">
                   <Text strong>{log.ActionByName || 'Hệ thống'}</Text>
                   <Text type="secondary" className="text-xs">
-                    {dayjs(log.CreatedAt).format('HH:mm:ss DD/MM/YYYY')}
+                    {formatDateTime(log.CreatedAt)}
                   </Text>
                 </div>
                 <Tag color="purple">{log.ActionType}</Tag>

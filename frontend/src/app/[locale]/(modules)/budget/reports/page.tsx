@@ -4,6 +4,7 @@ import React from 'react';
 import { Card, Statistic, Row, Col } from 'antd';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { DollarOutlined, ExclamationCircleOutlined, SafetyOutlined, SwapOutlined } from '@ant-design/icons';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 
 const barData = [
   { name: 'Q.Marketing', allocated: 500, expended: 200 },
@@ -31,6 +32,9 @@ const lineData = [
 ];
 
 export default function BudgetReportsPage() {
+  const { systemCurrency } = useSystemFormatter();
+  const unitLabel = `(Triệu ${systemCurrency})`;
+
   return (
     <div>
       <h1 className="text-2xl font-semibold mb-6">Báo cáo Ngân sách (Budget Reports)</h1>
@@ -39,17 +43,17 @@ export default function BudgetReportsPage() {
       <Row gutter={16} className="mb-6">
         <Col span={6}>
           <Card bordered={false} className="bg-blue-50">
-            <Statistic title="Tổng cấp phát (Triệu VND)" value={1800} prefix={<DollarOutlined />} valueStyle={{ color: '#1890ff' }} />
+            <Statistic title={`Tổng cấp phát ${unitLabel}`} value={1800} prefix={<DollarOutlined />} valueStyle={{ color: '#1890ff' }} />
           </Card>
         </Col>
         <Col span={6}>
           <Card bordered={false} className="bg-green-50">
-            <Statistic title="Tổng đã chi (Triệu VND)" value={930} prefix={<SafetyOutlined />} valueStyle={{ color: '#52c41a' }} />
+            <Statistic title={`Tổng đã chi ${unitLabel}`} value={930} prefix={<SafetyOutlined />} valueStyle={{ color: '#52c41a' }} />
           </Card>
         </Col>
         <Col span={6}>
           <Card bordered={false} className="bg-orange-50">
-            <Statistic title="Tổng đang giữ chỗ (Triệu VND)" value={120} prefix={<SwapOutlined />} valueStyle={{ color: '#faad14' }} />
+            <Statistic title={`Tổng đang giữ chỗ ${unitLabel}`} value={120} prefix={<SwapOutlined />} valueStyle={{ color: '#faad14' }} />
           </Card>
         </Col>
         <Col span={6}>
@@ -98,7 +102,7 @@ export default function BudgetReportsPage() {
 
       <Row gutter={16} className="mt-6">
         <Col span={24}>
-          <Card title="Xu hướng chi tiêu theo Tháng (Triệu VND)" bordered={false}>
+          <Card title={`Xu hướng chi tiêu theo Tháng ${unitLabel}`} bordered={false}>
             <div style={{ width: '100%', height: 300 }}>
               <ResponsiveContainer>
                 <LineChart data={lineData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>

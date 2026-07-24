@@ -2,15 +2,18 @@
 
 import React from 'react';
 import { Card } from 'antd';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 
 export default function ApprovalInboxPage() {
+  const { formatCurrency } = useSystemFormatter();
+
   const pendingItems = [
-    { id: 1, type: 'Yêu cầu thanh toán', seq: 'EXP-2023-001', amount: '10,000,000 VND', requester: 'Nguyễn Văn A' },
-    { id: 2, type: 'Điều chuyển ngân sách', seq: 'BGT-2023-012', amount: '50,000,000 VND', requester: 'Trần Thị B' },
+    { id: 1, type: 'Yêu cầu thanh toán', seq: 'EXP-2023-001', amount: 10000000, requester: 'Nguyễn Văn A' },
+    { id: 2, type: 'Điều chuyển ngân sách', seq: 'BGT-2023-012', amount: 50000000, requester: 'Trần Thị B' },
   ];
 
   const approvedItems = [
-    { id: 3, type: 'Yêu cầu thanh toán', seq: 'EXP-2023-002', amount: '5,000,000 VND', requester: 'Lê Văn C' },
+    { id: 3, type: 'Yêu cầu thanh toán', seq: 'EXP-2023-002', amount: 5000000, requester: 'Lê Văn C' },
   ];
 
   const renderCard = (item: any) => (
@@ -20,7 +23,7 @@ export default function ApprovalInboxPage() {
           <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2 py-1 rounded">{item.type}</span>
           <span className="text-sm font-medium text-gray-500">{item.seq}</span>
         </div>
-        <div className="font-bold">{item.amount}</div>
+        <div className="font-bold">{formatCurrency(item.amount)}</div>
         <div className="text-sm text-gray-600">Người yêu cầu: {item.requester}</div>
       </div>
     </Card>
