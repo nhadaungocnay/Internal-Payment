@@ -32,7 +32,7 @@ export default function WatcherWidget({ transactionId }: WatcherWidgetProps) {
   const [users, setUsers] = useState<UserDetail[]>([]);
   const [loading, setLoading] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
 
   // Advanced search modal states
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -71,18 +71,22 @@ export default function WatcherWidget({ transactionId }: WatcherWidgetProps) {
   };
 
   const handleAddWatcher = async () => {
-    if (!selectedUserId) return;
+    if (selectedUserIds.length === 0) return;
     setAdding(true);
     try {
-      await api.post(`/v1/transactions/${transactionId}/watchers`, {
-        UserID: selectedUserId,
-      });
-      message.success('Đã thêm người theo dõi thành công.');
-      setSelectedUserId(null);
+      await Promise.all(
+        selectedUserIds.map((userId) =>
+          api.post(`/v1/transactions/${transactionId}/watchers`, {
+            UserID: userId,
+          })
+        )
+      );
+      message.success(`Đã thêm thành công ${selectedUserIds.length} người theo dõi.`);
+      setSelectedUserIds([]);
       fetchWatchers();
     } catch (err: any) {
-      console.error('Failed to add watcher:', err);
-      message.error(err.response?.data?.message || 'Không thể thêm người theo dõi.');
+      console.error('Failed to add watchers:', err);
+      message.error('Có lỗi xảy ra khi thêm danh sách người theo dõi.');
     } finally {
       setAdding(false);
     }
@@ -242,34 +246,55 @@ export default function WatcherWidget({ transactionId }: WatcherWidgetProps) {
         </div>
 
         <div style={{ borderTop: '1px solid #f0f0f0', paddingTop: 12 }}>
-          <Space.Compact style={{ width: '100%' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <Select
+              mode="multiple"
               placeholder="Chọn người theo dõi..."
-              style={{ width: 'calc(100% - 80px)' }}
-              value={selectedUserId}
-              onChange={(val) => setSelectedUserId(val)}
+              style={{ width: '100%' }}
+              value={selectedUserIds}
+              onChange={(values) => setSelectedUserIds(values)}
               showSearch
               filterOption={(input, option) =>
                 ((option?.label ?? '') as string)
                   .toLowerCase()
                   .includes(input.toLowerCase())
               }
+              popupMatchSelectWidth={false}
               options={availableUsers.map((u) => ({
                 value: u.id,
-                label: `${u.EmployeeCode ? `[${u.EmployeeCode}] ` : ''}${u.EmployeeName} - ${u.DepartmentName || 'Không có bộ phận'} (${u.Email || u.Username})`,
+                label: `${u.EmployeeName} - ${u.DepartmentName || 'Không có bộ phận'}`,
+                EmployeeName: u.EmployeeName,
+                DepartmentName: u.DepartmentName,
               }))}
+              optionRender={(option) => (
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '4px 0',
+                  }}
+                >
+                  <span style={{ fontWeight: 500, color: '#262626' }}>
+                    {option.data.EmployeeName}
+                  </span>
+                  <span style={{ color: '#8c8c8c', fontSize: 12, marginLeft: 12, whiteSpace: 'nowrap' }}>
+                    {option.data.DepartmentName || 'Không có bộ phận'}
+                  </span>
+                </div>
+              )}
             />
             <Button
               type="primary"
               icon={<UserAddOutlined />}
               onClick={handleAddWatcher}
-              disabled={!selectedUserId}
+              disabled={selectedUserIds.length === 0}
               loading={adding}
-              style={{ width: 80 }}
+              style={{ alignSelf: 'flex-end' }}
             >
-              Thêm
+              Thêm ({selectedUserIds.length})
             </Button>
-          </Space.Compact>
+          </div>
         </div>
       </Spin>
 
