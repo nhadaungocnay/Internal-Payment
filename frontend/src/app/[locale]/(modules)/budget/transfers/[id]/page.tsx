@@ -116,11 +116,9 @@ export default function ViewBudgetTransferPage() {
         </Space>
       </div>
 
-      {transactionNodeId && (
-        <TransactionProgressCard transactionId={transactionNodeId} />
-      )}
-
-      <Form form={form} layout="vertical" disabled={true}>
+      <Row gutter={24}>
+        <Col span={16}>
+          <Form form={form} layout="vertical" disabled={true}>
         <Card title="Thông tin chung (Header)" className="mb-4">
           <Row gutter={16}>
             <Col span={24}>
@@ -208,7 +206,14 @@ export default function ViewBudgetTransferPage() {
             )}
           </Form.List>
         </Card>
-      </Form>
+          </Form>
+        </Col>
+        <Col span={8}>
+          {transactionNodeId && (
+            <TransactionProgressCard transactionNode={txNode} status={status} />
+          )}
+        </Col>
+      </Row>
 
       {transactionNodeId && (
         <TransactionGraphModal
@@ -227,7 +232,7 @@ export default function ViewBudgetTransferPage() {
       {transactionNodeId && (
         <ChangeLogDrawer
           transactionId={transactionNodeId}
-          open={isChangeLogOpen}
+          isOpen={isChangeLogOpen}
           onClose={() => setIsChangeLogOpen(false)}
         />
       )}
