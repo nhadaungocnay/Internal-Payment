@@ -38,7 +38,9 @@ export default function ViewBudgetTransferPage() {
 
   const [actionLoading, setActionLoading] = useState(false);
   const [availableTransitions, setAvailableTransitions] = useState<any[]>([]);
-  
+  const [employees, setEmployees] = useState<any[]>([]);
+  const [approvalTrees, setApprovalTrees] = useState<any[]>([]);
+
   const { data: periods = [] } = useSWR<any[]>('/v1/budgets/periods', fetcher);
   const { data: expenses = [] } = useSWR<any[]>('/expense/items?withDeleted=true', fetcher);
   const { data: transferData, isLoading: loading, mutate: fetchLookupsAndData } = useSWR<any>(
@@ -54,6 +56,29 @@ export default function ViewBudgetTransferPage() {
       setTransactionNodeId(txNode.id);
     }
   }, [txNode]);
+
+  useEffect(() => {
+    fetchEmployees();
+    fetchApprovalTrees();
+  }, []);
+
+  const fetchEmployees = async () => {
+    try {
+      const res = await api.get('/org/employees', { params: { active: true } });
+      setEmployees(res.data.items || res.data || []);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const fetchApprovalTrees = async () => {
+    try {
+      const res = await api.get('/approval/trees', { params: { active: true, isTemplate: false } });
+      setApprovalTrees(res.data?.data || res.data || []);
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   useEffect(() => {
     if (transferData) {
@@ -98,7 +123,7 @@ export default function ViewBudgetTransferPage() {
     <div className="p-6">
       <div className="flex justify-between items-center mb-4">
         <h1 className="text-2xl font-bold">
-          Chi tiết Yêu cầu Điều chuyển{' '}
+          Chi tiết: {txNode?.TransactionSEQ || ''}{' '}
           {status === 'APPROVED' && <Tag color="green">APPROVED</Tag>}
           {status === 'DRAFT' && <Tag color="default">DRAFT</Tag>}
           {status === 'PENDING' && <Tag color="blue">PENDING</Tag>}
@@ -133,7 +158,7 @@ export default function ViewBudgetTransferPage() {
       <Row gutter={24}>
         <Col span={16}>
           <Form form={form} layout="vertical" disabled={true}>
-        <Card title="Thông tin chung (Header)" className="mb-4">
+        <Card title="Thông tin chung" className="mb-6 shadow-sm">
           <Row gutter={16}>
             <Col span={24}>
               <Form.Item name="Title" label="Tiêu đề / Lý do điều chuyển">
@@ -141,17 +166,10 @@ export default function ViewBudgetTransferPage() {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item label="Tổng tiền (Auto Sum)">
-                <Form.Item shouldUpdate={(prev, curr) => prev.details !== curr.details} noStyle>
-                  {({ getFieldValue }) => {
-                    const details = getFieldValue('details') || [];
-                    const total = details.reduce((sum: number, item: any) => sum + (Number(item?.Amount) || 0), 0);
-                    return <span className="text-lg font-semibold text-blue-600 tabular-nums text-right block w-full">{total.toLocaleString()} VNĐ</span>;
-                  }}
-                </Form.Item>
+              <Form.Item label="Cây phê duyệt">
+                <Input value={approvalTrees.find(t => (t.id || t.id) === txNode?.ApprovalTreeID)?.TreeName || 'N/A'} disabled />
               </Form.Item>
             </Col>
-            <Col span={12}></Col>
             <Col span={12}>
               <Form.Item name="SourceBudgetPeriodID" label="Quỹ nguồn (Từ Quỹ)">
                 <Select>
@@ -160,10 +178,27 @@ export default function ViewBudgetTransferPage() {
               </Form.Item>
             </Col>
             <Col span={12}>
+              <Form.Item label="Người đề nghị">
+                <Input value={employees.find(e => (e.id || e.id) === txNode?.CreatedBy)?.EmployeeName || txNode?.CreatedBy || 'N/A'} disabled />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
               <Form.Item name="DestinationBudgetPeriodID" label="Quỹ đích (Đến Quỹ)">
                 <Select>
                   {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
                 </Select>
+              </Form.Item>
+            </Col>
+            <Col span={24}>
+              <Form.Item label="Tổng tiền">
+                <div className="text-xl font-bold text-blue-600">
+                  {Number(transferData?.details?.reduce((sum: number, item: any) => sum + (Number(item?.Amount) || 0), 0) || 0).toLocaleString()} VNĐ
+                </div>
+                {transferData?.TotalAmountText && (
+                  <div className="text-sm italic text-gray-500 mt-1">
+                    (Bằng chữ: {transferData.TotalAmountText} đồng)
+                  </div>
+                )}
               </Form.Item>
             </Col>
           </Row>
