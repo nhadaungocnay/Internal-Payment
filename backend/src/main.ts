@@ -7,6 +7,11 @@ import { winstonLogger } from './logger/winston.logger';
 import { GlobalExceptionFilter } from './utils/filters/global-exception.filter';
 import { EmptyStringToNullPipe } from './utils/pipes/empty-string.pipe';
 
+// Force Node.js to use UTC globally so the pg driver interprets
+// `timestamp without time zone` columns as UTC on both read and write.
+// Fixes timezone offset bug where GMT+7 was wrongly subtracted on read.
+process.env.TZ = 'UTC';
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     logger: winstonLogger,
