@@ -11,6 +11,7 @@ import { BudgetReconcileService } from './budget-reconcile.service';
 import { TransactionService } from '../../transaction/services/transaction.service';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
+import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
 
 @Injectable()
 export class BudgetTransferService {
@@ -19,6 +20,7 @@ export class BudgetTransferService {
     private readonly repo: Repository<BudgetTransfer>,
     private readonly reconcileService: BudgetReconcileService,
     private readonly transactionService: TransactionService,
+    private readonly workflowEngineService: WorkflowEngineService,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -102,5 +104,28 @@ export class BudgetTransferService {
 
   async remove(id: string): Promise<void> {
     await this.repo.delete(id);
+  }
+
+  async submit(id: string, userId: string, payload: any = {}) {
+    return this.dataSource.transaction(async (manager) => {
+      const transfer = await manager.findOne(BudgetTransfer, {
+        where: { id: id },
+      });
+      if (!transfer) throw new NotFoundException(`BudgetTransfer ${id} not found`);
+
+      const transitionId = payload.transitionId;
+      if (!transitionId) {
+        throw new BadRequestException('Transition ID is required for submit');
+      }
+
+      await this.workflowEngineService.executeTransition(
+        transfer.TransactionNodeID,
+        transitionId,
+        { comment: payload.comment },
+        { id: userId },
+      );
+
+      return { success: true, message: 'Trình duyệt điều chuyển thành công' };
+    });
   }
 }

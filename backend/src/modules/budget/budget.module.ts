@@ -32,6 +32,7 @@ import { BudgetTransactionController } from './controllers/budget-transaction.co
 import { BudgetDepartmentController } from './controllers/budget-department.controller';
 import { BudgetApprovalTreeController } from './controllers/budget-approval-tree.controller';
 import { TransactionModule } from '../transaction/transaction.module';
+import { WorkflowModule } from '../workflow/workflow.module';
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { TransactionModule } from '../transaction/transaction.module';
       ApprovalTree,
     ]),
     forwardRef(() => TransactionModule),
+    forwardRef(() => WorkflowModule),
   ],
   controllers: [
     BudgetController,

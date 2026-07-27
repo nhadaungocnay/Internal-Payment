@@ -6,6 +6,8 @@ import { BudgetChangeDetail } from '../../../entities/budget/BudgetChangeDetail.
 import { TransactionService } from '../../transaction/services/transaction.service';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
+import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
+import { BadRequestException } from '@nestjs/common';
 
 @Injectable()
 export class BudgetChangeService {
@@ -13,6 +15,7 @@ export class BudgetChangeService {
     @InjectRepository(BudgetChange)
     private readonly repo: Repository<BudgetChange>,
     private readonly transactionService: TransactionService,
+    private readonly workflowEngineService: WorkflowEngineService,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -102,7 +105,30 @@ export class BudgetChangeService {
     await this.repo.delete(id);
   }
 
-  async bulkDelete(ids: string[]): Promise<void> {
+  async bulkDelete(ids: string[]) {
     await this.repo.delete(ids);
+  }
+
+  async submit(id: string, userId: string, payload: any = {}) {
+    return this.dataSource.transaction(async (manager) => {
+      const change = await manager.findOne(BudgetChange, {
+        where: { id: id },
+      });
+      if (!change) throw new NotFoundException(`BudgetChange ${id} not found`);
+
+      const transitionId = payload.transitionId;
+      if (!transitionId) {
+        throw new BadRequestException('Transition ID is required for submit');
+      }
+
+      await this.workflowEngineService.executeTransition(
+        change.TransactionNodeID,
+        transitionId,
+        { comment: payload.comment },
+        { id: userId },
+      );
+
+      return { success: true, message: 'Trình duyệt điều chỉnh thành công' };
+    });
   }
 }

@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { BudgetChangeService } from '../services/budget-change.service';
+import { Req } from '@nestjs/common';
 
 @UseGuards(JwtAuthGuard)
 @Controller('v1/budgets/changes')
@@ -34,6 +35,13 @@ export class BudgetChangeController {
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.service.remove(id);
+  }
+
+  @Post(':id/submit')
+  async submit(@Param('id') id: string, @Body() payload: any, @Req() req: any) {
+    const userId = req.user?.userId || 'system';
+    const data = await this.service.submit(id, userId, payload);
+    return { statusCode: 200, message: 'Trình duyệt thành công', data };
   }
 
   @Post('bulk-delete')
