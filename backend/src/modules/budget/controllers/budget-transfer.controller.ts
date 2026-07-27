@@ -28,8 +28,9 @@ export class BudgetTransferController {
   }
 
   @Post()
-  create(@Body() data: any) {
-    return this.service.create(data);
+  create(@Body() data: any, @Req() req: any) {
+    const userId = req.user?.userId;
+    return this.service.create({ ...data, userId });
   }
 
   @Delete(':id')
