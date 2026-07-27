@@ -10,6 +10,8 @@ const locales = [
 ];
 
 export default function LanguageSwitcher() {
+  // [DEBT]: Tạm ẩn nút chuyển đổi ngôn ngữ theo yêu cầu. Upgrade: Mở lại khi cần.
+  return null;
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
