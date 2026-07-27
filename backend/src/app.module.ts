@@ -16,6 +16,9 @@ import { UserRole } from './entities/core/UserRole.entity';
 import { ModelAccess } from './entities/core/ModelAccess.entity';
 import { AppMenu } from './entities/core/AppMenu.entity';
 import { SystemConfig } from './entities/core/SystemConfig.entity';
+import { Language } from './entities/core/Language.entity';
+import { TranslationKey } from './entities/core/TranslationKey.entity';
+import { TranslationValue } from './entities/core/TranslationValue.entity';
 
 import { Budget } from './entities/budget/Budget.entity';
 import { Period } from './entities/budget/Period.entity';
@@ -63,6 +66,7 @@ import { ExcelModule } from './modules/excel/excel.module';
 import { BudgetModule } from './modules/budget/budget.module';
 import { TransactionModule } from './modules/transaction/transaction.module';
 import { WorkflowModule } from './modules/workflow/workflow.module';
+import { TranslationModule } from './modules/translation/translation.module';
 
 import { TransactionTypeCategory } from './entities/transaction/TransactionTypeCategory.entity';
 import { TransactionType } from './entities/transaction/TransactionType.entity';
@@ -120,6 +124,9 @@ import { MenusModule } from './menus/menus.module';
               ModelAccess,
               AppMenu,
               SystemConfig,
+              Language,
+              TranslationKey,
+              TranslationValue,
               Attachment,
               Notification,
               AuditLog,
@@ -198,6 +205,9 @@ import { MenusModule } from './menus/menus.module';
                 ModelAccess,
                 AppMenu,
                 SystemConfig,
+                Language,
+                TranslationKey,
+                TranslationValue,
                 Attachment,
                 Notification,
                 AuditLog,
@@ -267,6 +277,9 @@ import { MenusModule } from './menus/menus.module';
                 ModelAccess,
                 AppMenu,
                 SystemConfig,
+                Language,
+                TranslationKey,
+                TranslationValue,
                 Attachment,
                 Notification,
                 AuditLog,
@@ -345,6 +358,7 @@ import { MenusModule } from './menus/menus.module';
     AdvancePaymentModule,
     RolesModule,
     MenusModule,
+    TranslationModule,
   ],
   controllers: [AppController],
   providers: [
