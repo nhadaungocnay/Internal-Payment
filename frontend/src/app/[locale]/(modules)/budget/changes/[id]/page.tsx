@@ -53,7 +53,7 @@ export default function ViewBudgetChangePage() {
     }
   }, [changeData, form]);
 
-  const { data: availableTransitions = [] } = useSWR<any[]>(
+  const { data: availableTransitions = [], mutate: mutateTransitions } = useSWR<any[]>(
     txNode?.id ? `/v1/transactions/${txNode.id}/available-transitions` : null,
     fetcher
   );
@@ -64,6 +64,7 @@ export default function ViewBudgetChangePage() {
       await api.post(`/v1/transactions/${transactionNodeId}/transition`, { transitionId, payload: {} });
       message.success('Chuyển trạng thái thành công');
       fetchLookupsAndData();
+      mutateTransitions();
     } catch (err: any) {
       message.error(err.response?.data?.message || 'Có lỗi khi chuyển trạng thái');
     } finally {
