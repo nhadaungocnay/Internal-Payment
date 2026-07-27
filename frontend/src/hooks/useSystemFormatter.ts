@@ -2,8 +2,18 @@ import { useFormatter } from 'next-intl';
 import { useAppStore } from '@/store/useAppStore';
 
 /**
+ * Detects the browser's local timezone (e.g. 'Asia/Ho_Chi_Minh').
+ * Uses native Intl API — no backend call needed.
+ */
+const BROWSER_TIMEZONE: string =
+  typeof window !== 'undefined'
+    ? Intl.DateTimeFormat().resolvedOptions().timeZone
+    : 'UTC';
+
+/**
  * Custom hook that wraps next-intl useFormatter with the SYSTEM_CURRENCY
  * from global config, so all format calls are DRY and locale-aware.
+ * All date/time formatting explicitly uses the browser's local timezone.
  */
 export function useSystemFormatter() {
   const format = useFormatter();
@@ -18,7 +28,10 @@ export function useSystemFormatter() {
 
   const formatDate = (date: Date | string): string => {
     const parsed = typeof date === 'string' ? new Date(date) : date;
-    return format.dateTime(parsed, 'short');
+    return format.dateTime(parsed, {
+      dateStyle: 'short',
+      timeZone: BROWSER_TIMEZONE,
+    });
   };
 
   const formatDateTime = (date: Date | string): string => {
@@ -31,6 +44,7 @@ export function useSystemFormatter() {
       month: '2-digit',
       year: 'numeric',
       hour12: false,
+      timeZone: BROWSER_TIMEZONE,
     });
   };
 
