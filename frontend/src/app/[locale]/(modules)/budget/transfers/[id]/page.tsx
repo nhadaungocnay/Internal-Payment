@@ -169,56 +169,47 @@ export default function ViewBudgetTransferPage() {
           </Row>
         </Card>
 
-        <Card title="Chi tiết luồng tiền (Detail Lines)">
-          <Form.List name="details">
-            {(fields) => (
-              <>
-                {fields.map(({ key, name, ...restField }) => (
-                  <Space key={key} style={{ display: 'flex', marginBottom: 8 }} align="baseline">
-                    <Form.Item
-                      {...restField}
-                    >
-                      <Input 
-                        disabled 
-                        style={{ width: 300 }}
-                        value={(() => {
-                          const val = form.getFieldValue(['details', name, 'SourceExpenseID']);
-                          const exp = expenses.find(e => (e.id || e.id) === val);
-                          return exp ? (exp.ExpenseName || exp.ItemName || exp.expenseName || val) : val;
-                        })()}
-                      />
-                    </Form.Item>
-                    
-                    <Form.Item
-                      {...restField}
-                    >
-                      <Input 
-                        disabled 
-                        style={{ width: 300 }}
-                        value={(() => {
-                          const val = form.getFieldValue(['details', name, 'DestinationExpenseID']);
-                          const exp = expenses.find(e => (e.id || e.id) === val);
-                          return exp ? (exp.ExpenseName || exp.ItemName || exp.expenseName || val) : val;
-                        })()}
-                      />
-                    </Form.Item>
-
-                    <Form.Item
-                      {...restField}
-                      name={[name, 'Amount']}
-                    >
-                      <InputNumber 
-                        className="tabular-nums"
-                        style={{ width: 200, textAlign: 'right' }} 
-                        formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                        parser={value => value?.replace(/\$\s?|(,*)/g, '') as any}
-                      />
-                    </Form.Item>
-                  </Space>
-                ))}
-              </>
-            )}
-          </Form.List>
+        <Card title="Chi tiết luồng tiền (Detail Lines)" className="shadow-sm">
+          {transferData?.details?.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-gray-50 text-gray-700">
+                    <th className="p-3 border-b text-center w-12">#</th>
+                    <th className="p-3 border-b">Chi phí Nguồn</th>
+                    <th className="p-3 border-b">Chi phí Đích</th>
+                    <th className="p-3 border-b text-right">Số tiền</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {transferData?.details?.map((d: any, idx: number) => {
+                    const srcExp = expenses.find(e => (e.id || e.id) === d.SourceExpenseID);
+                    const dstExp = expenses.find(e => (e.id || e.id) === d.DestinationExpenseID);
+                    return (
+                      <tr key={idx} className="border-b hover:bg-gray-50">
+                        <td className="p-3 text-center text-gray-500">{idx + 1}</td>
+                        <td className="p-3">{srcExp?.ExpenseName || srcExp?.ItemName || d.SourceExpenseID || 'N/A'}</td>
+                        <td className="p-3">{dstExp?.ExpenseName || dstExp?.ItemName || d.DestinationExpenseID || 'N/A'}</td>
+                        <td className="p-3 text-right font-medium tabular-nums">
+                          {Number(d.Amount || 0).toLocaleString()}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot>
+                  <tr className="bg-gray-50 font-semibold">
+                    <td colSpan={3} className="p-3 text-right">Tổng cộng:</td>
+                    <td className="p-3 text-right text-blue-600 tabular-nums">
+                      {transferData?.details?.reduce((sum: number, item: any) => sum + (Number(item?.Amount) || 0), 0).toLocaleString()}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          ) : (
+            <div className="p-8 text-center text-gray-400">Chưa có chi tiết điều chuyển</div>
+          )}
         </Card>
           </Form>
         </Col>
