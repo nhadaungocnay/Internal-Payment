@@ -98,7 +98,10 @@ export class BudgetTransferService {
         }
       }
 
-      return this.findOne(savedTransfer.id);
+      return (await manager.findOne(BudgetTransfer, {
+        where: { id: savedTransfer.id },
+        relations: { details: true, transactionNode: true },
+      })) as any;
     });
   }
 
