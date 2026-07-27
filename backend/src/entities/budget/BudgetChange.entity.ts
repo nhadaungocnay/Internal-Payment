@@ -7,9 +7,11 @@ import {
   OneToMany,
   ManyToOne,
   JoinColumn,
+  AfterLoad,
 } from 'typeorm';
 import { BudgetChangeDetail } from './BudgetChangeDetail.entity';
 import { Transaction } from '../transaction/Transaction.entity';
+import { readNumberToWords } from '../../utils/number-to-words.util';
 
 @Entity('BudgetChange')
 export class BudgetChange {
@@ -42,6 +44,19 @@ export class BudgetChange {
     cascade: true,
   })
   details: BudgetChangeDetail[];
+
+  TotalAmountText?: string;
+
+  @AfterLoad()
+  addTotalAmountText() {
+    if (this.details && this.details.length > 0) {
+      const total = this.details.reduce((sum, d) => {
+        const val = Number(d.Amount || 0);
+        return sum + (d.Calculation === '-' ? -val : val);
+      }, 0);
+      this.TotalAmountText = readNumberToWords(total);
+    }
+  }
 
   @CreateDateColumn()
   CreatedAt: Date;
