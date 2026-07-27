@@ -8,7 +8,7 @@ import { useAppStore } from '@/store/useAppStore';
 const BROWSER_TIMEZONE: string =
   typeof window !== 'undefined'
     ? Intl.DateTimeFormat().resolvedOptions().timeZone
-    : 'UTC';
+    : 'Asia/Ho_Chi_Minh';
 
 /**
  * Custom hook that wraps next-intl useFormatter with the SYSTEM_CURRENCY

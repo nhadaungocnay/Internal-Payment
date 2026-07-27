@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import "../globals.css";
 import { AntdRegistry } from '@ant-design/nextjs-registry';
 import AntdConfigProvider from '@/components/common/AntdConfigProvider';
-
-const inter = Inter({ subsets: ["latin"] });
+import HtmlLangSetter from '@/components/common/HtmlLangSetter';
 
 export const metadata: Metadata = {
   title: "Internal Payment System",
@@ -24,16 +22,15 @@ export default async function LocaleLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale}>
-      <body className={inter.className}>
-        <NextIntlClientProvider locale={locale} messages={messages}>
-          <AntdRegistry>
-            <AntdConfigProvider>
-              {children}
-            </AntdConfigProvider>
-          </AntdRegistry>
-        </NextIntlClientProvider>
-      </body>
-    </html>
+    <>
+      <HtmlLangSetter locale={locale} />
+      <NextIntlClientProvider locale={locale} messages={messages} timeZone="Asia/Ho_Chi_Minh">
+        <AntdRegistry>
+          <AntdConfigProvider>
+            {children}
+          </AntdConfigProvider>
+        </AntdRegistry>
+      </NextIntlClientProvider>
+    </>
   );
 }
