@@ -28,6 +28,7 @@ export default function ViewBudgetChangePage() {
   const id = params?.id as string;
   const [actionLoading, setActionLoading] = useState(false);
   const [transactionNodeId, setTransactionNodeId] = useState<string>('');
+  const [availableTransitions, setAvailableTransitions] = useState<any[]>([]);
   const [isGraphOpen, setIsGraphOpen] = useState(false);
   const [isWfOpen, setIsWfOpen] = useState(false);
 
@@ -53,20 +54,30 @@ export default function ViewBudgetChangePage() {
     }
   }, [changeData, form]);
 
-  const { data: availableTransitions = [], mutate: mutateTransitions } = useSWR<any[]>(
-    txNode?.id ? `/v1/transactions/${txNode.id}/available-transitions` : null,
-    fetcher
-  );
+  const fetchTransitions = async (txId: string) => {
+    try {
+      const res = await api.get(`/v1/transactions/${txId}/available-transitions`);
+      setAvailableTransitions(res.data);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    if (txNode?.id) {
+      fetchTransitions(txNode.id);
+    }
+  }, [txNode?.id]);
 
   const handleTransition = async (transitionId: string) => {
     setActionLoading(true);
     try {
       await api.post(`/v1/transactions/${transactionNodeId}/transition`, { transitionId, payload: {} });
       message.success('Chuyển trạng thái thành công');
-      await Promise.all([
-        fetchLookupsAndData(),
-        mutateTransitions()
-      ]);
+      await fetchLookupsAndData();
+      if (transactionNodeId) {
+        await fetchTransitions(transactionNodeId);
+      }
     } catch (err: any) {
       message.error(err.response?.data?.message || 'Có lỗi khi chuyển trạng thái');
     } finally {
