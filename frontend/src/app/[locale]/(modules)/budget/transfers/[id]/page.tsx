@@ -18,6 +18,9 @@ import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 import { TransactionGraphModal } from '@/components/transaction/TransactionGraphModal';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
+import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
+import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
+import { HistoryOutlined } from '@ant-design/icons';
 
 const { Option } = Select;
 
@@ -31,6 +34,7 @@ export default function ViewBudgetTransferPage() {
   const [transactionNodeId, setTransactionNodeId] = useState<string>('');
   const [isGraphOpen, setIsGraphOpen] = useState(false);
   const [isWfOpen, setIsWfOpen] = useState(false);
+  const [isChangeLogOpen, setIsChangeLogOpen] = useState(false);
 
   const [actionLoading, setActionLoading] = useState(false);
   
@@ -101,6 +105,9 @@ export default function ViewBudgetTransferPage() {
           ))}
           {transactionNodeId && (
             <Space>
+              <Button icon={<HistoryOutlined />} onClick={() => setIsChangeLogOpen(true)}>
+                Nhật ký
+              </Button>
               <Button onClick={() => setIsWfOpen(true)}>Sơ đồ Quy trình</Button>
               <Button onClick={() => setIsGraphOpen(true)}>DAG Giao dịch</Button>
             </Space>
@@ -108,6 +115,10 @@ export default function ViewBudgetTransferPage() {
           <Button onClick={() => router.push('/budget/transfers')}>Quay lại</Button>
         </Space>
       </div>
+
+      {transactionNodeId && (
+        <TransactionProgressCard transactionId={transactionNodeId} />
+      )}
 
       <Form form={form} layout="vertical" disabled={true}>
         <Card title="Thông tin chung (Header)" className="mb-4">
@@ -123,7 +134,7 @@ export default function ViewBudgetTransferPage() {
                   {({ getFieldValue }) => {
                     const details = getFieldValue('details') || [];
                     const total = details.reduce((sum: number, item: any) => sum + (Number(item?.Amount) || 0), 0);
-                    return <span className="text-lg font-semibold text-blue-600">{total.toLocaleString()} VNĐ</span>;
+                    return <span className="text-lg font-semibold text-blue-600 tabular-nums text-right block w-full">{total.toLocaleString()} VNĐ</span>;
                   }}
                 </Form.Item>
               </Form.Item>
@@ -185,7 +196,8 @@ export default function ViewBudgetTransferPage() {
                       name={[name, 'Amount']}
                     >
                       <InputNumber 
-                        style={{ width: 200 }} 
+                        className="tabular-nums"
+                        style={{ width: 200, textAlign: 'right' }} 
                         formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
                         parser={value => value?.replace(/\$\s?|(,*)/g, '') as any}
                       />
@@ -210,6 +222,13 @@ export default function ViewBudgetTransferPage() {
           transactionId={transactionNodeId}
           open={isWfOpen}
           onCancel={() => setIsWfOpen(false)}
+        />
+      )}
+      {transactionNodeId && (
+        <ChangeLogDrawer
+          transactionId={transactionNodeId}
+          open={isChangeLogOpen}
+          onClose={() => setIsChangeLogOpen(false)}
         />
       )}
     </div>
