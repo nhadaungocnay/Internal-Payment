@@ -1,9 +1,17 @@
-// Root layout - minimal pass-through.
-// All HTML structure and providers are in [locale]/layout.tsx
+// Root layout - provides HTML structure required by Next.js.
+// Providers are in [locale]/layout.tsx to maintain locale-awareness.
+import { Inter } from "next/font/google";
+
+const inter = Inter({ subsets: ["latin"] });
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return children;
+  return (
+    <html>
+      <body className={inter.className}>{children}</body>
+    </html>
+  );
 }
