@@ -63,7 +63,7 @@ export default function ViewBudgetChangePage() {
     try {
       await api.post(`/v1/transactions/${transactionNodeId}/transition`, { transitionId, payload: {} });
       message.success('Chuyển trạng thái thành công');
-      fetchLookupsAndData();
+      await fetchLookupsAndData();
       mutateTransitions();
     } catch (err: any) {
       message.error(err.response?.data?.message || 'Có lỗi khi chuyển trạng thái');
