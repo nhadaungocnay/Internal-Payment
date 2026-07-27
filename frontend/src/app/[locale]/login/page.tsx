@@ -15,7 +15,14 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const res = await apiClient.post('/auth/login', values);
-      login(res.data.access_token, { username: values.username });
+      
+      // Store token immediately so apiClient can use it for the next request
+      localStorage.setItem('access_token', res.data.access_token);
+      
+      // Fetch full profile including roles
+      const profileRes = await apiClient.get('/auth/me');
+      
+      login(res.data.access_token, profileRes.data);
       message.success('Login successful');
       router.push('/');
     } catch (error) {

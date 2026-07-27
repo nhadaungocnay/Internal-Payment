@@ -165,10 +165,12 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
   const canAccessCurrentPage = useMemo(() => {
     if (!user) return true; // wait for profile load
     
-    // Skip checks for Dashboard, Login, or Demo workspace
-    if (pathname === '/' || pathname === '/login' || pathname === '/workspace/requester') return true;
+    const normalizedPath = pathname.replace(/^\/(en|vi)/, '') || '/';
 
-    let routePath = pathname;
+    // Skip checks for Dashboard, Login, or Demo workspace
+    if (normalizedPath === '/' || normalizedPath === '/login' || normalizedPath === '/workspace/requester') return true;
+
+    let routePath = normalizedPath;
     const myMenuPaths = dbMenus.map(m => m.RoutePath?.startsWith('/') ? m.RoutePath : `/${m.RoutePath}`);
     const uuidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
     
