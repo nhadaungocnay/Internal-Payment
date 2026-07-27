@@ -4,13 +4,21 @@ import utc from 'dayjs/plugin/utc';
 dayjs.extend(utc);
 
 let cachedOffset: number | null = null;
+let fetchFailed = false;
 
 /**
  * Fetches the system timezone offset from the backend and caches it.
  * Falls back to 0 (UTC) if the config is not found or if the request fails.
+ * On auth failure (401), does NOT permanently cache the fallback — retries
+ * on the next call so the offset is resolved once the auth token is ready.
  */
 async function getTimezoneOffset(): Promise<number> {
   if (cachedOffset !== null) return cachedOffset;
+
+  // If a previous attempt failed, try again (auth token may now be ready)
+  if (fetchFailed) {
+    fetchFailed = false;
+  }
 
   try {
     const { default: api } = await import('@/lib/axios');
@@ -27,7 +35,8 @@ async function getTimezoneOffset(): Promise<number> {
       cachedOffset = parseInt(rawOffset, 10);
       if (Number.isNaN(cachedOffset)) cachedOffset = 0;
     } catch {
-      cachedOffset = 0;
+      fetchFailed = true;
+      return 0; // Don't cache the fallback — allow retry
     }
   }
 

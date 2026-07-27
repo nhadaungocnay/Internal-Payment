@@ -12,12 +12,12 @@ import { PlusOutlined, SearchOutlined, EyeOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
-import dayjs from 'dayjs';
 import { useRouter } from 'next/navigation';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 
 export default function AdvanceListPage() {
   const router = useRouter();
-  
+  const { formatDateTime } = useSystemFormatter();
   
   const [filterParams, setFilterParams] = useState({ search: '', page: 1, limit: 10 });
 
@@ -87,7 +87,7 @@ export default function AdvanceListPage() {
       title: 'Ngày tạo', 
       dataIndex: 'CreatedAt', 
       key: 'CreatedAt',
-      render: (val: string) => val ? dayjs(val).format('DD/MM/YYYY HH:mm') : ''
+      render: (val: string) => val ? formatDateTime(val) : ''
     },
     {
       title: 'Thao tác',

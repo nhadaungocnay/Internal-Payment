@@ -13,8 +13,8 @@ import Tag from 'antd/es/tag';
 import Timeline from 'antd/es/timeline';
 import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/axios';
-import dayjs from 'dayjs';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 
 export default function PaymentDetailPage() {
@@ -32,6 +32,7 @@ export default function PaymentDetailPage() {
   
   const [transactionNodeId, setTransactionNodeId] = useState<string>('');
   const [isWfOpen, setIsWfOpen] = useState(false);
+  const { formatDateTime } = useSystemFormatter();
 
   useEffect(() => {
     if (id) {
@@ -210,7 +211,7 @@ export default function PaymentDetailPage() {
                 children: (
                   <>
                     <p className="font-semibold mb-1">{h.ActionName}</p>
-                    <p className="text-xs text-gray-500 mb-1">{dayjs(h.ActionDate).format('DD/MM/YYYY HH:mm:ss')}</p>
+                    <p className="text-xs text-gray-500 mb-1">{h.ActionDate ? formatDateTime(h.ActionDate) : ''}</p>
                     <p className="text-sm">Bởi: {h.ActionBy}</p>
                     {h.Comment && <p className="text-sm italic mt-1 text-gray-600">"{h.Comment}"</p>}
                     <p className="text-xs mt-1">

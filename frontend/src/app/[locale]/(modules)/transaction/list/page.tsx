@@ -11,9 +11,9 @@ import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 import { TransactionGraphModal } from '@/components/transaction/TransactionGraphModal';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
-import dayjs from 'dayjs';
 import { useRouter } from 'next/navigation';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 
 export default function TransactionListPage() {
   const router = useRouter();
@@ -23,6 +23,7 @@ export default function TransactionListPage() {
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
 
   const { canRead } = usePermissions('/transaction/list');
+  const { formatDateTime } = useSystemFormatter();
 
   const qs = new URLSearchParams({
     page: String(filterParams.page),
@@ -87,7 +88,7 @@ export default function TransactionListPage() {
       title: 'Ngày tạo', 
       dataIndex: 'CreationTimestamp', 
       key: 'CreationTimestamp',
-      render: (val: string) => val ? dayjs(val).format('DD/MM/YYYY HH:mm') : ''
+      render: (val: string) => val ? formatDateTime(val) : ''
     },
     {
       title: 'Thao tác',

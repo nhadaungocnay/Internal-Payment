@@ -10,13 +10,14 @@ import message from 'antd/es/message';
 import Tag from 'antd/es/tag';
 import { PlusOutlined, SearchOutlined, EyeOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
-import dayjs from 'dayjs';
 import { useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 
 export default function PaymentListPage() {
   const router = useRouter();
+  const { formatDateTime } = useSystemFormatter();
   const [filterParams, setFilterParams] = useState({ search: '', page: 1, limit: 10 });
   const qs = new URLSearchParams(
     Object.entries(filterParams || {}).reduce((acc: Record<string, string>, [key, value]) => {
@@ -86,7 +87,7 @@ export default function PaymentListPage() {
       title: 'Ngày tạo', 
       dataIndex: 'CreatedAt', 
       key: 'CreatedAt',
-      render: (val: string) => val ? dayjs(val).format('DD/MM/YYYY HH:mm') : ''
+      render: (val: string) => val ? formatDateTime(val) : ''
     },
     {
       title: 'Thao tác',

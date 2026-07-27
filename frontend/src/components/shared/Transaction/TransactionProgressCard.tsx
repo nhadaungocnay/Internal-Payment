@@ -1,13 +1,10 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Card, Button, message } from 'antd';
 import { UserOutlined, ClockCircleOutlined, NotificationOutlined } from '@ant-design/icons';
-import {
-  getTimezoneOffset,
-  formatSystemDate,
-  calculateSystemWaitTime,
-} from '@/lib/timezone';
+import { calculateSystemWaitTime } from '@/lib/timezone';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 
 interface Employee {
   id?: string;
@@ -42,13 +39,7 @@ export default function TransactionProgressCard({
   employees = [],
   isFinal = false,
 }: TransactionProgressCardProps) {
-  const [offsetReady, setOffsetReady] = React.useState(false);
-
-  useEffect(() => {
-    getTimezoneOffset()
-      .then(() => setOffsetReady(true))
-      .catch(() => setOffsetReady(true));
-  }, []);
+  const { formatDateTime } = useSystemFormatter();
 
   const currentStatus = history.length > 0 
     ? (history[history.length - 1].ToStatus?.StatusName || history[history.length - 1].ToStatusName) 
@@ -66,7 +57,7 @@ export default function TransactionProgressCard({
   );
 
   return (
-    <Card title="TIẾN TRÌNH HIỆN TẠI" className={`shadow-sm sticky top-6 bg-white border-gray-200 ${offsetReady ? '' : ''}`}>
+    <Card title="TIẾN TRÌNH HIỆN TẠI" className="shadow-sm sticky top-6 bg-white border-gray-200">
       <div className="flex flex-col space-y-4">
         <div>
           <div className="text-xs text-slate-500 mb-1 uppercase font-semibold">Trạng thái</div>
@@ -104,11 +95,11 @@ export default function TransactionProgressCard({
         <div className="text-sm text-slate-600 space-y-1">
           <div className="flex items-center gap-2">
             <ClockCircleOutlined className="text-slate-400" />
-            <span className="font-medium">Ngày tạo:</span> {formatSystemDate(transactionNode?.CreatedAt)}
+            <span className="font-medium">Ngày tạo:</span> {transactionNode?.CreatedAt ? formatDateTime(transactionNode.CreatedAt) : 'N/A'}
           </div>
           <div className="flex items-center gap-2">
             <ClockCircleOutlined className="text-slate-400" />
-            <span className="font-medium">Cập nhật lần cuối:</span> {formatSystemDate(transactionNode?.UpdatedAt)}
+            <span className="font-medium">Cập nhật lần cuối:</span> {transactionNode?.UpdatedAt ? formatDateTime(transactionNode.UpdatedAt) : 'N/A'}
           </div>
         </div>
 
