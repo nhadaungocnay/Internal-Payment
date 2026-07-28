@@ -82,7 +82,7 @@ export default function CreateBudgetChangePage() {
                 <Select 
                   showSearch 
                   placeholder="Chọn Quỹ"
-                  filterOption={(input, option) => (option?.children as unknown as string).toLowerCase().includes(input.toLowerCase())}
+                  optionFilterProp="children"
                 >
                   {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
                 </Select>
@@ -106,7 +106,7 @@ export default function CreateBudgetChangePage() {
                         style={{ width: 400 }} 
                         showSearch 
                         placeholder="Chi phí điều chỉnh"
-                        filterOption={(input, option) => (option?.children as unknown as string).toLowerCase().includes(input.toLowerCase())}
+                        optionFilterProp="children"
                       >
                         {expenses.map(e => <Option key={e.id || e.id} value={e.id || e.id}>{e.ExpenseName || e.ItemName}</Option>)}
                       </Select>

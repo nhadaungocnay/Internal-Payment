@@ -81,7 +81,7 @@ export default function CreateBudgetTransferPage() {
                 <Select 
                   showSearch 
                   placeholder="Chọn Quỹ nguồn"
-                  filterOption={(input, option) => (option?.children as unknown as string).toLowerCase().includes(input.toLowerCase())}
+                  optionFilterProp="children"
                 >
                   {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
                 </Select>
@@ -92,7 +92,7 @@ export default function CreateBudgetTransferPage() {
                 <Select 
                   showSearch 
                   placeholder="Chọn Quỹ đích"
-                  filterOption={(input, option) => (option?.children as unknown as string).toLowerCase().includes(input.toLowerCase())}
+                  optionFilterProp="children"
                 >
                   {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
                 </Select>
@@ -116,7 +116,7 @@ export default function CreateBudgetTransferPage() {
                         style={{ width: 300 }} 
                         showSearch 
                         placeholder="Chi phí Nguồn"
-                        filterOption={(input, option) => (option?.children as unknown as string).toLowerCase().includes(input.toLowerCase())}
+                        optionFilterProp="children"
                       >
                         {expenses.map(e => <Option key={e.id || e.id} value={e.id || e.id}>{e.ExpenseName || e.ItemName}</Option>)}
                       </Select>
@@ -131,7 +131,7 @@ export default function CreateBudgetTransferPage() {
                         style={{ width: 300 }} 
                         showSearch 
                         placeholder="Chi phí Đích"
-                        filterOption={(input, option) => (option?.children as unknown as string).toLowerCase().includes(input.toLowerCase())}
+                        optionFilterProp="children"
                       >
                         {expenses.map(e => <Option key={e.id || e.id} value={e.id || e.id}>{e.ExpenseName || e.ItemName}</Option>)}
                       </Select>
