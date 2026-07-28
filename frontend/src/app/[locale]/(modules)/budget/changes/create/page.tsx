@@ -24,7 +24,7 @@ export default function CreateBudgetChangePage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const { data: periods = [] } = useSWR<any[]>('/v1/budgets/periods', fetcher);
-  const { data: expenses = [] } = useSWR<any[]>('/expense/items', fetcher);
+  const { data: expenses = [] } = useSWR<any[]>('/expense/items?withDeleted=true', fetcher);
 
   const onFinish = async (values: any) => {
     try {
@@ -52,7 +52,9 @@ export default function CreateBudgetChangePage() {
         <Button onClick={() => router.push('/budget/changes')}>Quay lại</Button>
       </div>
 
-      <Form form={form} layout="vertical" onFinish={onFinish}>
+      <Row gutter={24}>
+        <Col span={16}>
+          <Form form={form} layout="vertical" onFinish={onFinish}>
         <Card title="Thông tin chung (Header)" className="mb-4">
           <Row gutter={16}>
             <Col span={24}>
@@ -65,7 +67,10 @@ export default function CreateBudgetChangePage() {
                 <Form.Item shouldUpdate={(prev, curr) => prev.details !== curr.details} noStyle>
                   {({ getFieldValue }) => {
                     const details = getFieldValue('details') || [];
-                    const total = details.reduce((sum: number, item: any) => sum + (Number(item?.Amount) || 0), 0);
+                    const total = details.reduce((sum: number, item: any) => {
+                      const val = Number(item?.Amount || 0);
+                      return sum + (item.Calculation === '-' ? -val : val);
+                    }, 0);
                     return <span className="text-lg font-semibold text-blue-600">{total.toLocaleString()} VNĐ</span>;
                   }}
                 </Form.Item>
@@ -144,12 +149,28 @@ export default function CreateBudgetChangePage() {
           </Form.List>
         </Card>
 
-        <div className="mt-4 flex justify-end">
-          <Button type="primary" htmlType="submit" loading={loading} size="large">
-            Lưu & Xem chi tiết
-          </Button>
-        </div>
-      </Form>
+          <div className="mt-4 flex justify-end">
+            <Button type="primary" htmlType="submit" loading={loading} size="large">
+              Lưu & Xem chi tiết
+            </Button>
+          </div>
+          </Form>
+        </Col>
+        <Col span={8}>
+          <Card className="shadow-sm">
+            <div className="text-gray-600 space-y-3">
+              <h3 className="font-semibold text-base">Hướng dẫn</h3>
+              <p>Điền đầy đủ thông tin trước khi lưu. Các trường có dấu <span className="text-red-500">*</span> là bắt buộc.</p>
+              <ul className="list-disc list-inside text-sm">
+                <li>Chọn quỹ cần điều chỉnh</li>
+                <li>Thêm ít nhất một dòng chi tiết</li>
+                <li>Chọn chi phí, loại điều chỉnh (+/-) và số tiền</li>
+                <li>Số tiền tổng sẽ tự động cập nhật</li>
+              </ul>
+            </div>
+          </Card>
+        </Col>
+      </Row>
     </div>
   );
 }

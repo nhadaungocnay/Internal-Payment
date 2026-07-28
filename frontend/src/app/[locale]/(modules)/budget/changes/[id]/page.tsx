@@ -8,7 +8,6 @@ import Button from 'antd/es/button';
 import Select from 'antd/es/select';
 import message from 'antd/es/message';
 import Space from 'antd/es/space';
-import InputNumber from 'antd/es/input-number';
 import Row from 'antd/es/row';
 import Col from 'antd/es/col';
 import Tag from 'antd/es/tag';
@@ -18,6 +17,9 @@ import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 import { TransactionGraphModal } from '@/components/transaction/TransactionGraphModal';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
+import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
+import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
+import { HistoryOutlined } from '@ant-design/icons';
 
 const { Option } = Select;
 
@@ -26,16 +28,21 @@ export default function ViewBudgetChangePage() {
   const router = useRouter();
   const params = useParams();
   const id = params?.id as string;
-  const [actionLoading, setActionLoading] = useState(false);
+
   const [transactionNodeId, setTransactionNodeId] = useState<string>('');
-  const [availableTransitions, setAvailableTransitions] = useState<any[]>([]);
-  const [isGraphOpen, setIsGraphOpen] = useState(false);
   const [isWfOpen, setIsWfOpen] = useState(false);
+  const [isGraphOpen, setIsGraphOpen] = useState(false);
+  const [isChangeLogOpen, setIsChangeLogOpen] = useState(false);
+
+  const [actionLoading, setActionLoading] = useState(false);
+  const [availableTransitions, setAvailableTransitions] = useState<any[]>([]);
 
   const { data: periods = [] } = useSWR<any[]>('/v1/budgets/periods', fetcher);
   const { data: expenses = [] } = useSWR<any[]>('/expense/items?withDeleted=true', fetcher);
+  const { data: employees = [] } = useSWR<any[]>('/org/employees', fetcher);
+  const { data: approvalTrees = [] } = useSWR<any[]>('/approval/trees', fetcher);
   const { data: changeData, isLoading: loading, mutate: fetchLookupsAndData } = useSWR<any>(
-    id ? `/v1/budgets/changes/${id}` : null, 
+    id ? `/v1/budgets/changes/${id}` : null,
     fetcher
   );
 
@@ -90,8 +97,8 @@ export default function ViewBudgetChangePage() {
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-4">
-        <h1 className="text-2xl font-bold flex items-center gap-3">
-          Chi tiết Yêu cầu Điều chỉnh
+        <h1 className="text-2xl font-bold">
+          Chi tiết: <span style={{ color: 'var(--color-primary)' }}>{txNode?.TransactionSEQ || ''}</span>{' '}
           {status === 'APPROVED' && <Tag color="green">APPROVED</Tag>}
           {status === 'DRAFT' && <Tag color="default">DRAFT</Tag>}
           {status === 'PENDING' && <Tag color="blue">PENDING</Tag>}
@@ -101,9 +108,9 @@ export default function ViewBudgetChangePage() {
         </h1>
         <Space>
           {availableTransitions.map(t => (
-            <Button 
-              key={t.id} 
-              type="primary" 
+            <Button
+              key={t.id}
+              type="primary"
               loading={actionLoading}
               onClick={() => handleTransition(t.id)}
             >
@@ -112,6 +119,9 @@ export default function ViewBudgetChangePage() {
           ))}
           {transactionNodeId && (
             <Space>
+              <Button icon={<HistoryOutlined />} onClick={() => setIsChangeLogOpen(true)}>
+                Nhật ký
+              </Button>
               <Button onClick={() => setIsWfOpen(true)}>Sơ đồ Quy trình</Button>
               <Button onClick={() => setIsGraphOpen(true)}>DAG Giao dịch</Button>
             </Space>
@@ -120,83 +130,119 @@ export default function ViewBudgetChangePage() {
         </Space>
       </div>
 
-      <Form form={form} layout="vertical" disabled={true}>
-        <Card title="Thông tin chung (Header)" className="mb-4">
-          <Row gutter={16}>
-            <Col span={24}>
-              <Form.Item name="Title" label="Tiêu đề / Lý do điều chỉnh">
-                <Input />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item label="Tổng tiền (Auto Sum)">
-                <Form.Item shouldUpdate={(prev, curr) => prev.details !== curr.details} noStyle>
-                  {({ getFieldValue }) => {
-                    const details = getFieldValue('details') || [];
-                    const total = details.reduce((sum: number, item: any) => sum + (Number(item?.Amount) || 0), 0);
-                    return <span className="text-lg font-semibold text-blue-600">{total.toLocaleString()} VNĐ</span>;
-                  }}
-                </Form.Item>
-              </Form.Item>
-            </Col>
-            <Col span={12}></Col>
-            <Col span={24}>
-              <Form.Item name="BudgetPeriodID" label="Quỹ bị điều chỉnh">
-                <Select>
-                  {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
-                </Select>
-              </Form.Item>
-            </Col>
-          </Row>
-        </Card>
+      <Row gutter={24}>
+        <Col span={16}>
+          <Form form={form} layout="vertical" disabled={true}>
+            <Card title="Thông tin chung" className="mb-6 shadow-sm">
+              <Row gutter={16}>
+                <Col span={24}>
+                  <Form.Item name="Title" label="Tiêu đề / Lý do điều chỉnh">
+                    <Input />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item label="Cây phê duyệt">
+                    <Input value={approvalTrees.find((t: any) => (t.id || t.id) === txNode?.ApprovalTreeID)?.TreeName || 'N/A'} disabled />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="BudgetPeriodID" label="Quỹ bị điều chỉnh">
+                    <Select>
+                      {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item label="Người đề nghị">
+                    <Input value={employees.find((e: any) => (e.id || e.id) === txNode?.CreatedBy)?.EmployeeName || txNode?.CreatedBy || 'N/A'} disabled />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  {/* Empty cell to preserve grid symmetry */}
+                </Col>
+                <Col span={24}>
+                  <Form.Item label="Tổng tiền">
+                    <div className="text-xl font-bold text-blue-600">
+                      {(() => {
+                        const details = changeData?.details || [];
+                        const total = details.reduce((sum: number, item: any) => {
+                          const val = Number(item?.Amount || 0);
+                          return sum + (item.Calculation === '-' ? -val : val);
+                        }, 0);
+                        return `${Math.abs(total).toLocaleString()} VNĐ`;
+                      })()}
+                    </div>
+                    {changeData?.TotalAmountText && (
+                      <div className="text-sm italic text-gray-500 mt-1">
+                        (Bằng chữ: {changeData.TotalAmountText} đồng)
+                      </div>
+                    )}
+                  </Form.Item>
+                </Col>
+              </Row>
+            </Card>
 
-        <Card title="Chi tiết điều chỉnh (Detail Lines)">
-          <Form.List name="details">
-            {(fields) => (
-              <>
-                {fields.map(({ key, name, ...restField }) => (
-                  <Space key={key} style={{ display: 'flex', marginBottom: 8 }} align="baseline">
-                    <Form.Item
-                      {...restField}
-                    >
-                      <Input 
-                        disabled 
-                        style={{ width: 400 }}
-                        value={(() => {
-                          const val = form.getFieldValue(['details', name, 'ExpenseID']);
-                          const exp = expenses.find(e => (e.id || e.id) === val);
-                          return exp ? (exp.ExpenseName || exp.ItemName || exp.expenseName || val) : val;
-                        })()}
-                      />
-                    </Form.Item>
-                    
-                    <Form.Item
-                      {...restField}
-                      name={[name, 'Calculation']}
-                    >
-                      <Select style={{ width: 150 }}>
-                        <Option value="+">+ Cấp thêm</Option>
-                        <Option value="-">- Cắt giảm</Option>
-                      </Select>
-                    </Form.Item>
-
-                    <Form.Item
-                      {...restField}
-                      name={[name, 'Amount']}
-                    >
-                      <InputNumber 
-                        style={{ width: 200 }} 
-                        formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                        parser={value => value?.replace(/\$\s?|(,*)/g, '') as any}
-                      />
-                    </Form.Item>
-                  </Space>
-                ))}
-              </>
-            )}
-          </Form.List>
-        </Card>
-      </Form>
+            <Card title="Chi tiết điều chỉnh (Detail Lines)" className="shadow-sm">
+              {changeData?.details?.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-gray-50 text-gray-700">
+                        <th className="p-3 border-b text-center w-12">#</th>
+                        <th className="p-3 border-b">Chi phí</th>
+                        <th className="p-3 border-b">Điều chỉnh</th>
+                        <th className="p-3 border-b text-right">Số tiền</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {changeData?.details?.map((d: any, idx: number) => {
+                        const exp = expenses.find((e: any) => (e.id || e.id) === d.ExpenseID);
+                        const isPlus = d.Calculation === '+';
+                        return (
+                          <tr key={idx} className="border-b hover:bg-gray-50">
+                            <td className="p-3 text-center text-gray-500">{idx + 1}</td>
+                            <td className="p-3">{exp?.ExpenseName || exp?.ItemName || d.ExpenseID || 'N/A'}</td>
+                            <td className="p-3">
+                              <Tag color={isPlus ? 'green' : 'red'}>
+                                {isPlus ? 'Cấp thêm' : 'Cắt giảm'}
+                              </Tag>
+                            </td>
+                            <td className="p-3 text-right font-medium tabular-nums" style={{ color: isPlus ? '#1677ff' : '#ff4d4f' }}>
+                              {isPlus ? '+' : '-'}{Number(d.Amount || 0).toLocaleString()}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                    <tfoot>
+                      <tr className="bg-gray-50 font-semibold">
+                        <td colSpan={3} className="p-3 text-right">Tổng cộng:</td>
+                        <td className="p-3 text-right text-blue-600 tabular-nums">
+                          {(() => {
+                            const details = changeData?.details || [];
+                            const netTotal = details.reduce((sum: number, item: any) => {
+                              const val = Number(item?.Amount || 0);
+                              return sum + (item.Calculation === '-' ? -val : val);
+                            }, 0);
+                            return `${netTotal >= 0 ? '+' : ''}${netTotal.toLocaleString()}`;
+                          })()}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              ) : (
+                <div className="p-8 text-center text-gray-400">Chưa có chi tiết điều chỉnh</div>
+              )}
+            </Card>
+          </Form>
+        </Col>
+        <Col span={8}>
+          {transactionNodeId && (
+            <TransactionProgressCard transactionNode={txNode} status={status} />
+          )}
+        </Col>
+      </Row>
 
       {transactionNodeId && (
         <TransactionGraphModal
@@ -210,6 +256,13 @@ export default function ViewBudgetChangePage() {
           transactionId={transactionNodeId}
           open={isWfOpen}
           onCancel={() => setIsWfOpen(false)}
+        />
+      )}
+      {transactionNodeId && (
+        <ChangeLogDrawer
+          transactionId={transactionNodeId}
+          isOpen={isChangeLogOpen}
+          onClose={() => setIsChangeLogOpen(false)}
         />
       )}
     </div>
