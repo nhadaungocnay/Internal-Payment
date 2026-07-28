@@ -16,7 +16,6 @@ import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/axios';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
-import { TransactionGraphModal } from '@/components/transaction/TransactionGraphModal';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
@@ -32,7 +31,6 @@ export default function ViewBudgetTransferPage() {
 
 
   const [transactionNodeId, setTransactionNodeId] = useState<string>('');
-  const [isGraphOpen, setIsGraphOpen] = useState(false);
   const [isWfOpen, setIsWfOpen] = useState(false);
   const [isChangeLogOpen, setIsChangeLogOpen] = useState(false);
 
@@ -148,7 +146,6 @@ export default function ViewBudgetTransferPage() {
                 Nhật ký
               </Button>
               <Button onClick={() => setIsWfOpen(true)}>Sơ đồ Quy trình</Button>
-              <Button onClick={() => setIsGraphOpen(true)}>DAG Giao dịch</Button>
             </Space>
           )}
           <Button onClick={() => router.push('/budget/transfers')}>Quay lại</Button>
@@ -255,13 +252,6 @@ export default function ViewBudgetTransferPage() {
         </Col>
       </Row>
 
-      {transactionNodeId && (
-        <TransactionGraphModal
-          transactionId={transactionNodeId}
-          open={isGraphOpen}
-          onCancel={() => setIsGraphOpen(false)}
-        />
-      )}
       {transactionNodeId && (
         <WorkflowProcessModal
           transactionId={transactionNodeId}
