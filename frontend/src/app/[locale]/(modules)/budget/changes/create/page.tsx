@@ -67,7 +67,7 @@ export default function CreateBudgetChangePage() {
                     const details = getFieldValue('details') || [];
                     const total = details.reduce((sum: number, item: any) => {
                       const val = Number(item?.Amount || 0);
-                      return sum + (item.Calculation === '-' ? -val : val);
+                      return sum + (item?.Calculation === '-' ? -val : val);
                     }, 0);
                     return <span className="text-lg font-semibold text-blue-600">{total.toLocaleString()} VNĐ</span>;
                   }}
