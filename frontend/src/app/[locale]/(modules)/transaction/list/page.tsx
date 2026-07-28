@@ -9,7 +9,6 @@ import message from 'antd/es/message';
 import { PartitionOutlined, SearchOutlined, EyeOutlined, BuildOutlined } from '@ant-design/icons';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
-import { TransactionGraphModal } from '@/components/transaction/TransactionGraphModal';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import { useRouter } from 'next/navigation';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -18,7 +17,6 @@ import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 export default function TransactionListPage() {
   const router = useRouter();
   const [filterParams, setFilterParams] = useState({ search: '', page: 1, limit: 10 });
-  const [graphModalOpen, setGraphModalOpen] = useState(false);
   const [wfModalOpen, setWfModalOpen] = useState(false);
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
 
@@ -59,11 +57,6 @@ export default function TransactionListPage() {
     setFilterParams({ ...filterParams, page: pagination.current, limit: pagination.pageSize });
   };
 
-  const handleViewGraph = (id: string) => {
-    setSelectedTxId(id);
-    setGraphModalOpen(true);
-  };
-
   const handleViewWorkflow = (id: string) => {
     setSelectedTxId(id);
     setWfModalOpen(true);
@@ -95,13 +88,6 @@ export default function TransactionListPage() {
       key: 'actions',
       render: (_: any, record: any) => (
         <Space>
-          <Button 
-            icon={<PartitionOutlined />} 
-            onClick={() => handleViewGraph(record.id || record.id)}
-            title="Sơ đồ DAG (Liên kết giao dịch)"
-          >
-            DAG Giao dịch
-          </Button>
           <Button 
             icon={<BuildOutlined />} 
             onClick={() => handleViewWorkflow(record.id || record.id)}
@@ -147,12 +133,6 @@ export default function TransactionListPage() {
         />
       </Card>
 
-      <TransactionGraphModal 
-        open={graphModalOpen}
-        onCancel={() => setGraphModalOpen(false)}
-        transactionId={selectedTxId}
-      />
-      
       <WorkflowProcessModal
         open={wfModalOpen}
         onCancel={() => setWfModalOpen(false)}
