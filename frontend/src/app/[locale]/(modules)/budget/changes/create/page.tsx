@@ -17,8 +17,6 @@ import api from '@/lib/axios';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 
-const { Option } = Select;
-
 export default function CreateBudgetChangePage() {
   const [form] = Form.useForm();
   const router = useRouter();
@@ -82,10 +80,9 @@ export default function CreateBudgetChangePage() {
                 <Select 
                   showSearch 
                   placeholder="Chọn Quỹ"
-                  optionFilterProp="children"
-                >
-                  {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
-                </Select>
+                  optionFilterProp="label"
+                  options={periods.map(p => ({ value: p.id, label: p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}` }))}
+                />
               </Form.Item>
             </Col>
           </Row>
@@ -106,10 +103,9 @@ export default function CreateBudgetChangePage() {
                         style={{ width: 400 }} 
                         showSearch 
                         placeholder="Chi phí điều chỉnh"
-                        optionFilterProp="children"
-                      >
-                        {expenses.map(e => <Option key={e.id || e.id} value={e.id || e.id}>{e.ExpenseName || e.ItemName}</Option>)}
-                      </Select>
+                        optionFilterProp="label"
+                        options={expenses.map(e => ({ value: e.id || e.id, label: e.ExpenseName || e.ItemName }))}
+                      />
                     </Form.Item>
                     
                     <Form.Item
@@ -117,10 +113,7 @@ export default function CreateBudgetChangePage() {
                       name={[name, 'Calculation']}
                       rules={[{ required: true, message: 'Chọn phép tính' }]}
                     >
-                      <Select style={{ width: 150 }} placeholder="Phép tính">
-                        <Option value="+">+ Cấp thêm</Option>
-                        <Option value="-">- Cắt giảm</Option>
-                      </Select>
+                      <Select style={{ width: 150 }} placeholder="Phép tính" options={[{ value: '+', label: '+ Cấp thêm' }, { value: '-', label: '- Cắt giảm' }]} />
                     </Form.Item>
 
                     <Form.Item

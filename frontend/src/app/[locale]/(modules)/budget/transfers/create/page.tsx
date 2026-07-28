@@ -17,8 +17,6 @@ import api from '@/lib/axios';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 
-const { Option } = Select;
-
 export default function CreateBudgetTransferPage() {
   const [form] = Form.useForm();
   const router = useRouter();
@@ -81,10 +79,9 @@ export default function CreateBudgetTransferPage() {
                 <Select 
                   showSearch 
                   placeholder="Chọn Quỹ nguồn"
-                  optionFilterProp="children"
-                >
-                  {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
-                </Select>
+                  optionFilterProp="label"
+                  options={periods.map(p => ({ value: p.id, label: p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}` }))}
+                />
               </Form.Item>
             </Col>
             <Col span={12}>
@@ -92,10 +89,9 @@ export default function CreateBudgetTransferPage() {
                 <Select 
                   showSearch 
                   placeholder="Chọn Quỹ đích"
-                  optionFilterProp="children"
-                >
-                  {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
-                </Select>
+                  optionFilterProp="label"
+                  options={periods.map(p => ({ value: p.id, label: p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}` }))}
+                />
               </Form.Item>
             </Col>
           </Row>
@@ -116,10 +112,9 @@ export default function CreateBudgetTransferPage() {
                         style={{ width: 300 }} 
                         showSearch 
                         placeholder="Chi phí Nguồn"
-                        optionFilterProp="children"
-                      >
-                        {expenses.map(e => <Option key={e.id || e.id} value={e.id || e.id}>{e.ExpenseName || e.ItemName}</Option>)}
-                      </Select>
+                        optionFilterProp="label"
+                        options={expenses.map(e => ({ value: e.id || e.id, label: e.ExpenseName || e.ItemName }))}
+                      />
                     </Form.Item>
                     
                     <Form.Item
@@ -131,10 +126,9 @@ export default function CreateBudgetTransferPage() {
                         style={{ width: 300 }} 
                         showSearch 
                         placeholder="Chi phí Đích"
-                        optionFilterProp="children"
-                      >
-                        {expenses.map(e => <Option key={e.id || e.id} value={e.id || e.id}>{e.ExpenseName || e.ItemName}</Option>)}
-                      </Select>
+                        optionFilterProp="label"
+                        options={expenses.map(e => ({ value: e.id || e.id, label: e.ExpenseName || e.ItemName }))}
+                      />
                     </Form.Item>
 
                     <Form.Item
