@@ -358,7 +358,7 @@ export default function RequestCreatePage() {
                     </Col>
                     <Col span={24}>
                       <Form.Item name="UnitID" label="ĐVT" rules={[{ required: true }]}>
-                        <Select placeholder="ĐVT" style={{ width: '100%' }}>
+                        <Select showSearch optionFilterProp="children" placeholder="ĐVT" style={{ width: '100%' }}>
                           {units.map(u => <Option key={u.id || u.id} value={u.id || u.id}>{u.UnitName}</Option>)}
                         </Select>
                       </Form.Item>

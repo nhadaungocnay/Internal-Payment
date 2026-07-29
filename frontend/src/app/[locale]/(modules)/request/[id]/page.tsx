@@ -331,7 +331,7 @@ export default function RequestDetailPage() {
                 <Col span={12}>
                   {isEditing ? (
                     <Form.Item name="ApprovalTreeID" label="Cây phê duyệt">
-                      <Select placeholder="Chọn quy trình">
+                      <Select showSearch optionFilterProp="children" placeholder="Chọn quy trình">
                         {approvalTrees.map(t => <Select.Option key={t.id} value={t.id}>{t.TreeName}</Select.Option>)}
                       </Select>
                     </Form.Item>
@@ -344,7 +344,7 @@ export default function RequestDetailPage() {
                 <Col span={12}>
                   {isEditing ? (
                     <Form.Item name="BudgetPeriodID" label="Nguồn ngân sách">
-                      <Select placeholder="Chọn nguồn ngân sách">
+                      <Select showSearch optionFilterProp="children" placeholder="Chọn nguồn ngân sách">
                         {budgetPeriods.map(b => <Select.Option key={b.id || b.id} value={b.id || b.id}>{b.BudgetPeriodName || (b.Period?.PeriodName ? `${b.Period.PeriodName} - ${b.Budget?.BudgetName || ''}` : b.Budget?.BudgetName)}</Select.Option>)}
                       </Select>
                     </Form.Item>
@@ -553,8 +553,8 @@ export default function RequestDetailPage() {
                     </Col>
                     <Col span={24}>
                       <Form.Item name="UnitID" label="ĐVT" rules={[{ required: true }]}>
-                        <Select placeholder="ĐVT" style={{ width: '100%' }}>
-                          {units.map(u => <Option key={u.id || u.id} value={u.id || u.id}>{u.UnitName}</Option>)}
+                        <Select showSearch optionFilterProp="children" placeholder="ĐVT" style={{ width: '100%' }}>
+                          {units.map(u => <Select.Option key={u.id || u.id} value={u.id || u.id}>{u.UnitName}</Select.Option>)}
                         </Select>
                       </Form.Item>
                     </Col>
