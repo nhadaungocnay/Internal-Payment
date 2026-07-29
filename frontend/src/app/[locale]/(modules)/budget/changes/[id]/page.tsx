@@ -151,7 +151,7 @@ export default function ViewBudgetChangePage() {
                           const val = Number(item?.Amount || 0);
                           return sum + (item.Calculation === '-' ? -val : val);
                         }, 0);
-                        return `${Math.abs(total).toLocaleString()} VNĐ`;
+                        return `${total.toLocaleString()} VNĐ`;
                       })()}
                     </div>
                     {changeData?.TotalAmountText && (
