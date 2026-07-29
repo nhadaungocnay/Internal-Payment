@@ -30,8 +30,10 @@ describe('BudgetReconcileService', () => {
         id: 'bp-1',
         AllocatedAmount: 1000,
         AdjustmentAmount: 200,
-        EncumberedAmount: 100,
-        ExpendedAmount: 50,
+        ReservedAmount: 100,
+        PayableAmount: 0,
+        AdvancedAmount: 0,
+        CommittedAmount: 50,
       };
 
       const mockManager = {
@@ -44,7 +46,7 @@ describe('BudgetReconcileService', () => {
       await service.holdFund(mockManager as any, 'bp-1', 300, 'ref-1');
 
       expect(mockManager.findOne).toHaveBeenCalled();
-      expect(bp.EncumberedAmount).toEqual(400); // 100 + 300
+      expect(bp.ReservedAmount).toEqual(400); // 100 + 300
       expect(mockManager.create).toHaveBeenCalled();
       expect(mockManager.save).toHaveBeenCalledTimes(2); // One for bp, one for tx
     });
@@ -54,8 +56,10 @@ describe('BudgetReconcileService', () => {
         id: 'bp-1',
         AllocatedAmount: 100,
         AdjustmentAmount: 0,
-        EncumberedAmount: 0,
-        ExpendedAmount: 0,
+        ReservedAmount: 0,
+        PayableAmount: 0,
+        AdvancedAmount: 0,
+        CommittedAmount: 0,
       };
 
       const mockManager = {

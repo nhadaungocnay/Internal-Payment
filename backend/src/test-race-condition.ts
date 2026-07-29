@@ -28,8 +28,10 @@ async function bootstrap() {
   const bp = periodRepo.create({
     BudgetID: budget.id,
     AllocatedAmount: 100, // Total allocated is 100
-    EncumberedAmount: 0,
-    ExpendedAmount: 0,
+    ReservedAmount: 0,
+    PayableAmount: 0,
+    AdvancedAmount: 0,
+    CommittedAmount: 0,
     AdjustmentAmount: 0,
     Active: true,
   });
@@ -79,7 +81,7 @@ async function bootstrap() {
   // 3. Verify final state
   const finalBp = await periodRepo.findOne({ where: { id: bp.id } });
   console.log(
-    `Final EncumberedAmount: ${finalBp?.EncumberedAmount} (Expected: 100)`,
+    `Final ReservedAmount: ${finalBp?.ReservedAmount} (Expected: 100)`,
   );
 
   const txs = await txRepo.find({ where: { BudgetPeriodID: bp.id } });
