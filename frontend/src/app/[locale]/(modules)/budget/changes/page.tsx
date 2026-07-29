@@ -18,6 +18,12 @@ import api from '@/lib/axios';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 
+function getPeriodName(periods: any[], id: string): string {
+  const p = periods.find(x => x.id === id);
+  if (!p) return id?.substring(0, 8) + '...' || 'N/A';
+  return p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`;
+}
+
 export default function BudgetChangeListPage() {
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -36,6 +42,8 @@ export default function BudgetChangeListPage() {
     `/v1/budgets/changes?${qs}`,
     fetcher
   );
+
+  const { data: periods = [] } = useSWR<any[]>('/v1/budgets/periods', fetcher);
 
   if (error) {
     message.error(error.response?.data?.message || 'Lỗi tải danh sách điều chỉnh');
@@ -60,7 +68,7 @@ export default function BudgetChangeListPage() {
       const color = status === 'APPROVED' ? 'green' : status === 'DRAFT' ? 'default' : status === 'REJECTED' ? 'red' : 'blue';
       return <Tag color={color}>{status}</Tag>;
     }},
-    { title: 'Ngân sách', key: 'BudgetPeriodID', render: (_: any, record: any) => record.BudgetPeriodID || 'N/A' },
+    { title: 'Ngân sách', key: 'BudgetPeriodID', render: (_: any, record: any) => getPeriodName(periods, record.BudgetPeriodID) },
     { title: 'Tổng điều chỉnh', dataIndex: 'Amount', key: 'Amount', render: (val: any) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') },
   ];
 

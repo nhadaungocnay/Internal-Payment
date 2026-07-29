@@ -17,6 +17,12 @@ import { useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 
+function getPeriodName(periods: any[], id: string): string {
+  const p = periods.find(x => x.id === id);
+  if (!p) return id?.substring(0, 8) + '...' || 'N/A';
+  return p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`;
+}
+
 export default function BudgetTransferListPage() {
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -34,6 +40,8 @@ export default function BudgetTransferListPage() {
     fetcher
   );
 
+  const { data: periods = [] } = useSWR<any[]>('/v1/budgets/periods', fetcher);
+
   if (error) {
     message.error(error.response?.data?.message || 'Lỗi khi tải dữ liệu');
   }
@@ -48,8 +56,8 @@ export default function BudgetTransferListPage() {
       const color = status === 'APPROVED' ? 'green' : status === 'DRAFT' ? 'default' : status === 'REJECTED' ? 'red' : 'blue';
       return <Tag color={color}>{status}</Tag>;
     }},
-    { title: 'Ngân sách nguồn', key: 'SourceBudgetPeriodID', render: (_: any, record: any) => record.SourceBudgetPeriodID || 'N/A' },
-    { title: 'Ngân sách đích', key: 'DestinationBudgetPeriodID', render: (_: any, record: any) => record.DestinationBudgetPeriodID || 'N/A' },
+    { title: 'Ngân sách nguồn', key: 'SourceBudgetPeriodID', render: (_: any, record: any) => getPeriodName(periods, record.SourceBudgetPeriodID) },
+    { title: 'Ngân sách đích', key: 'DestinationBudgetPeriodID', render: (_: any, record: any) => getPeriodName(periods, record.DestinationBudgetPeriodID) },
     { title: 'Tổng tiền chuyển', dataIndex: 'SourceAmount', key: 'SourceAmount', render: (val: any) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') },
   ];
 
