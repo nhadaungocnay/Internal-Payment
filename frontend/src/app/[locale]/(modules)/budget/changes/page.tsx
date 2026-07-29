@@ -69,7 +69,16 @@ export default function BudgetChangeListPage() {
       return <Tag color={color}>{status}</Tag>;
     }},
     { title: 'Ngân sách', key: 'BudgetPeriodID', render: (_: any, record: any) => getPeriodName(periods, record.BudgetPeriodID) },
-    { title: 'Tổng điều chỉnh', dataIndex: 'Amount', key: 'Amount', render: (val: any) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') },
+    { title: 'Tổng điều chỉnh', key: 'TotalAmount', render: (_: any, record: any) => {
+      if (!record.details || record.details.length === 0) return '0';
+      const total = record.details.reduce((sum: number, d: any) => {
+        const val = Number(d.Amount || 0);
+        return sum + (d.Calculation === '-' ? -val : val);
+      }, 0);
+      const formatted = Math.abs(total).toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+      const sign = total < 0 ? '- ' : '+ ';
+      return <span className={total < 0 ? 'text-red-600 font-medium' : 'text-green-600 font-medium'}>{sign}{formatted}</span>;
+    }},
   ];
 
   return (
