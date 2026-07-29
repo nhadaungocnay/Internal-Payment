@@ -37,8 +37,6 @@ export default function ViewBudgetChangePage() {
 
   const { data: periods = [] } = useSWR<any[]>('/v1/budgets/periods', fetcher);
   const { data: expenses = [] } = useSWR<any[]>('/expense/items?withDeleted=true', fetcher);
-  const { data: employees = [] } = useSWR<any[]>('/org/employees', fetcher);
-  const { data: approvalTrees = [] } = useSWR<any[]>('/approval/trees', fetcher);
   const { data: changeData, isLoading: loading, mutate: fetchLookupsAndData } = useSWR<any>(
     id ? `/v1/budgets/changes/${id}` : null,
     fetcher
@@ -138,24 +136,11 @@ export default function ViewBudgetChangePage() {
                   </Form.Item>
                 </Col>
                 <Col span={12}>
-                  <Form.Item label="Cây phê duyệt">
-                    <Input value={approvalTrees.find((t: any) => (t.id || t.id) === txNode?.ApprovalTreeID)?.TreeName || 'N/A'} disabled />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
                   <Form.Item name="BudgetPeriodID" label="Quỹ bị điều chỉnh">
                     <Select>
                       {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
                     </Select>
                   </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item label="Người đề nghị">
-                    <Input value={employees.find((e: any) => (e.id || e.id) === txNode?.CreatedBy)?.EmployeeName || txNode?.CreatedBy || 'N/A'} disabled />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  {/* Empty cell to preserve grid symmetry */}
                 </Col>
                 <Col span={24}>
                   <Form.Item label="Tổng tiền">
