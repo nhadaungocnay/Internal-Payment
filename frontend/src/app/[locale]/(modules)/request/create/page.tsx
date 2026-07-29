@@ -203,21 +203,21 @@ export default function RequestCreatePage() {
             </Col>
             <Col span={12}>
               <Form.Item name="TransactionTypeID" label="Loại Tờ trình" rules={[{ required: true }]}>
-                <Select placeholder="Chọn loại (CAPEX, OPEX...)">
+                <Select showSearch optionFilterProp="children" placeholder="Chọn loại (CAPEX, OPEX...)">
                   {txTypes.map(t => <Option key={t.id} value={t.id}>{t.TransactionTypeName}</Option>)}
                 </Select>
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item name="ApprovalTreeID" label="Cây phê duyệt" rules={[{ required: true }]}>
-                <Select placeholder="Chọn quy trình duyệt" onChange={onApprovalTreeChange}>
+                <Select showSearch optionFilterProp="children" placeholder="Chọn quy trình duyệt" onChange={onApprovalTreeChange}>
                   {approvalTrees.map(t => <Option key={t.id} value={t.id}>{t.TreeName}</Option>)}
                 </Select>
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item name="BudgetPeriodID" label="Nguồn Ngân sách" rules={[{ required: true }]}>
-                <Select placeholder="Chọn quỹ ngân sách" onChange={onBudgetPeriodChange}>
+                <Select showSearch optionFilterProp="children" placeholder="Chọn quỹ ngân sách" onChange={onBudgetPeriodChange}>
                   {budgetPeriods.map(b => <Option key={b.id || b.id} value={b.id || b.id}>{b.BudgetPeriodName || (b.Period?.PeriodName ? `${b.Period.PeriodName} - ${b.Budget?.BudgetName || ''}` : b.Budget?.BudgetName)}</Option>)}
                 </Select>
               </Form.Item>
