@@ -71,15 +71,17 @@ export class BudgetTransactionService {
     const available =
       Number(bp.AllocatedAmount) +
       Number(bp.AdjustmentAmount) -
-      Number(bp.EncumberedAmount) -
-      Number(bp.ExpendedAmount);
+      Number(bp.ReservedAmount) -
+      Number(bp.PayableAmount) -
+      Number(bp.AdvancedAmount) -
+      Number(bp.CommittedAmount);
 
     if (amount > available) {
       const policy = bp.OverBudgetPolicy || 'HARD_BLOCK';
       await this.policyService.handle(policy, bp, amount, available);
     }
 
-    bp.EncumberedAmount = Number(bp.EncumberedAmount) + amount;
+    bp.ReservedAmount = Number(bp.ReservedAmount) + amount; // FIXED BY SCRIPT
     await manager.save(bp);
 
     const txn = manager.create(BudgetTransaction, {
@@ -108,8 +110,8 @@ export class BudgetTransactionService {
     });
     if (!bp) throw new BadRequestException('Budget Period not found');
 
-    bp.EncumberedAmount = Number(bp.EncumberedAmount) - amount;
-    bp.ExpendedAmount = Number(bp.ExpendedAmount) + amount;
+    bp.ReservedAmount = Number(bp.ReservedAmount) - amount; // FIXED BY SCRIPT
+    bp.CommittedAmount = Number(bp.CommittedAmount) + amount; // FIXED BY SCRIPT
     await manager.save(bp);
 
     await manager.update(
@@ -135,7 +137,7 @@ export class BudgetTransactionService {
     });
     if (!bp) throw new BadRequestException('Budget Period not found');
 
-    bp.EncumberedAmount = Number(bp.EncumberedAmount) - amount;
+    bp.ReservedAmount = Number(bp.ReservedAmount) - amount; // FIXED BY SCRIPT
     await manager.save(bp);
 
     await manager.update(
@@ -166,9 +168,11 @@ export class BudgetTransactionService {
     if (amount < 0) {
       const available =
         Number(bp.AllocatedAmount) +
-        Number(bp.AdjustmentAmount) -
-        Number(bp.EncumberedAmount) -
-        Number(bp.ExpendedAmount);
+      Number(bp.AdjustmentAmount) -
+      Number(bp.ReservedAmount) -
+      Number(bp.PayableAmount) -
+      Number(bp.AdvancedAmount) -
+      Number(bp.CommittedAmount);
       if (Math.abs(amount) > available) {
         throw new BadRequestException(
           `Insufficient funds for adjustment. Available: ${available}, Required: ${Math.abs(amount)}`,

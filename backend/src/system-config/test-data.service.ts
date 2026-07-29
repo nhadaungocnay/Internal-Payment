@@ -572,8 +572,10 @@ export class TestDataService {
           BudgetID: `${budgetIdIT}`,
           PeriodID: `${periodId}`,
           AllocatedAmount: 500000000.0,
-          EncumberedAmount: 0,
-          ExpendedAmount: 0,
+          ReservedAmount: 0,
+          PayableAmount: 0,
+          AdvancedAmount: 0,
+          CommittedAmount: 0,
           CreatedAt: new Date(),
           UpdatedAt: new Date(),
         },
@@ -582,8 +584,10 @@ export class TestDataService {
           BudgetID: `${budgetIdMKT}`,
           PeriodID: `${periodId}`,
           AllocatedAmount: 300000000.0,
-          EncumberedAmount: 0,
-          ExpendedAmount: 0,
+          ReservedAmount: 0,
+          PayableAmount: 0,
+          AdvancedAmount: 0,
+          CommittedAmount: 0,
           CreatedAt: new Date(),
           UpdatedAt: new Date(),
         },
@@ -1154,7 +1158,7 @@ export class TestDataService {
       // Allocated: 500M, Adjustment: 70M (+50M change, +20M transfer), Expended: 30M
       await queryRunner.manager.update('BudgetPeriod', budgetPeriodId1, {
         AdjustmentAmount: 70000000.0,
-        ExpendedAmount: 30000000.0,
+        CommittedAmount: 30000000.0,
       });
 
       // Cập nhật số dư Kỳ ngân sách Marketing 2026 (sau khi seed điều chuyển -20M)

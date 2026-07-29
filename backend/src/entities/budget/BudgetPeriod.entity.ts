@@ -48,10 +48,16 @@ export class BudgetPeriod {
   AdjustmentAmount: number;
 
   @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })
-  EncumberedAmount: number;
+  ReservedAmount: number;
 
   @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })
-  ExpendedAmount: number;
+  PayableAmount: number;
+
+  @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })
+  AdvancedAmount: number;
+
+  @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })
+  CommittedAmount: number;
 
   @Column({ type: 'uuid', nullable: true })
   BudgetManagerID: string;

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
+import { Advance as AdvanceEntity } from '../../../entities/advance-payment/Advance.entity';
 import { Payment as PaymentEntity } from '../../../entities/advance-payment/Payment.entity';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
@@ -20,6 +21,10 @@ export class BudgetCommitExecutor implements WorkflowElementExecutor {
     const request = await manager.findOne(RequestEntity, {
       where: { TransactionNodeID: txn.id },
     });
+    const advance = await manager.findOne(AdvanceEntity, {
+      where: { TransactionNodeID: txn.id },
+      relations: { Request: true },
+    });
     const payment = await manager.findOne(PaymentEntity, {
       where: { TransactionNodeID: txn.id },
       relations: { Request: true },
@@ -27,10 +32,34 @@ export class BudgetCommitExecutor implements WorkflowElementExecutor {
 
     if (payment) {
       if (payment.Request?.BudgetPeriodID) {
+        if (payment.AdvanceClearingTransaction) {
+          const originalAdvance = await manager.findOne(AdvanceEntity, {
+            where: { RequestID: payment.RequestID },
+          });
+          const advAmt = Number(originalAdvance?.AdvanceAmount || 0);
+          await this.budgetReconcileService.commitAdvanceClearance(
+            manager,
+            payment.Request.BudgetPeriodID,
+            Number(payment.AccountantTotalAmount),
+            advAmt,
+            txn.id,
+            originalAdvance?.TransactionNodeID || ''
+          );
+        } else {
+          await this.budgetReconcileService.commitFund(
+            manager,
+            payment.Request.BudgetPeriodID,
+            Number(payment.AccountantTotalAmount),
+            txn.id,
+          );
+        }
+      }
+    } else if (advance) {
+      if (advance.Request?.BudgetPeriodID) {
         await this.budgetReconcileService.commitFund(
           manager,
-          payment.Request.BudgetPeriodID,
-          Number(payment.AccountantTotalAmount),
+          advance.Request.BudgetPeriodID,
+          Number(advance.AdvanceAmount),
           txn.id,
         );
       }

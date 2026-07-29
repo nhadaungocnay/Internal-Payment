@@ -23,35 +23,33 @@ export class BudgetReconcileService {
     const periods = await this.bpRepo.find({ where: { Active: true } });
 
     for (const bp of periods) {
-      const holdTx = await this.txRepo
-        .createQueryBuilder('tx')
-        .select('SUM(tx.Amount)', 'sum')
-        .where('tx.BudgetPeriodID = :id', { id: bp.id })
-        .andWhere('tx.Status = :status', { status: 'HOLD' })
-        .andWhere("tx.Calculation = '+'")
-        .getRawOne();
+      const getSum = async (status: string) => {
+        const res = await this.txRepo
+          .createQueryBuilder('tx')
+          .select('SUM(tx.Amount)', 'sum')
+          .where('tx.BudgetPeriodID = :id', { id: bp.id })
+          .andWhere('tx.Status = :status', { status })
+          .andWhere("tx.Calculation = '+'")
+          .getRawOne();
+        return Number(res?.sum || 0);
+      };
 
-      const sumHold = Number(holdTx?.sum || 0);
+      const sumPlan = await getSum('HOLD_PLAN');
+      const sumPayable = await getSum('HOLD_PAYABLE');
+      const sumAdvance = await getSum('HOLD_ADVANCE');
+      const sumCommit = await getSum('COMMITTED');
 
-      const commitTx = await this.txRepo
-        .createQueryBuilder('tx')
-        .select('SUM(tx.Amount)', 'sum')
-        .where('tx.BudgetPeriodID = :id', { id: bp.id })
-        .andWhere('tx.Status = :status', { status: 'COMMITTED' })
-        .andWhere("tx.Calculation = '+'")
-        .getRawOne();
-      const sumCommit = Number(commitTx?.sum || 0);
-
-      if (sumHold !== Number(bp.EncumberedAmount)) {
-        this.logger.error(
-          `[MISMATCH] BudgetPeriod ${bp.id}: EncumberedAmount is ${bp.EncumberedAmount}, but sum(HOLD) is ${sumHold}`,
-        );
+      if (sumPlan !== Number(bp.ReservedAmount)) {
+        this.logger.error(`[MISMATCH] BudgetPeriod ${bp.id}: ReservedAmount is ${bp.ReservedAmount}, but sum(HOLD_PLAN) is ${sumPlan}`);
       }
-
-      if (sumCommit !== Number(bp.ExpendedAmount)) {
-        this.logger.error(
-          `[MISMATCH] BudgetPeriod ${bp.id}: ExpendedAmount is ${bp.ExpendedAmount}, but sum(COMMITTED) is ${sumCommit}`,
-        );
+      if (sumPayable !== Number(bp.PayableAmount)) {
+        this.logger.error(`[MISMATCH] BudgetPeriod ${bp.id}: PayableAmount is ${bp.PayableAmount}, but sum(HOLD_PAYABLE) is ${sumPayable}`);
+      }
+      if (sumAdvance !== Number(bp.AdvancedAmount)) {
+        this.logger.error(`[MISMATCH] BudgetPeriod ${bp.id}: AdvancedAmount is ${bp.AdvancedAmount}, but sum(HOLD_ADVANCE) is ${sumAdvance}`);
+      }
+      if (sumCommit !== Number(bp.CommittedAmount)) {
+        this.logger.error(`[MISMATCH] BudgetPeriod ${bp.id}: CommittedAmount is ${bp.CommittedAmount}, but sum(COMMITTED) is ${sumCommit}`);
       }
     }
     this.logger.log('Budget Reconciliation Job completed');
@@ -64,6 +62,7 @@ export class BudgetReconcileService {
     referenceId: string,
     departmentId?: string,
     ownerId?: string,
+    holdType: 'PLAN' | 'PAYABLE' | 'ADVANCE' = 'PLAN',
   ): Promise<void> {
     const isSqlite =
       (manager.connection.options.type as any) === 'sqlite' ||
@@ -77,22 +76,35 @@ export class BudgetReconcileService {
     const available =
       Number(bp.AllocatedAmount) +
       Number(bp.AdjustmentAmount) -
-      Number(bp.EncumberedAmount) -
-      Number(bp.ExpendedAmount);
+      Number(bp.ReservedAmount) -
+      Number(bp.PayableAmount) -
+      Number(bp.AdvancedAmount) -
+      Number(bp.CommittedAmount);
     if (available < amount) {
       throw new BadRequestException(
         'Ngân sách khả dụng không đủ để tạm giữ (OverBudget)',
       );
     }
 
-    bp.EncumberedAmount = Number(bp.EncumberedAmount) + amount;
+    let statusStr = 'HOLD';
+    if (holdType === 'PLAN') {
+      bp.ReservedAmount = Number(bp.ReservedAmount) + amount;
+      statusStr = 'HOLD_PLAN';
+    } else if (holdType === 'PAYABLE') {
+      bp.PayableAmount = Number(bp.PayableAmount) + amount;
+      statusStr = 'HOLD_PAYABLE';
+    } else if (holdType === 'ADVANCE') {
+      bp.AdvancedAmount = Number(bp.AdvancedAmount) + amount;
+      statusStr = 'HOLD_ADVANCE';
+    }
+
     await manager.save(bp);
 
     const tx = manager.create(BudgetTransaction, {
       BudgetPeriodID: sanitizeUuid(periodId) as any,
       Amount: amount,
       Calculation: '+',
-      Status: 'HOLD',
+      Status: statusStr,
       ReferenceID: sanitizeUuid(referenceId) as any,
       ExecutingDepartmentID: sanitizeUuid(departmentId) as any,
       BudgetOwnerID: sanitizeUuid(ownerId) as any,
@@ -115,28 +127,32 @@ export class BudgetReconcileService {
     });
     if (!bp) throw new BadRequestException('BudgetPeriod not found');
 
-    const holdTx = await manager.findOne(BudgetTransaction, {
-      where: {
-        BudgetPeriodID: periodId,
-        Status: 'HOLD',
-        ReferenceID: referenceId,
-      },
-    });
+    const holdTx = await manager.createQueryBuilder(BudgetTransaction, 'tx')
+      .where('tx.BudgetPeriodID = :periodId', { periodId })
+      .andWhere('tx.ReferenceID = :referenceId', { referenceId })
+      .andWhere('tx.Status IN (:...statuses)', { statuses: ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'] })
+      .getOne();
 
     if (holdTx) {
-      // Release the full old hold amount and add the actual committed amount
-      bp.EncumberedAmount = Number(bp.EncumberedAmount) - Number(holdTx.Amount);
-      if (bp.EncumberedAmount < 0) bp.EncumberedAmount = 0;
-      bp.ExpendedAmount = Number(bp.ExpendedAmount) + amount;
+      if (holdTx.Status === 'HOLD_PLAN') {
+        bp.ReservedAmount = Number(bp.ReservedAmount) - Number(holdTx.Amount);
+        if (bp.ReservedAmount < 0) bp.ReservedAmount = 0;
+      } else if (holdTx.Status === 'HOLD_PAYABLE') {
+        bp.PayableAmount = Number(bp.PayableAmount) - Number(holdTx.Amount);
+        if (bp.PayableAmount < 0) bp.PayableAmount = 0;
+      } else if (holdTx.Status === 'HOLD_ADVANCE') {
+        bp.AdvancedAmount = Number(bp.AdvancedAmount) - Number(holdTx.Amount);
+        if (bp.AdvancedAmount < 0) bp.AdvancedAmount = 0;
+      }
+      
+      bp.CommittedAmount = Number(bp.CommittedAmount) + amount;
       await manager.save(bp);
 
-      // Update the transaction record directly to COMMITTED
       holdTx.Status = 'COMMITTED';
       holdTx.Amount = amount;
       await manager.save(holdTx);
     } else {
-      // Direct commit without previous hold
-      bp.ExpendedAmount = Number(bp.ExpendedAmount) + amount;
+      bp.CommittedAmount = Number(bp.CommittedAmount) + amount;
       await manager.save(bp);
 
       const tx = manager.create(BudgetTransaction, {
@@ -147,6 +163,61 @@ export class BudgetReconcileService {
         ReferenceID: sanitizeUuid(referenceId) as any,
       });
       await manager.save(tx);
+    }
+  }
+
+  async commitAdvanceClearance(
+    manager: EntityManager,
+    periodId: string,
+    totalPaymentAmount: number,
+    advancedAmountToClear: number,
+    referenceId: string, // the payment request ID
+    advanceTxId: string, // the transaction ID that held the advance
+  ): Promise<void> {
+    const isSqlite =
+      (manager.connection.options.type as any) === 'sqlite' ||
+      manager.connection.options.type === 'better-sqlite3';
+    const bp = await manager.findOne(BudgetPeriod, {
+      where: { id: periodId },
+      ...(isSqlite ? {} : { lock: { mode: 'pessimistic_write' } }),
+    });
+    if (!bp) throw new BadRequestException('BudgetPeriod not found');
+
+    // 1. Reduce AdvancedAmount by what was held initially
+    bp.AdvancedAmount = Number(bp.AdvancedAmount) - advancedAmountToClear;
+    if (bp.AdvancedAmount < 0) bp.AdvancedAmount = 0;
+
+    // 2. Increase CommittedAmount by the actual final total
+    bp.CommittedAmount = Number(bp.CommittedAmount) + totalPaymentAmount;
+
+    // 3. (Optional) if totalPaymentAmount > advancedAmountToClear, we already held the difference in Payable, so we need to release it.
+    const difference = totalPaymentAmount - advancedAmountToClear;
+    if (difference > 0) {
+      // Find the HOLD_PAYABLE for the difference
+      const payableTx = await manager.findOne(BudgetTransaction, {
+        where: {
+          BudgetPeriodID: periodId,
+          Status: 'HOLD_PAYABLE',
+          ReferenceID: referenceId,
+        },
+      });
+      if (payableTx) {
+        bp.PayableAmount = Number(bp.PayableAmount) - Number(payableTx.Amount);
+        if (bp.PayableAmount < 0) bp.PayableAmount = 0;
+        payableTx.Status = 'COMMITTED';
+        await manager.save(payableTx);
+      }
+    }
+    
+    await manager.save(bp);
+
+    // Update the original Advance hold to COMMITTED
+    const advTx = await manager.findOne(BudgetTransaction, { 
+      where: { ReferenceID: advanceTxId, Status: 'HOLD_ADVANCE' } 
+    });
+    if (advTx) {
+      advTx.Status = 'COMMITTED';
+      await manager.save(advTx);
     }
   }
 
@@ -165,19 +236,28 @@ export class BudgetReconcileService {
     });
     if (!bp) throw new BadRequestException('BudgetPeriod not found');
 
-    bp.EncumberedAmount = Number(bp.EncumberedAmount) - amount;
-    if (bp.EncumberedAmount < 0) bp.EncumberedAmount = 0;
-    await manager.save(bp);
+    const holdTx = await manager.createQueryBuilder(BudgetTransaction, 'tx')
+      .where('tx.BudgetPeriodID = :periodId', { periodId })
+      .andWhere('tx.ReferenceID = :referenceId', { referenceId })
+      .andWhere('tx.Status IN (:...statuses)', { statuses: ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'] })
+      .getOne();
 
-    await manager.update(
-      BudgetTransaction,
-      {
-        BudgetPeriodID: sanitizeUuid(periodId) as any,
-        Status: 'HOLD',
-        ReferenceID: sanitizeUuid(referenceId) as any,
-      },
-      { Status: 'CANCELLED' },
-    );
+    if (holdTx) {
+      if (holdTx.Status === 'HOLD_PLAN') {
+        bp.ReservedAmount = Number(bp.ReservedAmount) - amount;
+        if (bp.ReservedAmount < 0) bp.ReservedAmount = 0;
+      } else if (holdTx.Status === 'HOLD_PAYABLE') {
+        bp.PayableAmount = Number(bp.PayableAmount) - amount;
+        if (bp.PayableAmount < 0) bp.PayableAmount = 0;
+      } else if (holdTx.Status === 'HOLD_ADVANCE') {
+        bp.AdvancedAmount = Number(bp.AdvancedAmount) - amount;
+        if (bp.AdvancedAmount < 0) bp.AdvancedAmount = 0;
+      }
+      holdTx.Status = 'CANCELLED';
+      await manager.save(holdTx);
+    }
+
+    await manager.save(bp);
   }
 
   async adjustFund(

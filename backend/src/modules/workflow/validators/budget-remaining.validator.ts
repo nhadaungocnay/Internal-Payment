@@ -55,9 +55,12 @@ export class BudgetRemainingValidator implements WorkflowElementValidator {
     }
 
     const allocated = Number(bp.AllocatedAmount) || 0;
-    const encumbered = Number(bp.EncumberedAmount) || 0;
-    const expended = Number(bp.ExpendedAmount) || 0;
-    const available = allocated - (encumbered + expended);
+    const adjustment = Number(bp.AdjustmentAmount) || 0;
+    const reserved = Number(bp.ReservedAmount) || 0;
+    const payable = Number(bp.PayableAmount) || 0;
+    const advanced = Number(bp.AdvancedAmount) || 0;
+    const committed = Number(bp.CommittedAmount) || 0;
+    const available = (allocated + adjustment) - (reserved + payable + advanced + committed);
 
     if (amount > available) {
       const policy = bp.Budget?.DefaultOverBudgetPolicy || 'HARD_BLOCK';
