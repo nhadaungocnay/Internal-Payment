@@ -7,7 +7,6 @@ import Card from 'antd/es/card';
 import Button from 'antd/es/button';
 import Select from 'antd/es/select';
 import message from 'antd/es/message';
-import Space from 'antd/es/space';
 import InputNumber from 'antd/es/input-number';
 import Row from 'antd/es/row';
 import Col from 'antd/es/col';
@@ -93,44 +92,52 @@ export default function CreateBudgetChangePage() {
             {(fields, { add, remove }) => (
               <>
                 {fields.map(({ key, name, ...restField }) => (
-                  <Space key={key} style={{ display: 'flex', marginBottom: 8 }} align="baseline">
-                    <Form.Item
-                      {...restField}
-                      name={[name, 'ExpenseID']}
-                      rules={[{ required: true, message: 'Chọn chi phí' }]}
-                    >
-                      <Select 
-                        style={{ width: 400 }} 
-                        showSearch 
-                        placeholder="Chi phí điều chỉnh"
-                        optionFilterProp="label"
-                        options={expenses.map(e => ({ value: e.id || e.id, label: e.ExpenseName || e.ItemName }))}
-                      />
-                    </Form.Item>
+                  <Row key={key} gutter={[8, 8]} align="middle" style={{ marginBottom: 8 }}>
+                    <Col span={10}>
+                      <Form.Item
+                        {...restField}
+                        name={[name, 'ExpenseID']}
+                        rules={[{ required: true, message: 'Chọn chi phí' }]}
+                      >
+                        <Select 
+                          style={{ width: '100%' }} 
+                          showSearch 
+                          placeholder="Chi phí điều chỉnh"
+                          optionFilterProp="label"
+                          options={expenses.map(e => ({ value: e.id || e.id, label: e.ExpenseName || e.ItemName }))}
+                        />
+                      </Form.Item>
+                    </Col>
                     
-                    <Form.Item
-                      {...restField}
-                      name={[name, 'Calculation']}
-                      rules={[{ required: true, message: 'Chọn phép tính' }]}
-                    >
-                      <Select style={{ width: 150 }} placeholder="Phép tính" options={[{ value: '+', label: '+ Cấp thêm' }, { value: '-', label: '- Cắt giảm' }]} />
-                    </Form.Item>
+                    <Col span={5}>
+                      <Form.Item
+                        {...restField}
+                        name={[name, 'Calculation']}
+                        rules={[{ required: true, message: 'Chọn phép tính' }]}
+                      >
+                        <Select style={{ width: '100%' }} placeholder="Phép tính" options={[{ value: '+', label: '+ Cấp thêm' }, { value: '-', label: '- Cắt giảm' }]} />
+                      </Form.Item>
+                    </Col>
 
-                    <Form.Item
-                      {...restField}
-                      name={[name, 'Amount']}
-                      rules={[{ required: true, message: 'Nhập số tiền' }]}
-                    >
-                      <InputNumber 
-                        style={{ width: 200 }} 
-                        placeholder="Số tiền (VNĐ)" 
-                        formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                        parser={value => value?.replace(/\$\s?|(,*)/g, '') as any}
-                      />
-                    </Form.Item>
+                    <Col span={7}>
+                      <Form.Item
+                        {...restField}
+                        name={[name, 'Amount']}
+                        rules={[{ required: true, message: 'Nhập số tiền' }]}
+                      >
+                        <InputNumber 
+                          style={{ width: '100%' }} 
+                          placeholder="Số tiền (VNĐ)" 
+                          formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                          parser={value => value?.replace(/\$\s?|(,*)/g, '') as any}
+                        />
+                      </Form.Item>
+                    </Col>
 
-                    <MinusCircleOutlined onClick={() => remove(name)} style={{ color: 'red' }} />
-                  </Space>
+                    <Col span={2} style={{ textAlign: 'center' }}>
+                      <MinusCircleOutlined onClick={() => remove(name)} style={{ color: 'red' }} />
+                    </Col>
+                  </Row>
                 ))}
                 <Form.Item>
                   <Button type="dashed" onClick={() => add()} block icon={<PlusOutlined />}>

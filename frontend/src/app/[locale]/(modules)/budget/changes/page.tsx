@@ -12,7 +12,7 @@ import Drawer from 'antd/es/drawer';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Select from 'antd/es/select';
-import { PlusOutlined, DeleteOutlined, EyeOutlined, FilterOutlined } from '@ant-design/icons';
+import { PlusOutlined, DeleteOutlined, FilterOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/axios';
 import useSWR from 'swr';
@@ -60,17 +60,8 @@ export default function BudgetChangeListPage() {
       const color = status === 'APPROVED' ? 'green' : status === 'DRAFT' ? 'default' : status === 'REJECTED' ? 'red' : 'blue';
       return <Tag color={color}>{status}</Tag>;
     }},
-    { title: 'Ngày tạo', dataIndex: 'CreatedAt', key: 'CreatedAt', render: (d: any) => d ? new Date(d).toLocaleDateString() : 'N/A' },
+    { title: 'Ngân sách', key: 'BudgetPeriodID', render: (_: any, record: any) => record.BudgetPeriodID || 'N/A' },
     { title: 'Tổng điều chỉnh', dataIndex: 'Amount', key: 'Amount', render: (val: any) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') },
-    {
-      title: 'Hành động',
-      key: 'action',
-      render: (_: any, record: any) => (
-        <Space size="middle">
-          <Button type="link" icon={<EyeOutlined />} onClick={() => router.push(`/budget/changes/${record.id}`)}>Xem</Button>
-        </Space>
-      ),
-    },
   ];
 
   return (
@@ -126,6 +117,10 @@ export default function BudgetChangeListPage() {
           rowKey="id" 
           loading={loading}
           rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
+          onRow={(record) => ({
+            onClick: () => router.push(`/budget/changes/${record.id}`),
+            style: { cursor: 'pointer' },
+          })}
         />
       </Card>
     </div>

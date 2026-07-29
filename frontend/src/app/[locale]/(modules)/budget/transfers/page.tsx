@@ -11,7 +11,7 @@ import Drawer from 'antd/es/drawer';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Select from 'antd/es/select';
-import { PlusOutlined, EyeOutlined, FilterOutlined } from '@ant-design/icons';
+import { PlusOutlined, FilterOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 
 import useSWR from 'swr';
@@ -48,17 +48,9 @@ export default function BudgetTransferListPage() {
       const color = status === 'APPROVED' ? 'green' : status === 'DRAFT' ? 'default' : status === 'REJECTED' ? 'red' : 'blue';
       return <Tag color={color}>{status}</Tag>;
     }},
-    { title: 'Ngày tạo', dataIndex: 'CreatedAt', key: 'CreatedAt', render: (d: any) => d ? new Date(d).toLocaleDateString() : 'N/A' },
+    { title: 'Ngân sách nguồn', key: 'SourceBudgetPeriodID', render: (_: any, record: any) => record.SourceBudgetPeriodID || 'N/A' },
+    { title: 'Ngân sách đích', key: 'DestinationBudgetPeriodID', render: (_: any, record: any) => record.DestinationBudgetPeriodID || 'N/A' },
     { title: 'Tổng tiền chuyển', dataIndex: 'SourceAmount', key: 'SourceAmount', render: (val: any) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') },
-    {
-      title: 'Hành động',
-      key: 'action',
-      render: (_: any, record: any) => (
-        <Space size="middle">
-          <Button type="link" icon={<EyeOutlined />} onClick={() => router.push(`/budget/transfers/${record.id}`)}>Xem</Button>
-        </Space>
-      ),
-    },
   ];
 
   return (
@@ -109,6 +101,10 @@ export default function BudgetTransferListPage() {
           rowKey="id" 
           loading={loading}
           rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
+          onRow={(record) => ({
+            onClick: () => router.push(`/budget/transfers/${record.id}`),
+            style: { cursor: 'pointer' },
+          })}
         />
       </Card>
     </div>
