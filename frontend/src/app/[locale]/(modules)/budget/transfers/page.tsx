@@ -1,27 +1,23 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Table from 'antd/es/table';
 import Card from 'antd/es/card';
 import Button from 'antd/es/button';
 import Space from 'antd/es/space';
 import message from 'antd/es/message';
-import Popconfirm from 'antd/es/popconfirm';
 import Tag from 'antd/es/tag';
 import Drawer from 'antd/es/drawer';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Select from 'antd/es/select';
-import { PlusOutlined, DeleteOutlined, EyeOutlined, FilterOutlined } from '@ant-design/icons';
+import { PlusOutlined, EyeOutlined, FilterOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
-import api from '@/lib/axios';
 
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
-const { Option } = Select;
 
 export default function BudgetTransferListPage() {
-  
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [filterParams, setFilterParams] = useState<any>({});
@@ -44,18 +40,15 @@ export default function BudgetTransferListPage() {
   const [filterForm] = Form.useForm();
   const router = useRouter();
 
-  
-
-  
-
   const columns = [
+    { title: 'Mã giao dịch', key: 'TransactionSEQ', render: (_: any, record: any) => record.transactionNode?.TransactionSEQ || 'N/A' },
     { title: 'Tiêu đề', dataIndex: 'Title', key: 'Title' },
     { title: 'Trạng thái', key: 'Status', render: (_: any, record: any) => {
-      const status = record.transactionNode?.CurrentStatus || 'N/A';
+      const status = record.transactionNode?.StatusName || record.transactionNode?.StatusCode || 'N/A';
       const color = status === 'APPROVED' ? 'green' : status === 'DRAFT' ? 'default' : status === 'REJECTED' ? 'red' : 'blue';
       return <Tag color={color}>{status}</Tag>;
     }},
-    { title: 'Ngày tạo', dataIndex: 'CreatedDate', key: 'CreatedDate', render: (d: any) => new Date(d).toLocaleDateString() },
+    { title: 'Ngày tạo', dataIndex: 'CreatedAt', key: 'CreatedAt', render: (d: any) => d ? new Date(d).toLocaleDateString() : 'N/A' },
     { title: 'Tổng tiền chuyển', dataIndex: 'SourceAmount', key: 'SourceAmount', render: (val: any) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') },
     {
       title: 'Hành động',
@@ -99,12 +92,12 @@ export default function BudgetTransferListPage() {
             <Input placeholder="Nhập từ khóa tìm kiếm..." />
           </Form.Item>
           <Form.Item name="status" label="Trạng thái">
-            <Select placeholder="Chọn trạng thái" allowClear>
-              <Option value="DRAFT">DRAFT</Option>
-              <Option value="SUBMITTED">SUBMITTED</Option>
-              <Option value="APPROVED">APPROVED</Option>
-              <Option value="REJECTED">REJECTED</Option>
-            </Select>
+            <Select placeholder="Chọn trạng thái" allowClear options={[
+              { value: 'DRAFT', label: 'DRAFT' },
+              { value: 'SUBMITTED', label: 'SUBMITTED' },
+              { value: 'APPROVED', label: 'APPROVED' },
+              { value: 'REJECTED', label: 'REJECTED' },
+            ]} />
           </Form.Item>
         </Form>
       </Drawer>

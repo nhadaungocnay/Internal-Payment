@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Table from 'antd/es/table';
 import Card from 'antd/es/card';
 import Button from 'antd/es/button';
@@ -17,8 +17,6 @@ import { useRouter } from 'next/navigation';
 import api from '@/lib/axios';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
-
-const { Option } = Select;
 
 export default function BudgetChangeListPage() {
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
@@ -56,12 +54,13 @@ export default function BudgetChangeListPage() {
   };
 
   const columns = [
+    { title: 'Mã giao dịch', dataIndex: 'TransactionSEQ', key: 'TransactionSEQ' },
     { title: 'Tiêu đề', dataIndex: 'Title', key: 'Title' },
     { title: 'Trạng thái', dataIndex: 'Status', key: 'Status', render: (status: string) => {
       const color = status === 'APPROVED' ? 'green' : status === 'DRAFT' ? 'default' : status === 'REJECTED' ? 'red' : 'blue';
       return <Tag color={color}>{status}</Tag>;
     }},
-    { title: 'Ngày tạo', dataIndex: 'CreatedDate', key: 'CreatedDate', render: (d: any) => new Date(d).toLocaleDateString() },
+    { title: 'Ngày tạo', dataIndex: 'CreatedAt', key: 'CreatedAt', render: (d: any) => d ? new Date(d).toLocaleDateString() : 'N/A' },
     { title: 'Tổng điều chỉnh', dataIndex: 'Amount', key: 'Amount', render: (val: any) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') },
     {
       title: 'Hành động',
@@ -110,12 +109,12 @@ export default function BudgetChangeListPage() {
             <Input placeholder="Nhập từ khóa tìm kiếm..." />
           </Form.Item>
           <Form.Item name="status" label="Trạng thái">
-            <Select placeholder="Chọn trạng thái" allowClear>
-              <Option value="DRAFT">DRAFT</Option>
-              <Option value="SUBMITTED">SUBMITTED</Option>
-              <Option value="APPROVED">APPROVED</Option>
-              <Option value="REJECTED">REJECTED</Option>
-            </Select>
+            <Select placeholder="Chọn trạng thái" allowClear options={[
+              { value: 'DRAFT', label: 'DRAFT' },
+              { value: 'SUBMITTED', label: 'SUBMITTED' },
+              { value: 'APPROVED', label: 'APPROVED' },
+              { value: 'REJECTED', label: 'REJECTED' },
+            ]} />
           </Form.Item>
         </Form>
       </Drawer>
