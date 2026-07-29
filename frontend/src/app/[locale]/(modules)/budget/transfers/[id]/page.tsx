@@ -8,7 +8,6 @@ import Button from 'antd/es/button';
 import Select from 'antd/es/select';
 import message from 'antd/es/message';
 import Space from 'antd/es/space';
-import InputNumber from 'antd/es/input-number';
 import Row from 'antd/es/row';
 import Col from 'antd/es/col';
 import Tag from 'antd/es/tag';
@@ -29,15 +28,12 @@ export default function ViewBudgetTransferPage() {
   const params = useParams();
   const id = params?.id as string;
 
-
   const [transactionNodeId, setTransactionNodeId] = useState<string>('');
   const [isWfOpen, setIsWfOpen] = useState(false);
   const [isChangeLogOpen, setIsChangeLogOpen] = useState(false);
 
   const [actionLoading, setActionLoading] = useState(false);
   const [availableTransitions, setAvailableTransitions] = useState<any[]>([]);
-  const [employees, setEmployees] = useState<any[]>([]);
-  const [approvalTrees, setApprovalTrees] = useState<any[]>([]);
 
   const { data: periods = [] } = useSWR<any[]>('/v1/budgets/periods', fetcher);
   const { data: expenses = [] } = useSWR<any[]>('/expense/items?withDeleted=true', fetcher);
@@ -54,29 +50,6 @@ export default function ViewBudgetTransferPage() {
       setTransactionNodeId(txNode.id);
     }
   }, [txNode]);
-
-  useEffect(() => {
-    fetchEmployees();
-    fetchApprovalTrees();
-  }, []);
-
-  const fetchEmployees = async () => {
-    try {
-      const res = await api.get('/org/employees', { params: { active: true } });
-      setEmployees(res.data.items || res.data || []);
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const fetchApprovalTrees = async () => {
-    try {
-      const res = await api.get('/approval/trees', { params: { active: true, isTemplate: false } });
-      setApprovalTrees(res.data?.data || res.data || []);
-    } catch (e) {
-      console.error(e);
-    }
-  };
 
   useEffect(() => {
     if (transferData) {
@@ -163,20 +136,10 @@ export default function ViewBudgetTransferPage() {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item label="Cây phê duyệt">
-                <Input value={approvalTrees.find(t => (t.id || t.id) === txNode?.ApprovalTreeID)?.TreeName || 'N/A'} disabled />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
               <Form.Item name="SourceBudgetPeriodID" label="Quỹ nguồn (Từ Quỹ)">
                 <Select>
                   {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
                 </Select>
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item label="Người đề nghị">
-                <Input value={employees.find(e => (e.id || e.id) === txNode?.CreatedBy)?.EmployeeName || txNode?.CreatedBy || 'N/A'} disabled />
               </Form.Item>
             </Col>
             <Col span={12}>
