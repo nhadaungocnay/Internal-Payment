@@ -68,7 +68,7 @@ export default function CreateBudgetTransferPage() {
                   {({ getFieldValue }) => {
                     const details = getFieldValue('details') || [];
                     const total = details.reduce((sum: number, item: any) => sum + (Number(item?.Amount) || 0), 0);
-                    return <span className="text-lg font-semibold text-blue-600">{total.toLocaleString()} VNĐ</span>;
+                    return <span className="text-lg font-semibold text-blue-600 tabular-nums">{total.toLocaleString()} VNĐ</span>;
                   }}
                 </Form.Item>
               </Form.Item>

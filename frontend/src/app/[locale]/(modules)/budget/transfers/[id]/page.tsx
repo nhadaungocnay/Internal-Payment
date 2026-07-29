@@ -20,8 +20,6 @@ import TransactionProgressCard from '@/components/shared/Transaction/Transaction
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import { HistoryOutlined } from '@ant-design/icons';
 
-const { Option } = Select;
-
 export default function ViewBudgetTransferPage() {
   const [form] = Form.useForm();
   const router = useRouter();
@@ -137,21 +135,25 @@ export default function ViewBudgetTransferPage() {
             </Col>
             <Col span={12}>
               <Form.Item name="SourceBudgetPeriodID" label="Quỹ nguồn (Từ Quỹ)">
-                <Select>
-                  {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
-                </Select>
+                <Select
+                  showSearch
+                  optionFilterProp="label"
+                  options={periods.map(p => ({ value: p.id, label: p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}` }))}
+                />
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item name="DestinationBudgetPeriodID" label="Quỹ đích (Đến Quỹ)">
-                <Select>
-                  {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
-                </Select>
+                <Select
+                  showSearch
+                  optionFilterProp="label"
+                  options={periods.map(p => ({ value: p.id, label: p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}` }))}
+                />
               </Form.Item>
             </Col>
             <Col span={24}>
               <Form.Item label="Tổng tiền">
-                <div className="text-xl font-bold text-blue-600">
+                <div className="text-xl font-bold text-blue-600 tabular-nums">
                   {Number(transferData?.details?.reduce((sum: number, item: any) => sum + (Number(item?.Amount) || 0), 0) || 0).toLocaleString()} VNĐ
                 </div>
                 {transferData?.TotalAmountText && (

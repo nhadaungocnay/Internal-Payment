@@ -58,7 +58,7 @@ export default function BudgetTransferListPage() {
     }},
     { title: 'Ngân sách nguồn', key: 'SourceBudgetPeriodID', render: (_: any, record: any) => getPeriodName(periods, record.SourceBudgetPeriodID) },
     { title: 'Ngân sách đích', key: 'DestinationBudgetPeriodID', render: (_: any, record: any) => getPeriodName(periods, record.DestinationBudgetPeriodID) },
-    { title: 'Tổng tiền chuyển', dataIndex: 'SourceAmount', key: 'SourceAmount', render: (val: any) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') },
+    { title: 'Tổng tiền chuyển', dataIndex: 'SourceAmount', key: 'SourceAmount', render: (val: any) => <span className="tabular-nums">{`${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}</span>, className: 'text-right' },
   ];
 
   return (

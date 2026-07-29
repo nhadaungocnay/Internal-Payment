@@ -68,7 +68,7 @@ export default function CreateBudgetChangePage() {
                       const val = Number(item?.Amount || 0);
                       return sum + (item?.Calculation === '-' ? -val : val);
                     }, 0);
-                    return <span className="text-lg font-semibold text-blue-600">{total.toLocaleString()} VNĐ</span>;
+                    return <span className="text-lg font-semibold text-blue-600 tabular-nums">{total.toLocaleString()} VNĐ</span>;
                   }}
                 </Form.Item>
               </Form.Item>

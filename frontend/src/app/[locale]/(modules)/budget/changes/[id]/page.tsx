@@ -20,8 +20,6 @@ import TransactionProgressCard from '@/components/shared/Transaction/Transaction
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import { HistoryOutlined } from '@ant-design/icons';
 
-const { Option } = Select;
-
 export default function ViewBudgetChangePage() {
   const [form] = Form.useForm();
   const router = useRouter();
@@ -137,14 +135,16 @@ export default function ViewBudgetChangePage() {
                 </Col>
                 <Col span={12}>
                   <Form.Item name="BudgetPeriodID" label="Quỹ bị điều chỉnh">
-                    <Select>
-                      {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
-                    </Select>
+                    <Select
+                      showSearch
+                      optionFilterProp="label"
+                      options={periods.map(p => ({ value: p.id, label: p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}` }))}
+                    />
                   </Form.Item>
                 </Col>
                 <Col span={24}>
                   <Form.Item label="Tổng tiền">
-                    <div className="text-xl font-bold text-blue-600">
+                    <div className="text-xl font-bold text-blue-600 tabular-nums">
                       {(() => {
                         const details = changeData?.details || [];
                         const total = details.reduce((sum: number, item: any) => {
