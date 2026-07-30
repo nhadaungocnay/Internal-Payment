@@ -5,6 +5,7 @@ import { Role } from '../entities/core/Role.entity';
 import { User } from '../entities/core/User.entity';
 import { UserRole } from '../entities/core/UserRole.entity';
 import { StatusCategory } from '../entities/workflow/StatusCategory.entity';
+import { WorkflowScriptRegistry } from '../entities/workflow/WorkflowScriptRegistry.entity';
 import { AppMenu } from '../entities/core/AppMenu.entity';
 import { ModelAccess } from '../entities/core/ModelAccess.entity';
 import { SystemConfig } from '../entities/core/SystemConfig.entity';
@@ -273,6 +274,41 @@ export class SystemSeedService implements OnApplicationBootstrap {
           });
           await manager.save(StatusCategory, newCat);
           this.logger.log(`Seeded Status Category: ${cat.CategoryCode}`);
+        }
+      }
+
+      // 3.1 Seed WorkflowScriptRegistry system rules
+      const scriptRegistryItems = [
+        // Conditions
+        { id: 'd0000000-0000-0000-0000-000000000001', ScriptCode: 'CONDITION_APPROVAL_APPROVE', ScriptName: 'Điều kiện phê duyệt đạt', ScriptType: 'CONDITION' },
+        { id: 'd0000000-0000-0000-0000-000000000002', ScriptCode: 'CONDITION_APPROVAL_REJECT', ScriptName: 'Điều kiện phê duyệt không đạt', ScriptType: 'CONDITION' },
+        // Validators
+        { id: 'd0000000-0000-0000-0000-000000000003', ScriptCode: 'BUDGET_REMAINING_VALIDATOR', ScriptName: 'Kiểm tra ngân sách còn lại', ScriptType: 'VALIDATOR' },
+        // Post-functions
+        { id: 'd0000000-0000-0000-0000-000000000004', ScriptCode: 'BUDGET_HOLD', ScriptName: 'Giữ ngân sách', ScriptType: 'POST_FUNCTION' },
+        { id: 'd0000000-0000-0000-0000-000000000005', ScriptCode: 'BUDGET_COMMIT', ScriptName: 'Chi ngân sách', ScriptType: 'POST_FUNCTION' },
+        { id: 'd0000000-0000-0000-0000-000000000006', ScriptCode: 'BUDGET_CANCEL', ScriptName: 'Hủy ngân sách', ScriptType: 'POST_FUNCTION' },
+        { id: 'd0000000-0000-0000-0000-000000000007', ScriptCode: 'BUDGET_ADJUST', ScriptName: 'Điều chỉnh ngân sách', ScriptType: 'POST_FUNCTION' },
+        { id: 'd0000000-0000-0000-0000-000000000008', ScriptCode: 'BUDGET_TRANSFER', ScriptName: 'Điều chuyển ngân sách', ScriptType: 'POST_FUNCTION' },
+        { id: 'd0000000-0000-0000-0000-000000000009', ScriptCode: 'ASSIGN_TO_FIELD', ScriptName: 'Gán người duyệt', ScriptType: 'POST_FUNCTION' },
+        { id: 'd0000000-0000-0000-0000-00000000000a', ScriptCode: 'APPROVAL_TRANSITION', ScriptName: 'Chuyển bước phê duyệt', ScriptType: 'POST_FUNCTION' },
+      ];
+
+      for (const item of scriptRegistryItems) {
+        const exists = await manager.findOne(WorkflowScriptRegistry, {
+          where: { ScriptCode: item.ScriptCode },
+        });
+        if (!exists) {
+          const newItem = manager.create(WorkflowScriptRegistry, {
+            id: item.id,
+            ScriptCode: item.ScriptCode,
+            ScriptName: item.ScriptName,
+            ScriptType: item.ScriptType,
+            IsSystem: true,
+            Active: true,
+          });
+          await manager.save(WorkflowScriptRegistry, newItem);
+          this.logger.log(`Seeded WorkflowScriptRegistry: ${item.ScriptCode}`);
         }
       }
 

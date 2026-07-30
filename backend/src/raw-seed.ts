@@ -122,6 +122,36 @@ async function seed() {
     }
   }
 
+  // 5. Seed WorkflowScriptRegistry system rules
+  console.log('Seeding workflow script registry...');
+  const scriptRegistryItems = [
+    // Conditions
+    { id: 'd0000000-0000-0000-0000-000000000001', ScriptCode: 'CONDITION_APPROVAL_APPROVE', ScriptName: 'Điều kiện phê duyệt đạt', ScriptType: 'CONDITION' },
+    { id: 'd0000000-0000-0000-0000-000000000002', ScriptCode: 'CONDITION_APPROVAL_REJECT', ScriptName: 'Điều kiện phê duyệt không đạt', ScriptType: 'CONDITION' },
+    // Validators
+    { id: 'd0000000-0000-0000-0000-000000000003', ScriptCode: 'BUDGET_REMAINING_VALIDATOR', ScriptName: 'Kiểm tra ngân sách còn lại', ScriptType: 'VALIDATOR' },
+    // Post-functions
+    { id: 'd0000000-0000-0000-0000-000000000004', ScriptCode: 'BUDGET_HOLD', ScriptName: 'Giữ ngân sách', ScriptType: 'POST_FUNCTION' },
+    { id: 'd0000000-0000-0000-0000-000000000005', ScriptCode: 'BUDGET_COMMIT', ScriptName: 'Chi ngân sách', ScriptType: 'POST_FUNCTION' },
+    { id: 'd0000000-0000-0000-0000-000000000006', ScriptCode: 'BUDGET_CANCEL', ScriptName: 'Hủy ngân sách', ScriptType: 'POST_FUNCTION' },
+    { id: 'd0000000-0000-0000-0000-000000000007', ScriptCode: 'BUDGET_ADJUST', ScriptName: 'Điều chỉnh ngân sách', ScriptType: 'POST_FUNCTION' },
+    { id: 'd0000000-0000-0000-0000-000000000008', ScriptCode: 'BUDGET_TRANSFER', ScriptName: 'Điều chuyển ngân sách', ScriptType: 'POST_FUNCTION' },
+    { id: 'd0000000-0000-0000-0000-000000000009', ScriptCode: 'ASSIGN_TO_FIELD', ScriptName: 'Gán người duyệt', ScriptType: 'POST_FUNCTION' },
+    { id: 'd0000000-0000-0000-0000-00000000000a', ScriptCode: 'APPROVAL_TRANSITION', ScriptName: 'Chuyển bước phê duyệt', ScriptType: 'POST_FUNCTION' },
+  ];
+
+  for (const item of scriptRegistryItems) {
+    const exists = db
+      .prepare('SELECT id FROM WorkflowScriptRegistry WHERE ScriptCode = ?')
+      .get(item.ScriptCode);
+    if (!exists) {
+      db.prepare(
+        'INSERT INTO WorkflowScriptRegistry (id, ScriptCode, ScriptName, ScriptType, IsSystem, Active) VALUES (?, ?, ?, ?, 1, 1)'
+      ).run(item.id, item.ScriptCode, item.ScriptName, item.ScriptType);
+      console.log(`WorkflowScriptRegistry ${item.ScriptCode} created.`);
+    }
+  }
+
   db.close();
 }
 
