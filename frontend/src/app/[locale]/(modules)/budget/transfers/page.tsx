@@ -1,21 +1,18 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Table from 'antd/es/table';
 import Card from 'antd/es/card';
 import Button from 'antd/es/button';
 import Space from 'antd/es/space';
 import message from 'antd/es/message';
 import Tag from 'antd/es/tag';
-import Drawer from 'antd/es/drawer';
-import Form from 'antd/es/form';
-import Input from 'antd/es/input';
-import Select from 'antd/es/select';
-import { PlusOutlined, FilterOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
-
+import api from '@/lib/axios';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
+import DynamicFilter, { FilterFieldConfig } from '@/components/shared/DynamicFilter/DynamicFilter';
 
 function getPeriodName(periods: any[], id: string): string {
   const p = periods.find(x => x.id === id);
@@ -25,8 +22,24 @@ function getPeriodName(periods: any[], id: string): string {
 
 export default function BudgetTransferListPage() {
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [filterParams, setFilterParams] = useState<any>({});
+  const [filterParams, setFilterParams] = useState<any>({ search: '', page: 1, limit: 10, filters: '' });
+  const [transferFilterConfig, setTransferFilterConfig] = useState<FilterFieldConfig[]>([]);
+  const router = useRouter();
+
+  useEffect(() => {
+    const fetchFilterConfig = async () => {
+      try {
+        const res = await api.get('/v1/system-config/BUDGET_TRANSFER_FILTER');
+        const configStr = res?.data?.ConfigValue || res?.data?.data?.ConfigValue;
+        if (configStr) {
+          setTransferFilterConfig(JSON.parse(configStr));
+        }
+      } catch (err) {
+        console.error('Failed to load filter config', err);
+      }
+    };
+    fetchFilterConfig();
+  }, []);
 
   const qs = new URLSearchParams(
     Object.entries(filterParams || {}).reduce((acc: Record<string, string>, [key, value]) => {
@@ -45,8 +58,6 @@ export default function BudgetTransferListPage() {
   if (error) {
     message.error(error.response?.data?.message || 'Lỗi khi tải dữ liệu');
   }
-  const [filterForm] = Form.useForm();
-  const router = useRouter();
 
   const columns = [
     { title: 'Mã giao dịch', key: 'TransactionSEQ', render: (_: any, record: any) => record.transactionNode?.TransactionSEQ || 'N/A' },
@@ -66,41 +77,20 @@ export default function BudgetTransferListPage() {
       <div className="flex justify-between items-center mb-4">
         <h1 className="text-2xl font-bold">Danh sách Điều chuyển Ngân sách</h1>
         <Space>
-          <Button icon={<FilterOutlined />} onClick={() => setIsFilterOpen(true)}>
-            Bộ lọc
-          </Button>
+          <DynamicFilter 
+            config={transferFilterConfig} 
+            onChange={(filters) => {
+              setFilterParams((prev: any) => {
+                if (prev.filters === filters) return prev;
+                return { ...prev, filters, page: 1 };
+              });
+            }}
+          />
           <Button type="primary" icon={<PlusOutlined />} onClick={() => router.push('/budget/transfers/create')}>
             Tạo mới
           </Button>
         </Space>
       </div>
-
-      <Drawer
-        title="Bộ lọc điều chuyển"
-        placement="right"
-        onClose={() => setIsFilterOpen(false)}
-        open={isFilterOpen}
-        extra={
-          <Space>
-            <Button onClick={() => { filterForm.resetFields(); setFilterParams({}); }}>Xóa bộ lọc</Button>
-            <Button type="primary" onClick={() => { setFilterParams(filterForm.getFieldsValue()); setIsFilterOpen(false); }}>Áp dụng</Button>
-          </Space>
-        }
-      >
-        <Form form={filterForm} layout="vertical">
-          <Form.Item name="search" label="Từ khóa (Tiêu đề/Mã)">
-            <Input placeholder="Nhập từ khóa tìm kiếm..." />
-          </Form.Item>
-          <Form.Item name="status" label="Trạng thái">
-            <Select placeholder="Chọn trạng thái" allowClear options={[
-              { value: 'DRAFT', label: 'DRAFT' },
-              { value: 'SUBMITTED', label: 'SUBMITTED' },
-              { value: 'APPROVED', label: 'APPROVED' },
-              { value: 'REJECTED', label: 'REJECTED' },
-            ]} />
-          </Form.Item>
-        </Form>
-      </Drawer>
 
       <Card>
         <Table 

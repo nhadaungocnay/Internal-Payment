@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Table from 'antd/es/table';
 import Card from 'antd/es/card';
 import Button from 'antd/es/button';
@@ -8,15 +8,12 @@ import Space from 'antd/es/space';
 import message from 'antd/es/message';
 import Popconfirm from 'antd/es/popconfirm';
 import Tag from 'antd/es/tag';
-import Drawer from 'antd/es/drawer';
-import Form from 'antd/es/form';
-import Input from 'antd/es/input';
-import Select from 'antd/es/select';
-import { PlusOutlined, DeleteOutlined, FilterOutlined } from '@ant-design/icons';
+import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/axios';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
+import DynamicFilter, { FilterFieldConfig } from '@/components/shared/DynamicFilter/DynamicFilter';
 
 function getPeriodName(periods: any[], id: string): string {
   const p = periods.find(x => x.id === id);
@@ -26,10 +23,24 @@ function getPeriodName(periods: any[], id: string): string {
 
 export default function BudgetChangeListPage() {
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [filterParams, setFilterParams] = useState<any>({});
-  const [filterForm] = Form.useForm();
+  const [filterParams, setFilterParams] = useState<any>({ search: '', page: 1, limit: 10, filters: '' });
+  const [changeFilterConfig, setChangeFilterConfig] = useState<FilterFieldConfig[]>([]);
   const router = useRouter();
+
+  useEffect(() => {
+    const fetchFilterConfig = async () => {
+      try {
+        const res = await api.get('/v1/system-config/BUDGET_CHANGE_FILTER');
+        const configStr = res?.data?.ConfigValue || res?.data?.data?.ConfigValue;
+        if (configStr) {
+          setChangeFilterConfig(JSON.parse(configStr));
+        }
+      } catch (err) {
+        console.error('Failed to load filter config', err);
+      }
+    };
+    fetchFilterConfig();
+  }, []);
 
   const qs = new URLSearchParams(
     Object.entries(filterParams).reduce((acc: Record<string, string>, [key, value]) => {
@@ -91,41 +102,20 @@ export default function BudgetChangeListPage() {
               <Button danger icon={<DeleteOutlined />}>Xóa đã chọn</Button>
             </Popconfirm>
           )}
-          <Button icon={<FilterOutlined />} onClick={() => setIsFilterOpen(true)}>
-            Bộ lọc
-          </Button>
+          <DynamicFilter 
+            config={changeFilterConfig} 
+            onChange={(filters) => {
+              setFilterParams((prev: any) => {
+                if (prev.filters === filters) return prev;
+                return { ...prev, filters, page: 1 };
+              });
+            }}
+          />
           <Button type="primary" icon={<PlusOutlined />} onClick={() => router.push('/budget/changes/create')}>
             Tạo mới
           </Button>
         </Space>
       </div>
-
-      <Drawer
-        title="Bộ lọc điều chỉnh"
-        placement="right"
-        onClose={() => setIsFilterOpen(false)}
-        open={isFilterOpen}
-        extra={
-          <Space>
-            <Button onClick={() => { filterForm.resetFields(); setFilterParams({}); }}>Xóa bộ lọc</Button>
-            <Button type="primary" onClick={() => { setFilterParams(filterForm.getFieldsValue()); setIsFilterOpen(false); }}>Áp dụng</Button>
-          </Space>
-        }
-      >
-        <Form form={filterForm} layout="vertical">
-          <Form.Item name="search" label="Từ khóa (Tiêu đề/Mã)">
-            <Input placeholder="Nhập từ khóa tìm kiếm..." />
-          </Form.Item>
-          <Form.Item name="status" label="Trạng thái">
-            <Select placeholder="Chọn trạng thái" allowClear options={[
-              { value: 'DRAFT', label: 'DRAFT' },
-              { value: 'SUBMITTED', label: 'SUBMITTED' },
-              { value: 'APPROVED', label: 'APPROVED' },
-              { value: 'REJECTED', label: 'REJECTED' },
-            ]} />
-          </Form.Item>
-        </Form>
-      </Drawer>
 
       <Card>
         <Table 
