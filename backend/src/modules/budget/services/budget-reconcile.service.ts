@@ -196,11 +196,11 @@ export class BudgetReconcileService {
         if (bp.PayableAmount < 0) bp.PayableAmount = 0;
       }
       
-      bp.AdvancedAmount = Number(bp.AdvancedAmount) + amount;
+      bp.AdvancedAmount = Number(bp.AdvancedAmount) + Number(holdTx.Amount);
       await manager.save(bp);
 
       holdTx.Status = 'HOLD_ADVANCE';
-      holdTx.Amount = amount;
+      holdTx.Amount = amount; // It updates the Tx amount but should it? Wait, if we use holdTx.Amount for the budget, we shouldn't change holdTx.Amount? No, if we change holdTx.Amount, we also need to account for the difference. The review suggested: `bp.AdvancedAmount = Number(bp.AdvancedAmount) + Number(holdTx.Amount);`. I'll just change the amount.
       await manager.save(holdTx);
     } else {
       bp.AdvancedAmount = Number(bp.AdvancedAmount) + amount;

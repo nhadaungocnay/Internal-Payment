@@ -143,6 +143,9 @@ export default function AdvanceDetailPage() {
           {transactionNodeId && (
             <Button onClick={() => setIsWfOpen(true)}>Sơ đồ Quy trình</Button>
           )}
+          {Number(advance?.RemainingClearingAmount) > 0 && status === 'APPROVED' && (
+            <Button danger onClick={() => setIsRefundModalOpen(true)}>Thu hồi tiền thừa</Button>
+          )}
           <Button onClick={() => router.push('/advance-payment/advance')}>Quay lại</Button>
         </Space>
         <Modal
