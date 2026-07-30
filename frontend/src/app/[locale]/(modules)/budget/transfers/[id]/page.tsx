@@ -10,7 +10,6 @@ import message from 'antd/es/message';
 import Space from 'antd/es/space';
 import Row from 'antd/es/row';
 import Col from 'antd/es/col';
-import Tag from 'antd/es/tag';
 import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/axios';
 import useSWR from 'swr';
@@ -93,13 +92,7 @@ export default function ViewBudgetTransferPage() {
     <div className="p-6">
       <div className="flex justify-between items-center mb-4">
         <h1 className="text-2xl font-bold">
-          Chi tiết: {txNode?.TransactionSEQ || ''}{' '}
-          {status === 'APPROVED' && <Tag color="green">{statusName}</Tag>}
-          {status === 'DRAFT' && <Tag color="default">{statusName}</Tag>}
-          {status === 'PENDING' && <Tag color="blue">{statusName}</Tag>}
-          {status === 'REJECTED' && <Tag color="red">{statusName}</Tag>}
-          {status === 'N/A' && <Tag color="default">{statusName}</Tag>}
-          {status !== 'N/A' && !['APPROVED', 'DRAFT', 'PENDING', 'REJECTED'].includes(status) && <Tag color="purple">{statusName}</Tag>}
+          Chi tiết: {txNode?.TransactionSEQ || ''}
         </h1>
         <Space>
           {availableTransitions.map(t => (
