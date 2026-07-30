@@ -166,6 +166,57 @@ export class BudgetReconcileService {
     }
   }
 
+  async payAdvanceFund(
+    manager: EntityManager,
+    periodId: string,
+    amount: number,
+    referenceId: string,
+  ): Promise<void> {
+    const isSqlite =
+      (manager.connection.options.type as any) === 'sqlite' ||
+      manager.connection.options.type === 'better-sqlite3';
+    const bp = await manager.findOne(BudgetPeriod, {
+      where: { id: periodId },
+      ...(isSqlite ? {} : { lock: { mode: 'pessimistic_write' } }),
+    });
+    if (!bp) throw new BadRequestException('BudgetPeriod not found');
+
+    const holdTx = await manager.createQueryBuilder(BudgetTransaction, 'tx')
+      .where('tx.BudgetPeriodID = :periodId', { periodId })
+      .andWhere('tx.ReferenceID = :referenceId', { referenceId })
+      .andWhere('tx.Status IN (:...statuses)', { statuses: ['HOLD_PLAN', 'HOLD_PAYABLE'] })
+      .getOne();
+
+    if (holdTx) {
+      if (holdTx.Status === 'HOLD_PLAN') {
+        bp.ReservedAmount = Number(bp.ReservedAmount) - Number(holdTx.Amount);
+        if (bp.ReservedAmount < 0) bp.ReservedAmount = 0;
+      } else if (holdTx.Status === 'HOLD_PAYABLE') {
+        bp.PayableAmount = Number(bp.PayableAmount) - Number(holdTx.Amount);
+        if (bp.PayableAmount < 0) bp.PayableAmount = 0;
+      }
+      
+      bp.AdvancedAmount = Number(bp.AdvancedAmount) + amount;
+      await manager.save(bp);
+
+      holdTx.Status = 'HOLD_ADVANCE';
+      holdTx.Amount = amount;
+      await manager.save(holdTx);
+    } else {
+      bp.AdvancedAmount = Number(bp.AdvancedAmount) + amount;
+      await manager.save(bp);
+
+      const tx = manager.create(BudgetTransaction, {
+        BudgetPeriodID: sanitizeUuid(periodId) as any,
+        Amount: amount,
+        Calculation: '+',
+        Status: 'HOLD_ADVANCE',
+        ReferenceID: sanitizeUuid(referenceId) as any,
+      });
+      await manager.save(tx);
+    }
+  }
+
   async commitAdvanceClearance(
     manager: EntityManager,
     periodId: string,
@@ -219,6 +270,35 @@ export class BudgetReconcileService {
       advTx.Status = 'COMMITTED';
       await manager.save(advTx);
     }
+  }
+
+  async refundAdvanceFund(
+    manager: EntityManager,
+    periodId: string,
+    amount: number,
+    referenceId: string,
+  ): Promise<void> {
+    const isSqlite =
+      (manager.connection.options.type as any) === 'sqlite' ||
+      manager.connection.options.type === 'better-sqlite3';
+    const bp = await manager.findOne(BudgetPeriod, {
+      where: { id: periodId },
+      ...(isSqlite ? {} : { lock: { mode: 'pessimistic_write' } }),
+    });
+    if (!bp) throw new BadRequestException('BudgetPeriod not found');
+
+    bp.AdvancedAmount = Number(bp.AdvancedAmount) - amount;
+    if (bp.AdvancedAmount < 0) bp.AdvancedAmount = 0;
+    await manager.save(bp);
+
+    const tx = manager.create(BudgetTransaction, {
+      BudgetPeriodID: sanitizeUuid(periodId) as any,
+      Amount: amount,
+      Calculation: '-',
+      Status: 'REFUND_ADVANCE',
+      ReferenceID: sanitizeUuid(referenceId) as any,
+    });
+    await manager.save(tx);
   }
 
   async cancelFund(

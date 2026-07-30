@@ -10,6 +10,8 @@ import Space from 'antd/es/space';
 import Row from 'antd/es/row';
 import Col from 'antd/es/col';
 import Tag from 'antd/es/tag';
+import Modal from 'antd/es/modal';
+import Select from 'antd/es/select';
 import Timeline from 'antd/es/timeline';
 import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/axios';
@@ -33,6 +35,24 @@ export default function AdvanceDetailPage() {
   const [transactionNodeId, setTransactionNodeId] = useState<string>('');
   const [isWfOpen, setIsWfOpen] = useState(false);
   const { formatDateTime } = useSystemFormatter();
+  const [isRefundModalOpen, setIsRefundModalOpen] = useState(false);
+  const [refundForm] = Form.useForm();
+  const [refundLoading, setRefundLoading] = useState(false);
+
+  const handleRefundSubmit = async (values: any) => {
+    setRefundLoading(true);
+    try {
+      await api.post(`/v1/advance-payment/advances/${id}/refund`, values);
+      message.success('Thu hồi tạm ứng thành công');
+      setIsRefundModalOpen(false);
+      refundForm.resetFields();
+      fetchData();
+    } catch (e: any) {
+      message.error(e.response?.data?.message || 'Có lỗi xảy ra');
+    } finally {
+      setRefundLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (id) {
@@ -125,7 +145,30 @@ export default function AdvanceDetailPage() {
           )}
           <Button onClick={() => router.push('/advance-payment/advance')}>Quay lại</Button>
         </Space>
-      </div>
+        <Modal
+        title="Thu hồi tiền tạm ứng thừa"
+        open={isRefundModalOpen}
+        onCancel={() => setIsRefundModalOpen(false)}
+        onOk={() => refundForm.submit()}
+        confirmLoading={refundLoading}
+      >
+        <Form form={refundForm} layout="vertical" onFinish={handleRefundSubmit}>
+          <Form.Item name="amount" label="Số tiền thu hồi" rules={[{ required: true, message: 'Vui lòng nhập số tiền' }]}>
+            <Input type="number" min={1} max={Number(advance?.RemainingClearingAmount || 0)} />
+          </Form.Item>
+          <Form.Item name="method" label="Phương thức thu hồi" rules={[{ required: true }]}>
+            <Select>
+              <Select.Option value="CASH">Tiền mặt</Select.Option>
+              <Select.Option value="BANK">Chuyển khoản</Select.Option>
+              <Select.Option value="SALARY_DEDUCTION">Cấn trừ lương</Select.Option>
+            </Select>
+          </Form.Item>
+          <Form.Item name="reason" label="Lý do">
+            <Input.TextArea rows={3} />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </div>
 
       <Row gutter={24}>
         <Col span={16}>

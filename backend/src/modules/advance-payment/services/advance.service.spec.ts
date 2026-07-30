@@ -8,6 +8,7 @@ import { BudgetService } from '../../budget/services/budget.service';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
 import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
 import { DataSource } from 'typeorm';
+import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { NotFoundException } from '@nestjs/common';
 
 describe('AdvanceService', () => {
@@ -41,6 +42,7 @@ describe('AdvanceService', () => {
         { provide: BudgetService, useValue: {} },
         { provide: BudgetReconcileService, useValue: {} },
         { provide: WorkflowEngineService, useValue: {} },
+        { provide: AuditLogService, useValue: { compareAndLog: jest.fn() } },
         { provide: DataSource, useValue: mockDataSource },
       ],
     }).compile();
