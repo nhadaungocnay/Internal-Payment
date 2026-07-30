@@ -42,6 +42,7 @@ export default function ViewBudgetTransferPage() {
 
   const txNode = transferData?.transactionNode;
   const status = txNode?.StatusCode || 'N/A';
+  const statusName = txNode?.StatusName || status;
 
   useEffect(() => {
     if (txNode) {
@@ -93,12 +94,12 @@ export default function ViewBudgetTransferPage() {
       <div className="flex justify-between items-center mb-4">
         <h1 className="text-2xl font-bold">
           Chi tiết: {txNode?.TransactionSEQ || ''}{' '}
-          {status === 'APPROVED' && <Tag color="green">APPROVED</Tag>}
-          {status === 'DRAFT' && <Tag color="default">DRAFT</Tag>}
-          {status === 'PENDING' && <Tag color="blue">PENDING</Tag>}
-          {status === 'REJECTED' && <Tag color="red">REJECTED</Tag>}
-          {status === 'N/A' && <Tag color="default">N/A</Tag>}
-          {status !== 'N/A' && !['APPROVED', 'DRAFT', 'PENDING', 'REJECTED'].includes(status) && <Tag color="purple">{status}</Tag>}
+          {status === 'APPROVED' && <Tag color="green">{statusName}</Tag>}
+          {status === 'DRAFT' && <Tag color="default">{statusName}</Tag>}
+          {status === 'PENDING' && <Tag color="blue">{statusName}</Tag>}
+          {status === 'REJECTED' && <Tag color="red">{statusName}</Tag>}
+          {status === 'N/A' && <Tag color="default">{statusName}</Tag>}
+          {status !== 'N/A' && !['APPROVED', 'DRAFT', 'PENDING', 'REJECTED'].includes(status) && <Tag color="purple">{statusName}</Tag>}
         </h1>
         <Space>
           {availableTransitions.map(t => (

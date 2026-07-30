@@ -45,6 +45,7 @@ export default function RequestDetailPage() {
   const [actionLoading, setActionLoading] = useState(false);
   const [request, setRequest] = useState<any>(null);
   const [status, setStatus] = useState<string>('');
+  const [statusName, setStatusName] = useState<string>('');
   const [availableTransitions, setAvailableTransitions] = useState<any[]>([]);
   const [history, setHistory] = useState<any[]>([]);
   
@@ -113,11 +114,13 @@ export default function RequestDetailPage() {
       const txNode = reqData.TransactionNode;
       if (txNode) {
         setStatus(txNode.StatusCode);
+        setStatusName(txNode.StatusName || txNode.StatusCode);
         setTransactionNodeId(txNode.id);
         fetchTransitions(txNode.id);
         fetchHistory(txNode.id);
       } else {
         setStatus('N/A');
+        setStatusName('N/A');
       }
     } catch (err) {
       console.error(err);
@@ -402,7 +405,7 @@ export default function RequestDetailPage() {
                     )}
                   </Form.Item>
                 </Col>
-                {!isEditing && request?.TransactionNode?.CurrentAssigneeID && status !== 'ĐÃ_DUYỆT_HOÀN_THÀNH' && (
+                {!isEditing && request?.TransactionNode?.CurrentAssigneeID && status !== 'APPROVED' && (
                   <Col span={12}>
                     <Form.Item label="Đang chờ xử lý bởi">
                       <Input 
@@ -600,7 +603,7 @@ export default function RequestDetailPage() {
           <TransactionProgressCard 
             transactionNode={request?.TransactionNode} 
             history={history} 
-            status={status} 
+            status={statusName} 
             employees={employees}
             isFinal={request?.IsFinal || request?.StatusPropertiesJSON?.stopTimer}
           />
@@ -621,7 +624,7 @@ export default function RequestDetailPage() {
         isOpen={isChangeLogOpen}
         onClose={() => setIsChangeLogOpen(false)}
         transactionId={transactionNodeId}
-        currentStatusName={history.length > 0 ? (history[history.length - 1].ToStatus?.StatusName || history[history.length - 1].ToStatusName) : status}
+        currentStatusName={history.length > 0 ? (history[history.length - 1].ToStatus?.StatusName || history[history.length - 1].ToStatusName) : statusName}
         fieldLabels={{
           Title: 'Tiêu đề / Lý do',
           RequesterID: 'Người đề nghị',

@@ -260,6 +260,7 @@ export class WorkflowEngineService {
           WorkflowStatus,
           {
             where: { id: transition.ToStatusID },
+            relations: { Status: true },
           },
         );
         if (!nextStatus) {
@@ -267,8 +268,8 @@ export class WorkflowEngineService {
         }
 
         txn.StatusID = nextStatus.id;
-        txn.StatusCode = nextStatus.StatusCode;
-        txn.StatusName = nextStatus.StatusName;
+        txn.StatusCode = nextStatus.Status?.StatusCode || nextStatus.StatusCode;
+        txn.StatusName = nextStatus.Status?.StatusName || nextStatus.StatusName;
         await manager.save(Transaction, txn);
 
         if (
