@@ -239,6 +239,22 @@ export class SystemSeedService implements OnApplicationBootstrap {
           BorderColor: '#abf5d1',
           TextColor: '#006644',
         },
+        {
+          id: 'c0000000-0000-0000-0000-000000000004',
+          CategoryCode: 'CANCELLED',
+          CategoryName: 'Huỷ bỏ',
+          BackgroundColor: '#ffebe6',
+          BorderColor: '#ffbdad',
+          TextColor: '#bf2600',
+        },
+        {
+          id: 'c0000000-0000-0000-0000-000000000005',
+          CategoryCode: 'PENDING',
+          CategoryName: 'Tạm dừng',
+          BackgroundColor: '#fffae6',
+          BorderColor: '#ffe380',
+          TextColor: '#ff8b00',
+        },
       ];
 
       for (const cat of categories) {
