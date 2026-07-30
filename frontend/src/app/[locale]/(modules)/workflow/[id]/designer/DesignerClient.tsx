@@ -1235,7 +1235,7 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
         open={isCreateTransitionModalOpen}
         onOk={handleCreateTransition}
         onCancel={() => setIsCreateTransitionModalOpen(false)}
-        destroyOnClose
+        destroyOnHidden
       >
         <p className="text-gray-500 text-sm mb-4">A transition connects two statuses together. You can select multiple 'from' statuses to point to the same 'to' status.</p>
         <Form form={createTransitionForm} layout="vertical">
@@ -1315,7 +1315,7 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
         open={isCreateStatusModalOpen}
         onOk={handleCreateStatus}
         onCancel={() => setIsCreateStatusModalOpen(false)}
-        destroyOnClose
+        destroyOnHidden
       >
         <Tabs 
           activeKey={createStatusMode} 
@@ -1370,7 +1370,7 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
         open={isEditRuleModalOpen}
         onOk={handleSaveRuleEdit}
         onCancel={() => setIsEditRuleModalOpen(false)}
-        destroyOnClose
+        destroyOnHidden
       >
         <div className="mb-4 text-sm text-gray-600">
           Chỉnh sửa cấu hình cho <b>{editingRule?.script?.ScriptName}</b>:

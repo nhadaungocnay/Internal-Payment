@@ -197,7 +197,7 @@ export default function ScriptRegistryPage() {
               </div>
             </Card>
 
-            <Card title="Kết quả Test" className="flex-1" bodyStyle={{ height: '100%' }}>
+            <Card title="Kết quả Test" className="flex-1" styles={{ body: { height: '100%' } }}>
               <div className="bg-slate-900 text-green-400 p-4 rounded-md font-mono text-sm h-full whitespace-pre-wrap min-h-[200px]">
                   {testResult || '> Sẵn sàng...'}
                 </div>

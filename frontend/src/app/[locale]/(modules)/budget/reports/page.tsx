@@ -42,23 +42,23 @@ export default function BudgetReportsPage() {
       {/* 4 Cards */}
       <Row gutter={16} className="mb-6">
         <Col span={6}>
-          <Card bordered={false} className="bg-blue-50">
-            <Statistic title={`Tổng cấp phát ${unitLabel}`} value={1800} prefix={<DollarOutlined />} valueStyle={{ color: '#1890ff' }} />
+          <Card variant="borderless" className="bg-blue-50">
+            <Statistic title={`Tổng cấp phát ${unitLabel}`} value={1800} prefix={<DollarOutlined />} styles={{ content: { color: '#1890ff' } }} />
           </Card>
         </Col>
         <Col span={6}>
-          <Card bordered={false} className="bg-green-50">
-            <Statistic title={`Tổng đã chi ${unitLabel}`} value={930} prefix={<SafetyOutlined />} valueStyle={{ color: '#52c41a' }} />
+          <Card variant="borderless" className="bg-green-50">
+            <Statistic title={`Tổng đã chi ${unitLabel}`} value={930} prefix={<SafetyOutlined />} styles={{ content: { color: '#52c41a' } }} />
           </Card>
         </Col>
         <Col span={6}>
-          <Card bordered={false} className="bg-orange-50">
-            <Statistic title={`Tổng đang giữ chỗ ${unitLabel}`} value={120} prefix={<SwapOutlined />} valueStyle={{ color: '#faad14' }} />
+          <Card variant="borderless" className="bg-orange-50">
+            <Statistic title={`Tổng đang giữ chỗ ${unitLabel}`} value={120} prefix={<SwapOutlined />} styles={{ content: { color: '#faad14' } }} />
           </Card>
         </Col>
         <Col span={6}>
-          <Card bordered={false} className="bg-red-50">
-            <Statistic title="Cảnh báo vượt ngân sách" value={3} prefix={<ExclamationCircleOutlined />} valueStyle={{ color: '#f5222d' }} suffix="Phiếu" />
+          <Card variant="borderless" className="bg-red-50">
+            <Statistic title="Cảnh báo vượt ngân sách" value={3} prefix={<ExclamationCircleOutlined />} styles={{ content: { color: '#f5222d' } }} suffix="Phiếu" />
           </Card>
         </Col>
       </Row>
@@ -66,7 +66,7 @@ export default function BudgetReportsPage() {
       {/* Charts */}
       <Row gutter={16}>
         <Col span={12}>
-          <Card title="Ngân sách vs Thực chi theo Quỹ" bordered={false}>
+          <Card title="Ngân sách vs Thực chi theo Quỹ" variant="borderless">
             <div style={{ width: '100%', height: 300 }}>
               <ResponsiveContainer>
                 <BarChart data={barData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
@@ -83,7 +83,7 @@ export default function BudgetReportsPage() {
           </Card>
         </Col>
         <Col span={12}>
-          <Card title="Phân bổ chi phí theo Hạng mục" bordered={false}>
+          <Card title="Phân bổ chi phí theo Hạng mục" variant="borderless">
             <div style={{ width: '100%', height: 300 }}>
               <ResponsiveContainer>
                 <PieChart>
@@ -102,7 +102,7 @@ export default function BudgetReportsPage() {
 
       <Row gutter={16} className="mt-6">
         <Col span={24}>
-          <Card title={`Xu hướng chi tiêu theo Tháng ${unitLabel}`} bordered={false}>
+          <Card title={`Xu hướng chi tiêu theo Tháng ${unitLabel}`} variant="borderless">
             <div style={{ width: '100%', height: 300 }}>
               <ResponsiveContainer>
                 <LineChart data={lineData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
