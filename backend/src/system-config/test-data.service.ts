@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class TestDataService {
@@ -48,6 +49,8 @@ export class TestDataService {
         'ExpenseCategory',
         'Unit',
         'Status',
+        'UserRole',
+        'User',
       ];
 
       const dbType = this.dataSource.options.type as string;
@@ -272,6 +275,63 @@ export class TestDataService {
           Active: true,
           CreatedAt: new Date(),
           UpdatedAt: new Date(),
+        },
+      ]);
+
+      // 2.2 Tạo tài khoản đăng nhập cho nhân viên mẫu (dùng chung mật khẩu 'admin')
+      const testPasswordHash = await bcrypt.hash('admin', 10);
+      await queryRunner.manager.insert('User', [
+        {
+          id: 'f0000000-0000-0000-0000-000000000011',
+          Username: 'test_user',
+          PasswordHash: testPasswordHash,
+          Active: true,
+          EmployeeID: `${empId1}`,
+        },
+        {
+          id: 'f0000000-0000-0000-0000-000000000012',
+          Username: 'test_manager',
+          PasswordHash: testPasswordHash,
+          Active: true,
+          EmployeeID: `${empId2}`,
+        },
+        {
+          id: 'f0000000-0000-0000-0000-000000000013',
+          Username: 'test_accountant',
+          PasswordHash: testPasswordHash,
+          Active: true,
+          EmployeeID: `${empId5}`,
+        },
+        {
+          id: 'f0000000-0000-0000-0000-000000000014',
+          Username: 'test_cfo',
+          PasswordHash: testPasswordHash,
+          Active: true,
+          EmployeeID: `${empId6}`,
+        },
+      ]);
+
+      // 2.3 Gán vai trò cho tài khoản mẫu
+      await queryRunner.manager.insert('UserRole', [
+        {
+          id: 'f0000000-0000-0000-0000-000000000021',
+          UserID: 'f0000000-0000-0000-0000-000000000011',
+          RoleID: '00000000-0000-0000-0000-000000000013', // USER
+        },
+        {
+          id: 'f0000000-0000-0000-0000-000000000022',
+          UserID: 'f0000000-0000-0000-0000-000000000012',
+          RoleID: '00000000-0000-0000-0000-000000000012', // MANAGER
+        },
+        {
+          id: 'f0000000-0000-0000-0000-000000000023',
+          UserID: 'f0000000-0000-0000-0000-000000000013',
+          RoleID: '00000000-0000-0000-0000-000000000011', // ACCOUNTANT
+        },
+        {
+          id: 'f0000000-0000-0000-0000-000000000024',
+          UserID: 'f0000000-0000-0000-0000-000000000014',
+          RoleID: '00000000-0000-0000-0000-000000000010', // CFO
         },
       ]);
 
