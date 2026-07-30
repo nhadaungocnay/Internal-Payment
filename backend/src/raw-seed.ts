@@ -122,6 +122,28 @@ async function seed() {
     }
   }
 
+  // 4.1 Seed SystemConfig filter configs
+  console.log('Seeding system config filter configs...');
+  const filterConfigs = [
+    { id: 'e0000000-0000-0000-0000-000000000003', key: 'REQUEST_FILTER', value: '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"req.BuyerID","label":"Người mua hàng","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"req.BudgetPeriodID","label":"Nguồn ngân sách","type":"api-select","apiUrl":"/v1/budgets/periods","labelField":"BudgetPeriodName","valueField":"id","defaultOp":"in"},{"key":"req.ApprovalTreeID","label":"Cây phê duyệt","type":"api-select","apiUrl":"/approval/trees?isTemplate=false&ApprovalTreeType=DEPARTMENT","labelField":"TreeName","valueField":"id","defaultOp":"in"},{"key":"req.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]', description: 'Filter config for Request list page' },
+    { id: 'e0000000-0000-0000-0000-000000000004', key: 'BUDGET_CHANGE_FILTER', value: '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"change.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"change.BudgetPeriodID","label":"Nguồn ngân sách","type":"api-select","apiUrl":"/v1/budgets/periods","labelField":"BudgetPeriodName","valueField":"id","defaultOp":"in"},{"key":"change.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]', description: 'Filter config for Budget Change list page' },
+    { id: 'e0000000-0000-0000-0000-000000000005', key: 'BUDGET_TRANSFER_FILTER', value: '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"transfer.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"transfer.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]', description: 'Filter config for Budget Transfer list page' },
+    { id: 'e0000000-0000-0000-0000-000000000006', key: 'PAYMENT_FILTER', value: '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"payment.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"payment.Amount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]', description: 'Filter config for Payment list page' },
+    { id: 'e0000000-0000-0000-0000-000000000007', key: 'ADVANCE_FILTER', value: '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"advance.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"advance.Amount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]', description: 'Filter config for Advance list page' },
+  ];
+
+  for (const conf of filterConfigs) {
+    const exists = db
+      .prepare('SELECT id FROM SystemConfig WHERE ConfigKey = ?')
+      .get(conf.key);
+    if (!exists) {
+      db.prepare(
+        'INSERT INTO SystemConfig (id, ConfigKey, ConfigValue, DataType, Description) VALUES (?, ?, ?, ?, ?)'
+      ).run(conf.id, conf.key, conf.value, 'json', conf.description);
+      console.log(`SystemConfig ${conf.key} created.`);
+    }
+  }
+
   // 5. Seed WorkflowScriptRegistry system rules
   console.log('Seeding workflow script registry...');
   const scriptRegistryItems = [

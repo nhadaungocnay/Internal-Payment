@@ -314,8 +314,13 @@ export class SystemSeedService implements OnApplicationBootstrap {
 
       // 4. Seed default SystemConfig
       const configs = [
-        { key: 'TIMEZONE_OFFSET', value: '7', type: 'string' },
-        { key: 'SYSTEM_CURRENCY', value: 'VND', type: 'string' },
+        { id: 'e0000000-0000-0000-0000-000000000001', key: 'TIMEZONE_OFFSET', value: '7', type: 'string', description: 'Timezone offset from UTC' },
+        { id: 'e0000000-0000-0000-0000-000000000002', key: 'SYSTEM_CURRENCY', value: 'VND', type: 'string', description: 'Default system currency' },
+        { id: 'e0000000-0000-0000-0000-000000000003', key: 'REQUEST_FILTER', value: '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"req.BuyerID","label":"Người mua hàng","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"req.BudgetPeriodID","label":"Nguồn ngân sách","type":"api-select","apiUrl":"/v1/budgets/periods","labelField":"BudgetPeriodName","valueField":"id","defaultOp":"in"},{"key":"req.ApprovalTreeID","label":"Cây phê duyệt","type":"api-select","apiUrl":"/approval/trees?isTemplate=false&ApprovalTreeType=DEPARTMENT","labelField":"TreeName","valueField":"id","defaultOp":"in"},{"key":"req.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]', type: 'json', description: 'Filter config for Request list page' },
+        { id: 'e0000000-0000-0000-0000-000000000004', key: 'BUDGET_CHANGE_FILTER', value: '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"change.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"change.BudgetPeriodID","label":"Nguồn ngân sách","type":"api-select","apiUrl":"/v1/budgets/periods","labelField":"BudgetPeriodName","valueField":"id","defaultOp":"in"},{"key":"change.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]', type: 'json', description: 'Filter config for Budget Change list page' },
+        { id: 'e0000000-0000-0000-0000-000000000005', key: 'BUDGET_TRANSFER_FILTER', value: '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"transfer.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"transfer.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]', type: 'json', description: 'Filter config for Budget Transfer list page' },
+        { id: 'e0000000-0000-0000-0000-000000000006', key: 'PAYMENT_FILTER', value: '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"payment.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"payment.Amount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]', type: 'json', description: 'Filter config for Payment list page' },
+        { id: 'e0000000-0000-0000-0000-000000000007', key: 'ADVANCE_FILTER', value: '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"advance.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"advance.Amount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]', type: 'json', description: 'Filter config for Advance list page' },
       ];
 
       for (const conf of configs) {
@@ -324,12 +329,14 @@ export class SystemSeedService implements OnApplicationBootstrap {
         });
         if (!exists) {
           const newConfig = manager.create(SystemConfig, {
+            id: conf.id,
             ConfigKey: conf.key,
             ConfigValue: conf.value,
             DataType: conf.type,
+            Description: conf.description,
           });
           await manager.save(SystemConfig, newConfig);
-          this.logger.log(`Seeded SystemConfig ${conf.key}=${conf.value}`);
+          this.logger.log(`Seeded SystemConfig ${conf.key}`);
         }
       }
 
