@@ -122,7 +122,29 @@ async function seed() {
     }
   }
 
-  // 4.1 Seed SystemConfig filter configs
+  // 4.1 Seed Status
+  console.log('Seeding statuses...');
+  const statuses = [
+    { id: 'f0000000-0000-0000-0000-000000000001', StatusCode: 'START', StatusName: 'Bắt đầu (Draft)', CategoryID: 'c0000000-0000-0000-0000-000000000001' },
+    { id: 'f0000000-0000-0000-0000-000000000002', StatusCode: 'AWAITING_APPROVAL', StatusName: 'Chờ phê duyệt', CategoryID: 'c0000000-0000-0000-0000-000000000002' },
+    { id: 'f0000000-0000-0000-0000-000000000003', StatusCode: 'APPROVED', StatusName: 'Đã duyệt', CategoryID: 'c0000000-0000-0000-0000-000000000003' },
+    { id: 'f0000000-0000-0000-0000-000000000005', StatusCode: 'REJECTED', StatusName: 'Đã từ chối', CategoryID: 'c0000000-0000-0000-0000-000000000004' },
+    { id: 'f0000000-0000-0000-0000-000000000006', StatusCode: 'PENDING', StatusName: 'Tạm dừng', CategoryID: 'c0000000-0000-0000-0000-000000000005' },
+  ];
+
+  for (const status of statuses) {
+    const exists = db
+      .prepare('SELECT id FROM Status WHERE StatusCode = ?')
+      .get(status.StatusCode);
+    if (!exists) {
+      db.prepare(
+        'INSERT INTO Status (id, StatusCode, StatusName, CategoryID, Active) VALUES (?, ?, ?, ?, 1)'
+      ).run(status.id, status.StatusCode, status.StatusName, status.CategoryID);
+      console.log(`Status ${status.StatusCode} created.`);
+    }
+  }
+
+  // 4.2 Seed SystemConfig filter configs
   console.log('Seeding system config filter configs...');
   const filterConfigs = [
     { id: 'e0000000-0000-0000-0000-000000000003', key: 'REQUEST_FILTER', value: '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"req.BuyerID","label":"Người mua hàng","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"req.BudgetPeriodID","label":"Nguồn ngân sách","type":"api-select","apiUrl":"/v1/budgets/periods","labelField":"BudgetPeriodName","valueField":"id","defaultOp":"in"},{"key":"req.ApprovalTreeID","label":"Cây phê duyệt","type":"api-select","apiUrl":"/approval/trees?isTemplate=false&ApprovalTreeType=DEPARTMENT","labelField":"TreeName","valueField":"id","defaultOp":"in"},{"key":"req.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]', description: 'Filter config for Request list page' },

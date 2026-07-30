@@ -709,37 +709,7 @@ export class TestDataService {
       const statusIdCfo = 'f0000000-0000-0000-0000-000000000004';
       const statusIdDone = 'f0000000-0000-0000-0000-000000000003';
       const statusIdDraft = 'f0000000-0000-0000-0000-000000000001';
-
-      await queryRunner.manager.insert('Status', [
-        {
-          id: `${statusIdStart}`,
-          StatusCode: 'START',
-          StatusName: 'Bắt đầu (Draft)',
-          CategoryID: 'c0000000-0000-0000-0000-000000000001',
-          Active: true,
-        },
-        {
-          id: `${statusIdReview}`,
-          StatusCode: 'WAIT_DEPT_APPROVE',
-          StatusName: 'Chờ Trưởng phòng duyệt',
-          CategoryID: 'c0000000-0000-0000-0000-000000000002',
-          Active: true,
-        },
-        {
-          id: `${statusIdCfo}`,
-          StatusCode: 'WAIT_CFO_APPROVE',
-          StatusName: 'Chờ CFO duyệt',
-          CategoryID: 'c0000000-0000-0000-0000-000000000002',
-          Active: true,
-        },
-        {
-          id: `${statusIdDone}`,
-          StatusCode: 'APPROVED',
-          StatusName: 'Đã duyệt hoàn thành',
-          CategoryID: 'c0000000-0000-0000-0000-000000000003',
-          Active: true,
-        },
-      ]);
+      // Status records are now seeded by SystemSeedService; test-data only creates workflow-specific statuses and data.
 
       // Workflow 1: Tờ trình tiêu chuẩn
       const workflowId1 = 'ff000000-0000-0000-0000-000000000001';

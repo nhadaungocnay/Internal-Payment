@@ -5,6 +5,7 @@ import { Role } from '../entities/core/Role.entity';
 import { User } from '../entities/core/User.entity';
 import { UserRole } from '../entities/core/UserRole.entity';
 import { StatusCategory } from '../entities/workflow/StatusCategory.entity';
+import { Status } from '../entities/workflow/Status.entity';
 import { WorkflowScriptRegistry } from '../entities/workflow/WorkflowScriptRegistry.entity';
 import { AppMenu } from '../entities/core/AppMenu.entity';
 import { ModelAccess } from '../entities/core/ModelAccess.entity';
@@ -277,7 +278,33 @@ export class SystemSeedService implements OnApplicationBootstrap {
         }
       }
 
-      // 3.1 Seed WorkflowScriptRegistry system rules
+      // 3.1 Seed Status
+      const statuses = [
+        { id: 'f0000000-0000-0000-0000-000000000001', StatusCode: 'START', StatusName: 'Bắt đầu (Draft)', CategoryID: 'c0000000-0000-0000-0000-000000000001' },
+        { id: 'f0000000-0000-0000-0000-000000000002', StatusCode: 'AWAITING_APPROVAL', StatusName: 'Chờ phê duyệt', CategoryID: 'c0000000-0000-0000-0000-000000000002' },
+        { id: 'f0000000-0000-0000-0000-000000000003', StatusCode: 'APPROVED', StatusName: 'Đã duyệt', CategoryID: 'c0000000-0000-0000-0000-000000000003' },
+        { id: 'f0000000-0000-0000-0000-000000000005', StatusCode: 'REJECTED', StatusName: 'Đã từ chối', CategoryID: 'c0000000-0000-0000-0000-000000000004' },
+        { id: 'f0000000-0000-0000-0000-000000000006', StatusCode: 'PENDING', StatusName: 'Tạm dừng', CategoryID: 'c0000000-0000-0000-0000-000000000005' },
+      ];
+
+      for (const status of statuses) {
+        const exists = await manager.findOne(Status, {
+          where: { StatusCode: status.StatusCode },
+        });
+        if (!exists) {
+          const newStatus = manager.create(Status, {
+            id: status.id,
+            StatusCode: status.StatusCode,
+            StatusName: status.StatusName,
+            CategoryID: status.CategoryID,
+            Active: true,
+          });
+          await manager.save(Status, newStatus);
+          this.logger.log(`Seeded Status: ${status.StatusCode}`);
+        }
+      }
+
+      // 3.2 Seed WorkflowScriptRegistry system rules
       const scriptRegistryItems = [
         // Conditions
         { id: 'd0000000-0000-0000-0000-000000000001', ScriptCode: 'CONDITION_APPROVAL_APPROVE', ScriptName: 'Điều kiện phê duyệt đạt', ScriptType: 'CONDITION' },
