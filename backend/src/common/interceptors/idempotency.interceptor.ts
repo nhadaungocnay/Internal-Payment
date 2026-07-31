@@ -18,7 +18,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const request = context.switchToHttp().getRequest();
 
-    if (!['POST', 'PUT', 'PATCH'].includes(request.method)) {
+    if (!['POST'].includes(request.method)) {
       return next.handle();
     }
 

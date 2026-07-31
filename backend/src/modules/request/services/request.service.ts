@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource, In } from 'typeorm';
@@ -314,7 +315,8 @@ export class RequestService {
     });
   }
 
-  async update(id: string, payload: any, userId: string) {
+  async update(id: string, payload: any, user: any) {
+    const userId = user?.userId;
     return this.dataSource.transaction(async (manager) => {
       const req = await manager.findOne(RequestEntity, {
         where: { id: id },
@@ -324,6 +326,12 @@ export class RequestService {
         },
       });
       if (!req) throw new NotFoundException(`Request ${id} not found`);
+
+      const hasPrivilege = user?.roles?.some((r: string) => ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r));
+      const isOwner = req.RequesterID === user?.employeeId || req.RequesterID === user?.userId;
+      if (!isOwner && !hasPrivilege && user?.userId !== 'system') {
+        throw new ForbiddenException('Bạn không có quyền chỉnh sửa tờ trình này');
+      }
 
       // Check editable property
       if (req.TransactionNode?.WorkflowID && req.TransactionNode?.StatusID) {
@@ -516,10 +524,10 @@ export class RequestService {
 
       let actionByName = 'Unknown';
       if (userId) {
-        const user = await manager.findOne(User, { where: { id: userId } });
-        if (user?.EmployeeID) {
+        const dbUser = await manager.findOne(User, { where: { id: userId } });
+        if (dbUser?.EmployeeID) {
           const emp = await manager.findOne(Employee, {
-            where: { id: user.EmployeeID },
+            where: { id: dbUser.EmployeeID },
           });
           if (emp) actionByName = emp.EmployeeName;
         }

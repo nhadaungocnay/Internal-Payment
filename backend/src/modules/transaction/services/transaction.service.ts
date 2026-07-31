@@ -123,7 +123,6 @@ export class TransactionService {
     }
 
     if (txType.TargetEntity && !payload?.skipTargetEntity) {
-      try {
         const targetRepo = manager.getRepository(txType.TargetEntity);
         const targetRecord = targetRepo.create({
           TransactionNodeID: savedNode.id,
@@ -131,12 +130,6 @@ export class TransactionService {
           ...payload,
         });
         await targetRepo.save(targetRecord);
-      } catch (err) {
-        console.warn(
-          `Could not save to TargetEntity ${txType.TargetEntity}:`,
-          err.message,
-        );
-      }
     }
 
     return savedNode;

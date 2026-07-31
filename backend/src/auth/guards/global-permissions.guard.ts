@@ -47,6 +47,7 @@ export function mapRequestPathToMenuPath(path: string): string | null {
   if (cleanPath.startsWith('/budgets/approval-trees')) return '/budget/approval-tree';
   if (cleanPath.startsWith('/budgets/allocations')) return '/budget/allocation';
   if (cleanPath.startsWith('/budgets/transactions')) return '/budget/transactions';
+  if (cleanPath.startsWith('/budgets/master/periods')) return '/budget/period';
   if (cleanPath.startsWith('/budgets/periods')) return '/budget/period';
   if (cleanPath.startsWith('/budgets')) return '/budget/list';
 
@@ -127,7 +128,8 @@ export class GlobalPermissionsGuard implements CanActivate {
 
     const method = request.method;
     let action: 'read' | 'create' | 'update' | 'delete' = 'read';
-    if (method === 'POST') action = 'create';
+    if (request.path && request.path.endsWith('/bulk-delete')) action = 'delete';
+    else if (method === 'POST') action = 'create';
     else if (method === 'PUT' || method === 'PATCH') action = 'update';
     else if (method === 'DELETE') action = 'delete';
 

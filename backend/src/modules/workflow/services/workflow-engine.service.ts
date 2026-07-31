@@ -78,7 +78,15 @@ export class WorkflowEngineService {
           where: { id: transactionId },
         });
         if (!txn) {
-          throw new NotFoundException('Transaction not found');
+          throw new BadRequestException(`Transaction ${transactionId} not found`);
+        }
+        
+        // C-02 Fix: Protect all transitions if an approver is currently assigned
+        // Only the assigned approver can transition it (unless it's a cancellation by requester, but we'll stick to a strict guard for now)
+        if (txn.CurrentApproverID && txn.CurrentApproverID !== '') {
+          if (!user || user.EmployeeID !== txn.CurrentApproverID) {
+            throw new ForbiddenException('Bạn không phải là người duyệt hiện tại của tờ trình này');
+          }
         }
 
         let currentStatusId = txn.StatusID;
@@ -101,11 +109,6 @@ export class WorkflowEngineService {
           activeTransitionId === 'TREE_APPROVE' ||
           activeTransitionId === 'TREE_REJECT'
         ) {
-          if (!user || user.EmployeeID !== txn.CurrentApproverID) {
-            throw new ForbiddenException(
-              'Bạn không phải là người duyệt hiện tại',
-            );
-          }
 
           const history = manager.create(WorkflowHistory, {
             TransactionID: transactionId,

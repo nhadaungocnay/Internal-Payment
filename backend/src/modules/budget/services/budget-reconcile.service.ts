@@ -355,6 +355,20 @@ export class BudgetReconcileService {
     });
     if (!bp) throw new BadRequestException('BudgetPeriod not found');
 
+    if (amount < 0) {
+      const available =
+        Number(bp.AllocatedAmount) +
+        Number(bp.AdjustmentAmount) -
+        Number(bp.ReservedAmount) -
+        Number(bp.PayableAmount) -
+        Number(bp.AdvancedAmount) -
+        Number(bp.CommittedAmount);
+        
+      if (available < Math.abs(amount)) {
+        throw new BadRequestException('Không đủ ngân sách khả dụng để điều chuyển');
+      }
+    }
+
     bp.AdjustmentAmount = Number(bp.AdjustmentAmount) + amount;
     await manager.save(bp);
 

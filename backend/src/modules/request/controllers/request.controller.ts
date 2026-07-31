@@ -41,8 +41,8 @@ export class RequestController {
 
   @Put(':id')
   async update(@Param('id') id: string, @Body() payload: any, @Req() req: any) {
-    const userId = req.user?.userId || 'system';
-    const data = await this.requestService.update(id, payload, userId);
+    const user = req.user || { userId: 'system', roles: [] };
+    const data = await this.requestService.update(id, payload, user);
     return { statusCode: 200, message: 'Cập nhật thành công', data };
   }
 
