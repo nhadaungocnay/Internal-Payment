@@ -175,7 +175,8 @@ export default function BudgetListPage() {
           <Form.Item name="DefaultOverBudgetPolicy" label="Chính sách vượt ngân sách" rules={[{ required: true, message: 'Vui lòng chọn chính sách' }]} initialValue="HARD_BLOCK">
             <Select>
               <Option value="HARD_BLOCK">Khoá cứng (Chặn)</Option>
-              <Option value="REQUIRE_MANAGER_APPROVAL">Cần quản lý duyệt</Option>
+              <Option value="REQUIRE_MANAGER_APPROVAL">Cần quản lý duyệt khi vượt quỹ</Option>
+              <Option value="ALWAYS_REQUIRE_APPROVAL">Luôn cần duyệt (kể cả còn quỹ)</Option>
               <Option value="ALLOW_ALL">Cho phép (Chỉ cảnh báo)</Option>
             </Select>
           </Form.Item>
