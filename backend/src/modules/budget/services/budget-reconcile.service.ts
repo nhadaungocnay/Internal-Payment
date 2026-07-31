@@ -63,7 +63,7 @@ export class BudgetReconcileService {
     departmentId?: string,
     ownerId?: string,
     holdType: 'PLAN' | 'PAYABLE' | 'ADVANCE' = 'PLAN',
-  ): Promise<void> {
+  ): Promise<{ action: 'PASS' | 'NEED_MANAGER'; approverId?: string }> {
     const isSqlite =
       (manager.connection.options.type as any) === 'sqlite' ||
       manager.connection.options.type === 'better-sqlite3';
@@ -80,7 +80,15 @@ export class BudgetReconcileService {
       Number(bp.PayableAmount) -
       Number(bp.AdvancedAmount) -
       Number(bp.CommittedAmount);
+
+    if (bp.OverBudgetPolicy === 'ALWAYS_REQUIRE_APPROVAL') {
+      return { action: 'NEED_MANAGER', approverId: bp.BudgetManagerID };
+    }
+
     if (available < amount) {
+      if (bp.OverBudgetPolicy === 'REQUIRE_MANAGER_APPROVAL' || bp.OverBudgetPolicy === 'REQUIRE_MANAGER_APPROVAL_IF_OVER') {
+        return { action: 'NEED_MANAGER', approverId: bp.BudgetManagerID };
+      }
       throw new BadRequestException(
         'Ngân sách khả dụng không đủ để tạm giữ (OverBudget)',
       );
@@ -110,6 +118,7 @@ export class BudgetReconcileService {
       BudgetOwnerID: sanitizeUuid(ownerId) as any,
     });
     await manager.save(tx);
+    return { action: 'PASS' };
   }
 
   async commitFund(
