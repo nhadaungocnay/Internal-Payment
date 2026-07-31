@@ -4,6 +4,7 @@ import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
 import { Advance as AdvanceEntity } from '../../../entities/advance-payment/Advance.entity';
 import { Payment as PaymentEntity } from '../../../entities/advance-payment/Payment.entity';
+import { Notification } from '../../../entities/core/Notification.entity';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 
@@ -18,6 +19,27 @@ export class BudgetHoldExecutor implements WorkflowElementExecutor {
     txn: Transaction,
     payload: any,
   ): Promise<void> {
+    const handleHoldResult = async (result: any) => {
+      if (result && result.action === 'REROUTE') {
+        txn.CurrentApproverID = result.approverId;
+        txn.AdditionalApprovers = null as any;
+        txn.AssigneeChangedAt = new Date();
+        txn.CurrentPriority = -1;
+        txn.StatusName = 'Chờ duyệt vượt ngân sách';
+        await manager.save(Transaction, txn);
+        const notif = manager.create(Notification, {
+          UserID: result.approverId,
+          Title: 'Yêu cầu duyệt vượt ngân sách',
+          Content: `Chứng từ ${txn.TransactionSEQ || ''} yêu cầu duyệt vượt ngân sách.`,
+          Type: 'APPROVAL',
+          ReferenceID: txn.id,
+          ReferenceType: 'TRANSACTION',
+          IsRead: false,
+        });
+        await manager.save(Notification, notif);
+      }
+    };
+
     const request = await manager.findOne(RequestEntity, {
       where: { TransactionNodeID: txn.id },
     });
@@ -39,7 +61,7 @@ export class BudgetHoldExecutor implements WorkflowElementExecutor {
           const advAmt = Number(originalAdvance?.AdvanceAmount || 0);
           const diff = Number(payment.AccountantTotalAmount) - advAmt;
           if (diff > 0) {
-            await this.budgetReconcileService.holdFund(
+            const res = await this.budgetReconcileService.holdFund(
               manager,
               payment.Request.BudgetPeriodID,
               diff,
@@ -48,9 +70,10 @@ export class BudgetHoldExecutor implements WorkflowElementExecutor {
               undefined,
               'PAYABLE'
             );
+            await handleHoldResult(res);
           }
         } else {
-          await this.budgetReconcileService.holdFund(
+          const res = await this.budgetReconcileService.holdFund(
             manager,
             payment.Request.BudgetPeriodID,
             Number(payment.AccountantTotalAmount),
@@ -59,11 +82,12 @@ export class BudgetHoldExecutor implements WorkflowElementExecutor {
             undefined,
             'PAYABLE'
           );
+          await handleHoldResult(res);
         }
       }
     } else if (advance) {
       if (advance.Request?.BudgetPeriodID) {
-        await this.budgetReconcileService.holdFund(
+        const res = await this.budgetReconcileService.holdFund(
           manager,
           advance.Request.BudgetPeriodID,
           Number(advance.AdvanceAmount),
@@ -72,10 +96,11 @@ export class BudgetHoldExecutor implements WorkflowElementExecutor {
           undefined,
           'PAYABLE'
         );
+        await handleHoldResult(res);
       }
     } else if (request) {
       if (request.BudgetPeriodID) {
-        await this.budgetReconcileService.holdFund(
+        const res = await this.budgetReconcileService.holdFund(
           manager,
           request.BudgetPeriodID,
           Number(request.TotalAmount),
@@ -84,6 +109,7 @@ export class BudgetHoldExecutor implements WorkflowElementExecutor {
           undefined,
           'PLAN'
         );
+        await handleHoldResult(res);
       }
     }
   }

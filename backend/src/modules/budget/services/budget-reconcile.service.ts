@@ -105,7 +105,7 @@ export class BudgetReconcileService {
     departmentId?: string,
     ownerId?: string,
     holdType: 'PLAN' | 'PAYABLE' | 'ADVANCE' = 'PLAN',
-  ): Promise<void> {
+  ): Promise<{ action: string; approverId?: string } | void> {
     const isSqlite =
       (manager.connection.options.type as any) === 'sqlite' ||
       manager.connection.options.type === 'better-sqlite3';
@@ -124,7 +124,10 @@ export class BudgetReconcileService {
       Number(bp.CommittedAmount);
     if (available < amount) {
       const policy = bp.OverBudgetPolicy || 'HARD_BLOCK';
-      await this.policyService.handle(policy, bp, amount, available);
+      const policyResult = await this.policyService.handle(policy, bp, amount, available);
+      if (policyResult?.action === 'REROUTE') {
+        return policyResult;
+      }
     }
 
     let statusStr = 'HOLD';

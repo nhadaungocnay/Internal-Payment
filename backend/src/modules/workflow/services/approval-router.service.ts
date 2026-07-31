@@ -147,6 +147,12 @@ export class ApprovalRouterService {
 
     const currentIndex = txn.CurrentPriority || 0;
 
+    if (currentIndex === -1) {
+      txn.CurrentPriority = 0;
+      await manager.save(Transaction, txn);
+      return;
+    }
+
     if (approvalType === 'ANY' || approvalType === 'VOTE') {
       if (currentIndex >= 1) {
         txn.CurrentApproverID = null as any;
