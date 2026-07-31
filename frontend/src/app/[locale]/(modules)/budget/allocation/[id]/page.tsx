@@ -42,6 +42,8 @@ export default function BudgetPeriodDetailPage() {
   const available = totalFund - reserved - payable - advanced - committed;
 
   const reservedPct = totalFund > 0 ? (reserved / totalFund) * 100 : 0;
+  const payablePct = totalFund > 0 ? (payable / totalFund) * 100 : 0;
+  const advancedPct = totalFund > 0 ? (advanced / totalFund) * 100 : 0;
   const committedPct = totalFund > 0 ? (committed / totalFund) * 100 : 0;
   const availablePct = totalFund > 0 ? (available / totalFund) * 100 : 0;
 
@@ -92,6 +94,8 @@ export default function BudgetPeriodDetailPage() {
           <Descriptions.Item label="Tiền Cấp phát">{allocated.toLocaleString()} đ</Descriptions.Item>
           <Descriptions.Item label="Điều chỉnh">{adjustment.toLocaleString()} đ</Descriptions.Item>
           <Descriptions.Item label="Đang Giữ chỗ">{reserved.toLocaleString()} đ</Descriptions.Item>
+          <Descriptions.Item label="Cần thanh toán">{payable.toLocaleString()} đ</Descriptions.Item>
+          <Descriptions.Item label="Tạm ứng">{advanced.toLocaleString()} đ</Descriptions.Item>
           <Descriptions.Item label="Đã Chi">{committed.toLocaleString()} đ</Descriptions.Item>
           <Descriptions.Item label="Khả dụng">
             <span className={available < 0 ? 'text-red-600 font-semibold' : 'text-blue-600 font-semibold'}>
@@ -110,6 +114,8 @@ export default function BudgetPeriodDetailPage() {
           <div className="w-full bg-gray-200 rounded-full h-5 flex overflow-hidden my-3">
             {committedPct > 0 && <div style={{ width: `${committedPct}%` }} className="bg-green-500 h-full" title={`Đã chi: ${committed.toLocaleString()} đ`} />}
             {reservedPct > 0 && <div style={{ width: `${reservedPct}%` }} className="bg-yellow-500 h-full" title={`Đang giữ chỗ: ${reserved.toLocaleString()} đ`} />}
+            {payablePct > 0 && <div style={{ width: `${payablePct}%` }} className="bg-orange-500 h-full" title={`Cần thanh toán: ${payable.toLocaleString()} đ`} />}
+            {advancedPct > 0 && <div style={{ width: `${advancedPct}%` }} className="bg-purple-500 h-full" title={`Tạm ứng: ${advanced.toLocaleString()} đ`} />}
             {availablePct > 0 && <div style={{ width: `${availablePct}%` }} className="bg-gray-300 h-full" title={`Khả dụng: ${available.toLocaleString()} đ`} />}
           </div>
           <div className="flex justify-between text-xs text-gray-500 mt-2">
@@ -118,6 +124,12 @@ export default function BudgetPeriodDetailPage() {
             </div>
             <div>
               <span className="inline-block w-3 h-3 bg-yellow-500 mr-1 rounded-sm"></span> Đang giữ chỗ ({reserved.toLocaleString()})
+            </div>
+            <div>
+              <span className="inline-block w-3 h-3 bg-orange-500 mr-1 rounded-sm"></span> Cần thanh toán ({payable.toLocaleString()})
+            </div>
+            <div>
+              <span className="inline-block w-3 h-3 bg-purple-500 mr-1 rounded-sm"></span> Tạm ứng ({advanced.toLocaleString()})
             </div>
             <div>
               <span className="inline-block w-3 h-3 bg-gray-200 mr-1 rounded-sm"></span> Khả dụng ({available.toLocaleString()})

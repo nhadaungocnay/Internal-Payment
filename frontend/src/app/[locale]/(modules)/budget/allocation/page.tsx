@@ -185,6 +185,20 @@ export default function AllocationListPage() {
       render: (val: any) => <span className="text-yellow-600">{Number(val).toLocaleString()} đ</span>
     },
     { 
+      title: 'Cần thanh toán', 
+      dataIndex: 'PayableAmount', 
+      key: 'PayableAmount',
+      align: 'right',
+      render: (val: any) => <span className="text-orange-600">{Number(val).toLocaleString()} đ</span>
+    },
+    { 
+      title: 'Tạm ứng', 
+      dataIndex: 'AdvancedAmount', 
+      key: 'AdvancedAmount',
+      align: 'right',
+      render: (val: any) => <span className="text-purple-600">{Number(val).toLocaleString()} đ</span>
+    },
+    { 
       title: 'Đã Chi', 
       dataIndex: 'CommittedAmount', 
       key: 'CommittedAmount',
