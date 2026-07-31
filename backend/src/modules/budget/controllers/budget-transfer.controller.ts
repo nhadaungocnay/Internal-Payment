@@ -7,10 +7,11 @@ import {
   Delete,
   Query,
   UseGuards,
+  Req,
 } from '@nestjs/common';
+import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { BudgetTransferService } from '../services/budget-transfer.service';
-import { Req } from '@nestjs/common';
 
 @UseGuards(JwtAuthGuard)
 @Controller('v1/budgets/transfers')
@@ -27,6 +28,8 @@ export class BudgetTransferController {
     return this.service.findOne(id);
   }
 
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post()
   create(@Body() data: any, @Req() req: any) {
     const userId = req.user?.userId;
@@ -38,6 +41,8 @@ export class BudgetTransferController {
     return this.service.remove(id);
   }
 
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post(':id/submit')
   async submit(@Param('id') id: string, @Body() payload: any, @Req() req: any) {
     const userId = req.user?.userId || 'system';

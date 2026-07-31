@@ -8,12 +8,10 @@ import {
   Query,
   UseGuards,
   Req,
-  UseInterceptors,
 } from '@nestjs/common';
 import { RequestService } from '../services/request.service';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
-import { IdempotencyInterceptor } from '../../../common/interceptors/idempotency.interceptor';
 
 @Controller('v1/requests')
 @UseGuards(JwtAuthGuard)
@@ -22,7 +20,6 @@ export class RequestController {
 
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @UseInterceptors(IdempotencyInterceptor)
   @Post()
   async create(@Body() payload: any, @Req() req: any) {
     const userId = req.user?.userId || 'system';
@@ -51,7 +48,6 @@ export class RequestController {
 
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @UseInterceptors(IdempotencyInterceptor)
   @Post(':id/submit')
   async submit(@Param('id') id: string, @Body() payload: any, @Req() req: any) {
     const userId = req.user?.userId || 'system';

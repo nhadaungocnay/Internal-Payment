@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Card from 'antd/es/card';
@@ -21,6 +21,7 @@ export default function CreateBudgetTransferPage() {
   const [form] = Form.useForm();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const idempotencyKey = useRef(crypto.randomUUID());
   const { data: periods = [] } = useSWR<any[]>('/v1/budgets/periods', fetcher);
   const { data: expenses = [] } = useSWR<any[]>('/expense/items', (url: string) => fetcher(url).catch(() => []));
   const { data: tRes } = useSWR<any>('/v1/transaction-types', fetcher);
@@ -31,7 +32,11 @@ export default function CreateBudgetTransferPage() {
   const onFinish = async (values: any) => {
     try {
       setLoading(true);
-      const res = await api.post('/v1/budgets/transfers', values);
+      const res = await api.post('/v1/budgets/transfers', values, {
+        headers: {
+          'Idempotency-Key': idempotencyKey.current,
+        },
+      });
       message.success('Tạo yêu cầu điều chuyển thành công!');
       const createdId = res.data?.data?.id || res.data?.id;
       if (createdId) {

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Card from 'antd/es/card';
@@ -20,13 +20,18 @@ export default function CreateBudgetChangePage() {
   const [form] = Form.useForm();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const idempotencyKey = useRef(crypto.randomUUID());
   const { data: periods = [] } = useSWR<any[]>('/v1/budgets/periods', fetcher);
   const { data: expenses = [] } = useSWR<any[]>('/expense/items?withDeleted=true', fetcher);
 
   const onFinish = async (values: any) => {
     try {
       setLoading(true);
-      const res = await api.post('/v1/budgets/changes', values);
+      const res = await api.post('/v1/budgets/changes', values, {
+        headers: {
+          'Idempotency-Key': idempotencyKey.current,
+        },
+      });
       message.success('Tạo yêu cầu điều chỉnh thành công!');
       const createdId = res.data?.data?.id || res.data?.id;
       if (createdId) {

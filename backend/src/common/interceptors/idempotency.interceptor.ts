@@ -5,13 +5,15 @@ import {
   CallHandler,
   ConflictException,
 } from '@nestjs/common';
-import { Observable, of } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { Observable, from, lastValueFrom } from 'rxjs';
+import { DataSource } from 'typeorm';
+import { IdempotencyKey } from '../../entities/core/IdempotencyKey.entity';
 
 @Injectable()
 export class IdempotencyInterceptor implements NestInterceptor {
-  private cache = new Map<string, { response: any; expiresAt: number }>();
-  private readonly TTL = 2 * 60 * 1000; // 2 minutes
+  private readonly TTL = 24 * 60 * 60 * 1000; // 24 hours
+
+  constructor(private dataSource: DataSource) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const request = context.switchToHttp().getRequest();
@@ -20,49 +22,60 @@ export class IdempotencyInterceptor implements NestInterceptor {
       return next.handle();
     }
 
-    const key = request.headers['idempotency-key'];
-    if (!key || typeof key !== 'string') {
+    const rawKey = request.headers['idempotency-key'];
+    if (!rawKey || typeof rawKey !== 'string') {
       return next.handle();
     }
 
-    const now = Date.now();
-    this.cleanExpiredKeys(now);
+    const userId = request.user?.id || request.user?.userId || 'system';
+    const key = `${userId}:${rawKey}`;
 
-    const cached = this.cache.get(key);
+    return from(this.handleIdempotency(key, next));
+  }
+
+  private async handleIdempotency(key: string, next: CallHandler): Promise<any> {
+    const repo = this.dataSource.getRepository(IdempotencyKey);
+    const now = Date.now();
+
+    const cached = await repo.findOne({ where: { id: key } });
+
     if (cached) {
       if (cached.expiresAt > now) {
-        if (cached.response === undefined) {
+        if (cached.status === 'PROCESSING') {
           throw new ConflictException(
             'Giao dịch đang được xử lý, vui lòng không gửi trùng lặp.'
           );
         }
-        return of(cached.response);
+        return cached.response;
       } else {
-        this.cache.delete(key);
+        await repo.delete(key);
       }
     }
 
     // Set temporary state to mark as processing
-    this.cache.set(key, { response: undefined, expiresAt: now + this.TTL });
+    await repo.save({
+      id: key,
+      status: 'PROCESSING',
+      response: null,
+      expiresAt: now + this.TTL,
+    });
 
-    return next.handle().pipe(
-      tap({
-        next: (response) => {
-          this.cache.set(key, { response, expiresAt: Date.now() + this.TTL });
-        },
-        error: () => {
-          // If transaction failed, allow retry by deleting the key from cache
-          this.cache.delete(key);
-        },
-      })
-    );
-  }
+    try {
+      // Execute the actual route handler
+      const response = await lastValueFrom(next.handle(), { defaultValue: null });
+      
+      // Update cache with response
+      await repo.update(key, {
+        status: 'COMPLETED',
+        response,
+        expiresAt: Date.now() + this.TTL,
+      });
 
-  private cleanExpiredKeys(now: number) {
-    for (const [key, value] of this.cache.entries()) {
-      if (value.expiresAt <= now) {
-        this.cache.delete(key);
-      }
+      return response;
+    } catch (error) {
+      // If transaction failed, allow retry by deleting the key from cache
+      await repo.delete(key);
+      throw error;
     }
   }
 }
