@@ -15,14 +15,16 @@ import Popconfirm from 'antd/es/popconfirm';
 import Drawer from 'antd/es/drawer';
 import DatePicker from 'antd/es/date-picker';
 import type { ColumnsType } from 'antd/es/table';
-import { PlusOutlined, EditOutlined, DeleteOutlined, FilterOutlined } from '@ant-design/icons';
+import { PlusOutlined, DeleteOutlined, FilterOutlined } from '@ant-design/icons';
 import { ExcelToolbar } from '@/components/common/ExcelToolbar';
 import api from '@/lib/axios';
 import dayjs from 'dayjs';
+import { useRouter } from 'next/navigation';
 
 const { Option } = Select;
 
 export default function AllocationListPage() {
+  const router = useRouter();
   const [allocations, setAllocations] = useState<any[]>([]);
   const [periods, setPeriods] = useState<any[]>([]);
   const [budgets, setBudgets] = useState<any[]>([]);
@@ -64,16 +66,6 @@ export default function AllocationListPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleEdit = (record: any) => {
-    setEditingId(record.id);
-    form.setFieldsValue({
-      ...record,
-      BeginDate: record.BeginDate ? dayjs(record.BeginDate) : null,
-      EndDate: record.EndDate ? dayjs(record.EndDate) : null,
-    });
-    setIsModalOpen(true);
   };
 
   const handleSaveAllocation = async (values: any) => {
@@ -220,16 +212,6 @@ export default function AllocationListPage() {
         return <strong className="text-blue-600">{available.toLocaleString()} đ</strong>;
       }
     },
-    {
-      title: 'Hành động',
-      key: 'action',
-      render: (_: any, record: any) => (
-        <Space size="middle">
-          <Button type="link" onClick={() => window.location.href = `/budget/allocation/${record.id}`}>Xem</Button>
-          <Button type="link" icon={<EditOutlined />} onClick={() => handleEdit(record)}>Sửa</Button>
-        </Space>
-      ),
-    },
   ];
 
   return (
@@ -256,13 +238,33 @@ export default function AllocationListPage() {
         </Space>
       </div>
 
-      <Card>
+      <Card className="shadow-sm">
         <Table 
           columns={columns} 
           dataSource={allocations} 
           rowKey="id" 
           loading={loading}
           rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
+          components={{
+            header: {
+              cell: (props: any) => (
+                <th
+                  {...props}
+                  style={{
+                    background: '#F9FAFB',
+                    color: '#4B5563',
+                    padding: '14px 16px',
+                    fontWeight: 600,
+                    borderBottom: '1px solid #F3F4F6',
+                  }}
+                />
+              ),
+            },
+          }}
+          onRow={(record) => ({
+            onClick: () => router.push(`/budget/allocation/${record.id}`),
+            className: 'cursor-pointer hover:bg-gray-50'
+          })}
         />
       </Card>
 
