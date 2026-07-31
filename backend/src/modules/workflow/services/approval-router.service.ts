@@ -147,13 +147,40 @@ export class ApprovalRouterService {
 
     const currentIndex = txn.CurrentPriority || 0;
 
-    if (
-      approvalType === 'ANY' ||
-      approvalType === 'ALL' ||
-      approvalType === 'VOTE'
-    ) {
+    if (approvalType === 'ANY' || approvalType === 'VOTE') {
+      if (currentIndex >= 1) {
+        txn.CurrentApproverID = null as any;
+        txn.AdditionalApprovers = null as any;
+        txn.AssigneeChangedAt = new Date();
+        await manager.save(Transaction, txn);
+        return;
+      }
+
+      const targetIds: string[] = [];
+      for (const currentDetail of details) {
+        const targetId = await this.resolveTargetId(currentDetail, txn, manager);
+        if (targetId && !targetIds.includes(targetId)) targetIds.push(targetId);
+      }
+
+      if (targetIds.length > 0) {
+        txn.CurrentApproverID = targetIds[0];
+        txn.AdditionalApprovers = targetIds.slice(1);
+        txn.CurrentPriority = 1;
+        txn.AssigneeChangedAt = new Date();
+        await manager.save(Transaction, txn);
+        for (const targetId of targetIds) {
+          await this.sendNotification(targetId, txn, manager);
+        }
+      } else {
+        txn.CurrentApproverID = null as any;
+        txn.AdditionalApprovers = null as any;
+        txn.AssigneeChangedAt = new Date();
+        await manager.save(Transaction, txn);
+      }
+    } else if (approvalType === 'ALL') {
       if (currentIndex >= details.length) {
         txn.CurrentApproverID = null as any;
+        txn.AdditionalApprovers = null as any;
         txn.AssigneeChangedAt = new Date();
         await manager.save(Transaction, txn);
         return;
@@ -162,6 +189,7 @@ export class ApprovalRouterService {
       txn.CurrentPriority = currentIndex + 1;
       const targetId = await this.resolveTargetId(currentDetail, txn, manager);
       txn.CurrentApproverID = targetId;
+      txn.AdditionalApprovers = null as any;
       txn.AssigneeChangedAt = new Date();
       await manager.save(Transaction, txn);
       if (targetId) await this.sendNotification(targetId, txn, manager);
@@ -170,6 +198,7 @@ export class ApprovalRouterService {
       if (currentIndex >= details.length) {
         this.logger.log(`No more approvers for ORG. Flow ended.`);
         txn.CurrentApproverID = null as any;
+        txn.AdditionalApprovers = null as any;
         txn.AssigneeChangedAt = new Date();
         await manager.save(Transaction, txn);
         return;
@@ -188,6 +217,7 @@ export class ApprovalRouterService {
           manager,
         );
         txn.CurrentApproverID = targetId;
+        txn.AdditionalApprovers = null as any;
         txn.AssigneeChangedAt = new Date();
         await manager.save(Transaction, txn);
         if (targetId) await this.sendNotification(targetId, txn, manager);
@@ -204,6 +234,7 @@ export class ApprovalRouterService {
               `Amount ${amount} was fully covered by last priority ${lastDetail.Priority} limit ${lastDetail.Limit}. Flow ended.`,
             );
             txn.CurrentApproverID = null as any;
+            txn.AdditionalApprovers = null as any;
             txn.AssigneeChangedAt = new Date();
             await manager.save(Transaction, txn);
             return;
@@ -219,6 +250,7 @@ export class ApprovalRouterService {
           manager,
         );
         txn.CurrentApproverID = targetId;
+        txn.AdditionalApprovers = null as any;
         txn.AssigneeChangedAt = new Date();
         await manager.save(Transaction, txn);
         if (targetId) await this.sendNotification(targetId, txn, manager);

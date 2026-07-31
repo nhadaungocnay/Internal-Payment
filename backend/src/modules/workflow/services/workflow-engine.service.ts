@@ -82,9 +82,9 @@ export class WorkflowEngineService {
         }
         
         // C-02 Fix: Protect all transitions if an approver is currently assigned
-        // Only the assigned approver can transition it (unless it's a cancellation by requester, but we'll stick to a strict guard for now)
-        if (txn.CurrentApproverID && txn.CurrentApproverID !== '') {
-          if (!user || user.EmployeeID !== txn.CurrentApproverID) {
+        if ((txn.CurrentApproverID && txn.CurrentApproverID !== '') || (txn.AdditionalApprovers && txn.AdditionalApprovers.length > 0)) {
+          const approvers = [txn.CurrentApproverID, ...(txn.AdditionalApprovers || [])].filter(id => id && id !== '');
+          if (!user || !approvers.includes(user.EmployeeID)) {
             throw new ForbiddenException('Bạn không phải là người duyệt hiện tại của tờ trình này');
           }
         }
@@ -128,18 +128,47 @@ export class WorkflowEngineService {
 
           if (activeTransitionId === 'TREE_REJECT') {
             txn.CurrentApproverID = null as any;
+            txn.AdditionalApprovers = null as any;
             txn.AssigneeChangedAt = new Date();
             txn.CurrentPriority = 0;
             txn.ApprovalResult = 'REJECTED';
           } else {
             // Approve
-            await this.approvalRouter.findNextApprover(txn, manager);
-            if (!txn.CurrentApproverID || txn.CurrentApproverID === '') {
+            const tree = await manager.findOne(ApprovalTree, { where: { id: txn.ApprovalTreeID } });
+            const approvalType = txn.ApprovalType || tree?.ApprovalType || 'ORG';
+            
+            if (approvalType === 'ANY') {
+              txn.CurrentApproverID = null as any;
+              txn.AdditionalApprovers = null as any;
               txn.ApprovalResult = 'APPROVED';
+            } else if (approvalType === 'VOTE') {
+              const threshold = tree?.VoteThreshold || 0;
+              const histories = await manager.find(WorkflowHistory, { where: { TransactionID: transactionId, FromStatusID: currentStatusId } });
+              const approves = histories.filter(h => h.TransitionName === 'TREE_VOTE_APPROVE').length;
+              const totalVoters = 1 + (txn.AdditionalApprovers ? txn.AdditionalApprovers.length : 0) + histories.length - 1;
+              const quorum = threshold > 0 ? threshold : Math.floor(totalVoters / 2) + 1;
+              
+              const activeApprs = [txn.CurrentApproverID, ...(txn.AdditionalApprovers || [])].filter(id => id && id !== '' && id !== user?.EmployeeID);
+              txn.CurrentApproverID = activeApprs.length > 0 ? activeApprs[0] : (null as any);
+              txn.AdditionalApprovers = activeApprs.length > 1 ? activeApprs.slice(1) : (null as any);
+              
+              if (approves >= quorum) {
+                txn.CurrentApproverID = null as any;
+                txn.AdditionalApprovers = null as any;
+                txn.ApprovalResult = 'APPROVED';
+              } else {
+                await manager.save(Transaction, txn);
+                return { success: true, nextStatus: txn.StatusCode };
+              }
             } else {
-              // Still in Tree, return directly
-              await manager.save(Transaction, txn);
-              return { success: true, nextStatus: txn.StatusCode };
+              // ORG or ALL
+              await this.approvalRouter.findNextApprover(txn, manager);
+              if (!txn.CurrentApproverID || txn.CurrentApproverID === '') {
+                txn.ApprovalResult = 'APPROVED';
+              } else {
+                await manager.save(Transaction, txn);
+                return { success: true, nextStatus: txn.StatusCode };
+              }
             }
           }
 
