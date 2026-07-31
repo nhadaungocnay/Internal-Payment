@@ -343,18 +343,48 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
     }
   };
 
+  const checkBudgetReleaseWarning = (sourceId: string, targetId: string, onConfirm: (addRelease: boolean) => void) => {
+    const targetNode = nodes.find(n => n.id === targetId);
+    const isTargetFailure = targetNode && ['Cancelled', 'Rejected', 'Huỷ bỏ', 'Từ chối'].includes(targetNode.data.label);
+    
+    if (isTargetFailure) {
+      const incomingEdges = edges.filter(e => e.target === sourceId);
+      const hasBudgetHold = incomingEdges.some(e => 
+        e.data?.postFunctions?.some((script: any) => script.ScriptCode === 'BUDGET_HOLD')
+      );
+
+      if (hasBudgetHold) {
+        Modal.confirm({
+          title: 'Cảnh báo Ngân sách',
+          content: 'Bạn đang tạo luồng rẽ nhánh kết thúc từ một bước có giữ ngân sách. Nếu tờ trình đi vào đường này, ngân sách có thể bị giam vĩnh viễn. Bạn có muốn hệ thống tự động cắm hàm "Hoàn tiền" (budget-release) vào đường này không?',
+          onOk: () => onConfirm(true),
+          onCancel: () => onConfirm(false),
+          okText: 'Có',
+          cancelText: 'Không (Tự cấu hình)'
+        });
+        return;
+      }
+    }
+    onConfirm(false);
+  };
+
   const onConnect = useCallback((params: any) => {
-    setEdges((eds) => {
-      const newEdge = { 
-        ...params, 
-        id: `e${params.source}-${params.target}`,
-        type: 'smoothstep',
-        style: { strokeWidth: 2, stroke: '#8993a4' },
-        markerEnd: { type: MarkerType.ArrowClosed, color: '#8993a4' }
-      };
-      return addEdge(newEdge, eds);
+    checkBudgetReleaseWarning(params.source, params.target, (addRelease) => {
+      setEdges((eds) => {
+        const newEdge: any = { 
+          ...params, 
+          id: `e${params.source}-${params.target}`,
+          type: 'smoothstep',
+          style: { strokeWidth: 2, stroke: '#8993a4' },
+          markerEnd: { type: MarkerType.ArrowClosed, color: '#8993a4' }
+        };
+        if (addRelease) {
+           newEdge.data = { postFunctions: [{ ScriptCode: 'BUDGET_RELEASE', Params: {} }] };
+        }
+        return addEdge(newEdge, eds);
+      });
     });
-  }, [setEdges]);
+  }, [setEdges, nodes, edges]);
 
   const onNodeClick = (_: any, node: any) => {
     setSelectedElement(node);
@@ -544,17 +574,23 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
   
   const handleCreateTransition = () => {
     createTransitionForm.validateFields().then(values => {
-      setEdges(eds => {
-        const newEdges = [...eds];
-        values.fromStatuses.forEach((fromId: string) => {
-          newEdges.push({
-            id: `e${fromId}-${values.toStatus}-${Date.now()}`,
-            source: fromId,
-            target: values.toStatus,
-            label: values.name || ''
+      values.fromStatuses.forEach((fromId: string) => {
+        checkBudgetReleaseWarning(fromId, values.toStatus, (addRelease) => {
+          setEdges(eds => {
+            const newEdges = [...eds];
+            const newEdge: any = {
+              id: `e${fromId}-${values.toStatus}-${Date.now()}`,
+              source: fromId,
+              target: values.toStatus,
+              label: values.name || ''
+            };
+            if (addRelease) {
+               newEdge.data = { postFunctions: [{ ScriptCode: 'BUDGET_RELEASE', Params: {} }] };
+            }
+            newEdges.push(newEdge);
+            return newEdges;
           });
         });
-        return newEdges;
       });
       setIsCreateTransitionModalOpen(false);
       createTransitionForm.resetFields();

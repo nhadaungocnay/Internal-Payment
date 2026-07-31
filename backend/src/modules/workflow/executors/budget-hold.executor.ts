@@ -7,11 +7,14 @@ import { Payment as PaymentEntity } from '../../../entities/advance-payment/Paym
 import { Notification } from '../../../entities/core/Notification.entity';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
+import { ModuleRef } from '@nestjs/core';
+import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
 
 @Injectable()
 export class BudgetHoldExecutor implements WorkflowElementExecutor {
   constructor(
     private readonly budgetReconcileService: BudgetReconcileService,
+    private readonly moduleRef: ModuleRef,
   ) {}
 
   async execute(
@@ -37,9 +40,19 @@ export class BudgetHoldExecutor implements WorkflowElementExecutor {
           IsRead: false,
         });
         await manager.save(Notification, notif);
+      } else if (result && result.action === 'PASS') {
+        if (payload?.passTransitionCode) {
+          setTimeout(async () => {
+            try {
+              const workflowEngine = this.moduleRef.get(WorkflowEngineService, { strict: false });
+              await workflowEngine.executeTransition(txn.id, payload.passTransitionCode, {}, { id: txn.CurrentApproverID || 'system' });
+            } catch (e) {
+              console.error('Failed to auto-transition on PASS', e);
+            }
+          }, 0);
+        }
       }
     };
-
     const request = await manager.findOne(RequestEntity, {
       where: { TransactionNodeID: txn.id },
     });

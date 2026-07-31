@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, EntityManager } from 'typeorm';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
+import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { OverBudgetPolicyService } from './over-budget-policy.service';
 
@@ -97,6 +98,35 @@ export class BudgetReconcileService {
     this.logger.log('Budget Reconciliation Job completed');
   }
 
+  @Cron(CronExpression.EVERY_DAY_AT_3AM)
+  async recoverOrphanedHolds() {
+    this.logger.log('Starting Auto-Recover Orphaned Holds Job');
+    await this.txRepo.manager.transaction(async (manager) => {
+      const orphanedTxs = await manager
+        .createQueryBuilder(BudgetTransaction, 'btx')
+        .innerJoin(Transaction, 'txn', 'txn.id = btx.ReferenceID')
+        .where('btx.Status IN (:...statuses)', { statuses: ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'] })
+        .andWhere('txn.StatusName IN (:...terminal)', { terminal: ['Huỷ bỏ', 'Từ chối', 'Cancelled', 'Bị từ chối'] })
+        .getMany();
+
+      if (orphanedTxs.length === 0) {
+        this.logger.log('No orphaned holds found.');
+        return;
+      }
+
+      this.logger.log(`Found ${orphanedTxs.length} orphaned holds to recover.`);
+      for (const btx of orphanedTxs) {
+        try {
+          await this.cancelFund(manager, btx.BudgetPeriodID, Number(btx.Amount), btx.ReferenceID);
+          this.logger.log(`Recovered hold for reference ${btx.ReferenceID}`);
+        } catch (e) {
+          this.logger.error(`Failed to recover hold for reference ${btx.ReferenceID}`, e);
+        }
+      }
+    });
+    this.logger.log('Auto-Recover Orphaned Holds Job completed');
+  }
+
   async holdFund(
     manager: EntityManager,
     periodId: string,
@@ -154,6 +184,7 @@ export class BudgetReconcileService {
       BudgetOwnerID: sanitizeUuid(ownerId) as any,
     });
     await manager.save(tx);
+    return { action: 'PASS' };
   }
 
   async commitFund(
