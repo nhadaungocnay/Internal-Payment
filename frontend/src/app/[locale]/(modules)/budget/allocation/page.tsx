@@ -179,15 +179,15 @@ export default function AllocationListPage() {
     },
     { 
       title: 'Đang Giữ chỗ', 
-      dataIndex: 'EncumberedAmount', 
-      key: 'EncumberedAmount',
+      dataIndex: 'ReservedAmount', 
+      key: 'ReservedAmount',
       align: 'right',
       render: (val: any) => <span className="text-yellow-600">{Number(val).toLocaleString()} đ</span>
     },
     { 
       title: 'Đã Chi', 
-      dataIndex: 'ExpendedAmount', 
-      key: 'ExpendedAmount',
+      dataIndex: 'CommittedAmount', 
+      key: 'CommittedAmount',
       align: 'right',
       render: (val: any) => <span className="text-red-600">{Number(val).toLocaleString()} đ</span>
     },
@@ -196,7 +196,13 @@ export default function AllocationListPage() {
       key: 'Available',
       align: 'right',
       render: (_: any, record: any) => {
-        const available = Number(record.AllocatedAmount) + Number(record.AdjustmentAmount || 0) - Number(record.EncumberedAmount) - Number(record.ExpendedAmount);
+        const available =
+          Number(record.AllocatedAmount) +
+          Number(record.AdjustmentAmount || 0) -
+          Number(record.ReservedAmount || 0) -
+          Number(record.PayableAmount || 0) -
+          Number(record.AdvancedAmount || 0) -
+          Number(record.CommittedAmount || 0);
         return <strong className="text-blue-600">{available.toLocaleString()} đ</strong>;
       }
     },
