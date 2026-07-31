@@ -5,6 +5,7 @@ import { Repository, EntityManager } from 'typeorm';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
+import { OverBudgetPolicyService } from './over-budget-policy.service';
 
 @Injectable()
 export class BudgetReconcileService {
@@ -15,7 +16,48 @@ export class BudgetReconcileService {
     private readonly bpRepo: Repository<BudgetPeriod>,
     @InjectRepository(BudgetTransaction)
     private readonly txRepo: Repository<BudgetTransaction>,
+    private readonly policyService: OverBudgetPolicyService,
   ) {}
+
+  async findAll(query: any) {
+    const {
+      budgetPeriodId,
+      budgetId,
+      periodId,
+      status,
+      sortBy = 'TransactionDate',
+      sortOrder = 'DESC',
+      page = 1,
+      limit = 100,
+    } = query;
+    const qb = this.txRepo
+      .createQueryBuilder('txn')
+      .leftJoinAndMapOne(
+        'txn.BudgetPeriod',
+        BudgetPeriod,
+        'bp',
+        'txn.BudgetPeriodID = bp.id',
+      );
+
+    if (budgetPeriodId) {
+      qb.andWhere('txn.BudgetPeriodID = :budgetPeriodId', { budgetPeriodId });
+    }
+    if (budgetId) {
+      qb.andWhere('bp.BudgetID = :budgetId', { budgetId });
+    }
+    if (periodId) {
+      qb.andWhere('bp.PeriodID = :periodId', { periodId });
+    }
+    if (status) {
+      qb.andWhere('txn.Status = :status', { status });
+    }
+
+    qb.orderBy(`txn.${sortBy}`, sortOrder);
+    qb.skip((page - 1) * limit).take(limit);
+
+    const [data, total] = await qb.getManyAndCount();
+    return { data, total, page: Number(page), limit: Number(limit) };
+  }
 
   @Cron(CronExpression.EVERY_DAY_AT_2AM)
   async reconcileBudgets() {
@@ -81,9 +123,8 @@ export class BudgetReconcileService {
       Number(bp.AdvancedAmount) -
       Number(bp.CommittedAmount);
     if (available < amount) {
-      throw new BadRequestException(
-        'Ngân sách khả dụng không đủ để tạm giữ (OverBudget)',
-      );
+      const policy = bp.OverBudgetPolicy || 'HARD_BLOCK';
+      await this.policyService.handle(policy, bp, amount, available);
     }
 
     let statusStr = 'HOLD';
