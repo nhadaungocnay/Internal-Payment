@@ -38,8 +38,12 @@ export default function AdvanceCreatePage() {
   const [debtAmount, setDebtAmount] = useState(0);
 
   useEffect(() => {
+    // Only fetch lookup data after the user is authenticated.
+    // Prevents "User not authenticated" 401 errors caused by a race condition
+    // where this page mounts before the layout's /auth/me call completes.
+    if (!user) return;
     fetchLookups();
-  }, []);
+  }, [user]);
 
   const fetchLookups = async () => {
     try {
