@@ -67,13 +67,18 @@ export default function AdvanceCreatePage() {
       message.error('Lỗi khi tải danh sách ngân sách cho cây phê duyệt này');
     }
 
-    // Giả lập kiểm tra dư nợ tạm ứng của người dùng (trong thực tế gọi API kiểm tra công nợ)
-    // Mock for demonstration:
-    const randomDebt = Math.random() > 0.5 ? 5000000 : 0;
-    if (randomDebt > 0) {
-      setHasDebt(true);
-      setDebtAmount(randomDebt);
-    } else {
+    try {
+      const debtRes = await api.get('/v1/advance-payment/advances/my-debt');
+      const realDebt = debtRes.data?.debtAmount || 0;
+      if (realDebt > 0) {
+        setHasDebt(true);
+        setDebtAmount(realDebt);
+      } else {
+        setHasDebt(false);
+        setDebtAmount(0);
+      }
+    } catch (e) {
+      console.error(e);
       setHasDebt(false);
       setDebtAmount(0);
     }
@@ -159,8 +164,8 @@ export default function AdvanceCreatePage() {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="BudgetPeriodID" label="Ngân sách" rules={[{ required: true }]}>
-                <Select placeholder="Chọn ngân sách từ cây phê duyệt">
+              <Form.Item name="BudgetPeriodID" label="Kỳ ngân sách" rules={[{ required: true }]}>
+                <Select placeholder="Chọn kỳ ngân sách...">
                   {budgetPeriods.map(bp => (
                     <Option key={bp.id} value={bp.id}>
                       {bp.PeriodName} - {bp.Department?.DepartmentName}

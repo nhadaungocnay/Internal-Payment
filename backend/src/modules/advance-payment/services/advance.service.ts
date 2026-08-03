@@ -145,6 +145,18 @@ export class AdvanceService {
     return { data, total };
   }
 
+  async getMyDebt(userId: string) {
+    const qb = this.advanceRepo
+      .createQueryBuilder('adv')
+      .leftJoin('adv.TransactionNode', 'tx')
+      .select('SUM(adv.RemainingClearingAmount)', 'debtAmount')
+      .where('tx.CreatedBy = :userId', { userId })
+      .andWhere('adv.RemainingClearingAmount > 0');
+      
+    const result = await qb.getRawOne();
+    return { debtAmount: Number(result?.debtAmount) || 0 };
+  }
+
   async refund(id: string, payload: any, userId: string) {
     return this.dataSource.transaction(async (manager) => {
       const adv = await manager.findOne(AdvanceEntity, {
