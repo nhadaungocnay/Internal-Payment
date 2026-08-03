@@ -56,10 +56,10 @@ export default function AdvanceListPage() {
     },
     { title: 'Tiêu đề', dataIndex: 'Title', key: 'Title' },
     { 
-      title: 'Mã Tờ trình tham chiếu', 
-      dataIndex: ['Request', 'TransactionNode', 'TransactionSEQ'], 
-      key: 'RequestSEQ',
-      render: (val: string, record: any) => val ? val : 'Không có'
+      title: 'Diễn giải', 
+      dataIndex: 'Description', 
+      key: 'Description',
+      render: (val: string) => val ? val : 'Không có'
     },
     { 
       title: 'Tổng Tạm ứng', 

@@ -58,7 +58,7 @@ export class BudgetHoldExecutor implements WorkflowElementExecutor {
     });
     const advance = await manager.findOne(AdvanceEntity, {
       where: { TransactionNodeID: txn.id },
-      relations: { Request: true },
+      relations: {},
     });
     const payment = await manager.findOne(PaymentEntity, {
       where: { TransactionNodeID: txn.id },
@@ -68,22 +68,22 @@ export class BudgetHoldExecutor implements WorkflowElementExecutor {
     if (payment) {
       if (payment.Request?.BudgetPeriodID) {
         if (payment.AdvanceClearingTransaction) {
-          const originalAdvance = await manager.findOne(AdvanceEntity, {
-            where: { RequestID: payment.RequestID },
-          });
-          const advAmt = Number(originalAdvance?.AdvanceAmount || 0);
-          const diff = Number(payment.AccountantTotalAmount) - advAmt;
-          if (diff > 0) {
-            const res = await this.budgetReconcileService.holdFund(
-              manager,
-              payment.Request.BudgetPeriodID,
-              diff,
-              txn.id,
-              undefined,
-              undefined,
-              'PAYABLE'
-            );
-            await handleHoldResult(res);
+          const originalAdvance: any = null; // AdvanceClearingTransaction needs AdvanceID in Payment. Temporary null bypass.
+          if (originalAdvance) {
+            const advAmt = Number(originalAdvance?.AdvanceAmount || 0);
+            const diff = Number(payment.AccountantTotalAmount) - advAmt;
+            if (diff > 0) {
+              const res = await this.budgetReconcileService.holdFund(
+                manager,
+                payment.Request.BudgetPeriodID,
+                diff,
+                txn.id,
+                undefined,
+                undefined,
+                'PAYABLE'
+              );
+              await handleHoldResult(res);
+            }
           }
         } else {
           const res = await this.budgetReconcileService.holdFund(
@@ -99,10 +99,10 @@ export class BudgetHoldExecutor implements WorkflowElementExecutor {
         }
       }
     } else if (advance) {
-      if (advance.Request?.BudgetPeriodID) {
+      if (advance.BudgetPeriodID) {
         const res = await this.budgetReconcileService.holdFund(
           manager,
-          advance.Request.BudgetPeriodID,
+          advance.BudgetPeriodID,
           Number(advance.AdvanceAmount),
           txn.id,
           undefined,

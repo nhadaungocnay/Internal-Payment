@@ -26,7 +26,7 @@ export default function AdvanceCreatePage() {
   const [form] = Form.useForm();
   
   const [txTypes, setTxTypes] = useState<any[]>([]);
-  const [requests, setRequests] = useState<any[]>([]);
+  const [budgetPeriods, setBudgetPeriods] = useState<any[]>([]);
   const [approvalTrees, setApprovalTrees] = useState<any[]>([]);
   
   const [loading, setLoading] = useState(false);
@@ -39,13 +39,11 @@ export default function AdvanceCreatePage() {
 
   const fetchLookups = async () => {
     try {
-      const [txRes, reqRes, treeRes] = await Promise.all([
+      const [txRes, treeRes] = await Promise.all([
         api.get('/v1/transaction-types'),
-        api.get('/v1/requests?limit=100'), // Lấy danh sách Request để chọn
         api.get('/approval/trees?active=true&ApprovalTreeType=DEPARTMENT&isTemplate=false')
       ]);
       setTxTypes(txRes.data.filter((t: any) => t.TargetEntity === 'Advance' || t.TransactionTypeCode.includes('ADV')));
-      setRequests(reqRes.data.data || reqRes.data);
       setApprovalTrees(treeRes.data);
     } catch (e) {
       console.error(e);
@@ -53,16 +51,22 @@ export default function AdvanceCreatePage() {
     }
   };
 
-  const onRequestChange = async (val: string) => {
+  const onApprovalTreeChange = async (val: string) => {
+    form.setFieldsValue({ BudgetPeriodID: undefined });
+    setHasDebt(false);
     if (!val) {
-      form.setFieldsValue({ ApprovalTreeID: undefined });
-      setHasDebt(false);
+      setBudgetPeriods([]);
       return;
     }
-    const selectedReq = requests.find(r => r.id === val);
-    if (selectedReq?.TransactionNode?.ApprovalTreeID) {
-      form.setFieldsValue({ ApprovalTreeID: selectedReq.TransactionNode.ApprovalTreeID });
+    
+    try {
+      const res = await api.get(`/v1/budgets/periods?active=true&approvalTreeId=${val}`);
+      setBudgetPeriods(res.data);
+    } catch (e) {
+      console.error(e);
+      message.error('Lỗi khi tải danh sách ngân sách cho cây phê duyệt này');
     }
+
     // Giả lập kiểm tra dư nợ tạm ứng của người dùng (trong thực tế gọi API kiểm tra công nợ)
     // Mock for demonstration:
     const randomDebt = Math.random() > 0.5 ? 5000000 : 0;
@@ -148,19 +152,28 @@ export default function AdvanceCreatePage() {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="RequestID" label="Tờ trình tham chiếu">
-                <Select showSearch allowClear placeholder="Chọn tờ trình liên quan" onChange={onRequestChange} optionFilterProp="children">
-                  {requests.map(r => <Option key={r.id} value={r.id}>
-                    {r.TransactionNode?.TransactionSEQ} - {r.Title}
-                  </Option>)}
+              <Form.Item name="ApprovalTreeID" label="Cây phê duyệt" rules={[{ required: true }]}>
+                <Select placeholder="Chọn cây phê duyệt" onChange={onApprovalTreeChange}>
+                  {approvalTrees.map(t => <Option key={t.id} value={t.id}>{t.TreeName}</Option>)}
                 </Select>
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="ApprovalTreeID" label="Cây phê duyệt" rules={[{ required: true }]}>
-                <Select placeholder="Chọn cây phê duyệt (Bắt buộc)">
-                  {approvalTrees.map(t => <Option key={t.id} value={t.id}>{t.TreeName}</Option>)}
+              <Form.Item name="BudgetPeriodID" label="Ngân sách" rules={[{ required: true }]}>
+                <Select placeholder="Chọn ngân sách từ cây phê duyệt">
+                  {budgetPeriods.map(bp => (
+                    <Option key={bp.id} value={bp.id}>
+                      {bp.PeriodName} - {bp.Department?.DepartmentName}
+                    </Option>
+                  ))}
                 </Select>
+              </Form.Item>
+            </Col>
+          </Row>
+          <Row gutter={24}>
+            <Col span={24}>
+              <Form.Item name="Description" label="Diễn giải">
+                <Input.TextArea rows={3} placeholder="Mô tả chi tiết mục đích tạm ứng..." />
               </Form.Item>
             </Col>
             <Col span={12}>

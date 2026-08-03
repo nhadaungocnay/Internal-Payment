@@ -1,7 +1,7 @@
 import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { BaseEntity } from '../core/Base.entity';
 import { Transaction } from '../transaction/Transaction.entity';
-import { Request } from '../request/Request.entity';
+import { BudgetPeriod } from '../budget/BudgetPeriod.entity';
 
 @Entity('Advance')
 export class Advance extends BaseEntity {
@@ -15,15 +15,18 @@ export class Advance extends BaseEntity {
   @Column({ name: 'AccountantID', type: 'uuid', nullable: true })
   AccountantID: string;
 
-  @Column({ name: 'RequestID', type: 'uuid', nullable: true })
-  RequestID: string;
+  @Column({ name: 'BudgetPeriodID', type: 'uuid', nullable: true })
+  BudgetPeriodID: string;
 
-  @ManyToOne(() => Request)
-  @JoinColumn({ name: 'RequestID', referencedColumnName: 'id' })
-  Request: Request;
+  @ManyToOne(() => BudgetPeriod)
+  @JoinColumn({ name: 'BudgetPeriodID', referencedColumnName: 'id' })
+  BudgetPeriod: BudgetPeriod;
 
   @Column({ name: 'Title', type: 'varchar', length: 255 })
   Title: string;
+
+  @Column({ name: 'Description', type: 'varchar', length: 1000, nullable: true })
+  Description: string;
 
   @Column({
     name: 'AdvanceAmount',

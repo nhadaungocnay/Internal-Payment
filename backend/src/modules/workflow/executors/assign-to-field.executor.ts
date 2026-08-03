@@ -46,7 +46,7 @@ export class AssignToFieldExecutor implements WorkflowElementExecutor {
       });
       const adv = await manager.findOne(AdvanceEntity, {
         where: { TransactionNodeID: txn.id },
-        relations: { Request: true },
+        relations: {},
       });
       const pay = await manager.findOne(PaymentEntity, {
         where: { TransactionNodeID: txn.id },
@@ -54,7 +54,7 @@ export class AssignToFieldExecutor implements WorkflowElementExecutor {
       });
 
       if (pay) periodId = pay.Request?.BudgetPeriodID || null;
-      else if (adv) periodId = adv.Request?.BudgetPeriodID || null;
+      else if (adv) periodId = adv.BudgetPeriodID || null;
       else if (req) periodId = req.BudgetPeriodID;
 
       if (periodId) {

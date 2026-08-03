@@ -215,10 +215,11 @@ export default function AdvanceDetailPage() {
                   </Form.Item>
                 </Col>
                 <Col span={24}>
-                  <Form.Item label="Tờ trình tham chiếu">
-                    <Input 
-                      value={advance?.Request ? `${advance.Request.TransactionNode?.TransactionSEQ} - ${advance.Request.Title}` : 'N/A'} 
-                      disabled 
+                  <Form.Item label="Diễn giải">
+                    <Input.TextArea 
+                      value={advance?.Description || 'Không có'} 
+                      disabled
+                      rows={2}
                     />
                   </Form.Item>
                 </Col>
