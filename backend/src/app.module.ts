@@ -97,6 +97,7 @@ import { Advance } from './entities/advance-payment/Advance.entity';
 import { Payment } from './entities/advance-payment/Payment.entity';
 import { PaymentDetail } from './entities/advance-payment/PaymentDetail.entity';
 import { AdvancePayment } from './entities/advance-payment/AdvancePayment.entity';
+import { AdvanceRefund } from './entities/advance-payment/AdvanceRefund.entity';
 import { AccountingCategoryApprover } from './entities/advance-payment/AccountingCategoryApprover.entity';
 import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.module';
 import { RolesModule } from './roles/roles.module';
@@ -182,6 +183,7 @@ import { MenusModule } from './menus/menus.module';
               Payment,
               PaymentDetail,
               AdvancePayment,
+              AdvanceRefund,
               AccountingCategoryApprover,
             ],
             subscribers: [AuditLogSubscriber],
@@ -263,6 +265,7 @@ import { MenusModule } from './menus/menus.module';
                 Payment,
                 PaymentDetail,
                 AdvancePayment,
+                AdvanceRefund,
                 AccountingCategoryApprover,
               ],
               subscribers: [AuditLogSubscriber],
@@ -335,6 +338,7 @@ import { MenusModule } from './menus/menus.module';
                 Payment,
                 PaymentDetail,
                 AdvancePayment,
+                AdvanceRefund,
                 AccountingCategoryApprover,
               ],
               subscribers: [AuditLogSubscriber],
