@@ -6,7 +6,8 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { Advance as AdvanceEntity } from '../../../entities/advance-payment/Advance.entity';
-import { AdvanceDetail } from '../../../entities/advance-payment/AdvanceDetail.entity';
+import { AdvancePayment } from '../../../entities/advance-payment/AdvancePayment.entity';
+import { AdvanceRefund } from '../../../entities/advance-payment/AdvanceRefund.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { TransactionService } from '../../transaction/services/transaction.service';
 import { BudgetService } from '../../budget/services/budget.service';
@@ -30,7 +31,7 @@ export class AdvanceService {
 
   async create(payload: any, userId: string) {
     return this.dataSource.transaction(async (manager) => {
-      const { TransactionTypeID, Title, RequestID, Details, ApprovalTreeID } =
+      const { TransactionTypeID, Title, RequestID, AdvanceAmount, ApprovalTreeID } =
         payload;
 
       let req = null;
@@ -48,39 +49,21 @@ export class AdvanceService {
         { skipTargetEntity: true, ApprovalTreeID },
       );
 
-      let totalAmount = 0;
-      const advanceDetails = [];
-
-      for (const d of Details || []) {
-        const amount = Number(d.Amount) || 0;
-        if (amount <= 0) {
-          throw new BadRequestException('Số tiền tạm ứng phải lớn hơn 0');
-        }
-        totalAmount += amount;
-
-        const detail = manager.create(AdvanceDetail, {
-          Description: d.Description,
-          Amount: amount,
-        });
-        advanceDetails.push(detail);
+      const amount = Number(AdvanceAmount) || 0;
+      if (amount <= 0) {
+        throw new BadRequestException('Số tiền tạm ứng phải lớn hơn 0');
       }
 
       const advance = manager.create(AdvanceEntity, {
         TransactionNodeID: txNode.id,
         RequestID: sanitizeUuid(req ? req.id : null) as any,
         Title,
-        AdvanceAmount: totalAmount,
+        AdvanceAmount: amount,
         ClearingAmount: 0,
-        RemainingClearingAmount: totalAmount,
-        Details: advanceDetails,
+        RemainingClearingAmount: amount,
       });
 
       const savedAdv = await manager.save(AdvanceEntity, advance);
-
-      for (const d of advanceDetails) {
-        d.AdvanceID = savedAdv.id;
-        await manager.save(AdvanceDetail, d);
-      }
 
       // Log transaction creation
       await this.auditLogService.compareAndLog(
@@ -116,7 +99,7 @@ export class AdvanceService {
     return this.dataSource.transaction(async (manager) => {
       const adv = await manager.findOne(AdvanceEntity, {
         where: { id: id },
-        relations: { TransactionNode: true, Details: true, Request: true },
+        relations: { TransactionNode: true, Request: true },
       });
       if (!adv) throw new NotFoundException(`Advance ${id} not found`);
 
@@ -166,12 +149,29 @@ export class AdvanceService {
     const data = await this.advanceRepo.findOne({
       where: { id: id },
       relations: {
-        Details: true,
         TransactionNode: true,
         Request: { Details: true },
       },
     });
     if (!data) throw new NotFoundException(`Advance ${id} not found`);
-    return data;
+
+    const advancePayments = await this.dataSource.getRepository(AdvancePayment).find({
+      where: { AdvanceID: id },
+      relations: {
+        Payment: { TransactionNode: true },
+      },
+      order: { CreatedAt: 'DESC' },
+    });
+
+    const advanceRefunds = await this.dataSource.getRepository(AdvanceRefund).find({
+      where: { AdvanceID: id },
+      order: { CreatedAt: 'DESC' },
+    });
+
+    return {
+      ...data,
+      AdvancePayments: advancePayments || [],
+      AdvanceRefunds: advanceRefunds || [],
+    };
   }
 }

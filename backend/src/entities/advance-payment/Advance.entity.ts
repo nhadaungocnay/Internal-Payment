@@ -1,8 +1,7 @@
-import { Entity, Column, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
+import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { BaseEntity } from '../core/Base.entity';
 import { Transaction } from '../transaction/Transaction.entity';
 import { Request } from '../request/Request.entity';
-import { AdvanceDetail } from './AdvanceDetail.entity';
 
 @Entity('Advance')
 export class Advance extends BaseEntity {
@@ -52,7 +51,4 @@ export class Advance extends BaseEntity {
     default: 0,
   })
   RemainingClearingAmount: number;
-
-  @OneToMany(() => AdvanceDetail, (detail) => detail.Advance, { cascade: true })
-  Details: AdvanceDetail[];
 }

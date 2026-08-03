@@ -91,7 +91,6 @@ import { RequestTemplateDetail } from './entities/request/RequestTemplateDetail.
 import { RequestModule } from './modules/request/request.module';
 
 import { Advance } from './entities/advance-payment/Advance.entity';
-import { AdvanceDetail } from './entities/advance-payment/AdvanceDetail.entity';
 import { Payment } from './entities/advance-payment/Payment.entity';
 import { PaymentDetail } from './entities/advance-payment/PaymentDetail.entity';
 import { AdvancePayment } from './entities/advance-payment/AdvancePayment.entity';
@@ -176,7 +175,6 @@ import { MenusModule } from './menus/menus.module';
               RequestTemplate,
               RequestTemplateDetail,
               Advance,
-              AdvanceDetail,
               Payment,
               PaymentDetail,
               AdvancePayment,
@@ -257,7 +255,6 @@ import { MenusModule } from './menus/menus.module';
                 RequestTemplate,
                 RequestTemplateDetail,
                 Advance,
-                AdvanceDetail,
                 Payment,
                 PaymentDetail,
                 AdvancePayment,
@@ -329,7 +326,6 @@ import { MenusModule } from './menus/menus.module';
                 RequestTemplate,
                 RequestTemplateDetail,
                 Advance,
-                AdvanceDetail,
                 Payment,
                 PaymentDetail,
                 AdvancePayment,

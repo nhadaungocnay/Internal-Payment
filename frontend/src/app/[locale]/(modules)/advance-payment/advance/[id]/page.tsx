@@ -98,6 +98,23 @@ export default function AdvanceDetailPage() {
 
   if (loading) return <div className="p-6">Đang tải dữ liệu...</div>;
 
+  const combinedHistory = [
+    ...(advance?.AdvancePayments || []).map((ap: any) => ({
+      key: `ap-${ap.id}`,
+      type: 'PAYMENT',
+      date: ap.CreatedAt,
+      amount: Number(ap.ClearingAmount),
+      description: `Cấn trừ qua chứng từ thanh toán ${ap.Payment?.TransactionNode?.TransactionSEQ || ''}`,
+    })),
+    ...(advance?.AdvanceRefunds || []).map((ar: any) => ({
+      key: `ar-${ar.id}`,
+      type: 'REFUND',
+      date: ar.RefundDate || ar.CreatedAt,
+      amount: Number(ar.Amount),
+      description: `Thu hồi tiền mặt/cấn trừ [${ar.Method || 'CASH'}]: ${ar.Reason || 'Hoàn trả tiền tạm ứng thừa'}`,
+    })),
+  ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
   return (
     <div className="p-6 max-w-6xl mx-auto">
       <div className="flex justify-between items-center mb-6">
@@ -162,27 +179,37 @@ export default function AdvanceDetailPage() {
               </Row>
             </Card>
 
-            <Card title="Chi tiết khoản mục tạm ứng" className="shadow-sm">
+            <Card title="Lịch sử cấn trừ & hoàn ứng" className="shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-gray-50 text-gray-700">
+                      <th className="p-3 border-b">Thời gian</th>
+                      <th className="p-3 border-b">Loại giao dịch</th>
                       <th className="p-3 border-b">Diễn giải</th>
                       <th className="p-3 border-b text-right w-48">Số tiền (VNĐ)</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {advance?.Details?.map((d: any, idx: number) => (
-                      <tr key={idx} className="border-b">
-                        <td className="p-3">{d.Description || 'N/A'}</td>
-                        <td className="p-3 text-right font-medium text-blue-600">
-                          {Number(d.Amount || 0).toLocaleString()}
+                    {combinedHistory.map((item: any) => (
+                      <tr key={item.key} className="border-b">
+                        <td className="p-3 text-sm text-gray-500">{formatDateTime(item.date)}</td>
+                        <td className="p-3">
+                          {item.type === 'PAYMENT' ? (
+                            <Tag color="blue">Cấn trừ (Payment)</Tag>
+                          ) : (
+                            <Tag color="orange">Thu hồi (Refund)</Tag>
+                          )}
+                        </td>
+                        <td className="p-3 text-sm">{item.description}</td>
+                        <td className="p-3 text-right font-medium text-red-500">
+                          -{item.amount.toLocaleString()}
                         </td>
                       </tr>
                     ))}
-                    {(!advance?.Details || advance.Details.length === 0) && (
+                    {combinedHistory.length === 0 && (
                       <tr>
-                        <td colSpan={2} className="p-3 text-center text-gray-500">Chưa có chi tiết</td>
+                        <td colSpan={4} className="p-3 text-center text-gray-500">Chưa có lịch sử cấn trừ/hoàn ứng</td>
                       </tr>
                     )}
                   </tbody>

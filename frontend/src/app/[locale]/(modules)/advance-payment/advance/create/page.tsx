@@ -122,7 +122,7 @@ export default function AdvanceCreatePage() {
         </Space>
       </div>
 
-      <Form form={form} layout="vertical" initialValues={{ Details: [{}] }}>
+      <Form form={form} layout="vertical">
         <Card title="Thông Tin Chung" className="mb-6 shadow-sm">
           {hasDebt && (
             <Alert
@@ -163,66 +163,19 @@ export default function AdvanceCreatePage() {
                 </Select>
               </Form.Item>
             </Col>
+            <Col span={12}>
+              <Form.Item name="AdvanceAmount" label="Số tiền tạm ứng (VNĐ)" rules={[{ required: true, message: 'Vui lòng nhập số tiền tạm ứng' }]}>
+                <InputNumber 
+                  className="w-full"
+                  formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                  parser={value => value?.replace(/\$\s?|(,*)/g, '') as any}
+                  placeholder="Nhập số tiền tạm ứng"
+                  min={0}
+                  style={{ width: '100%' }}
+                />
+              </Form.Item>
+            </Col>
           </Row>
-        </Card>
-
-        <Card title="Chi Tiết Khoản Tạm Ứng" className="shadow-sm">
-          <Form.List name="Details">
-            {(fields, { add, remove }) => (
-              <>
-                {/* Header row for DataGrid */}
-                <Row gutter={8} className="font-semibold text-gray-600 mb-2 px-2 hidden md:flex">
-                  <Col span={16}>Diễn giải (Mục đích tạm ứng)</Col>
-                  <Col span={6}>Số tiền (VNĐ)</Col>
-                  <Col span={2}></Col>
-                </Row>
-                
-                {fields.map(({ key, name, ...restField }) => (
-                  <Row gutter={8} key={key} className="mb-2 items-start border-b border-gray-100 pb-2 md:border-none md:pb-0">
-                    <Col xs={24} md={16} className="mb-2 md:mb-0">
-                      <Form.Item {...restField} name={[name, 'Description']} className="mb-0" rules={[{ required: true, message: 'Vui lòng nhập diễn giải' }]}>
-                        <Input placeholder="Nhập diễn giải chi tiết" />
-                      </Form.Item>
-                    </Col>
-                    
-                    <Col xs={24} md={6} className="mb-2 md:mb-0">
-                      <Form.Item {...restField} name={[name, 'Amount']} className="mb-0" rules={[{ required: true, message: 'Nhập số tiền' }]}>
-                        <InputNumber 
-                          className="w-full"
-                          formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                          parser={value => value?.replace(/\$\s?|(,*)/g, '') as any}
-                          placeholder="Số tiền"
-                          min={0}
-                        />
-                      </Form.Item>
-                    </Col>
-                    
-                    <Col xs={24} md={2} className="flex justify-end items-center h-8">
-                      <Button type="text" danger icon={<DeleteOutlined />} onClick={() => remove(name)} />
-                    </Col>
-                  </Row>
-                ))}
-                
-                <div className="mt-4 flex justify-between border-t pt-4">
-                  <Button type="dashed" onClick={() => add()} icon={<PlusOutlined />}>
-                    Thêm khoản mục
-                  </Button>
-                  
-                  <Form.Item shouldUpdate={(prev, curr) => prev.Details !== curr.Details} noStyle>
-                    {({ getFieldValue }) => {
-                      const details = getFieldValue('Details') || [];
-                      const total = details.reduce((sum: number, item: any) => sum + (Number(item?.Amount) || 0), 0);
-                      return (
-                        <div className="text-lg font-bold">
-                          Tổng cộng: <span className="text-blue-600">{total.toLocaleString()} VNĐ</span>
-                        </div>
-                      );
-                    }}
-                  </Form.Item>
-                </div>
-              </>
-            )}
-          </Form.List>
         </Card>
       </Form>
     </div>
