@@ -15,6 +15,10 @@ export class Advance extends BaseEntity {
   @Column({ name: 'AccountantID', type: 'uuid', nullable: true })
   AccountantID: string;
 
+  @ManyToOne('Employee', { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'AccountantID' })
+  Accountant: any;
+
   @Column({ name: 'BudgetPeriodID', type: 'uuid', nullable: true })
   BudgetPeriodID: string;
 

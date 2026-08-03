@@ -227,9 +227,14 @@ export class AdvanceService {
   async findOne(id: string) {
     const data = await this.advanceRepo.findOne({
       where: { id: id },
-      relations: {
-        TransactionNode: true,
-      },
+      relations: [
+        'BudgetPeriod',
+        'Accountant',
+        'TransactionNode',
+        'TransactionNode.CreatedBy',
+        'TransactionNode.TransactionType',
+        'TransactionNode.ApprovalTree'
+      ],
     });
     if (!data) throw new NotFoundException(`Advance ${id} not found`);
 

@@ -18,6 +18,8 @@ import api from '@/lib/axios';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
+import { numberToWords } from '@/utils/numberToWords';
+import dayjs from 'dayjs';
 
 export default function AdvanceDetailPage() {
   const [form] = Form.useForm();
@@ -196,8 +198,48 @@ export default function AdvanceDetailPage() {
             <Card title="Thông tin chung" className="mb-6 shadow-sm">
               <Row gutter={16}>
                 <Col span={24}>
-                  <Form.Item name="Title" label="Tiêu đề / Lý do">
-                    <Input />
+                  <Form.Item label="Tiêu đề / Lý do">
+                    <Input value={advance?.Title || ''} readOnly className="bg-gray-50" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item label="Loại Tạm ứng">
+                    <Input value={advance?.TransactionNode?.TransactionType?.TransactionTypeName || 'N/A'} readOnly className="bg-gray-50" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item label="Người đề nghị">
+                    <Input value={advance?.TransactionNode?.CreatedBy?.FullName || 'N/A'} readOnly className="bg-gray-50" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item label="Cây phê duyệt">
+                    <Input value={advance?.TransactionNode?.ApprovalTree?.TreeName || 'N/A'} readOnly className="bg-gray-50" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item label="Kỳ ngân sách">
+                    <Input value={advance?.BudgetPeriod?.PeriodName || 'Không có'} readOnly className="bg-gray-50" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item label="Kế toán">
+                    <Input value={advance?.Accountant?.FullName || 'N/A'} readOnly className="bg-gray-50" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item label="Ngày hoàn ứng">
+                    <Input value={advance?.ExpectedClearingDate ? dayjs(advance.ExpectedClearingDate).format('DD/MM/YYYY') : 'N/A'} readOnly className="bg-gray-50" />
+                  </Form.Item>
+                </Col>
+                <Col span={24}>
+                  <Form.Item label="Diễn giải">
+                    <Input.TextArea 
+                      value={advance?.Description || 'Không có'} 
+                      readOnly
+                      className="bg-gray-50"
+                      rows={2}
+                    />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
@@ -205,6 +247,11 @@ export default function AdvanceDetailPage() {
                     <div className="text-xl font-bold text-blue-600">
                       {Number(advance?.AdvanceAmount || 0).toLocaleString()} VNĐ
                     </div>
+                    {Number(advance?.AdvanceAmount || 0) > 0 && (
+                      <div className="italic text-gray-500 mt-1">
+                        Bằng chữ: {numberToWords(Number(advance?.AdvanceAmount || 0))}
+                      </div>
+                    )}
                   </Form.Item>
                 </Col>
                 <Col span={12}>
@@ -212,15 +259,6 @@ export default function AdvanceDetailPage() {
                     <div className={`text-xl font-bold ${advance?.RemainingClearingAmount > 0 ? 'text-red-500' : 'text-green-500'}`}>
                       {Number(advance?.RemainingClearingAmount || 0).toLocaleString()} VNĐ
                     </div>
-                  </Form.Item>
-                </Col>
-                <Col span={24}>
-                  <Form.Item label="Diễn giải">
-                    <Input.TextArea 
-                      value={advance?.Description || 'Không có'} 
-                      disabled
-                      rows={2}
-                    />
                   </Form.Item>
                 </Col>
               </Row>
