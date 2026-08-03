@@ -133,6 +133,10 @@ export class Transaction {
   @Column({ name: 'ApprovalTreeID', type: 'uuid', nullable: true })
   ApprovalTreeID: string;
 
+  @ManyToOne('ApprovalTree', { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'ApprovalTreeID' })
+  ApprovalTree: any;
+
   @Column({ name: 'CurrentPriority', type: 'int', default: 0 })
   CurrentPriority: number;
 

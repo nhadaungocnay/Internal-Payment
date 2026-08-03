@@ -56,19 +56,25 @@ export default function AdvanceListPage() {
     },
     { title: 'Tiêu đề', dataIndex: 'Title', key: 'Title' },
     { 
-      title: 'Diễn giải', 
-      dataIndex: 'Description', 
-      key: 'Description',
+      title: 'Trạng thái', 
+      dataIndex: ['TransactionNode', 'WorkflowStatusNode', 'StatusName'], 
+      key: 'StatusName',
+      render: (val: string) => <Tag color="blue">{val || 'N/A'}</Tag>
+    },
+    {
+      title: 'Ngân sách',
+      dataIndex: ['BudgetPeriod', 'PeriodName'],
+      key: 'BudgetPeriod',
       render: (val: string) => val ? val : 'Không có'
     },
     { 
-      title: 'Tổng Tạm ứng', 
+      title: 'Tạm ứng', 
       dataIndex: 'AdvanceAmount', 
       key: 'AdvanceAmount',
       render: (val: number) => val ? val.toLocaleString() + ' VNĐ' : '0 VNĐ'
     },
     { 
-      title: 'Dư nợ (Chưa hoàn ứng)', 
+      title: 'Chờ hoàn ứng', 
       dataIndex: 'RemainingClearingAmount', 
       key: 'RemainingClearingAmount',
       render: (val: number) => (
@@ -77,31 +83,18 @@ export default function AdvanceListPage() {
         </span>
       )
     },
-    { 
-      title: 'Trạng thái', 
-      dataIndex: ['TransactionNode', 'StatusName'], 
-      key: 'StatusName',
-      render: (val: string) => <Tag color="blue">{val || 'N/A'}</Tag>
-    },
-    { 
-      title: 'Ngày tạo', 
-      dataIndex: 'CreatedAt', 
-      key: 'CreatedAt',
-      render: (val: string) => val ? formatDateTime(val) : ''
+    {
+      title: 'Chờ xử lý bởi',
+      dataIndex: ['TransactionNode', 'CurrentAssignee', 'FullName'],
+      key: 'CurrentAssignee',
+      render: (val: string) => val ? val : 'N/A'
     },
     {
-      title: 'Thao tác',
-      key: 'actions',
-      render: (_: any, record: any) => (
-        <Space>
-          <Button 
-            icon={<EyeOutlined />} 
-            onClick={() => router.push(`/advance-payment/advance/${record.id}`)}
-            title="Chi tiết" 
-          />
-        </Space>
-      ),
-    },
+      title: 'Cây phê duyệt',
+      dataIndex: ['TransactionNode', 'ApprovalTree', 'TreeName'],
+      key: 'ApprovalTree',
+      render: (val: string) => val ? val : 'N/A'
+    }
   ];
 
   return (
@@ -131,6 +124,10 @@ export default function AdvanceListPage() {
           pagination={{ current: filterParams.page, pageSize: filterParams.limit, total }}
           onChange={handleTableChange}
           scroll={{ x: 1200 }}
+          onRow={(record) => ({
+            onClick: () => router.push(`/advance-payment/advance/${record.id}`),
+            className: "cursor-pointer hover:bg-gray-50",
+          })}
         />
       </Card>
     </div>

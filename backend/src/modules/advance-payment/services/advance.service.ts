@@ -125,6 +125,12 @@ export class AdvanceService {
     const qb = this.advanceRepo
       .createQueryBuilder('adv')
       .leftJoinAndSelect('adv.TransactionNode', 'tx')
+      .leftJoinAndSelect('adv.BudgetPeriod', 'bp')
+      .leftJoinAndSelect('tx.WorkflowStatusNode', 'status')
+      .leftJoinAndSelect('tx.CurrentAssignee', 'assignee')
+      .leftJoinAndSelect('tx.CurrentApprover', 'approver')
+      .leftJoinAndSelect('tx.TransactionType', 'tt')
+      .leftJoinAndSelect('tx.ApprovalTree', 'tree')
       .orderBy('adv.CreatedAt', 'DESC');
 
     if (query.search) {
