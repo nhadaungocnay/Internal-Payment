@@ -315,6 +315,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
         { id: 'd0000000-0000-0000-0000-000000000004', ScriptCode: 'BUDGET_HOLD', ScriptName: 'Giữ ngân sách', ScriptType: 'POST_FUNCTION' },
         { id: 'd0000000-0000-0000-0000-000000000005', ScriptCode: 'BUDGET_COMMIT', ScriptName: 'Chi ngân sách', ScriptType: 'POST_FUNCTION' },
         { id: 'd0000000-0000-0000-0000-000000000006', ScriptCode: 'BUDGET_CANCEL', ScriptName: 'Hủy ngân sách', ScriptType: 'POST_FUNCTION' },
+        { id: 'd0000000-0000-0000-0000-00000000000b', ScriptCode: 'BUDGET_CANCEL_ADJUST', ScriptName: 'Hủy điều chỉnh/điều chuyển ngân sách', ScriptType: 'POST_FUNCTION' },
         { id: 'd0000000-0000-0000-0000-000000000007', ScriptCode: 'BUDGET_ADJUST', ScriptName: 'Điều chỉnh ngân sách', ScriptType: 'POST_FUNCTION' },
         { id: 'd0000000-0000-0000-0000-000000000008', ScriptCode: 'BUDGET_TRANSFER', ScriptName: 'Điều chuyển ngân sách', ScriptType: 'POST_FUNCTION' },
         { id: 'd0000000-0000-0000-0000-000000000009', ScriptCode: 'ASSIGN_TO_FIELD', ScriptName: 'Gán người duyệt', ScriptType: 'POST_FUNCTION' },
