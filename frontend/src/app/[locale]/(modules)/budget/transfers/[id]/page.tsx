@@ -206,7 +206,7 @@ export default function ViewBudgetTransferPage() {
         </Col>
         <Col span={8}>
           {transactionNodeId && (
-            <TransactionProgressCard transactionNode={txNode} status={status} />
+            <TransactionProgressCard transactionNode={txNode} status={statusName} />
           )}
         </Col>
       </Row>

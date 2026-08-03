@@ -75,7 +75,8 @@ export default function BudgetChangeListPage() {
   const columns = [
     { title: 'Mã giao dịch', dataIndex: 'TransactionSEQ', key: 'TransactionSEQ' },
     { title: 'Tiêu đề', dataIndex: 'Title', key: 'Title' },
-    { title: 'Trạng thái', dataIndex: 'Status', key: 'Status', render: (status: string) => {
+    { title: 'Trạng thái', key: 'Status', render: (_: any, record: any) => {
+      const status = record?.StatusName || record?.Status || 'N/A';
       const color = status === 'APPROVED' ? 'green' : status === 'DRAFT' ? 'default' : status === 'REJECTED' ? 'red' : 'blue';
       return <Tag color={color}>{status}</Tag>;
     }},
