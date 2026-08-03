@@ -54,4 +54,7 @@ export class Advance extends BaseEntity {
     default: 0,
   })
   RemainingClearingAmount: number;
+
+  @Column({ name: 'ExpectedClearingDate', type: 'date', nullable: true })
+  ExpectedClearingDate: Date;
 }

@@ -14,20 +14,24 @@ import message from 'antd/es/message';
 import Typography from 'antd/es/typography';
 import Alert from 'antd/es/alert';
 import { SaveOutlined, SendOutlined, PlusOutlined, DeleteOutlined, ArrowLeftOutlined } from '@ant-design/icons';
+import DatePicker from 'antd/es/date-picker';
 import api from '@/lib/axios';
 import { useRouter } from 'next/navigation';
+import { useAuthStore } from '@/store/useAuthStore';
 
 const { Option } = Select;
 const { Title, Text } = Typography;
 
 export default function AdvanceCreatePage() {
   const router = useRouter();
+  const user = useAuthStore(state => state.user);
   const idempotencyKeyRef = useRef(typeof window !== 'undefined' && window.crypto?.randomUUID ? window.crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36));
   const [form] = Form.useForm();
   
   const [txTypes, setTxTypes] = useState<any[]>([]);
   const [budgetPeriods, setBudgetPeriods] = useState<any[]>([]);
   const [approvalTrees, setApprovalTrees] = useState<any[]>([]);
+  const [employees, setEmployees] = useState<any[]>([]);
   
   const [loading, setLoading] = useState(false);
   const [hasDebt, setHasDebt] = useState(false);
@@ -39,12 +43,14 @@ export default function AdvanceCreatePage() {
 
   const fetchLookups = async () => {
     try {
-      const [txRes, treeRes] = await Promise.all([
+      const [txRes, treeRes, empRes] = await Promise.all([
         api.get('/v1/transaction-types'),
-        api.get('/approval/trees?active=true&ApprovalTreeType=DEPARTMENT&isTemplate=false')
+        api.get('/approval/trees?active=true&ApprovalTreeType=DEPARTMENT&isTemplate=false'),
+        api.get('/org/employees')
       ]);
       setTxTypes(txRes.data.filter((t: any) => t.TargetEntity === 'Advance' || t.TransactionTypeCode.includes('ADV')));
       setApprovalTrees(treeRes.data);
+      setEmployees(empRes.data?.data || empRes.data || []);
     } catch (e) {
       console.error(e);
       message.error('Lỗi khi tải dữ liệu danh mục');
@@ -145,6 +151,11 @@ export default function AdvanceCreatePage() {
 
           <Row gutter={24}>
             <Col span={12}>
+              <Form.Item label="Người đề nghị">
+                <Input value={user?.FullName || user?.Username || ''} readOnly className="bg-gray-50" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
               <Form.Item name="Title" label="Tiêu đề / Lý do tạm ứng" rules={[{ required: true }]}>
                 <Input placeholder="Vd: Tạm ứng công tác phí..." />
               </Form.Item>
@@ -172,6 +183,18 @@ export default function AdvanceCreatePage() {
                     </Option>
                   ))}
                 </Select>
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="AccountantID" label="Kế toán" rules={[{ required: true }]}>
+                <Select placeholder="Chọn kế toán phụ trách" showSearch optionFilterProp="children">
+                  {employees.map(e => <Option key={e.id} value={e.id}>{e.FullName}</Option>)}
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="ExpectedClearingDate" label="Ngày hoàn ứng" rules={[{ required: true }]}>
+                <DatePicker className="w-full" format="DD/MM/YYYY" placeholder="Chọn ngày hoàn ứng" />
               </Form.Item>
             </Col>
           </Row>

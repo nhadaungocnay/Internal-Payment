@@ -31,7 +31,7 @@ export class AdvanceService {
 
   async create(payload: any, userId: string) {
     return this.dataSource.transaction(async (manager) => {
-      const { TransactionTypeID, Title, Description, BudgetPeriodID, AdvanceAmount, ApprovalTreeID } =
+      const { TransactionTypeID, Title, Description, BudgetPeriodID, AdvanceAmount, ApprovalTreeID, AccountantID, ExpectedClearingDate } =
         payload;
 
       let bp = null;
@@ -62,6 +62,8 @@ export class AdvanceService {
         AdvanceAmount: amount,
         ClearingAmount: 0,
         RemainingClearingAmount: amount,
+        AccountantID: sanitizeUuid(AccountantID),
+        ExpectedClearingDate: ExpectedClearingDate ? new Date(ExpectedClearingDate) : null,
       });
 
       const savedAdv = await manager.save(AdvanceEntity, advance);
