@@ -79,7 +79,7 @@ export class BudgetChangeService {
         TransactionSEQ: txNode.TransactionSEQ,
         Title: data.Title,
         BudgetPeriodID: sanitizeUuid(data.BudgetPeriodID) as any,
-        Amount: Math.abs(totalAmount),
+        Amount: totalAmount,
         Status: 'DRAFT',
       });
 
