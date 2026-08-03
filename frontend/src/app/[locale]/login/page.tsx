@@ -25,8 +25,14 @@ export default function LoginPage() {
       login(res.data.access_token, profileRes.data);
       message.success('Login successful');
       router.push('/');
-    } catch (error) {
-      message.error('Invalid username or password');
+    } catch (error: any) {
+      if (!error.response) {
+        message.error('Network Error: Cannot connect to server');
+      } else if (error.response?.status === 401) {
+        message.error('Invalid username or password');
+      } else {
+        message.error('An error occurred during login');
+      }
     } finally {
       setLoading(false);
     }
