@@ -63,9 +63,10 @@ export default function BudgetTransferListPage() {
     { title: 'Mã giao dịch', key: 'TransactionSEQ', render: (_: any, record: any) => record.transactionNode?.TransactionSEQ || 'N/A' },
     { title: 'Tiêu đề', dataIndex: 'Title', key: 'Title' },
     { title: 'Trạng thái', key: 'Status', render: (_: any, record: any) => {
-      const status = record.transactionNode?.StatusName || record.transactionNode?.StatusCode || 'N/A';
-      const color = status === 'APPROVED' ? 'green' : status === 'DRAFT' ? 'default' : status === 'REJECTED' ? 'red' : 'blue';
-      return <Tag color={color}>{status}</Tag>;
+      const statusCode = record.transactionNode?.StatusCode || 'N/A';
+      const statusName = record.transactionNode?.StatusName || statusCode;
+      const color = statusCode === 'APPROVED' ? 'green' : statusCode === 'DRAFT' ? 'default' : statusCode === 'REJECTED' ? 'red' : 'blue';
+      return <Tag color={color}>{statusName}</Tag>;
     }},
     { title: 'Ngân sách nguồn', key: 'SourceBudgetPeriodID', render: (_: any, record: any) => getPeriodName(periods, record.SourceBudgetPeriodID) },
     { title: 'Ngân sách đích', key: 'DestinationBudgetPeriodID', render: (_: any, record: any) => getPeriodName(periods, record.DestinationBudgetPeriodID) },

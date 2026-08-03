@@ -55,10 +55,7 @@ describe('AdvanceService', () => {
       TransactionTypeID: 'tt-2',
       Title: 'Test Advance',
       ApprovalTreeID: 'tree-1',
-      Details: [
-        { Description: 'Hotel', Amount: 5000 },
-        { Description: 'Flight', Amount: 10000 },
-      ],
+      AdvanceAmount: 15000,
     };
     const userId = 'user-1';
 
@@ -73,10 +70,8 @@ describe('AdvanceService', () => {
       { skipTargetEntity: true, ApprovalTreeID: payload.ApprovalTreeID },
     );
 
-    // Total should be 5000 + 10000 = 15000
     const saveCalls = mockManager.save.mock.calls;
-    // The first save is AdvanceEntity
-    expect(saveCalls.length).toBeGreaterThanOrEqual(3);
+    expect(saveCalls.length).toBeGreaterThanOrEqual(1);
     expect(saveCalls[0][1].AdvanceAmount).toEqual(15000);
     expect(saveCalls[0][1].RemainingClearingAmount).toEqual(15000);
     expect(saveCalls[0][1].ClearingAmount).toEqual(0);
@@ -89,7 +84,7 @@ describe('AdvanceService', () => {
       TransactionTypeID: 'tt-2',
       Title: 'Test Advance',
       RequestID: 'invalid-req-id',
-      Details: [],
+      AdvanceAmount: 15000,
     };
 
     await expect(service.create(payload, 'user-1')).rejects.toThrow(
