@@ -30,6 +30,11 @@ export class PermissionsInterceptor implements NestInterceptor {
       throw new ForbiddenException('User not authenticated');
     }
 
+    // Admin bypass: ADMIN role can access all endpoints without permission check
+    if (user.roles?.includes('ADMIN')) {
+      return next.handle();
+    }
+
     // Example logic: In a real scenario, you'd check `user.modelAccess` or query DB here
     // For now, we assume user object has a permissions map
     const userPermissions = user.permissions || {}; // { 'Request': ['read', 'create'] }

@@ -56,7 +56,7 @@ export class BudgetCommitExecutor implements WorkflowElementExecutor {
       }
     } else if (advance) {
       if (advance.Request?.BudgetPeriodID) {
-        await this.budgetReconcileService.commitFund(
+        await this.budgetReconcileService.payAdvanceFund(
           manager,
           advance.Request.BudgetPeriodID,
           Number(advance.AdvanceAmount),

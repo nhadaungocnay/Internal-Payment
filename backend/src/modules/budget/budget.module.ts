@@ -15,7 +15,7 @@ import { BudgetDepartment } from '../../entities/budget/BudgetDepartment.entity'
 import { ApprovalTree } from '../../entities/master-data/ApprovalTree.entity';
 
 import { BudgetService } from './services/budget.service';
-import { BudgetTransactionService } from './services/budget-transaction.service';
+
 import { OverBudgetPolicyService } from './services/over-budget-policy.service';
 import { BudgetReconcileService } from './services/budget-reconcile.service';
 import { BudgetOwnerService } from './services/budget-owner.service';
@@ -65,7 +65,7 @@ import { WorkflowModule } from '../workflow/workflow.module';
   ],
   providers: [
     BudgetService,
-    BudgetTransactionService,
+
     OverBudgetPolicyService,
     BudgetReconcileService,
     BudgetOwnerService,
@@ -76,7 +76,7 @@ import { WorkflowModule } from '../workflow/workflow.module';
   ],
   exports: [
     BudgetService,
-    BudgetTransactionService,
+
     BudgetOwnerService,
     BudgetReconcileService,
     BudgetDepartmentService,

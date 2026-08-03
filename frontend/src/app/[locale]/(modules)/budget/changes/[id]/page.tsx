@@ -20,8 +20,6 @@ import TransactionProgressCard from '@/components/shared/Transaction/Transaction
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import { HistoryOutlined } from '@ant-design/icons';
 
-const { Option } = Select;
-
 export default function ViewBudgetChangePage() {
   const [form] = Form.useForm();
   const router = useRouter();
@@ -44,6 +42,7 @@ export default function ViewBudgetChangePage() {
 
   const txNode = changeData?.transactionNode;
   const status = txNode?.StatusCode || 'N/A';
+  const statusName = txNode?.StatusName || status;
 
   useEffect(() => {
     if (txNode) {
@@ -94,13 +93,7 @@ export default function ViewBudgetChangePage() {
     <div className="p-6">
       <div className="flex justify-between items-center mb-4">
         <h1 className="text-2xl font-bold">
-          Chi tiết: <span style={{ color: 'var(--color-primary)' }}>{txNode?.TransactionSEQ || ''}</span>{' '}
-          {status === 'APPROVED' && <Tag color="green">APPROVED</Tag>}
-          {status === 'DRAFT' && <Tag color="default">DRAFT</Tag>}
-          {status === 'PENDING' && <Tag color="blue">PENDING</Tag>}
-          {status === 'REJECTED' && <Tag color="red">REJECTED</Tag>}
-          {status === 'N/A' && <Tag color="default">N/A</Tag>}
-          {status !== 'N/A' && !['APPROVED', 'DRAFT', 'PENDING', 'REJECTED'].includes(status) && <Tag color="purple">{status}</Tag>}
+          Chi tiết: <span style={{ color: 'var(--color-primary)' }}>{txNode?.TransactionSEQ || ''}</span>
         </h1>
         <Space>
           {availableTransitions.map(t => (
@@ -137,21 +130,23 @@ export default function ViewBudgetChangePage() {
                 </Col>
                 <Col span={12}>
                   <Form.Item name="BudgetPeriodID" label="Quỹ bị điều chỉnh">
-                    <Select>
-                      {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
-                    </Select>
+                    <Select
+                      showSearch
+                      optionFilterProp="label"
+                      options={periods.map(p => ({ value: p.id, label: p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}` }))}
+                    />
                   </Form.Item>
                 </Col>
                 <Col span={24}>
                   <Form.Item label="Tổng tiền">
-                    <div className="text-xl font-bold text-blue-600">
+                    <div className="text-xl font-bold text-blue-600 tabular-nums">
                       {(() => {
                         const details = changeData?.details || [];
                         const total = details.reduce((sum: number, item: any) => {
                           const val = Number(item?.Amount || 0);
                           return sum + (item.Calculation === '-' ? -val : val);
                         }, 0);
-                        return `${Math.abs(total).toLocaleString()} VNĐ`;
+                        return `${total.toLocaleString()} VNĐ`;
                       })()}
                     </div>
                     {changeData?.TotalAmountText && (
@@ -221,7 +216,7 @@ export default function ViewBudgetChangePage() {
         </Col>
         <Col span={8}>
           {transactionNodeId && (
-            <TransactionProgressCard transactionNode={txNode} status={status} />
+            <TransactionProgressCard transactionNode={txNode} status={statusName} />
           )}
         </Col>
       </Row>

@@ -4,6 +4,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
 import { BadRequestException } from '@nestjs/common';
+import { OverBudgetPolicyService } from './over-budget-policy.service';
 
 describe('BudgetReconcileService', () => {
   let service: BudgetReconcileService;
@@ -14,6 +15,7 @@ describe('BudgetReconcileService', () => {
         BudgetReconcileService,
         { provide: getRepositoryToken(BudgetPeriod), useValue: {} },
         { provide: getRepositoryToken(BudgetTransaction), useValue: {} },
+        { provide: OverBudgetPolicyService, useValue: { handle: jest.fn().mockRejectedValue(new BadRequestException()) } },
       ],
     }).compile();
 

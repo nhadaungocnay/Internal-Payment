@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Card from 'antd/es/card';
@@ -17,12 +17,11 @@ import api from '@/lib/axios';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 
-const { Option } = Select;
-
 export default function CreateBudgetTransferPage() {
   const [form] = Form.useForm();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const idempotencyKey = useRef(crypto.randomUUID());
   const { data: periods = [] } = useSWR<any[]>('/v1/budgets/periods', fetcher);
   const { data: expenses = [] } = useSWR<any[]>('/expense/items', (url: string) => fetcher(url).catch(() => []));
   const { data: tRes } = useSWR<any>('/v1/transaction-types', fetcher);
@@ -33,7 +32,11 @@ export default function CreateBudgetTransferPage() {
   const onFinish = async (values: any) => {
     try {
       setLoading(true);
-      const res = await api.post('/v1/budgets/transfers', values);
+      const res = await api.post('/v1/budgets/transfers', values, {
+        headers: {
+          'Idempotency-Key': idempotencyKey.current,
+        },
+      });
       message.success('Tạo yêu cầu điều chuyển thành công!');
       const createdId = res.data?.data?.id || res.data?.id;
       if (createdId) {
@@ -70,7 +73,7 @@ export default function CreateBudgetTransferPage() {
                   {({ getFieldValue }) => {
                     const details = getFieldValue('details') || [];
                     const total = details.reduce((sum: number, item: any) => sum + (Number(item?.Amount) || 0), 0);
-                    return <span className="text-lg font-semibold text-blue-600">{total.toLocaleString()} VNĐ</span>;
+                    return <span className="text-lg font-semibold text-blue-600 tabular-nums">{total.toLocaleString()} VNĐ</span>;
                   }}
                 </Form.Item>
               </Form.Item>
@@ -81,10 +84,9 @@ export default function CreateBudgetTransferPage() {
                 <Select 
                   showSearch 
                   placeholder="Chọn Quỹ nguồn"
-                  filterOption={(input, option) => (option?.children as unknown as string).toLowerCase().includes(input.toLowerCase())}
-                >
-                  {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
-                </Select>
+                  optionFilterProp="label"
+                  options={periods.map(p => ({ value: p.id, label: p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}` }))}
+                />
               </Form.Item>
             </Col>
             <Col span={12}>
@@ -92,10 +94,9 @@ export default function CreateBudgetTransferPage() {
                 <Select 
                   showSearch 
                   placeholder="Chọn Quỹ đích"
-                  filterOption={(input, option) => (option?.children as unknown as string).toLowerCase().includes(input.toLowerCase())}
-                >
-                  {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
-                </Select>
+                  optionFilterProp="label"
+                  options={periods.map(p => ({ value: p.id, label: p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}` }))}
+                />
               </Form.Item>
             </Col>
           </Row>
@@ -116,10 +117,9 @@ export default function CreateBudgetTransferPage() {
                         style={{ width: 300 }} 
                         showSearch 
                         placeholder="Chi phí Nguồn"
-                        filterOption={(input, option) => (option?.children as unknown as string).toLowerCase().includes(input.toLowerCase())}
-                      >
-                        {expenses.map(e => <Option key={e.id || e.id} value={e.id || e.id}>{e.ExpenseName || e.ItemName}</Option>)}
-                      </Select>
+                        optionFilterProp="label"
+                        options={expenses.map(e => ({ value: e.id || e.id, label: e.ExpenseName || e.ItemName }))}
+                      />
                     </Form.Item>
                     
                     <Form.Item
@@ -131,10 +131,9 @@ export default function CreateBudgetTransferPage() {
                         style={{ width: 300 }} 
                         showSearch 
                         placeholder="Chi phí Đích"
-                        filterOption={(input, option) => (option?.children as unknown as string).toLowerCase().includes(input.toLowerCase())}
-                      >
-                        {expenses.map(e => <Option key={e.id || e.id} value={e.id || e.id}>{e.ExpenseName || e.ItemName}</Option>)}
-                      </Select>
+                        optionFilterProp="label"
+                        options={expenses.map(e => ({ value: e.id || e.id, label: e.ExpenseName || e.ItemName }))}
+                      />
                     </Form.Item>
 
                     <Form.Item

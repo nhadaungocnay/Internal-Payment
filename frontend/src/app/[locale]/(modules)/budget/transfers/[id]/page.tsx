@@ -10,7 +10,6 @@ import message from 'antd/es/message';
 import Space from 'antd/es/space';
 import Row from 'antd/es/row';
 import Col from 'antd/es/col';
-import Tag from 'antd/es/tag';
 import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/axios';
 import useSWR from 'swr';
@@ -19,8 +18,6 @@ import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import { HistoryOutlined } from '@ant-design/icons';
-
-const { Option } = Select;
 
 export default function ViewBudgetTransferPage() {
   const [form] = Form.useForm();
@@ -44,6 +41,7 @@ export default function ViewBudgetTransferPage() {
 
   const txNode = transferData?.transactionNode;
   const status = txNode?.StatusCode || 'N/A';
+  const statusName = txNode?.StatusName || status;
 
   useEffect(() => {
     if (txNode) {
@@ -94,13 +92,7 @@ export default function ViewBudgetTransferPage() {
     <div className="p-6">
       <div className="flex justify-between items-center mb-4">
         <h1 className="text-2xl font-bold">
-          Chi tiết: {txNode?.TransactionSEQ || ''}{' '}
-          {status === 'APPROVED' && <Tag color="green">APPROVED</Tag>}
-          {status === 'DRAFT' && <Tag color="default">DRAFT</Tag>}
-          {status === 'PENDING' && <Tag color="blue">PENDING</Tag>}
-          {status === 'REJECTED' && <Tag color="red">REJECTED</Tag>}
-          {status === 'N/A' && <Tag color="default">N/A</Tag>}
-          {status !== 'N/A' && !['APPROVED', 'DRAFT', 'PENDING', 'REJECTED'].includes(status) && <Tag color="purple">{status}</Tag>}
+          Chi tiết: {txNode?.TransactionSEQ || ''}
         </h1>
         <Space>
           {availableTransitions.map(t => (
@@ -137,21 +129,25 @@ export default function ViewBudgetTransferPage() {
             </Col>
             <Col span={12}>
               <Form.Item name="SourceBudgetPeriodID" label="Quỹ nguồn (Từ Quỹ)">
-                <Select>
-                  {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
-                </Select>
+                <Select
+                  showSearch
+                  optionFilterProp="label"
+                  options={periods.map(p => ({ value: p.id, label: p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}` }))}
+                />
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item name="DestinationBudgetPeriodID" label="Quỹ đích (Đến Quỹ)">
-                <Select>
-                  {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
-                </Select>
+                <Select
+                  showSearch
+                  optionFilterProp="label"
+                  options={periods.map(p => ({ value: p.id, label: p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}` }))}
+                />
               </Form.Item>
             </Col>
             <Col span={24}>
               <Form.Item label="Tổng tiền">
-                <div className="text-xl font-bold text-blue-600">
+                <div className="text-xl font-bold text-blue-600 tabular-nums">
                   {Number(transferData?.details?.reduce((sum: number, item: any) => sum + (Number(item?.Amount) || 0), 0) || 0).toLocaleString()} VNĐ
                 </div>
                 {transferData?.TotalAmountText && (
@@ -210,7 +206,7 @@ export default function ViewBudgetTransferPage() {
         </Col>
         <Col span={8}>
           {transactionNodeId && (
-            <TransactionProgressCard transactionNode={txNode} status={status} />
+            <TransactionProgressCard transactionNode={txNode} status={statusName} />
           )}
         </Col>
       </Row>

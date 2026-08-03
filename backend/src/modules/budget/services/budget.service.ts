@@ -263,7 +263,12 @@ export class BudgetService {
     }
     const b = await this.budgetRepo.findOne({ where: { id: id } });
     if (!b) throw new NotFoundException('Budget not found');
-    Object.assign(b, payload);
+    if (payload.BudgetCode !== undefined) b.BudgetCode = payload.BudgetCode;
+    if (payload.BudgetName !== undefined) b.BudgetName = payload.BudgetName;
+    if (payload.Description !== undefined) b.Description = payload.Description;
+    if (payload.DefaultBudgetManagerID !== undefined) b.DefaultBudgetManagerID = payload.DefaultBudgetManagerID;
+    if (payload.DefaultOverBudgetPolicy !== undefined) b.DefaultOverBudgetPolicy = payload.DefaultOverBudgetPolicy;
+    if (payload.Active !== undefined) b.Active = payload.Active;
     return this.budgetRepo.save(b);
   }
 
@@ -282,7 +287,15 @@ export class BudgetService {
     }
     const bp = await this.budgetPeriodRepo.findOne({ where: { id: id } });
     if (!bp) throw new NotFoundException('BudgetPeriod not found');
-    Object.assign(bp, payload);
+    if (payload.BudgetPeriodCode !== undefined) bp.BudgetPeriodCode = payload.BudgetPeriodCode;
+    if (payload.BudgetPeriodName !== undefined) bp.BudgetPeriodName = payload.BudgetPeriodName;
+    if (payload.PeriodID !== undefined) bp.PeriodID = payload.PeriodID;
+    if (payload.BeginDate !== undefined) bp.BeginDate = payload.BeginDate;
+    if (payload.EndDate !== undefined) bp.EndDate = payload.EndDate;
+    if (payload.BudgetID !== undefined) bp.BudgetID = payload.BudgetID;
+    if (payload.BudgetManagerID !== undefined) bp.BudgetManagerID = payload.BudgetManagerID;
+    if (payload.OverBudgetPolicy !== undefined) bp.OverBudgetPolicy = payload.OverBudgetPolicy;
+    if (payload.Active !== undefined) bp.Active = payload.Active;
     return this.budgetPeriodRepo.save(bp);
   }
 

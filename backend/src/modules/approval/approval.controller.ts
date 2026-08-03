@@ -9,6 +9,7 @@ import {
   UseGuards,
   Query,
 } from '@nestjs/common';
+import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
 import { ApprovalService } from './approval.service';
 import { CreateApprovalTreeDto } from './dto/create-approval-tree.dto';
 import { UpdateApprovalTreeDto } from './dto/update-approval-tree.dto';
@@ -24,6 +25,8 @@ import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 export class ApprovalController {
   constructor(private readonly approvalService: ApprovalService) {}
 
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post('trees')
   createTree(@Body() dto: CreateApprovalTreeDto) {
     return this.approvalService.createTree(dto);
@@ -61,11 +64,15 @@ export class ApprovalController {
     return this.approvalService.reindexPriority(id);
   }
 
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post('trees/:id/apply-running')
   applyToRunningTransactions(@Param('id') id: string) {
     return this.approvalService.applyToRunningTransactions(id);
   }
 
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post('delegations')
   createDelegation(@Body() dto: CreateApprovalDelegationDto) {
     return this.approvalService.createDelegation(dto);

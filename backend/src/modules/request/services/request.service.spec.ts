@@ -41,7 +41,7 @@ describe('RequestService', () => {
         { provide: BudgetService, useValue: {} },
         { provide: BudgetReconcileService, useValue: {} },
         { provide: WorkflowEngineService, useValue: {} },
-        { provide: AuditLogService, useValue: {} },
+        { provide: AuditLogService, useValue: { log: jest.fn(), compareAndLog: jest.fn() } },
         { provide: DataSource, useValue: mockDataSource },
       ],
     }).compile();

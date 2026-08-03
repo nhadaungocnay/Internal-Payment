@@ -9,6 +9,8 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { SystemSeedService } from './system-config/system-seed.service';
 import { GlobalPermissionsGuard } from './auth/guards/global-permissions.guard';
+import { IdempotencyInterceptor } from './common/interceptors/idempotency.interceptor';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 
 import { User } from './entities/core/User.entity';
 import { Role } from './entities/core/Role.entity';
@@ -19,6 +21,7 @@ import { SystemConfig } from './entities/core/SystemConfig.entity';
 import { Language } from './entities/core/Language.entity';
 import { TranslationKey } from './entities/core/TranslationKey.entity';
 import { TranslationValue } from './entities/core/TranslationValue.entity';
+import { IdempotencyKey } from './entities/core/IdempotencyKey.entity';
 
 import { Budget } from './entities/budget/Budget.entity';
 import { Period } from './entities/budget/Period.entity';
@@ -126,6 +129,7 @@ import { MenusModule } from './menus/menus.module';
               Language,
               TranslationKey,
               TranslationValue,
+              IdempotencyKey,
               Attachment,
               Notification,
               AuditLog,
@@ -206,6 +210,7 @@ import { MenusModule } from './menus/menus.module';
                 Language,
                 TranslationKey,
                 TranslationValue,
+                IdempotencyKey,
                 Attachment,
                 Notification,
                 AuditLog,
@@ -277,6 +282,7 @@ import { MenusModule } from './menus/menus.module';
                 Language,
                 TranslationKey,
                 TranslationValue,
+                IdempotencyKey,
                 Attachment,
                 Notification,
                 AuditLog,
@@ -367,6 +373,10 @@ import { MenusModule } from './menus/menus.module';
     {
       provide: APP_GUARD,
       useClass: GlobalPermissionsGuard,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: IdempotencyInterceptor,
     },
   ],
 })

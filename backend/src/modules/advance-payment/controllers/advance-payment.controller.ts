@@ -7,13 +7,11 @@ import {
   Query,
   UseGuards,
   Req,
-  UseInterceptors,
 } from '@nestjs/common';
 import { AdvanceService } from '../services/advance.service';
 import { PaymentService } from '../services/payment.service';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
-import { IdempotencyInterceptor } from '../../../common/interceptors/idempotency.interceptor';
 
 @Controller('v1/advance-payment')
 @UseGuards(JwtAuthGuard)
@@ -25,7 +23,6 @@ export class AdvancePaymentController {
 
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @UseInterceptors(IdempotencyInterceptor)
   @Post('advances')
   async createAdvance(@Body() payload: any, @Req() req: any) {
     const userId = req.user?.id || 'system';
@@ -34,7 +31,6 @@ export class AdvancePaymentController {
 
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @UseInterceptors(IdempotencyInterceptor)
   @Post('advances/:id/submit')
   async submitAdvance(
     @Param('id') id: string,
@@ -43,6 +39,18 @@ export class AdvancePaymentController {
   ) {
     const userId = req.user?.id || 'system';
     return this.advanceService.submit(id, userId, payload);
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('advances/:id/refund')
+  async refundAdvance(
+    @Param('id') id: string,
+    @Body() payload: any,
+    @Req() req: any,
+  ) {
+    const userId = req.user?.id || 'system';
+    return this.advanceService.refund(id, payload, userId);
   }
 
   @Get('advances')
@@ -57,7 +65,6 @@ export class AdvancePaymentController {
 
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @UseInterceptors(IdempotencyInterceptor)
   @Post('payments')
   async createPayment(@Body() payload: any, @Req() req: any) {
     const userId = req.user?.id || 'system';
@@ -66,7 +73,6 @@ export class AdvancePaymentController {
 
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @UseInterceptors(IdempotencyInterceptor)
   @Post('payments/:id/submit')
   async submitPayment(
     @Param('id') id: string,

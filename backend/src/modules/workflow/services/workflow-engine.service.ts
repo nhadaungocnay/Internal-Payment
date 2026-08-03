@@ -78,7 +78,15 @@ export class WorkflowEngineService {
           where: { id: transactionId },
         });
         if (!txn) {
-          throw new NotFoundException('Transaction not found');
+          throw new BadRequestException(`Transaction ${transactionId} not found`);
+        }
+        
+        // C-02 Fix: Protect all transitions if an approver is currently assigned
+        if ((txn.CurrentApproverID && txn.CurrentApproverID !== '') || (txn.AdditionalApprovers && txn.AdditionalApprovers.length > 0)) {
+          const approvers = [txn.CurrentApproverID, ...(txn.AdditionalApprovers || [])].filter(id => id && id !== '');
+          if (!user || !approvers.includes(user.EmployeeID)) {
+            throw new ForbiddenException('Bạn không phải là người duyệt hiện tại của tờ trình này');
+          }
         }
 
         let currentStatusId = txn.StatusID;
@@ -101,11 +109,6 @@ export class WorkflowEngineService {
           activeTransitionId === 'TREE_APPROVE' ||
           activeTransitionId === 'TREE_REJECT'
         ) {
-          if (!user || user.EmployeeID !== txn.CurrentApproverID) {
-            throw new ForbiddenException(
-              'Bạn không phải là người duyệt hiện tại',
-            );
-          }
 
           const history = manager.create(WorkflowHistory, {
             TransactionID: transactionId,
@@ -125,18 +128,47 @@ export class WorkflowEngineService {
 
           if (activeTransitionId === 'TREE_REJECT') {
             txn.CurrentApproverID = null as any;
+            txn.AdditionalApprovers = null as any;
             txn.AssigneeChangedAt = new Date();
             txn.CurrentPriority = 0;
             txn.ApprovalResult = 'REJECTED';
           } else {
             // Approve
-            await this.approvalRouter.findNextApprover(txn, manager);
-            if (!txn.CurrentApproverID || txn.CurrentApproverID === '') {
+            const tree = await manager.findOne(ApprovalTree, { where: { id: txn.ApprovalTreeID } });
+            const approvalType = txn.ApprovalType || tree?.ApprovalType || 'ORG';
+            
+            if (approvalType === 'ANY') {
+              txn.CurrentApproverID = null as any;
+              txn.AdditionalApprovers = null as any;
               txn.ApprovalResult = 'APPROVED';
+            } else if (approvalType === 'VOTE') {
+              const threshold = tree?.VoteThreshold || 0;
+              const histories = await manager.find(WorkflowHistory, { where: { TransactionID: transactionId, FromStatusID: currentStatusId } });
+              const approves = histories.filter(h => h.TransitionName === 'TREE_VOTE_APPROVE').length;
+              const totalVoters = 1 + (txn.AdditionalApprovers ? txn.AdditionalApprovers.length : 0) + histories.length - 1;
+              const quorum = threshold > 0 ? threshold : Math.floor(totalVoters / 2) + 1;
+              
+              const activeApprs = [txn.CurrentApproverID, ...(txn.AdditionalApprovers || [])].filter(id => id && id !== '' && id !== user?.EmployeeID);
+              txn.CurrentApproverID = activeApprs.length > 0 ? activeApprs[0] : (null as any);
+              txn.AdditionalApprovers = activeApprs.length > 1 ? activeApprs.slice(1) : (null as any);
+              
+              if (approves >= quorum) {
+                txn.CurrentApproverID = null as any;
+                txn.AdditionalApprovers = null as any;
+                txn.ApprovalResult = 'APPROVED';
+              } else {
+                await manager.save(Transaction, txn);
+                return { success: true, nextStatus: txn.StatusCode };
+              }
             } else {
-              // Still in Tree, return directly
-              await manager.save(Transaction, txn);
-              return { success: true, nextStatus: txn.StatusCode };
+              // ORG or ALL
+              await this.approvalRouter.findNextApprover(txn, manager);
+              if (!txn.CurrentApproverID || txn.CurrentApproverID === '') {
+                txn.ApprovalResult = 'APPROVED';
+              } else {
+                await manager.save(Transaction, txn);
+                return { success: true, nextStatus: txn.StatusCode };
+              }
             }
           }
 
@@ -260,6 +292,7 @@ export class WorkflowEngineService {
           WorkflowStatus,
           {
             where: { id: transition.ToStatusID },
+            relations: { Status: true },
           },
         );
         if (!nextStatus) {
@@ -267,8 +300,8 @@ export class WorkflowEngineService {
         }
 
         txn.StatusID = nextStatus.id;
-        txn.StatusCode = nextStatus.StatusCode;
-        txn.StatusName = nextStatus.StatusName;
+        txn.StatusCode = nextStatus.Status?.StatusCode || nextStatus.StatusCode;
+        txn.StatusName = nextStatus.Status?.StatusName || nextStatus.StatusName;
         await manager.save(Transaction, txn);
 
         if (

@@ -1,13 +1,12 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Card from 'antd/es/card';
 import Button from 'antd/es/button';
 import Select from 'antd/es/select';
 import message from 'antd/es/message';
-import Space from 'antd/es/space';
 import InputNumber from 'antd/es/input-number';
 import Row from 'antd/es/row';
 import Col from 'antd/es/col';
@@ -17,19 +16,22 @@ import api from '@/lib/axios';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 
-const { Option } = Select;
-
 export default function CreateBudgetChangePage() {
   const [form] = Form.useForm();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const idempotencyKey = useRef(crypto.randomUUID());
   const { data: periods = [] } = useSWR<any[]>('/v1/budgets/periods', fetcher);
   const { data: expenses = [] } = useSWR<any[]>('/expense/items?withDeleted=true', fetcher);
 
   const onFinish = async (values: any) => {
     try {
       setLoading(true);
-      const res = await api.post('/v1/budgets/changes', values);
+      const res = await api.post('/v1/budgets/changes', values, {
+        headers: {
+          'Idempotency-Key': idempotencyKey.current,
+        },
+      });
       message.success('Tạo yêu cầu điều chỉnh thành công!');
       const createdId = res.data?.data?.id || res.data?.id;
       if (createdId) {
@@ -69,9 +71,9 @@ export default function CreateBudgetChangePage() {
                     const details = getFieldValue('details') || [];
                     const total = details.reduce((sum: number, item: any) => {
                       const val = Number(item?.Amount || 0);
-                      return sum + (item.Calculation === '-' ? -val : val);
+                      return sum + (item?.Calculation === '-' ? -val : val);
                     }, 0);
-                    return <span className="text-lg font-semibold text-blue-600">{total.toLocaleString()} VNĐ</span>;
+                    return <span className="text-lg font-semibold text-blue-600 tabular-nums">{total.toLocaleString()} VNĐ</span>;
                   }}
                 </Form.Item>
               </Form.Item>
@@ -82,10 +84,9 @@ export default function CreateBudgetChangePage() {
                 <Select 
                   showSearch 
                   placeholder="Chọn Quỹ"
-                  filterOption={(input, option) => (option?.children as unknown as string).toLowerCase().includes(input.toLowerCase())}
-                >
-                  {periods.map(p => <Option key={p.id} value={p.id}>{p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}</Option>)}
-                </Select>
+                  optionFilterProp="label"
+                  options={periods.map(p => ({ value: p.id, label: p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}` }))}
+                />
               </Form.Item>
             </Col>
           </Row>
@@ -96,48 +97,52 @@ export default function CreateBudgetChangePage() {
             {(fields, { add, remove }) => (
               <>
                 {fields.map(({ key, name, ...restField }) => (
-                  <Space key={key} style={{ display: 'flex', marginBottom: 8 }} align="baseline">
-                    <Form.Item
-                      {...restField}
-                      name={[name, 'ExpenseID']}
-                      rules={[{ required: true, message: 'Chọn chi phí' }]}
-                    >
-                      <Select 
-                        style={{ width: 400 }} 
-                        showSearch 
-                        placeholder="Chi phí điều chỉnh"
-                        filterOption={(input, option) => (option?.children as unknown as string).toLowerCase().includes(input.toLowerCase())}
+                  <Row key={key} gutter={[8, 8]} align="middle" style={{ marginBottom: 8 }}>
+                    <Col span={10}>
+                      <Form.Item
+                        {...restField}
+                        name={[name, 'ExpenseID']}
+                        rules={[{ required: true, message: 'Chọn chi phí' }]}
                       >
-                        {expenses.map(e => <Option key={e.id || e.id} value={e.id || e.id}>{e.ExpenseName || e.ItemName}</Option>)}
-                      </Select>
-                    </Form.Item>
+                        <Select 
+                          style={{ width: '100%' }} 
+                          showSearch 
+                          placeholder="Chi phí điều chỉnh"
+                          optionFilterProp="label"
+                          options={expenses.map(e => ({ value: e.id || e.id, label: e.ExpenseName || e.ItemName }))}
+                        />
+                      </Form.Item>
+                    </Col>
                     
-                    <Form.Item
-                      {...restField}
-                      name={[name, 'Calculation']}
-                      rules={[{ required: true, message: 'Chọn phép tính' }]}
-                    >
-                      <Select style={{ width: 150 }} placeholder="Phép tính">
-                        <Option value="+">+ Cấp thêm</Option>
-                        <Option value="-">- Cắt giảm</Option>
-                      </Select>
-                    </Form.Item>
+                    <Col span={5}>
+                      <Form.Item
+                        {...restField}
+                        name={[name, 'Calculation']}
+                        rules={[{ required: true, message: 'Chọn phép tính' }]}
+                      >
+                        <Select style={{ width: '100%' }} placeholder="Phép tính" options={[{ value: '+', label: '+ Cấp thêm' }, { value: '-', label: '- Cắt giảm' }]} />
+                      </Form.Item>
+                    </Col>
 
-                    <Form.Item
-                      {...restField}
-                      name={[name, 'Amount']}
-                      rules={[{ required: true, message: 'Nhập số tiền' }]}
-                    >
-                      <InputNumber 
-                        style={{ width: 200 }} 
-                        placeholder="Số tiền (VNĐ)" 
-                        formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                        parser={value => value?.replace(/\$\s?|(,*)/g, '') as any}
-                      />
-                    </Form.Item>
+                    <Col span={7}>
+                      <Form.Item
+                        {...restField}
+                        name={[name, 'Amount']}
+                        rules={[{ required: true, message: 'Nhập số tiền' }]}
+                      >
+                        <InputNumber 
+                          style={{ width: '100%' }} 
+                          placeholder="Số tiền (VNĐ)" 
+                          formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                          parser={value => value?.replace(/\$\s?|(,*)/g, '') as any}
+                        />
+                      </Form.Item>
+                    </Col>
 
-                    <MinusCircleOutlined onClick={() => remove(name)} style={{ color: 'red' }} />
-                  </Space>
+                    <Col span={2} style={{ textAlign: 'center' }}>
+                      <MinusCircleOutlined onClick={() => remove(name)} style={{ color: 'red' }} />
+                    </Col>
+                  </Row>
                 ))}
                 <Form.Item>
                   <Button type="dashed" onClick={() => add()} block icon={<PlusOutlined />}>

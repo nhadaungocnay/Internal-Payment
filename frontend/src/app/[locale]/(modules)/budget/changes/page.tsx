@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Table from 'antd/es/table';
 import Card from 'antd/es/card';
 import Button from 'antd/es/button';
@@ -8,24 +8,39 @@ import Space from 'antd/es/space';
 import message from 'antd/es/message';
 import Popconfirm from 'antd/es/popconfirm';
 import Tag from 'antd/es/tag';
-import Drawer from 'antd/es/drawer';
-import Form from 'antd/es/form';
-import Input from 'antd/es/input';
-import Select from 'antd/es/select';
-import { PlusOutlined, DeleteOutlined, EyeOutlined, FilterOutlined } from '@ant-design/icons';
+import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/axios';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
+import DynamicFilter, { FilterFieldConfig } from '@/components/shared/DynamicFilter/DynamicFilter';
 
-const { Option } = Select;
+function getPeriodName(periods: any[], id: string): string {
+  const p = periods.find(x => x.id === id);
+  if (!p) return id?.substring(0, 8) + '...' || 'N/A';
+  return p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`;
+}
 
 export default function BudgetChangeListPage() {
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [filterParams, setFilterParams] = useState<any>({});
-  const [filterForm] = Form.useForm();
+  const [filterParams, setFilterParams] = useState<any>({ search: '', page: 1, limit: 10, filters: '' });
+  const [changeFilterConfig, setChangeFilterConfig] = useState<FilterFieldConfig[]>([]);
   const router = useRouter();
+
+  useEffect(() => {
+    const fetchFilterConfig = async () => {
+      try {
+        const res = await api.get('/v1/system-config/BUDGET_CHANGE_FILTER');
+        const configStr = res?.data?.ConfigValue || res?.data?.data?.ConfigValue;
+        if (configStr) {
+          setChangeFilterConfig(JSON.parse(configStr));
+        }
+      } catch (err) {
+        console.error('Failed to load filter config', err);
+      }
+    };
+    fetchFilterConfig();
+  }, []);
 
   const qs = new URLSearchParams(
     Object.entries(filterParams).reduce((acc: Record<string, string>, [key, value]) => {
@@ -38,6 +53,8 @@ export default function BudgetChangeListPage() {
     `/v1/budgets/changes?${qs}`,
     fetcher
   );
+
+  const { data: periods = [] } = useSWR<any[]>('/v1/budgets/periods', fetcher);
 
   if (error) {
     message.error(error.response?.data?.message || 'Lỗi tải danh sách điều chỉnh');
@@ -56,22 +73,24 @@ export default function BudgetChangeListPage() {
   };
 
   const columns = [
+    { title: 'Mã giao dịch', dataIndex: 'TransactionSEQ', key: 'TransactionSEQ' },
     { title: 'Tiêu đề', dataIndex: 'Title', key: 'Title' },
-    { title: 'Trạng thái', dataIndex: 'Status', key: 'Status', render: (status: string) => {
+    { title: 'Trạng thái', key: 'Status', render: (_: any, record: any) => {
+      const status = record?.StatusName || record?.Status || 'N/A';
       const color = status === 'APPROVED' ? 'green' : status === 'DRAFT' ? 'default' : status === 'REJECTED' ? 'red' : 'blue';
       return <Tag color={color}>{status}</Tag>;
     }},
-    { title: 'Ngày tạo', dataIndex: 'CreatedDate', key: 'CreatedDate', render: (d: any) => new Date(d).toLocaleDateString() },
-    { title: 'Tổng điều chỉnh', dataIndex: 'Amount', key: 'Amount', render: (val: any) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') },
-    {
-      title: 'Hành động',
-      key: 'action',
-      render: (_: any, record: any) => (
-        <Space size="middle">
-          <Button type="link" icon={<EyeOutlined />} onClick={() => router.push(`/budget/changes/${record.id}`)}>Xem</Button>
-        </Space>
-      ),
-    },
+    { title: 'Ngân sách', key: 'BudgetPeriodID', render: (_: any, record: any) => getPeriodName(periods, record.BudgetPeriodID) },
+    { title: 'Tổng điều chỉnh', key: 'TotalAmount', render: (_: any, record: any) => {
+      if (!record.details || record.details.length === 0) return '0';
+      const total = record.details.reduce((sum: number, d: any) => {
+        const val = Number(d.Amount || 0);
+        return sum + (d.Calculation === '-' ? -val : val);
+      }, 0);
+      const formatted = Math.abs(total).toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+      const sign = total < 0 ? '- ' : '+ ';
+      return <span className={total < 0 ? 'text-red-600 font-medium' : 'text-green-600 font-medium'}>{sign}{formatted}</span>;
+    }},
   ];
 
   return (
@@ -84,41 +103,20 @@ export default function BudgetChangeListPage() {
               <Button danger icon={<DeleteOutlined />}>Xóa đã chọn</Button>
             </Popconfirm>
           )}
-          <Button icon={<FilterOutlined />} onClick={() => setIsFilterOpen(true)}>
-            Bộ lọc
-          </Button>
+          <DynamicFilter 
+            config={changeFilterConfig} 
+            onChange={(filters) => {
+              setFilterParams((prev: any) => {
+                if (prev.filters === filters) return prev;
+                return { ...prev, filters, page: 1 };
+              });
+            }}
+          />
           <Button type="primary" icon={<PlusOutlined />} onClick={() => router.push('/budget/changes/create')}>
             Tạo mới
           </Button>
         </Space>
       </div>
-
-      <Drawer
-        title="Bộ lọc điều chỉnh"
-        placement="right"
-        onClose={() => setIsFilterOpen(false)}
-        open={isFilterOpen}
-        extra={
-          <Space>
-            <Button onClick={() => { filterForm.resetFields(); setFilterParams({}); }}>Xóa bộ lọc</Button>
-            <Button type="primary" onClick={() => { setFilterParams(filterForm.getFieldsValue()); setIsFilterOpen(false); }}>Áp dụng</Button>
-          </Space>
-        }
-      >
-        <Form form={filterForm} layout="vertical">
-          <Form.Item name="search" label="Từ khóa (Tiêu đề/Mã)">
-            <Input placeholder="Nhập từ khóa tìm kiếm..." />
-          </Form.Item>
-          <Form.Item name="status" label="Trạng thái">
-            <Select placeholder="Chọn trạng thái" allowClear>
-              <Option value="DRAFT">DRAFT</Option>
-              <Option value="SUBMITTED">SUBMITTED</Option>
-              <Option value="APPROVED">APPROVED</Option>
-              <Option value="REJECTED">REJECTED</Option>
-            </Select>
-          </Form.Item>
-        </Form>
-      </Drawer>
 
       <Card>
         <Table 
@@ -127,6 +125,10 @@ export default function BudgetChangeListPage() {
           rowKey="id" 
           loading={loading}
           rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
+          onRow={(record) => ({
+            onClick: () => router.push(`/budget/changes/${record.id}`),
+            style: { cursor: 'pointer' },
+          })}
         />
       </Card>
     </div>

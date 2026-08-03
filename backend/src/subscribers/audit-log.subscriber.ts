@@ -10,7 +10,7 @@ import { AuditLog } from '../entities/core/AuditLog.entity';
 @EventSubscriber()
 export class AuditLogSubscriber implements EntitySubscriberInterface {
   async afterInsert(event: InsertEvent<any>) {
-    if (event.metadata.targetName === 'AuditLog') return;
+    if (['AuditLog', 'IdempotencyKey'].includes(event.metadata.targetName)) return;
 
     const log = new AuditLog();
     log.Action = 'INSERT';
@@ -23,7 +23,7 @@ export class AuditLogSubscriber implements EntitySubscriberInterface {
   }
 
   async afterUpdate(event: UpdateEvent<any>) {
-    if (event.metadata.targetName === 'AuditLog') return;
+    if (['AuditLog', 'IdempotencyKey'].includes(event.metadata.targetName)) return;
 
     const log = new AuditLog();
     log.Action = 'UPDATE';
@@ -40,7 +40,7 @@ export class AuditLogSubscriber implements EntitySubscriberInterface {
   }
 
   async afterRemove(event: RemoveEvent<any>) {
-    if (event.metadata.targetName === 'AuditLog') return;
+    if (['AuditLog', 'IdempotencyKey'].includes(event.metadata.targetName)) return;
 
     const log = new AuditLog();
     log.Action = 'DELETE';

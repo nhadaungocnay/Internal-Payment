@@ -105,6 +105,9 @@ export class Transaction {
   @Column({ name: 'CurrentApproverID', type: 'uuid', nullable: true })
   CurrentApproverID: string;
 
+  @Column({ name: 'AdditionalApprovers', type: 'simple-json', nullable: true })
+  AdditionalApprovers: string[];
+
   @Column({
     name: 'CurrentAssigneeID',
     type: 'uuid',

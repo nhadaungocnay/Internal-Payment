@@ -155,7 +155,7 @@ export default function MenusClient() {
       <Drawer
         title={`Chỉnh sửa Menu: ${editingMenu?.Name}`}
         placement="right"
-        width={400}
+        styles={{ wrapper: { width: 400 } }}
         onClose={() => setDrawerVisible(false)}
         open={drawerVisible}
       >

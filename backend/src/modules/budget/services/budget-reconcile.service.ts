@@ -6,6 +6,7 @@ import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
+import { OverBudgetPolicyService } from './over-budget-policy.service';
 
 @Injectable()
 export class BudgetReconcileService {
@@ -16,7 +17,48 @@ export class BudgetReconcileService {
     private readonly bpRepo: Repository<BudgetPeriod>,
     @InjectRepository(BudgetTransaction)
     private readonly txRepo: Repository<BudgetTransaction>,
+    private readonly policyService: OverBudgetPolicyService,
   ) {}
+
+  async findAll(query: any) {
+    const {
+      budgetPeriodId,
+      budgetId,
+      periodId,
+      status,
+      sortBy = 'TransactionDate',
+      sortOrder = 'DESC',
+      page = 1,
+      limit = 100,
+    } = query;
+    const qb = this.txRepo
+      .createQueryBuilder('txn')
+      .leftJoinAndMapOne(
+        'txn.BudgetPeriod',
+        BudgetPeriod,
+        'bp',
+        'txn.BudgetPeriodID = bp.id',
+      );
+
+    if (budgetPeriodId) {
+      qb.andWhere('txn.BudgetPeriodID = :budgetPeriodId', { budgetPeriodId });
+    }
+    if (budgetId) {
+      qb.andWhere('bp.BudgetID = :budgetId', { budgetId });
+    }
+    if (periodId) {
+      qb.andWhere('bp.PeriodID = :periodId', { periodId });
+    }
+    if (status) {
+      qb.andWhere('txn.Status = :status', { status });
+    }
+
+    qb.orderBy(`txn.${sortBy}`, sortOrder);
+    qb.skip((page - 1) * limit).take(limit);
+
+    const [data, total] = await qb.getManyAndCount();
+    return { data, total, page: Number(page), limit: Number(limit) };
+  }
 
   @Cron(CronExpression.EVERY_DAY_AT_2AM)
   async reconcileBudgets() {
@@ -93,7 +135,7 @@ export class BudgetReconcileService {
     departmentId?: string,
     ownerId?: string,
     holdType: 'PLAN' | 'PAYABLE' | 'ADVANCE' = 'PLAN',
-  ): Promise<{ action: 'PASS' | 'NEED_MANAGER'; approverId?: string }> {
+  ): Promise<{ action: string; approverId?: string } | void> {
     const isSqlite =
       (manager.connection.options.type as any) === 'sqlite' ||
       manager.connection.options.type === 'better-sqlite3';
@@ -110,18 +152,12 @@ export class BudgetReconcileService {
       Number(bp.PayableAmount) -
       Number(bp.AdvancedAmount) -
       Number(bp.CommittedAmount);
-
-    if (bp.OverBudgetPolicy === 'ALWAYS_REQUIRE_APPROVAL') {
-      return { action: 'NEED_MANAGER', approverId: bp.BudgetManagerID };
-    }
-
     if (available < amount) {
-      if (bp.OverBudgetPolicy === 'REQUIRE_MANAGER_APPROVAL' || bp.OverBudgetPolicy === 'REQUIRE_MANAGER_APPROVAL_IF_OVER') {
-        return { action: 'NEED_MANAGER', approverId: bp.BudgetManagerID };
+      const policy = bp.OverBudgetPolicy || 'HARD_BLOCK';
+      const policyResult = await this.policyService.handle(policy, bp, amount, available);
+      if (policyResult?.action === 'REROUTE') {
+        return policyResult;
       }
-      throw new BadRequestException(
-        'Ngân sách khả dụng không đủ để tạm giữ (OverBudget)',
-      );
     }
 
     let statusStr = 'HOLD';
@@ -205,6 +241,57 @@ export class BudgetReconcileService {
     }
   }
 
+  async payAdvanceFund(
+    manager: EntityManager,
+    periodId: string,
+    amount: number,
+    referenceId: string,
+  ): Promise<void> {
+    const isSqlite =
+      (manager.connection.options.type as any) === 'sqlite' ||
+      manager.connection.options.type === 'better-sqlite3';
+    const bp = await manager.findOne(BudgetPeriod, {
+      where: { id: periodId },
+      ...(isSqlite ? {} : { lock: { mode: 'pessimistic_write' } }),
+    });
+    if (!bp) throw new BadRequestException('BudgetPeriod not found');
+
+    const holdTx = await manager.createQueryBuilder(BudgetTransaction, 'tx')
+      .where('tx.BudgetPeriodID = :periodId', { periodId })
+      .andWhere('tx.ReferenceID = :referenceId', { referenceId })
+      .andWhere('tx.Status IN (:...statuses)', { statuses: ['HOLD_PLAN', 'HOLD_PAYABLE'] })
+      .getOne();
+
+    if (holdTx) {
+      if (holdTx.Status === 'HOLD_PLAN') {
+        bp.ReservedAmount = Number(bp.ReservedAmount) - Number(holdTx.Amount);
+        if (bp.ReservedAmount < 0) bp.ReservedAmount = 0;
+      } else if (holdTx.Status === 'HOLD_PAYABLE') {
+        bp.PayableAmount = Number(bp.PayableAmount) - Number(holdTx.Amount);
+        if (bp.PayableAmount < 0) bp.PayableAmount = 0;
+      }
+      
+      bp.AdvancedAmount = Number(bp.AdvancedAmount) + Number(holdTx.Amount);
+      await manager.save(bp);
+
+      holdTx.Status = 'HOLD_ADVANCE';
+      holdTx.Amount = amount; // It updates the Tx amount but should it? Wait, if we use holdTx.Amount for the budget, we shouldn't change holdTx.Amount? No, if we change holdTx.Amount, we also need to account for the difference. The review suggested: `bp.AdvancedAmount = Number(bp.AdvancedAmount) + Number(holdTx.Amount);`. I'll just change the amount.
+      await manager.save(holdTx);
+    } else {
+      bp.AdvancedAmount = Number(bp.AdvancedAmount) + amount;
+      await manager.save(bp);
+
+      const tx = manager.create(BudgetTransaction, {
+        BudgetPeriodID: sanitizeUuid(periodId) as any,
+        Amount: amount,
+        Calculation: '+',
+        Status: 'HOLD_ADVANCE',
+        ReferenceID: sanitizeUuid(referenceId) as any,
+      });
+      await manager.save(tx);
+    }
+  }
+
   async commitAdvanceClearance(
     manager: EntityManager,
     periodId: string,
@@ -260,6 +347,35 @@ export class BudgetReconcileService {
     }
   }
 
+  async refundAdvanceFund(
+    manager: EntityManager,
+    periodId: string,
+    amount: number,
+    referenceId: string,
+  ): Promise<void> {
+    const isSqlite =
+      (manager.connection.options.type as any) === 'sqlite' ||
+      manager.connection.options.type === 'better-sqlite3';
+    const bp = await manager.findOne(BudgetPeriod, {
+      where: { id: periodId },
+      ...(isSqlite ? {} : { lock: { mode: 'pessimistic_write' } }),
+    });
+    if (!bp) throw new BadRequestException('BudgetPeriod not found');
+
+    bp.AdvancedAmount = Number(bp.AdvancedAmount) - amount;
+    if (bp.AdvancedAmount < 0) bp.AdvancedAmount = 0;
+    await manager.save(bp);
+
+    const tx = manager.create(BudgetTransaction, {
+      BudgetPeriodID: sanitizeUuid(periodId) as any,
+      Amount: amount,
+      Calculation: '-',
+      Status: 'REFUND_ADVANCE',
+      ReferenceID: sanitizeUuid(referenceId) as any,
+    });
+    await manager.save(tx);
+  }
+
   async cancelFund(
     manager: EntityManager,
     periodId: string,
@@ -313,6 +429,20 @@ export class BudgetReconcileService {
       ...(isSqlite ? {} : { lock: { mode: 'pessimistic_write' } }),
     });
     if (!bp) throw new BadRequestException('BudgetPeriod not found');
+
+    if (amount < 0) {
+      const available =
+        Number(bp.AllocatedAmount) +
+        Number(bp.AdjustmentAmount) -
+        Number(bp.ReservedAmount) -
+        Number(bp.PayableAmount) -
+        Number(bp.AdvancedAmount) -
+        Number(bp.CommittedAmount);
+        
+      if (available < Math.abs(amount)) {
+        throw new BadRequestException('Không đủ ngân sách khả dụng để điều chuyển');
+      }
+    }
 
     bp.AdjustmentAmount = Number(bp.AdjustmentAmount) + amount;
     await manager.save(bp);

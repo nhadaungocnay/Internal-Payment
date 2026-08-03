@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { Advance } from '../../entities/advance-payment/Advance.entity';
+import { AdvanceRefund } from '../../entities/advance-payment/AdvanceRefund.entity';
 import { Payment } from '../../entities/advance-payment/Payment.entity';
 import { PaymentDetail } from '../../entities/advance-payment/PaymentDetail.entity';
 import { AdvancePayment } from '../../entities/advance-payment/AdvancePayment.entity';
@@ -22,6 +23,7 @@ import { WorkflowModule } from '../workflow/workflow.module';
       Payment,
       PaymentDetail,
       AdvancePayment,
+      AdvanceRefund,
       AccountingCategoryApprover,
     ]),
     TransactionModule,
