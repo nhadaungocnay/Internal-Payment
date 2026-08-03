@@ -456,4 +456,49 @@ export class BudgetReconcileService {
     });
     await manager.save(tx);
   }
+
+  async reverseAdjustment(
+    manager: EntityManager,
+    referenceId: string,
+  ): Promise<void> {
+    const isSqlite =
+      (manager.connection.options.type as any) === 'sqlite' ||
+      manager.connection.options.type === 'better-sqlite3';
+
+    const adjustedTxs = await manager.find(BudgetTransaction, {
+      where: { ReferenceID: referenceId, Status: 'ADJUSTED' },
+    });
+
+    for (const tx of adjustedTxs) {
+      const bp = await manager.findOne(BudgetPeriod, {
+        where: { id: tx.BudgetPeriodID },
+        ...(isSqlite ? {} : { lock: { mode: 'pessimistic_write' } }),
+      });
+      if (!bp) throw new BadRequestException('BudgetPeriod not found');
+
+      const amountToReverse = Number(tx.Amount);
+
+      if (tx.Calculation === '+') {
+        const available =
+          Number(bp.AllocatedAmount) +
+          Number(bp.AdjustmentAmount) -
+          Number(bp.ReservedAmount) -
+          Number(bp.PayableAmount) -
+          Number(bp.AdvancedAmount) -
+          Number(bp.CommittedAmount);
+
+        if (available < amountToReverse) {
+          throw new BadRequestException('Không đủ số dư khả dụng để đảo ngược điều chỉnh tăng ngân sách');
+        }
+        bp.AdjustmentAmount = Number(bp.AdjustmentAmount) - amountToReverse;
+      } else {
+        bp.AdjustmentAmount = Number(bp.AdjustmentAmount) + amountToReverse;
+      }
+
+      await manager.save(bp);
+
+      tx.Status = 'CANCELLED';
+      await manager.save(tx);
+    }
+  }
 }

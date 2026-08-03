@@ -37,6 +37,7 @@ import { BudgetCommitExecutor } from './executors/budget-commit.executor';
 import { BudgetCancelExecutor } from './executors/budget-cancel.executor';
 import { BudgetAdjustExecutor } from './executors/budget-adjust.executor';
 import { BudgetTransferExecutor } from './executors/budget-transfer.executor';
+import { BudgetCancelAdjustExecutor } from './executors/budget-cancel-adjust.executor';
 
 import { WorkflowValidatorFactory } from './validators/workflow-validator.factory';
 import { BudgetRemainingValidator } from './validators/budget-remaining.validator';
@@ -80,6 +81,7 @@ import { ApprovalTransitionExecutor } from './executors/approval-transition.exec
     BudgetHoldExecutor,
     BudgetCommitExecutor,
     BudgetCancelExecutor,
+    BudgetCancelAdjustExecutor,
     BudgetAdjustExecutor,
     BudgetTransferExecutor,
     WorkflowValidatorFactory,
