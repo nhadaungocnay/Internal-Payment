@@ -60,5 +60,5 @@ export class Advance extends BaseEntity {
   RemainingClearingAmount: number;
 
   @Column({ name: 'ExpectedClearingDate', type: 'date', nullable: true })
-  ExpectedClearingDate: Date;
+  ExpectedClearingDate: Date | null;
 }

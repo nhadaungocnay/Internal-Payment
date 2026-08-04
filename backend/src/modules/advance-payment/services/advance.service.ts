@@ -62,7 +62,7 @@ export class AdvanceService {
         AdvanceAmount: amount,
         ClearingAmount: 0,
         RemainingClearingAmount: amount,
-        AccountantID: sanitizeUuid(AccountantID),
+        AccountantID: sanitizeUuid(AccountantID) as any,
         ExpectedClearingDate: ExpectedClearingDate ? new Date(ExpectedClearingDate) : null,
       });
 
@@ -227,14 +227,15 @@ export class AdvanceService {
   async findOne(id: string) {
     const data = await this.advanceRepo.findOne({
       where: { id: id },
-      relations: [
-        'BudgetPeriod',
-        'Accountant',
-        'TransactionNode',
-        'TransactionNode.CreatedBy',
-        'TransactionNode.TransactionType',
-        'TransactionNode.ApprovalTree'
-      ],
+      relations: {
+        BudgetPeriod: true,
+        Accountant: true,
+        TransactionNode: {
+          TransactionType: true,
+          ApprovalTree: true,
+          CurrentAssignee: true,
+        },
+      },
     });
     if (!data) throw new NotFoundException(`Advance ${id} not found`);
 
