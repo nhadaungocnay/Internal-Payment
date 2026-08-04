@@ -19,7 +19,6 @@ import api from '@/lib/axios';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
 
-const { Option } = Select;
 const { Title, Text } = Typography;
 
 export default function AdvanceCreatePage() {
@@ -54,7 +53,14 @@ export default function AdvanceCreatePage() {
       ]);
       setTxTypes(txRes.data.filter((t: any) => t.TargetEntity === 'Advance' || t.TransactionTypeCode.includes('ADV')));
       setApprovalTrees(treeRes.data);
-      setEmployees(empRes.data?.data || empRes.data || []);
+      const empList = empRes.data?.data || empRes.data || [];
+      setEmployees(empList);
+      // Default "Người đề nghị" to the logged-in user's employee IF that employee
+      // exists in the list (avoids showing a raw UUID when not linked). Only set on
+      // first load — never overwrite a value the user already picked.
+      if (!form.getFieldValue('RequesterID') && user?.employeeId && empList.some((e: any) => e.id === user.employeeId)) {
+        form.setFieldsValue({ RequesterID: user.employeeId });
+      }
     } catch (e) {
       console.error(e);
       message.error('Lỗi khi tải dữ liệu danh mục');
@@ -155,45 +161,59 @@ export default function AdvanceCreatePage() {
 
           <Row gutter={24}>
             <Col span={12}>
-              <Form.Item label="Người đề nghị">
-                <Input value={user?.FullName || user?.Username || ''} readOnly className="bg-gray-50" />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
               <Form.Item name="Title" label="Tiêu đề / Lý do tạm ứng" rules={[{ required: true }]}>
                 <Input placeholder="Vd: Tạm ứng công tác phí..." />
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item name="TransactionTypeID" label="Loại Tạm ứng" rules={[{ required: true }]}>
-                <Select placeholder="Chọn loại tạm ứng">
-                  {txTypes.map(t => <Option key={t.id} value={t.id}>{t.TransactionTypeName}</Option>)}
-                </Select>
+                <Select
+                  options={txTypes.map(t => ({ value: t.id, label: t.TransactionTypeName }))}
+                  placeholder="Chọn loại tạm ứng"
+                  showSearch
+                  optionFilterProp="label"
+                />
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item name="ApprovalTreeID" label="Cây phê duyệt" rules={[{ required: true }]}>
-                <Select placeholder="Chọn cây phê duyệt" onChange={onApprovalTreeChange}>
-                  {approvalTrees.map(t => <Option key={t.id} value={t.id}>{t.TreeName}</Option>)}
-                </Select>
+                <Select
+                  options={approvalTrees.map(t => ({ value: t.id, label: t.TreeName }))}
+                  placeholder="Chọn cây phê duyệt"
+                  onChange={onApprovalTreeChange}
+                  showSearch
+                  optionFilterProp="label"
+                />
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item name="BudgetPeriodID" label="Kỳ ngân sách" rules={[{ required: true }]}>
-                <Select placeholder="Chọn kỳ ngân sách...">
-                  {budgetPeriods.map(bp => (
-                    <Option key={bp.id} value={bp.id}>
-                      {bp.PeriodName} - {bp.Department?.DepartmentName}
-                    </Option>
-                  ))}
-                </Select>
+                <Select
+                  options={budgetPeriods.map(bp => ({ value: bp.id, label: bp.BudgetPeriodName || (bp.Period?.PeriodName ? `${bp.Period.PeriodName} - ${bp.Budget?.BudgetName || ''}` : bp.Budget?.BudgetName) }))}
+                  showSearch
+                  optionFilterProp="label"
+                  placeholder="Chọn kỳ ngân sách..."
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="RequesterID" label="Người đề nghị">
+                <Select
+                  options={employees.map(e => ({ value: e.id, label: e.EmployeeName }))}
+                  showSearch
+                  optionFilterProp="label"
+                  placeholder="Chọn người đề nghị"
+                />
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item name="AccountantID" label="Kế toán" rules={[{ required: true }]}>
-                <Select placeholder="Chọn kế toán phụ trách" showSearch optionFilterProp="children">
-                  {employees.map(e => <Option key={e.id} value={e.id}>{e.FullName}</Option>)}
-                </Select>
+                <Select
+                  options={employees.map(e => ({ value: e.id, label: e.EmployeeName }))}
+                  placeholder="Chọn kế toán phụ trách"
+                  showSearch
+                  optionFilterProp="label"
+                />
               </Form.Item>
             </Col>
             <Col span={12}>
