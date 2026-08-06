@@ -135,7 +135,13 @@ describe('PaymentModule (e2e)', () => {
       PaymentType: 'ONE_OFF_PURCHASE',
       Title: 'E2E Thanh toán mua hàng 1 lần',
       TransactionTypeID: transactionTypeId,
-      RequestIDs: [requestId],
+      Requests: [
+        {
+          RequestID: requestId,
+          AmountFromReserved: 1000000,
+          AmountFromAvailable: 1000000,
+        },
+      ],
       Details: [
         { Description: 'Văn phòng phẩm', EmployeeAmount: 1500000 },
         { Description: 'Linh kiện', EmployeeAmount: 500000 },
@@ -286,6 +292,43 @@ describe('PaymentModule (e2e)', () => {
       .set('Authorization', mintToken(ADMIN_ID, 'admin'))
       .expect(200);
     expect(res.body.meta.total).toBeGreaterThanOrEqual(3);
+  });
+
+  it('GET /v1/payments/:id shields other users payments (RLS on details too)', async () => {
+    // Create a payment owned by USER_A.
+    const payload = {
+      PaymentType: 'DIRECT_EXPENSE',
+      Title: 'E2E Phiếu riêng của A',
+      TransactionTypeID: transactionTypeId,
+      BudgetPeriodID: budgetPeriodId,
+      Details: [{ Description: 'Khoản bí mật của A', EmployeeAmount: 800000 }],
+    };
+    const createRes = await request(app.getHttpServer())
+      .post('/v1/payments')
+      .set('Authorization', mintToken(USER_A_ID, 'e2e-user-a'))
+      .set('Idempotency-Key', `e2e-rbac-id-${Date.now()}`)
+      .send(payload)
+      .expect(201);
+    const pid = createRes.body.data.id;
+    createdPaymentIds.push(pid);
+
+    // USER_A (owner) can read its own payment.
+    await request(app.getHttpServer())
+      .get(`/v1/payments/${pid}`)
+      .set('Authorization', mintToken(USER_A_ID, 'e2e-user-a'))
+      .expect(200);
+
+    // USER_B (stranger) MUST NOT read it.
+    await request(app.getHttpServer())
+      .get(`/v1/payments/${pid}`)
+      .set('Authorization', mintToken(USER_B_ID, 'e2e-user-b'))
+      .expect(404);
+
+    // ADMIN can read any payment.
+    await request(app.getHttpServer())
+      .get(`/v1/payments/${pid}`)
+      .set('Authorization', mintToken(ADMIN_ID, 'admin'))
+      .expect(200);
   });
 
   it('GET /v1/payments/profiles lists Master profiles (Admin sees all)', async () => {

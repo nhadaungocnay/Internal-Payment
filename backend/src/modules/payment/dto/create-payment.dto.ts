@@ -34,6 +34,20 @@ export class CreatePaymentRequestDto {
   @IsNumber()
   @Min(0)
   AmountFromReserved: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  AmountFromAvailable?: number;
+}
+
+export class CreatePaymentAdvanceDto {
+  @IsUUID()
+  AdvanceID: string;
+
+  @IsNumber()
+  @Min(0)
+  Amount: number;
 }
 
 export class CreatePaymentDto {
@@ -65,15 +79,15 @@ export class CreatePaymentDto {
 
   @IsOptional()
   @IsArray()
-  @IsUUID('4', { each: true })
-  @Type(() => String)
-  RequestIDs?: string[];
+  @ValidateNested({ each: true })
+  @Type(() => CreatePaymentRequestDto)
+  Requests?: CreatePaymentRequestDto[];
 
   @IsOptional()
   @IsArray()
-  @IsUUID('4', { each: true })
-  @Type(() => String)
-  AdvanceIDs?: string[];
+  @ValidateNested({ each: true })
+  @Type(() => CreatePaymentAdvanceDto)
+  Advances?: CreatePaymentAdvanceDto[];
 
   @IsOptional()
   @IsUUID()

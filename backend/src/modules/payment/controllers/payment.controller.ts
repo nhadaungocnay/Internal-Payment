@@ -39,8 +39,8 @@ export class PaymentController {
   }
 
   @Get(':id')
-  async findOne(@Param('id') id: string) {
-    const data = await this.paymentService.findOne(id);
+  async findOne(@Param('id') id: string, @Req() req: any) {
+    const data = await this.paymentService.findOne(id, req.user);
     return { statusCode: 200, data };
   }
 
