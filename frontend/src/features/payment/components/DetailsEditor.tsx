@@ -25,6 +25,9 @@ interface Props {
  * Chi tiết thanh toán (Payment Details — grid) per requirement §3.
  * Columns: Danh mục chi phí (ExpenseName), Diễn giải, Mã CP (auto), Số tiền.
  * Emits `Details: [{Description, EmployeeAmount}]`.
+ * // [DEBT]: ExpenseID captured but not persisted — backend PaymentDetail has no
+ * // ExpenseID column yet. Add column + Mã CP / Kế toán ghi columns when the
+ * // accountant-posting step is built (TASK-PAY-UI).
  */
 export function DetailsEditor({ expenses, expenseLoading }: Props) {
   const numberFormat = (value: number | string | undefined) =>
