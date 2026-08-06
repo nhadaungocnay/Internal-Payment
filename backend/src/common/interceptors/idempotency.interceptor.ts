@@ -6,7 +6,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { Observable, from, lastValueFrom } from 'rxjs';
-import { DataSource } from 'typeorm';
+import { DataSource, QueryFailedError } from 'typeorm';
 import { IdempotencyKey } from '../../entities/core/IdempotencyKey.entity';
 
 @Injectable()
@@ -33,37 +33,65 @@ export class IdempotencyInterceptor implements NestInterceptor {
     return from(this.handleIdempotency(key, next));
   }
 
-  private async handleIdempotency(key: string, next: CallHandler): Promise<any> {
+  private async handleIdempotency(
+    key: string,
+    next: CallHandler,
+  ): Promise<any> {
     const repo = this.dataSource.getRepository(IdempotencyKey);
     const now = Date.now();
 
-    const cached = await repo.findOne({ where: { id: key } });
+    // Atomically claim the key. Because `id` is the PRIMARY KEY, two concurrent
+    // requests with the same key cannot both INSERT: the loser hits a unique
+    // violation (QueryFailedError) and is treated as a duplicate. This closes
+    // the concurrent double-submit race that `save()` (upsert) allowed.
+    let claim: { state: 'cached' | 'processing' | 'claimed'; response?: any };
+    try {
+      claim = await this.dataSource.transaction(async (manager) => {
+        const txRepo = manager.getRepository(IdempotencyKey);
+        const existing = await txRepo.findOne({ where: { id: key } });
 
-    if (cached) {
-      if (cached.expiresAt > now) {
-        if (cached.status === 'PROCESSING') {
-          throw new ConflictException(
-            'Giao dịch đang được xử lý, vui lòng không gửi trùng lặp.'
-          );
+        if (existing) {
+          if (existing.expiresAt > now) {
+            if (existing.status === 'PROCESSING') {
+              return { state: 'processing' };
+            }
+            return { state: 'cached', response: existing.response };
+          }
+          await txRepo.delete(key);
         }
-        return cached.response;
-      } else {
-        await repo.delete(key);
+
+        await txRepo.insert({
+          id: key,
+          status: 'PROCESSING',
+          expiresAt: now + this.TTL,
+        } as any);
+        return { state: 'claimed' };
+      });
+    } catch (error) {
+      // Unique violation on the PK => another concurrent request claimed the key first.
+      if (error instanceof QueryFailedError) {
+        throw new ConflictException(
+          'Giao dịch đang được xử lý, vui lòng không gửi trùng lặp.',
+        );
       }
+      throw error;
     }
 
-    // Set temporary state to mark as processing
-    await repo.save({
-      id: key,
-      status: 'PROCESSING',
-      response: null,
-      expiresAt: now + this.TTL,
-    });
+    if (claim.state === 'processing') {
+      throw new ConflictException(
+        'Giao dịch đang được xử lý, vui lòng không gửi trùng lặp.',
+      );
+    }
+    if (claim.state === 'cached') {
+      return claim.response;
+    }
 
     try {
       // Execute the actual route handler
-      const response = await lastValueFrom(next.handle(), { defaultValue: null });
-      
+      const response = await lastValueFrom(next.handle(), {
+        defaultValue: null,
+      });
+
       // Update cache with response
       await repo.update(key, {
         status: 'COMPLETED',

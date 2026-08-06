@@ -2,14 +2,19 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
   Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource, Brackets, EntityManager } from 'typeorm';
-import { Payment as PaymentEntity, PaymentType } from '../../../entities/advance-payment/Payment.entity';
+import {
+  Payment as PaymentEntity,
+  PaymentType,
+} from '../../../entities/advance-payment/Payment.entity';
 import { PaymentDetail } from '../../../entities/advance-payment/PaymentDetail.entity';
 import { PaymentProfile } from '../../../entities/advance-payment/PaymentProfile.entity';
 import { PaymentRequests } from '../../../entities/advance-payment/PaymentRequests.entity';
+import { Advance as AdvanceEntity } from '../../../entities/advance-payment/Advance.entity';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
 import { TransactionWatcher } from '../../../entities/transaction/TransactionWatcher.entity';
 import { TransactionService } from '../../transaction/services/transaction.service';
@@ -41,7 +46,9 @@ export class PaymentService {
       // 1. Validate details && totals (server-side re-calc — client amount NEVER trusted)
       const details = payload.Details || [];
       if (details.length === 0) {
-        throw new BadRequestException('Vui lòng nhập ít nhất một dòng chi tiết thanh toán');
+        throw new BadRequestException(
+          'Vui lòng nhập ít nhất một dòng chi tiết thanh toán',
+        );
       }
 
       let totalAmount = 0;
@@ -49,9 +56,13 @@ export class PaymentService {
       for (const d of details) {
         const empAmt = Number(d.EmployeeAmount) || 0;
         const accAmt =
-          d.AccountantAmount !== undefined ? Number(d.AccountantAmount) || empAmt : empAmt;
+          d.AccountantAmount !== undefined
+            ? Number(d.AccountantAmount) || empAmt
+            : empAmt;
         if (empAmt <= 0) {
-          throw new BadRequestException('Chi tiết thanh toán phải có số tiền lớn hơn 0');
+          throw new BadRequestException(
+            'Chi tiết thanh toán phải có số tiền lớn hơn 0',
+          );
         }
         totalAmount += empAmt;
         paymentDetails.push(
@@ -74,11 +85,13 @@ export class PaymentService {
       );
 
       // 3. Master-Child: auto-create PaymentProfile for CONTRACT_INSTALLMENT if missing
-      const isContract = payload.PaymentType === PaymentType.CONTRACT_INSTALLMENT;
+      const isContract =
+        payload.PaymentType === PaymentType.CONTRACT_INSTALLMENT;
       let profile: PaymentProfile | null = null;
       if (isContract) {
         const sourceRequestId = sanitizeUuid(
-          payload.RequestID || (payload.RequestIDs && payload.RequestIDs[0]),
+          payload.RequestID ||
+            (payload.Requests && payload.Requests[0]?.RequestID),
         );
         if (!sourceRequestId) {
           throw new BadRequestException(
@@ -115,7 +128,10 @@ export class PaymentService {
         TransactionNodeID: txNode.id as any,
         AccountantID: sanitizeUuid(payload.AccountantID) as any,
         RequestID: (isContract
-          ? sanitizeUuid(payload.RequestID || (payload.RequestIDs && payload.RequestIDs[0]))
+          ? sanitizeUuid(
+              payload.RequestID ||
+                (payload.Requests && payload.Requests[0]?.RequestID),
+            )
           : null) as any,
         BudgetPeriodID: sanitizeUuid(payload.BudgetPeriodID) as any,
         PaymentProfileID: (profile ? profile.id : null) as any,
@@ -161,7 +177,9 @@ export class PaymentService {
           ],
         );
       } catch (e) {
-        this.logger.warn(`AuditLog compareAndLog failed: ${(e as Error).message}`);
+        this.logger.warn(
+          `AuditLog compareAndLog failed: ${(e as Error).message}`,
+        );
       }
 
       return savedPayment;
@@ -171,6 +189,12 @@ export class PaymentService {
   /**
    * Persists Payment_Requests junction rows so the budget rollback logic knows
    * exactly which Request/Advance funded which slice (Reserved vs Available).
+   *
+   * The amount split is taken from the client (Requests[].AmountFromReserved /
+   * AmountFromAvailable), NOT fabricated server-side: only the payer knows which
+   * Request the money actually came from, and the budget rollback must refund the
+   * correct bucket. Throws on a missing Request/Advance instead of silently
+   * dropping the link, so budget traceability can never be silently broken.
    */
   private async saveLinks(
     manager: EntityManager,
@@ -182,21 +206,26 @@ export class PaymentService {
 
     if (
       payload.PaymentType === PaymentType.ONE_OFF_PURCHASE &&
-      Array.isArray(payload.RequestIDs) &&
-      payload.RequestIDs.length > 0
+      Array.isArray(payload.Requests) &&
+      payload.Requests.length > 0
     ) {
-      const perRequest = totalAmount / payload.RequestIDs.length;
-      for (const rid of payload.RequestIDs) {
-        const req = await manager.findOne(RequestEntity, { where: { id: rid } });
-        if (!req) continue;
-        // Money drawn from the source Request's Reserved bucket, capped at what it still holds
-        const fromReserved = Math.min(Number(req.TotalAmountRemaining || 0), perRequest);
+      for (const item of payload.Requests) {
+        const req = await manager.findOne(RequestEntity, {
+          where: { id: item.RequestID },
+        });
+        if (!req) {
+          throw new NotFoundException(
+            `Request ${item.RequestID} không tồn tại`,
+          );
+        }
+        const fromReserved = Number(item.AmountFromReserved || 0);
+        const fromAvailable = Number(item.AmountFromAvailable || 0);
         links.push(
           manager.create(PaymentRequests, {
             PaymentID: payment.id,
-            RequestID: rid,
+            RequestID: req.id,
             AmountFromReserved: fromReserved,
-            AmountFromAvailable: perRequest - fromReserved,
+            AmountFromAvailable: fromAvailable,
           }),
         );
       }
@@ -204,18 +233,27 @@ export class PaymentService {
 
     if (
       payload.PaymentType === PaymentType.ADVANCE_CLEARING &&
-      Array.isArray(payload.AdvanceIDs) &&
-      payload.AdvanceIDs.length > 0
+      Array.isArray(payload.Advances) &&
+      payload.Advances.length > 0
     ) {
-      const perAdvance = totalAmount / payload.AdvanceIDs.length;
-      for (const aid of payload.AdvanceIDs) {
-        // Advance clearing consumes the Advance record's held funds, not a Request Reserved slice.
+      for (const item of payload.Advances) {
+        const adv = await manager.findOne(AdvanceEntity, {
+          where: { id: item.AdvanceID },
+        });
+        if (!adv) {
+          throw new NotFoundException(
+            `Advance ${item.AdvanceID} không tồn tại`,
+          );
+        }
+        // Advance clearing consumes the held Advance funds (AdvancedAmount bucket),
+        // not a department Available slice. Recorded as Reserved==0 so rollback does
+        // not refund the wrong pool; the AdvancedAmount release is handled separately.
         links.push(
           manager.create(PaymentRequests, {
             PaymentID: payment.id,
-            AdvanceID: aid,
+            AdvanceID: adv.id,
             AmountFromReserved: 0,
-            AmountFromAvailable: perAdvance,
+            AmountFromAvailable: Number(item.Amount || 0),
           }),
         );
       }
@@ -238,28 +276,7 @@ export class PaymentService {
       .leftJoinAndSelect('req.TransactionNode', 'reqtx')
       .orderBy('pmt.CreatedAt', 'DESC');
 
-    // Row-Level Security: Users only see their own + watched; Admin/CFO/Accountant see all.
-    const canSeeAll = (user?.roles || []).some((r: string) =>
-      ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r),
-    );
-    if (!canSeeAll) {
-      const userId = user?.id || user?.userId;
-      const employeeId = user?.employeeId || userId;
-      const watcherSub = qb
-          .subQuery()
-          .select('1')
-          .from(TransactionWatcher, 'w')
-          .where('w.TransactionID = tx.id')
-          .andWhere('w.UserID = CAST(:uid AS uuid)')
-          .getQuery();
-      qb.andWhere(
-        new Brackets((b) => {
-          b.where('tx.CreatedBy = :uid', { uid: userId })
-            .orWhere('pmt.AccountantID = CAST(:employId AS uuid)', { employId: employeeId })
-            .orWhere(`EXISTS ${watcherSub}`, { uid: userId });
-        }),
-      );
-    }
+    this.applyRealtimeRls(qb, user);
 
     if (query.search) {
       qb.andWhere('pmt.Title LIKE :search OR tx.TransactionSEQ LIKE :search', {
@@ -295,23 +312,58 @@ export class PaymentService {
     return qb.getMany();
   }
 
-  async findOne(id: string) {
-    const data = await this.paymentRepo.findOne({
-      where: { id },
-      relations: {
-        TransactionNode: {
-          WorkflowStatusNode: { Status: { Category: true } },
-          CurrentAssignee: true,
-          CurrentApprover: true,
-          Watchers: true,
-        },
-        PaymentProfile: true,
-        Request: { TransactionNode: true },
-        Details: true,
-      },
-    });
+  async findOne(id: string, user: any) {
+    const qb = this.paymentRepo
+      .createQueryBuilder('pmt')
+      .leftJoinAndSelect('pmt.TransactionNode', 'tx')
+      .leftJoinAndSelect('tx.WorkflowStatusNode', 'wfs')
+      .leftJoinAndSelect('wfs.Status', 'status')
+      .leftJoinAndSelect('status.Category', 'category')
+      .leftJoinAndSelect('tx.CurrentAssignee', 'assignee')
+      .leftJoinAndSelect('tx.CurrentApprover', 'approver')
+      .leftJoinAndSelect('tx.Watchers', 'watchers')
+      .leftJoinAndSelect('pmt.PaymentProfile', 'profile')
+      .leftJoinAndSelect('pmt.Request', 'req')
+      .leftJoinAndSelect('req.TransactionNode', 'reqtx')
+      .leftJoinAndSelect('pmt.Details', 'details')
+      .where('pmt.id = :id', { id });
+
+    this.applyRealtimeRls(qb, user);
+
+    const data = await qb.getOne();
     if (!data) throw new NotFoundException(`Payment ${id} không tồn tại`);
     return data;
+  }
+
+  /**
+   * Applies Row-Level Security to a payment query-builder.
+   * Admin/CFO/Accountant see all; other users only see their own (CreatedBy),
+   * payments where they are the assigned accountant, or payments they watch.
+   */
+  private applyRealtimeRls(qb: any, user: any) {
+    const canSeeAll = (user?.roles || []).some((r: string) =>
+      ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r),
+    );
+    if (canSeeAll) return;
+
+    const userId = user?.id || user?.userId;
+    const employeeId = user?.employeeId || userId;
+    const watcherSub = qb
+      .subQuery()
+      .select('1')
+      .from(TransactionWatcher, 'w')
+      .where('w.TransactionID = tx.id')
+      .andWhere('w.UserID = CAST(:uid AS uuid)')
+      .getQuery();
+    qb.andWhere(
+      new Brackets((b) => {
+        b.where('tx.CreatedBy = :uid', { uid: userId })
+          .orWhere('pmt.AccountantID = CAST(:employId AS uuid)', {
+            employId: employeeId,
+          })
+          .orWhere(`EXISTS ${watcherSub}`, { uid: userId });
+      }),
+    );
   }
 
   async submit(id: string, user: any, payload: any = {}) {
@@ -321,6 +373,23 @@ export class PaymentService {
         relations: { TransactionNode: true },
       });
       if (!pmt) throw new NotFoundException(`Payment ${id} không tồn tại`);
+
+      // Ownership check: only the creator, the assigned accountant, or
+      // Admin/CFO/Accountant may submit the payment. The workflow engine's
+      // approver guard (C-02) only fires once an approver is assigned, so a
+      // fresh DRAFT must be protected here.
+      const txNode = pmt.TransactionNode as any;
+      const canSubmit =
+        (user?.roles || []).some((r: string) =>
+          ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r),
+        ) ||
+        txNode?.CreatedBy === (user?.id || user?.userId) ||
+        pmt.AccountantID === (user?.employeeId || user?.id || user?.userId);
+      if (!canSubmit) {
+        throw new ForbiddenException(
+          'Bạn không có quyền trình duyệt phiếu thanh toán này',
+        );
+      }
 
       const transitionId = payload.transitionId;
       if (!transitionId) {
@@ -333,7 +402,10 @@ export class PaymentService {
         { comment: payload.comment },
         { id: user?.id || user?.userId || 'system' },
       );
-      return { success: true, message: 'Trình duyệt Phiếu thanh toán thành công' };
+      return {
+        success: true,
+        message: 'Trình duyệt Phiếu thanh toán thành công',
+      };
     });
   }
 }
