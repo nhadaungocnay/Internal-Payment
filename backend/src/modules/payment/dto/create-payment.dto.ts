@@ -31,9 +31,13 @@ export class CreatePaymentRequestDto {
   @IsUUID()
   RequestID: string;
 
+  // Optional: End User picks Requests first; the Reserved/Available split is
+  // recorded by the Accountant during posting (requirement §3). Backend treats
+  // a missing split as 0 (deferred), not as an error.
+  @IsOptional()
   @IsNumber()
   @Min(0)
-  AmountFromReserved: number;
+  AmountFromReserved?: number;
 
   @IsOptional()
   @IsNumber()
@@ -45,9 +49,10 @@ export class CreatePaymentAdvanceDto {
   @IsUUID()
   AdvanceID: string;
 
+  @IsOptional()
   @IsNumber()
   @Min(0)
-  Amount: number;
+  Amount?: number;
 }
 
 export class CreatePaymentDto {
