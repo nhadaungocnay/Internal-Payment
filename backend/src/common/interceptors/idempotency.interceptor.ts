@@ -64,7 +64,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
           id: key,
           status: 'PROCESSING',
           expiresAt: now + this.TTL,
-        } as any);
+        });
         return { state: 'claimed' };
       });
     } catch (error) {
