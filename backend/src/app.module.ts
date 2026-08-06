@@ -102,6 +102,7 @@ import { AdvancePayment } from './entities/advance-payment/AdvancePayment.entity
 import { AdvanceRefund } from './entities/advance-payment/AdvanceRefund.entity';
 import { AccountingCategoryApprover } from './entities/advance-payment/AccountingCategoryApprover.entity';
 import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.module';
+import { PaymentModule } from './modules/payment/payment.module';
 import { RolesModule } from './roles/roles.module';
 import { MenusModule } from './menus/menus.module';
 
@@ -370,6 +371,7 @@ import { MenusModule } from './menus/menus.module';
     WorkflowModule,
     RequestModule,
     AdvancePaymentModule,
+    PaymentModule,
     RolesModule,
     MenusModule,
     TranslationModule,
