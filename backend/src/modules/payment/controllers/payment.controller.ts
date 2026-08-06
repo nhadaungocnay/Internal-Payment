@@ -1,0 +1,54 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
+import { PaymentService } from '../services/payment.service';
+import { CreatePaymentDto } from '../dto/create-payment.dto';
+import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
+import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
+
+@Controller('v1/payments')
+@UseGuards(JwtAuthGuard)
+export class PaymentController {
+  constructor(private readonly paymentService: PaymentService) {}
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post()
+  async create(@Body() payload: CreatePaymentDto, @Req() req: any) {
+    const data = await this.paymentService.create(payload, req.user);
+    return { statusCode: 201, message: 'Thêm mới thành công', data };
+  }
+
+  @Get()
+  async findAll(@Query() query: any, @Req() req: any) {
+    const { data, total } = await this.paymentService.findAll(query, req.user);
+    return { statusCode: 200, data, meta: { total } };
+  }
+
+  @Get('profiles')
+  async findAllProfiles(@Req() req: any) {
+    const data = await this.paymentService.findAllProfiles(req.user);
+    return { statusCode: 200, data };
+  }
+
+  @Get(':id')
+  async findOne(@Param('id') id: string, @Req() req: any) {
+    const data = await this.paymentService.findOne(id, req.user);
+    return { statusCode: 200, data };
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post(':id/submit')
+  async submit(@Param('id') id: string, @Body() payload: any, @Req() req: any) {
+    const data = await this.paymentService.submit(id, req.user, payload);
+    return { statusCode: 200, message: 'Trình duyệt thành công', data };
+  }
+}

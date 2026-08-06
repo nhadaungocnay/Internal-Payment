@@ -267,6 +267,18 @@ export default function RequestDetailPage() {
           Chi tiết {request?.TransactionNode?.TransactionSEQ || 'Tờ trình Mua sắm'}
         </h1>
         <Space>
+          {!isEditing && request?.id && (
+            <Button
+              type="primary"
+              className="border-green-500 text-green-600 bg-transparent"
+              icon={<PlusOutlined />}
+              onClick={() =>
+                router.push(`/advance-payment/payment/create?type=ONE_OFF_PURCHASE&requestId=${request.id}`)
+              }
+            >
+              Tạo Thanh Toán
+            </Button>
+          )}
           {(request?.StatusPropertiesJSON?.editable === true || request?.StatusPropertiesJSON?.editable === 'true') && !isEditing && (
             <Button type="default" onClick={() => setIsEditing(true)}>Sửa</Button>
           )}

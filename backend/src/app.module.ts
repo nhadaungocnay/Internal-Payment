@@ -96,10 +96,13 @@ import { RequestModule } from './modules/request/request.module';
 import { Advance } from './entities/advance-payment/Advance.entity';
 import { Payment } from './entities/advance-payment/Payment.entity';
 import { PaymentDetail } from './entities/advance-payment/PaymentDetail.entity';
+import { PaymentProfile } from './entities/advance-payment/PaymentProfile.entity';
+import { PaymentRequests } from './entities/advance-payment/PaymentRequests.entity';
 import { AdvancePayment } from './entities/advance-payment/AdvancePayment.entity';
 import { AdvanceRefund } from './entities/advance-payment/AdvanceRefund.entity';
 import { AccountingCategoryApprover } from './entities/advance-payment/AccountingCategoryApprover.entity';
 import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.module';
+import { PaymentModule } from './modules/payment/payment.module';
 import { RolesModule } from './roles/roles.module';
 import { MenusModule } from './menus/menus.module';
 
@@ -182,6 +185,8 @@ import { MenusModule } from './menus/menus.module';
               Advance,
               Payment,
               PaymentDetail,
+              PaymentProfile,
+              PaymentRequests,
               AdvancePayment,
               AdvanceRefund,
               AccountingCategoryApprover,
@@ -264,6 +269,8 @@ import { MenusModule } from './menus/menus.module';
                 Advance,
                 Payment,
                 PaymentDetail,
+                PaymentProfile,
+                PaymentRequests,
                 AdvancePayment,
                 AdvanceRefund,
                 AccountingCategoryApprover,
@@ -337,6 +344,8 @@ import { MenusModule } from './menus/menus.module';
                 Advance,
                 Payment,
                 PaymentDetail,
+                PaymentProfile,
+                PaymentRequests,
                 AdvancePayment,
                 AdvanceRefund,
                 AccountingCategoryApprover,
@@ -362,6 +371,7 @@ import { MenusModule } from './menus/menus.module';
     WorkflowModule,
     RequestModule,
     AdvancePaymentModule,
+    PaymentModule,
     RolesModule,
     MenusModule,
     TranslationModule,

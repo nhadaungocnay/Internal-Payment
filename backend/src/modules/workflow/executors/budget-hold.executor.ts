@@ -66,38 +66,11 @@ export class BudgetHoldExecutor implements WorkflowElementExecutor {
     });
 
     if (payment) {
-      if (payment.Request?.BudgetPeriodID) {
-        if (payment.AdvanceClearingTransaction) {
-          const originalAdvance: any = null; // AdvanceClearingTransaction needs AdvanceID in Payment. Temporary null bypass.
-          if (originalAdvance) {
-            const advAmt = Number(originalAdvance?.AdvanceAmount || 0);
-            const diff = Number(payment.AccountantTotalAmount) - advAmt;
-            if (diff > 0) {
-              const res = await this.budgetReconcileService.holdFund(
-                manager,
-                payment.Request.BudgetPeriodID,
-                diff,
-                txn.id,
-                undefined,
-                undefined,
-                'PAYABLE'
-              );
-              await handleHoldResult(res);
-            }
-          }
-        } else {
-          const res = await this.budgetReconcileService.holdFund(
-            manager,
-            payment.Request.BudgetPeriodID,
-            Number(payment.AccountantTotalAmount),
-            txn.id,
-            undefined,
-            undefined,
-            'PAYABLE'
-          );
-          await handleHoldResult(res);
-        }
-      }
+      const res = await this.budgetReconcileService.holdPaymentBudget(
+        manager,
+        payment.id,
+      );
+      await handleHoldResult(res);
     } else if (advance) {
       if (advance.BudgetPeriodID) {
         const res = await this.budgetReconcileService.holdFund(
