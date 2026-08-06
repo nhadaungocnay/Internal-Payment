@@ -4,6 +4,7 @@ import { Transaction } from '../transaction/Transaction.entity';
 import { Request } from '../request/Request.entity';
 import { PaymentDetail } from './PaymentDetail.entity';
 import { PaymentProfile } from './PaymentProfile.entity';
+import { BudgetPeriod } from '../budget/BudgetPeriod.entity';
 
 export enum PaymentType {
   CONTRACT_INSTALLMENT = 'CONTRACT_INSTALLMENT',
@@ -30,6 +31,13 @@ export class Payment extends BaseEntity {
   @ManyToOne(() => Request)
   @JoinColumn({ name: 'RequestID', referencedColumnName: 'id' })
   Request: Request;
+
+  @Column({ name: 'BudgetPeriodID', type: 'uuid', nullable: true })
+  BudgetPeriodID: string;
+
+  @ManyToOne(() => BudgetPeriod, { nullable: true })
+  @JoinColumn({ name: 'BudgetPeriodID', referencedColumnName: 'id' })
+  BudgetPeriod: BudgetPeriod;
 
   @Column({ name: 'PaymentProfileID', type: 'uuid', nullable: true })
   PaymentProfileID: string;
