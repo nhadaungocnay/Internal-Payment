@@ -3,6 +3,14 @@ import { BaseEntity } from '../core/Base.entity';
 import { Transaction } from '../transaction/Transaction.entity';
 import { Request } from '../request/Request.entity';
 import { PaymentDetail } from './PaymentDetail.entity';
+import { PaymentProfile } from './PaymentProfile.entity';
+
+export enum PaymentType {
+  CONTRACT_INSTALLMENT = 'CONTRACT_INSTALLMENT',
+  ONE_OFF_PURCHASE = 'ONE_OFF_PURCHASE',
+  ADVANCE_CLEARING = 'ADVANCE_CLEARING',
+  DIRECT_EXPENSE = 'DIRECT_EXPENSE',
+}
 
 @Entity('Payment')
 export class Payment extends BaseEntity {
@@ -22,6 +30,21 @@ export class Payment extends BaseEntity {
   @ManyToOne(() => Request)
   @JoinColumn({ name: 'RequestID', referencedColumnName: 'id' })
   Request: Request;
+
+  @Column({ name: 'PaymentProfileID', type: 'uuid', nullable: true })
+  PaymentProfileID: string;
+
+  @ManyToOne(() => PaymentProfile, (profile) => profile.Payments, { nullable: true })
+  @JoinColumn({ name: 'PaymentProfileID', referencedColumnName: 'id' })
+  PaymentProfile: PaymentProfile;
+
+  @Column({
+    name: 'PaymentType',
+    type: 'varchar',
+    length: 50,
+    default: PaymentType.DIRECT_EXPENSE,
+  })
+  PaymentType: PaymentType;
 
   @Column({ name: 'Title', type: 'varchar', length: 255 })
   Title: string;
@@ -51,6 +74,25 @@ export class Payment extends BaseEntity {
   })
   AccountantTotalAmount: number;
 
+  @Column({
+    name: 'TotalReservedConsumed',
+    type: 'numeric',
+    precision: 18,
+    scale: 2,
+    default: 0,
+  })
+  TotalReservedConsumed: number;
+
+  @Column({
+    name: 'TotalAvailableConsumed',
+    type: 'numeric',
+    precision: 18,
+    scale: 2,
+    default: 0,
+  })
+  TotalAvailableConsumed: number;
+
   @OneToMany(() => PaymentDetail, (detail) => detail.Payment, { cascade: true })
   Details: PaymentDetail[];
 }
+
