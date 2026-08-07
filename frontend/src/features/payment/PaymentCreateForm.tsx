@@ -5,6 +5,7 @@ import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Select from 'antd/es/select';
 import Button from 'antd/es/button';
+import Checkbox from 'antd/es/checkbox';
 import Card from 'antd/es/card';
 import Row from 'antd/es/row';
 import Col from 'antd/es/col';
@@ -26,6 +27,8 @@ interface TxTypeOption {
   TransactionTypeCode?: string;
   TransactionTypeName?: string;
   Name?: string;
+  PaymentBehavior?: string;
+  AllowAdvanceClearing?: boolean;
 }
 
 interface ApprovalTreeOption {
@@ -112,6 +115,33 @@ export function PaymentCreateForm() {
       console.error(e);
     }
   };
+
+  const txTypeId = Form.useWatch('TransactionTypeID', form);
+  const isAdvanceClearing = Form.useWatch('IsAdvanceClearing', form);
+
+  const selectedTxType = useMemo(() => {
+    return txTypes.find((t) => t.id === txTypeId);
+  }, [txTypeId, txTypes]);
+
+  useEffect(() => {
+    if (!selectedTxType) {
+      setPaymentType(undefined);
+      form.setFieldsValue({ PaymentType: undefined });
+      return;
+    }
+
+    let computedType = selectedTxType.PaymentBehavior as PaymentType;
+    if (selectedTxType.AllowAdvanceClearing && isAdvanceClearing) {
+      computedType = PaymentType.ADVANCE_CLEARING;
+    }
+
+    setPaymentType(computedType);
+    form.setFieldsValue({ PaymentType: computedType });
+
+    if (computedType === PaymentType.ADVANCE_CLEARING) {
+      void fetchUnclearedAdvances();
+    }
+  }, [selectedTxType, isAdvanceClearing, form]);
 
   // ---- Quick Action auto-fill ----
   useEffect(() => {
@@ -264,10 +294,25 @@ export function PaymentCreateForm() {
       >
         <Card title="Thông tin chung" className="mb-6 shadow-sm">
           <Row gutter={24}>
+            <Form.Item name="PaymentType" hidden={true} initialValue={initialType}>
+              <Input />
+            </Form.Item>
+
             <Col span={12}>
-              <Form.Item name="PaymentType" label="Loại thanh toán" rules={[{ required: true }]}>
-                <Select placeholder="Chọn loại thanh toán" options={PAYMENT_TYPE_OPTIONS} />
+              <Form.Item name="TransactionTypeID" label="Loại chứng từ" rules={[{ required: true }]}>
+                <Select
+                  placeholder="Chọn loại chứng từ"
+                  options={txTypes.map((t) => ({
+                    value: t.id,
+                    label: t.TransactionTypeName || t.Name,
+                  }))}
+                />
               </Form.Item>
+              {selectedTxType?.AllowAdvanceClearing && (
+                <Form.Item name="IsAdvanceClearing" valuePropName="checked" style={{ marginBottom: 12 }}>
+                  <Checkbox>Cấn trừ tiền tạm ứng (Thanh toán hoàn ứng)</Checkbox>
+                </Form.Item>
+              )}
             </Col>
             <Col span={12}>
               <Form.Item name="Title" label="Tiêu đề / Lý do thanh toán" rules={[{ required: true }]}>
@@ -282,18 +327,6 @@ export function PaymentCreateForm() {
                 </Card>
               </Col>
             )}
-
-            <Col span={12}>
-              <Form.Item name="TransactionTypeID" label="Loại chứng từ" rules={[{ required: true }]}>
-                <Select
-                  placeholder="Chọn loại chứng từ"
-                  options={txTypes.map((t) => ({
-                    value: t.id,
-                    label: t.TransactionTypeName || t.Name,
-                  }))}
-                />
-              </Form.Item>
-            </Col>
             <Col span={12}>
               <Form.Item name="ApprovalTreeID" label="Cây phê duyệt" rules={[{ required: true }]}>
                 <Select
