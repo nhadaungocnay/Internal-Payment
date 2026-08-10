@@ -12,10 +12,8 @@ import Space from 'antd/es/space';
 import InputNumber from 'antd/es/input-number';
 import message from 'antd/es/message';
 import Typography from 'antd/es/typography';
-import Progress from 'antd/es/progress';
-import Table from 'antd/es/table';
 import Modal from 'antd/es/modal';
-import { SaveOutlined, SendOutlined, PlusOutlined, DeleteOutlined, ArrowLeftOutlined, EditOutlined } from '@ant-design/icons';
+import { SendOutlined, PlusOutlined, DeleteOutlined, ArrowLeftOutlined, EditOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 import { useRouter } from 'next/navigation';
 
@@ -24,28 +22,31 @@ const { Title, Text } = Typography;
 
 export default function RequestCreatePage() {
   const router = useRouter();
-  const idempotencyKeyRef = useRef(typeof window !== 'undefined' && window.crypto?.randomUUID ? window.crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36));
+  const idempotencyKeyRef = useRef('');
   const [form] = Form.useForm();
   const [detailForm] = Form.useForm();
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [editingDetailIndex, setEditingDetailIndex] = useState<number | null>(null);
-  
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [details, setDetails] = useState<any[]>([]);
   
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [txTypes, setTxTypes] = useState<any[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [approvalTrees, setApprovalTrees] = useState<any[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [budgetPeriods, setBudgetPeriods] = useState<any[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [products, setProducts] = useState<any[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [expenses, setExpenses] = useState<any[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [units, setUnits] = useState<any[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [employees, setEmployees] = useState<any[]>([]);
   
   const [loading, setLoading] = useState(false);
   const [budgetAvail, setBudgetAvail] = useState<{ limit: number, available: number } | null>(null);
-
-  useEffect(() => {
-    fetchLookups();
-  }, []);
 
   const fetchLookups = async () => {
     try {
@@ -57,6 +58,7 @@ export default function RequestCreatePage() {
         api.get('/product/units'),
         api.get('/org/employees', { params: { active: true } })
       ]);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       setTxTypes(txRes.data.filter((t: any) => t.TargetEntity === 'Request' || t.TransactionTypeCode.includes('REQ') || t.TransactionTypeCode.includes('CAPEX') || t.TransactionTypeCode.includes('OPEX')));
       setApprovalTrees(treeRes.data.data || treeRes.data);
       setProducts(prodRes.data);
@@ -68,6 +70,12 @@ export default function RequestCreatePage() {
       message.error('Lỗi khi tải dữ liệu danh mục');
     }
   };
+
+  useEffect(() => {
+    idempotencyKeyRef.current = typeof window !== 'undefined' && window.crypto?.randomUUID ? window.crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchLookups();
+  }, []);
 
   const onApprovalTreeChange = async (treeId: string) => {
     form.setFieldsValue({ BudgetPeriodID: undefined });
@@ -173,6 +181,7 @@ export default function RequestCreatePage() {
       } else {
         router.push('/request');
       }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       if (err.errorFields) return; // Validation error
       message.error(err.response?.data?.message || 'Có lỗi khi lưu Tờ trình');
@@ -182,19 +191,17 @@ export default function RequestCreatePage() {
   };
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
-      <div className="flex justify-between items-center mb-6">
+    <div className="flex flex-col h-[calc(100vh-120px)] max-w-6xl mx-auto overflow-hidden">
+      <div className="flex justify-between items-center mb-4 flex-shrink-0">
         <Space>
           <Button icon={<ArrowLeftOutlined />} onClick={() => router.push('/request')} />
           <Title level={2} style={{ margin: 0 }}>Tạo Mới Tờ Trình Mua Sắm</Title>
         </Space>
-        <Space>
-          <Button type="primary" icon={<SendOutlined />} onClick={onSave} loading={loading}>Lưu & Xem chi tiết</Button>
-        </Space>
       </div>
 
-      <Form form={form} layout="vertical" initialValues={{ Details: [{}] }}>
-        <Card title="Thông Tin Chung" className="mb-6 shadow-sm">
+      <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar pb-4">
+        <Form form={form} layout="vertical" initialValues={{ Details: [{}] }}>
+          <Card title="Thông Tin Chung" className="mb-6 shadow-sm">
           <Row gutter={24}>
             <Col span={12}>
               <Form.Item name="Title" label="Tiêu đề / Lý do" rules={[{ required: true }]}>
@@ -241,6 +248,7 @@ export default function RequestCreatePage() {
                 <Form.Item shouldUpdate={(prev, curr) => prev.Details !== curr.Details} noStyle>
                   {({ getFieldValue }) => {
                     const details = getFieldValue('Details') || [];
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     const total = details.reduce((sum: number, item: any) => sum + ((Number(item?.Price) || 0) * (Number(item?.Quantity) || 0)), 0);
                     
                     return (
@@ -283,6 +291,7 @@ export default function RequestCreatePage() {
                         </td>
                       </tr>
                     )}
+                    {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                     {details.map((d: any, idx: number) => (
                       <tr key={idx} className="border-b">
                         <td className="p-3 text-center">
@@ -368,6 +377,7 @@ export default function RequestCreatePage() {
                         <InputNumber 
                           style={{ width: '100%' }}
                           formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                          // eslint-disable-next-line @typescript-eslint/no-explicit-any
                           parser={value => value?.replace(/\$\s?|(,*)/g, '') as any}
                           placeholder="Đơn giá"
                         />
@@ -398,6 +408,15 @@ export default function RequestCreatePage() {
 
         </Card>
       </Form>
+      </div>
+
+      {/* Fixed Bottom Actions Bar */}
+      <div className="flex justify-end items-center border-t pt-4 bg-[#f8fafc] flex-shrink-0 pr-2">
+        <Space>
+          <Button onClick={() => router.push('/request')}>Hủy</Button>
+          <Button type="primary" icon={<SendOutlined />} onClick={onSave} loading={loading}>Lưu & Xem chi tiết</Button>
+        </Space>
+      </div>
     </div>
   );
 }
