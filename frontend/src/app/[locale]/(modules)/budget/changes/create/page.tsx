@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Card from 'antd/es/card';
 import Button from 'antd/es/button';
 import Select from 'antd/es/select';
 import message from 'antd/es/message';
+import Space from 'antd/es/space';
 import InputNumber from 'antd/es/input-number';
 import Row from 'antd/es/row';
 import Col from 'antd/es/col';
@@ -21,9 +22,12 @@ export default function CreateBudgetChangePage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const idempotencyKey = useRef(crypto.randomUUID());
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: periods = [] } = useSWR<any[]>('/v1/budgets/periods', fetcher);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: expenses = [] } = useSWR<any[]>('/expense/items?withDeleted=true', fetcher);
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const onFinish = async (values: any) => {
     try {
       setLoading(true);
@@ -48,16 +52,17 @@ export default function CreateBudgetChangePage() {
   };
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-4">
+    <div className="flex flex-col h-[calc(100vh-120px)] max-w-6xl mx-auto overflow-hidden">
+      <div className="flex justify-between items-center mb-4 flex-shrink-0">
         <h1 className="text-2xl font-bold">Tạo Yêu cầu Điều chỉnh Ngân sách</h1>
         <Button onClick={() => router.push('/budget/changes')}>Quay lại</Button>
       </div>
 
-      <Row gutter={24}>
-        <Col span={16}>
-          <Form form={form} layout="vertical" onFinish={onFinish}>
-        <Card title="Thông tin chung (Header)" className="mb-4">
+      <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar pb-4">
+        <Row gutter={24}>
+          <Col span={16}>
+            <Form form={form} layout="vertical" onFinish={onFinish}>
+              <Card title="Thông tin chung (Header)" className="mb-4">
           <Row gutter={16}>
             <Col span={24}>
               <Form.Item name="Title" label="Tiêu đề / Lý do điều chỉnh" rules={[{ required: true }]}>
@@ -69,6 +74,7 @@ export default function CreateBudgetChangePage() {
                 <Form.Item shouldUpdate={(prev, curr) => prev.details !== curr.details} noStyle>
                   {({ getFieldValue }) => {
                     const details = getFieldValue('details') || [];
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     const total = details.reduce((sum: number, item: any) => {
                       const val = Number(item?.Amount || 0);
                       return sum + (item?.Calculation === '-' ? -val : val);
@@ -134,6 +140,7 @@ export default function CreateBudgetChangePage() {
                           style={{ width: '100%' }} 
                           placeholder="Số tiền (VNĐ)" 
                           formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                          // eslint-disable-next-line @typescript-eslint/no-explicit-any
                           parser={value => value?.replace(/\$\s?|(,*)/g, '') as any}
                         />
                       </Form.Item>
@@ -153,29 +160,34 @@ export default function CreateBudgetChangePage() {
             )}
           </Form.List>
         </Card>
-
-          <div className="mt-4 flex justify-end">
-            <Button type="primary" htmlType="submit" loading={loading} size="large">
-              Lưu & Xem chi tiết
-            </Button>
+      </Form>
+      </Col>
+      <Col span={8}>
+        <Card className="shadow-sm">
+          <div className="text-gray-600 space-y-3">
+            <h3 className="font-semibold text-base">Hướng dẫn</h3>
+            <p>Điền đầy đủ thông tin trước khi lưu. Các trường có dấu <span className="text-red-500">*</span> là bắt buộc.</p>
+            <ul className="list-disc list-inside text-sm">
+              <li>Chọn quỹ cần điều chỉnh</li>
+              <li>Thêm ít nhất một dòng chi tiết</li>
+              <li>Chọn chi phí, loại điều chỉnh (+/-) và số tiền</li>
+              <li>Số tiền tổng sẽ tự động cập nhật</li>
+            </ul>
           </div>
-          </Form>
-        </Col>
-        <Col span={8}>
-          <Card className="shadow-sm">
-            <div className="text-gray-600 space-y-3">
-              <h3 className="font-semibold text-base">Hướng dẫn</h3>
-              <p>Điền đầy đủ thông tin trước khi lưu. Các trường có dấu <span className="text-red-500">*</span> là bắt buộc.</p>
-              <ul className="list-disc list-inside text-sm">
-                <li>Chọn quỹ cần điều chỉnh</li>
-                <li>Thêm ít nhất một dòng chi tiết</li>
-                <li>Chọn chi phí, loại điều chỉnh (+/-) và số tiền</li>
-                <li>Số tiền tổng sẽ tự động cập nhật</li>
-              </ul>
-            </div>
-          </Card>
-        </Col>
-      </Row>
+        </Card>
+      </Col>
+    </Row>
+    </div>
+
+      {/* Fixed Bottom Actions Bar */}
+      <div className="flex justify-end items-center border-t pt-4 bg-[#f8fafc] flex-shrink-0 pr-2">
+        <Space>
+          <Button onClick={() => router.push('/budget/changes')}>Hủy</Button>
+          <Button type="primary" onClick={() => form.submit()} loading={loading}>
+            Lưu & Xem chi tiết
+          </Button>
+        </Space>
+      </div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Card from 'antd/es/card';
@@ -22,13 +22,13 @@ export default function CreateBudgetTransferPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const idempotencyKey = useRef(crypto.randomUUID());
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: periods = [] } = useSWR<any[]>('/v1/budgets/periods', fetcher);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: expenses = [] } = useSWR<any[]>('/expense/items', (url: string) => fetcher(url).catch(() => []));
-  const { data: tRes } = useSWR<any>('/v1/transaction-types', fetcher);
-  
-  const types = Array.isArray(tRes) ? tRes : tRes?.data || [];
-  const transferType = types.find((t: any) => t.TargetEntity === 'BudgetTransfer');
 
+  
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const onFinish = async (values: any) => {
     try {
       setLoading(true);
@@ -53,14 +53,15 @@ export default function CreateBudgetTransferPage() {
   };
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-4">
+    <div className="flex flex-col h-[calc(100vh-120px)] max-w-6xl mx-auto overflow-hidden">
+      <div className="flex justify-between items-center mb-4 flex-shrink-0">
         <h1 className="text-2xl font-bold">Tạo Yêu cầu Điều chuyển Ngân sách</h1>
         <Button onClick={() => router.push('/budget/transfers')}>Quay lại</Button>
       </div>
 
-      <Form form={form} layout="vertical" onFinish={onFinish}>
-        <Card title="Thông tin chung (Header)" className="mb-4">
+      <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar pb-4">
+        <Form form={form} layout="vertical" onFinish={onFinish}>
+          <Card title="Thông tin chung (Header)" className="mb-4">
           <Row gutter={16}>
             <Col span={24}>
               <Form.Item name="Title" label="Tiêu đề / Lý do điều chuyển" rules={[{ required: true }]}>
@@ -72,6 +73,7 @@ export default function CreateBudgetTransferPage() {
                 <Form.Item shouldUpdate={(prev, curr) => prev.details !== curr.details} noStyle>
                   {({ getFieldValue }) => {
                     const details = getFieldValue('details') || [];
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     const total = details.reduce((sum: number, item: any) => sum + (Number(item?.Amount) || 0), 0);
                     return <span className="text-lg font-semibold text-blue-600 tabular-nums">{total.toLocaleString()} VNĐ</span>;
                   }}
@@ -145,6 +147,7 @@ export default function CreateBudgetTransferPage() {
                         style={{ width: 200 }} 
                         placeholder="Số tiền (VNĐ)" 
                         formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
                         parser={value => value?.replace(/\$\s?|(,*)/g, '') as any}
                       />
                     </Form.Item>
@@ -161,13 +164,18 @@ export default function CreateBudgetTransferPage() {
             )}
           </Form.List>
         </Card>
+      </Form>
+      </div>
 
-        <div className="mt-4 flex justify-end">
-          <Button type="primary" htmlType="submit" loading={loading} size="large">
+      {/* Fixed Bottom Actions Bar */}
+      <div className="flex justify-end items-center border-t pt-4 bg-[#f8fafc] flex-shrink-0 pr-2">
+        <Space>
+          <Button onClick={() => router.push('/budget/transfers')}>Hủy</Button>
+          <Button type="primary" onClick={() => form.submit()} loading={loading}>
             Lưu & Xem chi tiết
           </Button>
-        </div>
-      </Form>
+        </Space>
+      </div>
     </div>
   );
 }

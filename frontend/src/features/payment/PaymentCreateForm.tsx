@@ -14,7 +14,7 @@ import message from 'antd/es/message';
 import { SendOutlined, ArrowLeftOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { PaymentType, PAYMENT_TYPE_OPTIONS, DocumentOption, BudgetPeriodOption } from './types';
+import { PaymentType, DocumentOption, BudgetPeriodOption } from './types';
 import { DetailsEditor } from './components/DetailsEditor';
 import { ContractInstallmentFields } from './components/fields/ContractInstallmentFields';
 import { OneOffPurchaseFields } from './components/fields/OneOffPurchaseFields';
@@ -125,6 +125,7 @@ export function PaymentCreateForm() {
 
   useEffect(() => {
     if (!selectedTxType) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPaymentType(undefined);
       form.setFieldsValue({ PaymentType: undefined });
       return;
@@ -266,32 +267,23 @@ export function PaymentCreateForm() {
   }, [paymentType, requests, openAdvances]);
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
+    <div className="flex flex-col h-[calc(100vh-120px)] max-w-7xl mx-auto overflow-hidden">
+      <div className="flex items-center justify-between mb-4 flex-shrink-0">
         <Space>
           <Button icon={<ArrowLeftOutlined />} onClick={() => router.push('/advance-payment/payment')} />
           <h1 className="text-2xl font-semibold">Tạo mới Phiếu Thanh toán</h1>
         </Space>
-        <Space>
-          <Button
-            type="primary"
-            icon={<SendOutlined />}
-            onClick={() => onSave(true)}
-            loading={loading}
-          >
-            Lưu & Trình duyệt
-          </Button>
-        </Space>
       </div>
 
-      <Form
-        form={form}
-        layout="vertical"
-        initialValues={{ Details: [{}], PaymentType: initialType }}
-        onValuesChange={(changed) => {
-          if ('PaymentType' in changed) setPaymentType(changed.PaymentType as PaymentType);
-        }}
-      >
+      <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar pb-4">
+        <Form
+          form={form}
+          layout="vertical"
+          initialValues={{ Details: [{}], PaymentType: initialType }}
+          onValuesChange={(changed) => {
+            if ('PaymentType' in changed) setPaymentType(changed.PaymentType as PaymentType);
+          }}
+        >
         <Card title="Thông tin chung" className="mb-6 shadow-sm">
           <Row gutter={24}>
             <Form.Item name="PaymentType" hidden={true} initialValue={initialType}>
@@ -383,6 +375,22 @@ export function PaymentCreateForm() {
           <DetailsEditor expenses={expenses} />
         </Card>
       </Form>
+      </div>
+
+      {/* Fixed Bottom Actions Bar */}
+      <div className="flex justify-end items-center border-t pt-4 bg-[#f8fafc] flex-shrink-0 pr-2">
+        <Space>
+          <Button onClick={() => router.push('/advance-payment/payment')}>Hủy</Button>
+          <Button
+            type="primary"
+            icon={<SendOutlined />}
+            onClick={() => onSave(true)}
+            loading={loading}
+          >
+            Lưu & Trình duyệt
+          </Button>
+        </Space>
+      </div>
     </div>
   );
 }
