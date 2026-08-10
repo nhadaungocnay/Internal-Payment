@@ -31,13 +31,19 @@ export class AdvanceService {
 
   async create(payload: any, userId: string) {
     return this.dataSource.transaction(async (manager) => {
-      const { TransactionTypeID, Title, Description, BudgetPeriodID, AdvanceAmount, ApprovalTreeID, AccountantID, ExpectedClearingDate } =
+      const { TransactionTypeID, Title, Description, BudgetPeriodID, AdvanceAmount, ApprovalTreeID, AccountantID, ExpectedClearingDate, RequesterID } =
         payload;
 
       let bp = null;
       if (BudgetPeriodID) {
         bp = await manager.findOne(BudgetPeriod, { where: { id: BudgetPeriodID } });
         if (!bp) throw new NotFoundException(`BudgetPeriod ${BudgetPeriodID} not found`);
+      }
+
+      let creatorEmployeeId = null;
+      const user = await manager.findOne('User', { where: { id: userId } });
+      if (user) {
+        creatorEmployeeId = (user as any).EmployeeID;
       }
 
       const txNode = await this.transactionService.createNode(
@@ -64,6 +70,7 @@ export class AdvanceService {
         RemainingClearingAmount: amount,
         AccountantID: sanitizeUuid(AccountantID) as any,
         ExpectedClearingDate: ExpectedClearingDate ? new Date(ExpectedClearingDate) : null,
+        RequesterID: (sanitizeUuid(RequesterID) || sanitizeUuid(creatorEmployeeId) || undefined) as any,
       });
 
       const savedAdv = await manager.save(AdvanceEntity, advance);
@@ -128,6 +135,7 @@ export class AdvanceService {
       .createQueryBuilder('adv')
       .leftJoinAndSelect('adv.TransactionNode', 'tx')
       .leftJoinAndSelect('adv.BudgetPeriod', 'bp')
+      .leftJoinAndSelect('adv.Requester', 'req')
       .leftJoinAndSelect('tx.WorkflowStatusNode', 'status')
       .leftJoinAndSelect('tx.CurrentAssignee', 'assignee')
       .leftJoinAndSelect('tx.CurrentApprover', 'approver')
@@ -153,14 +161,12 @@ export class AdvanceService {
     return { data, total };
   }
 
-  async getMyDebt(userId: string) {
+  async getDebtByEmployee(employeeId: string) {
     const qb = this.advanceRepo
       .createQueryBuilder('adv')
-      .leftJoin('adv.TransactionNode', 'tx')
       .select('SUM(adv.RemainingClearingAmount)', 'debtAmount')
-      .where('tx.CreatedBy = :userId', { userId })
+      .where('adv.RequesterID = :employeeId', { employeeId })
       .andWhere('adv.RemainingClearingAmount > 0');
-      
     const result = await qb.getRawOne();
     return { debtAmount: Number(result?.debtAmount) || 0 };
   }
@@ -230,6 +236,7 @@ export class AdvanceService {
       relations: {
         BudgetPeriod: true,
         Accountant: true,
+        Requester: true,
         TransactionNode: {
           TransactionType: true,
           ApprovalTree: true,
