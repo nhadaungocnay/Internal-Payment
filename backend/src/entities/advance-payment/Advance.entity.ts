@@ -61,4 +61,11 @@ export class Advance extends BaseEntity {
 
   @Column({ name: 'ExpectedClearingDate', type: 'date', nullable: true })
   ExpectedClearingDate: Date | null;
+
+  @Column({ name: 'RequesterID', type: 'uuid', nullable: true })
+  RequesterID: string;
+
+  @ManyToOne('Employee', { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'RequesterID' })
+  Requester: any;
 }

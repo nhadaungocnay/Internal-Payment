@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from 'react';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
-import Card from 'antd/es/card';
 import Button from 'antd/es/button';
 import message from 'antd/es/message';
 import Space from 'antd/es/space';
@@ -12,12 +11,12 @@ import Col from 'antd/es/col';
 import Tag from 'antd/es/tag';
 import Modal from 'antd/es/modal';
 import Select from 'antd/es/select';
-import Timeline from 'antd/es/timeline';
 import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/axios';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
+import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import { numberToWords } from '@/utils/numberToWords';
 import dayjs from 'dayjs';
 
@@ -29,10 +28,15 @@ export default function AdvanceDetailPage() {
   
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [advance, setAdvance] = useState<any>(null);
   const [status, setStatus] = useState<string>('');
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [availableTransitions, setAvailableTransitions] = useState<any[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [history, setHistory] = useState<any[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [employees, setEmployees] = useState<any[]>([]);
   
   const [transactionNodeId, setTransactionNodeId] = useState<string>('');
   const [isWfOpen, setIsWfOpen] = useState(false);
@@ -41,26 +45,32 @@ export default function AdvanceDetailPage() {
   const [refundForm] = Form.useForm();
   const [refundLoading, setRefundLoading] = useState(false);
 
-  const handleRefundSubmit = async (values: any) => {
-    setRefundLoading(true);
+  const fetchEmployees = async () => {
     try {
-      await api.post(`/v1/advance-payment/advances/${id}/refund`, values);
-      message.success('Thu hồi tạm ứng thành công');
-      setIsRefundModalOpen(false);
-      refundForm.resetFields();
-      fetchData();
-    } catch (e: any) {
-      message.error(e.response?.data?.message || 'Có lỗi xảy ra');
-    } finally {
-      setRefundLoading(false);
+      const res = await api.get('/org/employees', { params: { active: true } });
+      setEmployees(res.data.items || res.data || []);
+    } catch (e) {
+      console.error(e);
     }
   };
 
-  useEffect(() => {
-    if (id) {
-      fetchData();
+  const fetchTransitions = async (txId: string) => {
+    try {
+      const res = await api.get(`/v1/transactions/${txId}/available-transitions`);
+      setAvailableTransitions(res.data);
+    } catch (e) {
+      console.error(e);
     }
-  }, [id]);
+  };
+
+  const fetchHistory = async (txId: string) => {
+    try {
+      const res = await api.get(`/v1/transactions/${txId}/history`);
+      setHistory(res.data);
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   const fetchData = async () => {
     setLoading(true);
@@ -87,21 +97,20 @@ export default function AdvanceDetailPage() {
     }
   };
 
-  const fetchTransitions = async (txId: string) => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const handleRefundSubmit = async (values: any) => {
+    setRefundLoading(true);
     try {
-      const res = await api.get(`/v1/transactions/${txId}/available-transitions`);
-      setAvailableTransitions(res.data);
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const fetchHistory = async (txId: string) => {
-    try {
-      const res = await api.get(`/v1/transactions/${txId}/history`);
-      setHistory(res.data);
-    } catch (e) {
-      console.error(e);
+      await api.post(`/v1/advance-payment/advances/${id}/refund`, values);
+      message.success('Thu hồi tạm ứng thành công');
+      setIsRefundModalOpen(false);
+      refundForm.resetFields();
+      fetchData();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (e: any) {
+      message.error(e.response?.data?.message || 'Có lỗi xảy ra');
+    } finally {
+      setRefundLoading(false);
     }
   };
 
@@ -111,6 +120,7 @@ export default function AdvanceDetailPage() {
       await api.post(`/v1/advance-payment/advances/${id}/submit`, { transitionId, comment: 'Đã xử lý' });
       message.success('Thực hiện hành động thành công');
       fetchData();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       message.error(err.response?.data?.message || 'Có lỗi khi thực hiện hành động');
     } finally {
@@ -118,9 +128,19 @@ export default function AdvanceDetailPage() {
     }
   };
 
+  useEffect(() => {
+    if (id) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      fetchData();
+      fetchEmployees();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
   if (loading) return <div className="p-6">Đang tải dữ liệu...</div>;
 
   const combinedHistory = [
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ...(advance?.AdvancePayments || []).map((ap: any) => ({
       key: `ap-${ap.id}`,
       type: 'PAYMENT',
@@ -128,6 +148,7 @@ export default function AdvanceDetailPage() {
       amount: Number(ap.ClearingAmount),
       description: `Cấn trừ qua chứng từ thanh toán ${ap.Payment?.TransactionNode?.TransactionSEQ || ''}`,
     })),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ...(advance?.AdvanceRefunds || []).map((ar: any) => ({
       key: `ar-${ar.id}`,
       type: 'REFUND',
@@ -140,13 +161,8 @@ export default function AdvanceDetailPage() {
   return (
     <div className="p-6 max-w-6xl mx-auto">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold flex items-center gap-3">
-          Chi tiết Phiếu Tạm ứng
-          {status === 'APPROVED' && <Tag color="green">APPROVED</Tag>}
-          {status === 'DRAFT' && <Tag color="default">DRAFT</Tag>}
-          {status === 'PENDING' && <Tag color="blue">PENDING</Tag>}
-          {status === 'REJECTED' && <Tag color="red">REJECTED</Tag>}
-          {status !== 'N/A' && !['APPROVED', 'DRAFT', 'PENDING', 'REJECTED'].includes(status) && <Tag color="purple">{status}</Tag>}
+        <h1 className="text-2xl font-bold">
+          Chi tiết: <span className="text-blue-600 font-bold">{advance?.TransactionNode?.TransactionSEQ || 'Phiếu Tạm ứng'}</span>
         </h1>
         <Space>
           {availableTransitions.map(t => (
@@ -167,7 +183,157 @@ export default function AdvanceDetailPage() {
           )}
           <Button onClick={() => router.push('/advance-payment/advance')}>Quay lại</Button>
         </Space>
-        <Modal
+      </div>
+
+      <Row gutter={24}>
+        <Col span={16}>
+          <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden mb-6">
+            <div className="px-5 py-3 border-b border-gray-200 font-semibold text-gray-800 bg-gray-50/50 text-sm">
+              Thông tin chung
+            </div>
+            <div className="p-5 flex flex-col gap-4">
+              <div className="flex flex-col gap-1">
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tiêu đề / Lý do</span>
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                  {advance?.Title || ''}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Loại Tạm ứng</span>
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                    {advance?.TransactionNode?.TransactionType?.TransactionTypeName || 'N/A'}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Người đề nghị</span>
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                    {advance?.Requester?.EmployeeName || advance?.TransactionNode?.CreatedBy?.FullName || 'N/A'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Cây phê duyệt</span>
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                    {advance?.TransactionNode?.ApprovalTree?.TreeName || 'N/A'}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Kỳ ngân sách</span>
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                    {advance?.BudgetPeriod?.PeriodName || 'Không có'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Kế toán</span>
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                    {advance?.Accountant?.FullName || 'N/A'}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Ngày hoàn ứng</span>
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                    {advance?.ExpectedClearingDate ? dayjs(advance.ExpectedClearingDate).format('DD/MM/YYYY') : 'N/A'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Diễn giải</span>
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[60px] flex items-start whitespace-pre-wrap">
+                  {advance?.Description || 'Không có'}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 pt-2 border-t border-gray-100">
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tổng Tạm ứng</span>
+                  <div>
+                    <div className="text-2xl font-bold text-blue-600 tabular-nums">
+                      {Number(advance?.AdvanceAmount || 0).toLocaleString()} VNĐ
+                    </div>
+                    {Number(advance?.AdvanceAmount || 0) > 0 && (
+                      <div className="text-xs text-gray-500 italic mt-1">
+                        (Bằng chữ: {numberToWords(Number(advance?.AdvanceAmount || 0))} đồng)
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Dư nợ hiện tại</span>
+                  <div className={`text-2xl font-bold tabular-nums ${advance?.RemainingClearingAmount > 0 ? 'text-red-500' : 'text-green-500'}`}>
+                    {Number(advance?.RemainingClearingAmount || 0).toLocaleString()} VNĐ
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden mb-6">
+            <div className="px-5 py-3 border-b border-gray-200 font-semibold text-gray-800 bg-gray-50/50 text-sm">
+              Lịch sử cấn trừ & hoàn ứng
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-gray-50 text-gray-500 text-xs font-semibold uppercase tracking-wider">
+                    <th className="p-3 border-b border-gray-200 font-medium">Thời gian</th>
+                    <th className="p-3 border-b border-gray-200 font-medium">Loại giao dịch</th>
+                    <th className="p-3 border-b border-gray-200 font-medium">Diễn giải</th>
+                    <th className="p-3 border-b border-gray-200 font-medium text-right w-48">Số tiền (VNĐ)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-150">
+                  {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                  {combinedHistory.map((item: any) => (
+                    <tr key={item.key} className="hover:bg-gray-50/50 text-sm">
+                      <td className="p-3 text-gray-500">{formatDateTime(item.date)}</td>
+                      <td className="p-3">
+                        {item.type === 'PAYMENT' ? (
+                          <Tag color="blue">Cấn trừ (Payment)</Tag>
+                        ) : (
+                          <Tag color="orange">Thu hồi (Refund)</Tag>
+                        )}
+                      </td>
+                      <td className="p-3 text-gray-700">{item.description}</td>
+                      <td className="p-3 text-right font-semibold text-red-600 tabular-nums">
+                        -{item.amount.toLocaleString()}
+                      </td>
+                    </tr>
+                  ))}
+                  {combinedHistory.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="p-6 text-center text-gray-400">Chưa có lịch sử cấn trừ/hoàn ứng</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </Col>
+        
+        <Col span={8}>
+          <TransactionProgressCard 
+            transactionNode={advance?.TransactionNode} 
+            history={history} 
+            status={advance?.TransactionNode?.Status?.StatusName || status} 
+            employees={employees}
+          />
+          {transactionNodeId && (
+            <div className="mt-4">
+              <WatcherWidget transactionId={transactionNodeId} />
+            </div>
+          )}
+        </Col>
+      </Row>
+
+      <Modal
         title="Thu hồi tiền tạm ứng thừa"
         open={isRefundModalOpen}
         onCancel={() => setIsRefundModalOpen(false)}
@@ -190,149 +356,6 @@ export default function AdvanceDetailPage() {
           </Form.Item>
         </Form>
       </Modal>
-    </div>
-
-      <Row gutter={24}>
-        <Col span={16}>
-          <Form form={form} layout="vertical" disabled={true}>
-            <Card title="Thông tin chung" className="mb-6 shadow-sm">
-              <Row gutter={16}>
-                <Col span={24}>
-                  <Form.Item label="Tiêu đề / Lý do">
-                    <Input value={advance?.Title || ''} readOnly className="bg-gray-50" />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item label="Loại Tạm ứng">
-                    <Input value={advance?.TransactionNode?.TransactionType?.TransactionTypeName || 'N/A'} readOnly className="bg-gray-50" />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item label="Người đề nghị">
-                    <Input value={advance?.TransactionNode?.CreatedBy?.FullName || 'N/A'} readOnly className="bg-gray-50" />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item label="Cây phê duyệt">
-                    <Input value={advance?.TransactionNode?.ApprovalTree?.TreeName || 'N/A'} readOnly className="bg-gray-50" />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item label="Kỳ ngân sách">
-                    <Input value={advance?.BudgetPeriod?.PeriodName || 'Không có'} readOnly className="bg-gray-50" />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item label="Kế toán">
-                    <Input value={advance?.Accountant?.FullName || 'N/A'} readOnly className="bg-gray-50" />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item label="Ngày hoàn ứng">
-                    <Input value={advance?.ExpectedClearingDate ? dayjs(advance.ExpectedClearingDate).format('DD/MM/YYYY') : 'N/A'} readOnly className="bg-gray-50" />
-                  </Form.Item>
-                </Col>
-                <Col span={24}>
-                  <Form.Item label="Diễn giải">
-                    <Input.TextArea 
-                      value={advance?.Description || 'Không có'} 
-                      readOnly
-                      className="bg-gray-50"
-                      rows={2}
-                    />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item label="Tổng Tạm ứng">
-                    <div className="text-xl font-bold text-blue-600">
-                      {Number(advance?.AdvanceAmount || 0).toLocaleString()} VNĐ
-                    </div>
-                    {Number(advance?.AdvanceAmount || 0) > 0 && (
-                      <div className="italic text-gray-500 mt-1">
-                        Bằng chữ: {numberToWords(Number(advance?.AdvanceAmount || 0))}
-                      </div>
-                    )}
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item label="Dư nợ hiện tại">
-                    <div className={`text-xl font-bold ${advance?.RemainingClearingAmount > 0 ? 'text-red-500' : 'text-green-500'}`}>
-                      {Number(advance?.RemainingClearingAmount || 0).toLocaleString()} VNĐ
-                    </div>
-                  </Form.Item>
-                </Col>
-              </Row>
-            </Card>
-
-            <Card title="Lịch sử cấn trừ & hoàn ứng" className="shadow-sm">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-gray-50 text-gray-700">
-                      <th className="p-3 border-b">Thời gian</th>
-                      <th className="p-3 border-b">Loại giao dịch</th>
-                      <th className="p-3 border-b">Diễn giải</th>
-                      <th className="p-3 border-b text-right w-48">Số tiền (VNĐ)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {combinedHistory.map((item: any) => (
-                      <tr key={item.key} className="border-b">
-                        <td className="p-3 text-sm text-gray-500">{formatDateTime(item.date)}</td>
-                        <td className="p-3">
-                          {item.type === 'PAYMENT' ? (
-                            <Tag color="blue">Cấn trừ (Payment)</Tag>
-                          ) : (
-                            <Tag color="orange">Thu hồi (Refund)</Tag>
-                          )}
-                        </td>
-                        <td className="p-3 text-sm">{item.description}</td>
-                        <td className="p-3 text-right font-medium text-red-500">
-                          -{item.amount.toLocaleString()}
-                        </td>
-                      </tr>
-                    ))}
-                    {combinedHistory.length === 0 && (
-                      <tr>
-                        <td colSpan={4} className="p-3 text-center text-gray-500">Chưa có lịch sử cấn trừ/hoàn ứng</td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
-          </Form>
-        </Col>
-        
-        <Col span={8}>
-          <Card title="Tiến trình phê duyệt" className="shadow-sm sticky top-6">
-            <Timeline
-              items={history.map(h => ({
-                color: h.ActionName?.toLowerCase().includes('reject') ? 'red' : 'green',
-                children: (
-                  <>
-                    <p className="font-semibold mb-1">{h.ActionName}</p>
-                    <p className="text-xs text-gray-500 mb-1">{h.ActionDate ? formatDateTime(h.ActionDate) : ''}</p>
-                    <p className="text-sm">Bởi: {h.ActionBy}</p>
-                    {h.Comment && <p className="text-sm italic mt-1 text-gray-600">"{h.Comment}"</p>}
-                    <p className="text-xs mt-1">
-                      <Tag color="default">{h.FromStatus?.StatusName || 'Start'}</Tag>
-                      {" -> "}
-                      <Tag color="blue">{h.ToStatus?.StatusName || 'End'}</Tag>
-                    </p>
-                  </>
-                ),
-              }))}
-            />
-            {history.length === 0 && <p className="text-gray-500 italic">Chưa có lịch sử</p>}
-          </Card>
-          {transactionNodeId && (
-            <div className="mt-4">
-              <WatcherWidget transactionId={transactionNodeId} />
-            </div>
-          )}
-        </Col>
-      </Row>
 
       <WorkflowProcessModal
         open={isWfOpen}

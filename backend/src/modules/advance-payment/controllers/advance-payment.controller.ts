@@ -59,9 +59,9 @@ export class AdvancePaymentController {
   }
 
   @Get('advances/my-debt')
-  async getMyDebt(@Req() req: any) {
-    const userId = req.user?.id || 'system';
-    return this.advanceService.getMyDebt(userId);
+  async getMyDebt(@Req() req: any, @Query('employeeId') employeeId?: string) {
+    const targetId = employeeId || req.user?.employeeId || req.user?.id || 'system';
+    return this.advanceService.getDebtByEmployee(targetId);
   }
 
   @Get('advances/:id')

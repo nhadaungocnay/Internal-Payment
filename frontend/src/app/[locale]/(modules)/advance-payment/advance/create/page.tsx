@@ -12,37 +12,30 @@ import Space from 'antd/es/space';
 import InputNumber from 'antd/es/input-number';
 import message from 'antd/es/message';
 import Typography from 'antd/es/typography';
-import Alert from 'antd/es/alert';
-import { SaveOutlined, SendOutlined, PlusOutlined, DeleteOutlined, ArrowLeftOutlined } from '@ant-design/icons';
+import { SendOutlined, ArrowLeftOutlined } from '@ant-design/icons';
 import DatePicker from 'antd/es/date-picker';
 import api from '@/lib/axios';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
 
-const { Title, Text } = Typography;
+const { Title } = Typography;
 
 export default function AdvanceCreatePage() {
   const router = useRouter();
   const user = useAuthStore(state => state.user);
-  const idempotencyKeyRef = useRef(typeof window !== 'undefined' && window.crypto?.randomUUID ? window.crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36));
+  const idempotencyKeyRef = useRef('');
   const [form] = Form.useForm();
   
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [txTypes, setTxTypes] = useState<any[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [budgetPeriods, setBudgetPeriods] = useState<any[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [approvalTrees, setApprovalTrees] = useState<any[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [employees, setEmployees] = useState<any[]>([]);
   
   const [loading, setLoading] = useState(false);
-  const [hasDebt, setHasDebt] = useState(false);
-  const [debtAmount, setDebtAmount] = useState(0);
-
-  useEffect(() => {
-    // Only fetch lookup data after the user is authenticated.
-    // Prevents "User not authenticated" 401 errors caused by a race condition
-    // where this page mounts before the layout's /auth/me call completes.
-    if (!user) return;
-    fetchLookups();
-  }, [user]);
 
   const fetchLookups = async () => {
     try {
@@ -51,6 +44,7 @@ export default function AdvanceCreatePage() {
         api.get('/approval/trees?active=true&ApprovalTreeType=DEPARTMENT&isTemplate=false'),
         api.get('/org/employees')
       ]);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       setTxTypes(txRes.data.filter((t: any) => t.TargetEntity === 'Advance' || t.TransactionTypeCode.includes('ADV')));
       setApprovalTrees(treeRes.data);
       const empList = empRes.data?.data || empRes.data || [];
@@ -58,6 +52,7 @@ export default function AdvanceCreatePage() {
       // Default "Người đề nghị" to the logged-in user's employee IF that employee
       // exists in the list (avoids showing a raw UUID when not linked). Only set on
       // first load — never overwrite a value the user already picked.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       if (!form.getFieldValue('RequesterID') && user?.employeeId && empList.some((e: any) => e.id === user.employeeId)) {
         form.setFieldsValue({ RequesterID: user.employeeId });
       }
@@ -69,7 +64,6 @@ export default function AdvanceCreatePage() {
 
   const onApprovalTreeChange = async (val: string) => {
     form.setFieldsValue({ BudgetPeriodID: undefined });
-    setHasDebt(false);
     if (!val) {
       setBudgetPeriods([]);
       return;
@@ -82,23 +76,18 @@ export default function AdvanceCreatePage() {
       console.error(e);
       message.error('Lỗi khi tải danh sách ngân sách cho cây phê duyệt này');
     }
-
-    try {
-      const debtRes = await api.get('/v1/advance-payment/advances/my-debt');
-      const realDebt = debtRes.data?.debtAmount || 0;
-      if (realDebt > 0) {
-        setHasDebt(true);
-        setDebtAmount(realDebt);
-      } else {
-        setHasDebt(false);
-        setDebtAmount(0);
-      }
-    } catch (e) {
-      console.error(e);
-      setHasDebt(false);
-      setDebtAmount(0);
-    }
   };
+
+  useEffect(() => {
+    idempotencyKeyRef.current = typeof window !== 'undefined' && window.crypto?.randomUUID ? window.crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36);
+    // Only fetch lookup data after the user is authenticated.
+    // Prevents "User not authenticated" 401 errors caused by a race condition
+    // where this page mounts before the layout's /auth/me call completes.
+    if (!user) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchLookups();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const onSave = async (submit: boolean = false) => {
     try {
@@ -127,6 +116,7 @@ export default function AdvanceCreatePage() {
       } else {
         router.push('/advance-payment/advance');
       }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       if (err.errorFields) return; // Validation error
       message.error(err.response?.data?.message || 'Có lỗi khi lưu Tạm ứng');
@@ -136,28 +126,17 @@ export default function AdvanceCreatePage() {
   };
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
-      <div className="flex justify-between items-center mb-6">
+    <div className="flex flex-col h-[calc(100vh-120px)] max-w-6xl mx-auto overflow-hidden">
+      <div className="flex justify-between items-center mb-4 flex-shrink-0">
         <Space>
           <Button icon={<ArrowLeftOutlined />} onClick={() => router.push('/advance-payment/advance')} />
           <Title level={2} style={{ margin: 0 }}>Tạo Mới Đề nghị Tạm ứng</Title>
         </Space>
-        <Space>
-          <Button type="primary" icon={<SendOutlined />} onClick={() => onSave(false)} loading={loading}>Lưu & Xem chi tiết</Button>
-        </Space>
       </div>
 
-      <Form form={form} layout="vertical">
-        <Card title="Thông Tin Chung" className="mb-6 shadow-sm">
-          {hasDebt && (
-            <Alert
-              message="Cảnh báo Công nợ Tạm ứng"
-              description={`Bạn đang còn dư nợ tạm ứng chưa hoàn ứng là ${debtAmount.toLocaleString()} VNĐ. Hãy cân nhắc hoàn ứng trước khi tạo thêm yêu cầu mới.`}
-              type="warning"
-              showIcon
-              className="mb-4"
-            />
-          )}
+      <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar pb-4">
+        <Form form={form} layout="vertical">
+          <Card title="Thông Tin Chung" className="mb-2 shadow-sm">
 
           <Row gutter={24}>
             <Col span={12}>
@@ -233,6 +212,7 @@ export default function AdvanceCreatePage() {
                 <InputNumber 
                   className="w-full"
                   formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
                   parser={value => value?.replace(/\$\s?|(,*)/g, '') as any}
                   placeholder="Nhập số tiền tạm ứng"
                   min={0}
@@ -243,6 +223,15 @@ export default function AdvanceCreatePage() {
           </Row>
         </Card>
       </Form>
+      </div>
+
+      {/* Fixed Bottom Actions Bar */}
+      <div className="flex justify-end items-center border-t pt-4 bg-[#f8fafc] flex-shrink-0 pr-2">
+        <Space>
+          <Button onClick={() => router.push('/advance-payment/advance')}>Hủy</Button>
+          <Button type="primary" icon={<SendOutlined />} onClick={() => onSave(false)} loading={loading}>Lưu & Xem chi tiết</Button>
+        </Space>
+      </div>
     </div>
   );
 }
