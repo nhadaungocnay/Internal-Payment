@@ -13,7 +13,7 @@ import { TransactionService } from '../../transaction/services/transaction.servi
 import { BudgetService } from '../../budget/services/budget.service';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
 import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
-import { Request } from '../../../entities/request/Request.entity';
+import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { AuditLogService } from '../../transaction/services/audit-log.service';
 
 @Injectable()
@@ -31,13 +31,13 @@ export class AdvanceService {
 
   async create(payload: any, userId: string) {
     return this.dataSource.transaction(async (manager) => {
-      const { TransactionTypeID, Title, RequestID, AdvanceAmount, ApprovalTreeID } =
+      const { TransactionTypeID, Title, Description, BudgetPeriodID, AdvanceAmount, ApprovalTreeID, AccountantID, ExpectedClearingDate } =
         payload;
 
-      let req = null;
-      if (RequestID) {
-        req = await manager.findOne(Request, { where: { id: RequestID } });
-        if (!req) throw new NotFoundException(`Request ${RequestID} not found`);
+      let bp = null;
+      if (BudgetPeriodID) {
+        bp = await manager.findOne(BudgetPeriod, { where: { id: BudgetPeriodID } });
+        if (!bp) throw new NotFoundException(`BudgetPeriod ${BudgetPeriodID} not found`);
       }
 
       const txNode = await this.transactionService.createNode(
@@ -56,11 +56,14 @@ export class AdvanceService {
 
       const advance = manager.create(AdvanceEntity, {
         TransactionNodeID: txNode.id,
-        RequestID: sanitizeUuid(req ? req.id : null) as any,
+        BudgetPeriodID: sanitizeUuid(bp ? bp.id : null) as any,
         Title,
+        Description,
         AdvanceAmount: amount,
         ClearingAmount: 0,
         RemainingClearingAmount: amount,
+        AccountantID: sanitizeUuid(AccountantID) as any,
+        ExpectedClearingDate: ExpectedClearingDate ? new Date(ExpectedClearingDate) : null,
       });
 
       const savedAdv = await manager.save(AdvanceEntity, advance);
@@ -99,7 +102,7 @@ export class AdvanceService {
     return this.dataSource.transaction(async (manager) => {
       const adv = await manager.findOne(AdvanceEntity, {
         where: { id: id },
-        relations: { TransactionNode: true, Request: true },
+        relations: { TransactionNode: true },
       });
       if (!adv) throw new NotFoundException(`Advance ${id} not found`);
 
@@ -124,7 +127,12 @@ export class AdvanceService {
     const qb = this.advanceRepo
       .createQueryBuilder('adv')
       .leftJoinAndSelect('adv.TransactionNode', 'tx')
-      .leftJoinAndSelect('adv.Request', 'req')
+      .leftJoinAndSelect('adv.BudgetPeriod', 'bp')
+      .leftJoinAndSelect('tx.WorkflowStatusNode', 'status')
+      .leftJoinAndSelect('tx.CurrentAssignee', 'assignee')
+      .leftJoinAndSelect('tx.CurrentApprover', 'approver')
+      .leftJoinAndSelect('tx.TransactionType', 'tt')
+      .leftJoinAndSelect('tx.ApprovalTree', 'tree')
       .orderBy('adv.CreatedAt', 'DESC');
 
     if (query.search) {
@@ -145,11 +153,23 @@ export class AdvanceService {
     return { data, total };
   }
 
+  async getMyDebt(userId: string) {
+    const qb = this.advanceRepo
+      .createQueryBuilder('adv')
+      .leftJoin('adv.TransactionNode', 'tx')
+      .select('SUM(adv.RemainingClearingAmount)', 'debtAmount')
+      .where('tx.CreatedBy = :userId', { userId })
+      .andWhere('adv.RemainingClearingAmount > 0');
+      
+    const result = await qb.getRawOne();
+    return { debtAmount: Number(result?.debtAmount) || 0 };
+  }
+
   async refund(id: string, payload: any, userId: string) {
     return this.dataSource.transaction(async (manager) => {
       const adv = await manager.findOne(AdvanceEntity, {
         where: { id: id },
-        relations: { Request: true },
+        relations: {},
       });
       if (!adv) throw new NotFoundException(`Advance ${id} not found`);
 
@@ -172,10 +192,10 @@ export class AdvanceService {
       adv.RemainingClearingAmount = Number(adv.RemainingClearingAmount) - amount;
       await manager.save(AdvanceEntity, adv);
 
-      if (adv.Request && adv.Request.BudgetPeriodID) {
+      if (adv.BudgetPeriodID) {
         await this.budgetReconcileService.refundAdvanceFund(
           manager,
-          adv.Request.BudgetPeriodID,
+          adv.BudgetPeriodID,
           amount,
           adv.TransactionNodeID,
         );
@@ -208,8 +228,13 @@ export class AdvanceService {
     const data = await this.advanceRepo.findOne({
       where: { id: id },
       relations: {
-        TransactionNode: true,
-        Request: { Details: true },
+        BudgetPeriod: true,
+        Accountant: true,
+        TransactionNode: {
+          TransactionType: true,
+          ApprovalTree: true,
+          CurrentAssignee: true,
+        },
       },
     });
     if (!data) throw new NotFoundException(`Advance ${id} not found`);

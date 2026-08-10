@@ -58,7 +58,7 @@ export class BudgetHoldExecutor implements WorkflowElementExecutor {
     });
     const advance = await manager.findOne(AdvanceEntity, {
       where: { TransactionNodeID: txn.id },
-      relations: { Request: true },
+      relations: {},
     });
     const payment = await manager.findOne(PaymentEntity, {
       where: { TransactionNodeID: txn.id },
@@ -72,10 +72,10 @@ export class BudgetHoldExecutor implements WorkflowElementExecutor {
       );
       await handleHoldResult(res);
     } else if (advance) {
-      if (advance.Request?.BudgetPeriodID) {
+      if (advance.BudgetPeriodID) {
         const res = await this.budgetReconcileService.holdFund(
           manager,
-          advance.Request.BudgetPeriodID,
+          advance.BudgetPeriodID,
           Number(advance.AdvanceAmount),
           txn.id,
           undefined,

@@ -58,6 +58,12 @@ export class AdvancePaymentController {
     return this.advanceService.findAll(query);
   }
 
+  @Get('advances/my-debt')
+  async getMyDebt(@Req() req: any) {
+    const userId = req.user?.id || 'system';
+    return this.advanceService.getMyDebt(userId);
+  }
+
   @Get('advances/:id')
   async findOneAdvance(@Param('id') id: string) {
     return this.advanceService.findOne(id);

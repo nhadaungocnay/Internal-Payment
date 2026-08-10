@@ -77,13 +77,13 @@ describe('AdvanceService', () => {
     expect(saveCalls[0][1].ClearingAmount).toEqual(0);
   });
 
-  it('should throw NotFoundException if RequestID is invalid', async () => {
+  it('should throw NotFoundException if BudgetPeriodID is invalid', async () => {
     mockManager.findOne.mockResolvedValue(null);
 
     const payload = {
       TransactionTypeID: 'tt-2',
       Title: 'Test Advance',
-      RequestID: 'invalid-req-id',
+      BudgetPeriodID: 'invalid-bp-id',
       AdvanceAmount: 15000,
     };
 

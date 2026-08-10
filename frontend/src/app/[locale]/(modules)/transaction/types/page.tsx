@@ -11,6 +11,7 @@ import Select from 'antd/es/select';
 import message from 'antd/es/message';
 import Popconfirm from 'antd/es/popconfirm';
 import Tag from 'antd/es/tag';
+import Switch from 'antd/es/switch';
 import { PlusOutlined, EditOutlined, DeleteOutlined, PartitionOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 import useSWR from 'swr';
@@ -23,6 +24,7 @@ export default function TransactionTypesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form] = Form.useForm();
+  const targetEntity = Form.useWatch('TargetEntity', form);
 
   const { canCreate, canUpdate, canDelete } = usePermissions('/transaction/types');
 
@@ -212,6 +214,32 @@ export default function TransactionTypesPage() {
               <Option value="AdvancePayment">Tạm ứng (Advanced)</Option>
             </Select>
           </Form.Item>
+
+          {targetEntity === 'PaymentRequest' && (
+            <div style={{ background: '#f5f5f5', padding: '16px', borderRadius: '8px', marginBottom: '16px', border: '1px solid #e8e8e8' }}>
+              <div style={{ fontWeight: 'bold', marginBottom: '12px', color: '#1890ff' }}>Cấu hình luồng Thanh toán</div>
+              
+              <Form.Item
+                name="PaymentBehavior"
+                label="Hành vi Thanh toán Kỹ thuật (Payment Behavior)"
+              >
+                <Select placeholder="Chọn hành vi thanh toán">
+                  <Option value="CONTRACT_INSTALLMENT">Thanh toán theo đợt hợp đồng</Option>
+                  <Option value="ONE_OFF_PURCHASE">Thanh toán mua hàng 1 lần</Option>
+                  <Option value="ADVANCE_CLEARING">Thanh toán hoàn ứng</Option>
+                  <Option value="DIRECT_EXPENSE">Chi trực tiếp (Direct Expense)</Option>
+                </Select>
+              </Form.Item>
+
+              <Form.Item
+                name="AllowAdvanceClearing"
+                label="Cho phép cấn trừ tạm ứng"
+                valuePropName="checked"
+              >
+                <Switch />
+              </Form.Item>
+            </div>
+          )}
 
           <Form.Item
             name="IncrementSEQ"

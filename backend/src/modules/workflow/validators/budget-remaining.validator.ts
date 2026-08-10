@@ -19,7 +19,7 @@ export class BudgetRemainingValidator implements WorkflowElementValidator {
     });
     const advance = await manager.findOne(AdvanceEntity, {
       where: { TransactionNodeID: txn.id },
-      relations: { Request: true },
+      relations: {},
     });
     const payment = await manager.findOne(PaymentEntity, {
       where: { TransactionNodeID: txn.id },
@@ -36,7 +36,7 @@ export class BudgetRemainingValidator implements WorkflowElementValidator {
       periodId = request.BudgetPeriodID || null;
       amount = Number(request.TotalAmount) || 0;
     } else if (advance) {
-      periodId = advance.Request?.BudgetPeriodID || null;
+      periodId = advance.BudgetPeriodID || null;
       amount = Number(advance.AdvanceAmount) || 0;
     }
 

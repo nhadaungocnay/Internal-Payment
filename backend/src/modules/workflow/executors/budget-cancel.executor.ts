@@ -23,7 +23,7 @@ export class BudgetCancelExecutor implements WorkflowElementExecutor {
     });
     const advance = await manager.findOne(AdvanceEntity, {
       where: { TransactionNodeID: txn.id },
-      relations: { Request: true },
+      relations: {},
     });
     const payment = await manager.findOne(PaymentEntity, {
       where: { TransactionNodeID: txn.id },
@@ -33,9 +33,8 @@ export class BudgetCancelExecutor implements WorkflowElementExecutor {
     if (payment) {
       if (payment.Request?.BudgetPeriodID) {
         if (payment.AdvanceClearingTransaction) {
-          const originalAdvance = await manager.findOne(AdvanceEntity, {
-            where: { RequestID: payment.RequestID },
-          });
+          const originalAdvance: any = null; // AdvanceClearingTransaction needs AdvanceID in Payment. Temporary null bypass.
+          if (originalAdvance) {
           const advAmt = Number(originalAdvance?.AdvanceAmount || 0);
           const diff = Number(payment.AccountantTotalAmount) - advAmt;
           if (diff > 0) {
@@ -45,6 +44,7 @@ export class BudgetCancelExecutor implements WorkflowElementExecutor {
               diff,
               txn.id,
             );
+          }
           }
         } else {
           await this.budgetReconcileService.cancelFund(
@@ -56,10 +56,10 @@ export class BudgetCancelExecutor implements WorkflowElementExecutor {
         }
       }
     } else if (advance) {
-      if (advance.Request?.BudgetPeriodID) {
+      if (advance.BudgetPeriodID) {
         await this.budgetReconcileService.cancelFund(
           manager,
-          advance.Request.BudgetPeriodID,
+          advance.BudgetPeriodID,
           Number(advance.AdvanceAmount),
           txn.id,
         );

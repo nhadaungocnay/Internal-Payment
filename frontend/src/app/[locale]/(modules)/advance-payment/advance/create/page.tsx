@@ -14,62 +14,87 @@ import message from 'antd/es/message';
 import Typography from 'antd/es/typography';
 import Alert from 'antd/es/alert';
 import { SaveOutlined, SendOutlined, PlusOutlined, DeleteOutlined, ArrowLeftOutlined } from '@ant-design/icons';
+import DatePicker from 'antd/es/date-picker';
 import api from '@/lib/axios';
 import { useRouter } from 'next/navigation';
+import { useAuthStore } from '@/store/useAuthStore';
 
-const { Option } = Select;
 const { Title, Text } = Typography;
 
 export default function AdvanceCreatePage() {
   const router = useRouter();
+  const user = useAuthStore(state => state.user);
   const idempotencyKeyRef = useRef(typeof window !== 'undefined' && window.crypto?.randomUUID ? window.crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36));
   const [form] = Form.useForm();
   
   const [txTypes, setTxTypes] = useState<any[]>([]);
-  const [requests, setRequests] = useState<any[]>([]);
+  const [budgetPeriods, setBudgetPeriods] = useState<any[]>([]);
   const [approvalTrees, setApprovalTrees] = useState<any[]>([]);
+  const [employees, setEmployees] = useState<any[]>([]);
   
   const [loading, setLoading] = useState(false);
   const [hasDebt, setHasDebt] = useState(false);
   const [debtAmount, setDebtAmount] = useState(0);
 
   useEffect(() => {
+    // Only fetch lookup data after the user is authenticated.
+    // Prevents "User not authenticated" 401 errors caused by a race condition
+    // where this page mounts before the layout's /auth/me call completes.
+    if (!user) return;
     fetchLookups();
-  }, []);
+  }, [user]);
 
   const fetchLookups = async () => {
     try {
-      const [txRes, reqRes, treeRes] = await Promise.all([
+      const [txRes, treeRes, empRes] = await Promise.all([
         api.get('/v1/transaction-types'),
-        api.get('/v1/requests?limit=100'), // Lấy danh sách Request để chọn
-        api.get('/approval/trees?active=true&ApprovalTreeType=DEPARTMENT&isTemplate=false')
+        api.get('/approval/trees?active=true&ApprovalTreeType=DEPARTMENT&isTemplate=false'),
+        api.get('/org/employees')
       ]);
       setTxTypes(txRes.data.filter((t: any) => t.TargetEntity === 'Advance' || t.TransactionTypeCode.includes('ADV')));
-      setRequests(reqRes.data.data || reqRes.data);
       setApprovalTrees(treeRes.data);
+      const empList = empRes.data?.data || empRes.data || [];
+      setEmployees(empList);
+      // Default "Người đề nghị" to the logged-in user's employee IF that employee
+      // exists in the list (avoids showing a raw UUID when not linked). Only set on
+      // first load — never overwrite a value the user already picked.
+      if (!form.getFieldValue('RequesterID') && user?.employeeId && empList.some((e: any) => e.id === user.employeeId)) {
+        form.setFieldsValue({ RequesterID: user.employeeId });
+      }
     } catch (e) {
       console.error(e);
       message.error('Lỗi khi tải dữ liệu danh mục');
     }
   };
 
-  const onRequestChange = async (val: string) => {
+  const onApprovalTreeChange = async (val: string) => {
+    form.setFieldsValue({ BudgetPeriodID: undefined });
+    setHasDebt(false);
     if (!val) {
-      form.setFieldsValue({ ApprovalTreeID: undefined });
-      setHasDebt(false);
+      setBudgetPeriods([]);
       return;
     }
-    const selectedReq = requests.find(r => r.id === val);
-    if (selectedReq?.TransactionNode?.ApprovalTreeID) {
-      form.setFieldsValue({ ApprovalTreeID: selectedReq.TransactionNode.ApprovalTreeID });
+    
+    try {
+      const res = await api.get(`/v1/budgets/periods?active=true&approvalTreeId=${val}`);
+      setBudgetPeriods(res.data);
+    } catch (e) {
+      console.error(e);
+      message.error('Lỗi khi tải danh sách ngân sách cho cây phê duyệt này');
     }
-    // Giả lập kiểm tra dư nợ tạm ứng của người dùng (trong thực tế gọi API kiểm tra công nợ)
-    // Mock for demonstration:
-    const randomDebt = Math.random() > 0.5 ? 5000000 : 0;
-    if (randomDebt > 0) {
-      setHasDebt(true);
-      setDebtAmount(randomDebt);
-    } else {
+
+    try {
+      const debtRes = await api.get('/v1/advance-payment/advances/my-debt');
+      const realDebt = debtRes.data?.debtAmount || 0;
+      if (realDebt > 0) {
+        setHasDebt(true);
+        setDebtAmount(realDebt);
+      } else {
+        setHasDebt(false);
+        setDebtAmount(0);
+      }
+    } catch (e) {
+      console.error(e);
       setHasDebt(false);
       setDebtAmount(0);
     }
@@ -142,25 +167,65 @@ export default function AdvanceCreatePage() {
             </Col>
             <Col span={12}>
               <Form.Item name="TransactionTypeID" label="Loại Tạm ứng" rules={[{ required: true }]}>
-                <Select placeholder="Chọn loại tạm ứng">
-                  {txTypes.map(t => <Option key={t.id} value={t.id}>{t.TransactionTypeName}</Option>)}
-                </Select>
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="RequestID" label="Tờ trình tham chiếu">
-                <Select showSearch allowClear placeholder="Chọn tờ trình liên quan" onChange={onRequestChange} optionFilterProp="children">
-                  {requests.map(r => <Option key={r.id} value={r.id}>
-                    {r.TransactionNode?.TransactionSEQ} - {r.Title}
-                  </Option>)}
-                </Select>
+                <Select
+                  options={txTypes.map(t => ({ value: t.id, label: t.TransactionTypeName }))}
+                  placeholder="Chọn loại tạm ứng"
+                  showSearch
+                  optionFilterProp="label"
+                />
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item name="ApprovalTreeID" label="Cây phê duyệt" rules={[{ required: true }]}>
-                <Select placeholder="Chọn cây phê duyệt (Bắt buộc)">
-                  {approvalTrees.map(t => <Option key={t.id} value={t.id}>{t.TreeName}</Option>)}
-                </Select>
+                <Select
+                  options={approvalTrees.map(t => ({ value: t.id, label: t.TreeName }))}
+                  placeholder="Chọn cây phê duyệt"
+                  onChange={onApprovalTreeChange}
+                  showSearch
+                  optionFilterProp="label"
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="BudgetPeriodID" label="Kỳ ngân sách" rules={[{ required: true }]}>
+                <Select
+                  options={budgetPeriods.map(bp => ({ value: bp.id, label: bp.BudgetPeriodName || (bp.Period?.PeriodName ? `${bp.Period.PeriodName} - ${bp.Budget?.BudgetName || ''}` : bp.Budget?.BudgetName) }))}
+                  showSearch
+                  optionFilterProp="label"
+                  placeholder="Chọn kỳ ngân sách..."
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="RequesterID" label="Người đề nghị">
+                <Select
+                  options={employees.map(e => ({ value: e.id, label: e.EmployeeName }))}
+                  showSearch
+                  optionFilterProp="label"
+                  placeholder="Chọn người đề nghị"
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="AccountantID" label="Kế toán" rules={[{ required: true }]}>
+                <Select
+                  options={employees.map(e => ({ value: e.id, label: e.EmployeeName }))}
+                  placeholder="Chọn kế toán phụ trách"
+                  showSearch
+                  optionFilterProp="label"
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="ExpectedClearingDate" label="Ngày hoàn ứng" rules={[{ required: true }]}>
+                <DatePicker className="w-full" format="DD/MM/YYYY" placeholder="Chọn ngày hoàn ứng" />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Row gutter={24}>
+            <Col span={24}>
+              <Form.Item name="Description" label="Diễn giải">
+                <Input.TextArea rows={3} placeholder="Mô tả chi tiết mục đích tạm ứng..." />
               </Form.Item>
             </Col>
             <Col span={12}>
