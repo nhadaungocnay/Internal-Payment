@@ -55,4 +55,10 @@ export class CreateApprovalTreeDto {
   @IsString()
   @IsOptional()
   BuyerID?: string;
+
+  @ApiPropertyOptional({ default: 'DEPARTMENT' })
+  @IsString()
+  @IsOptional()
+  @IsIn(['DEPARTMENT', 'ACCOUNTING_COST'])
+  ApprovalTreeType?: string;
 }
