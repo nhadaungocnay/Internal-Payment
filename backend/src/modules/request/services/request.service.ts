@@ -182,6 +182,7 @@ export class RequestService {
       .leftJoinAndSelect('status.Category', 'category')
       .leftJoinAndSelect('req.Department', 'dept')
       .leftJoinAndSelect('req.BudgetPeriod', 'bp')
+      .leftJoinAndSelect('req.ApprovalTree', 'approvalTree')
       .orderBy('req.CreatedAt', 'DESC');
 
     if (query.search) {

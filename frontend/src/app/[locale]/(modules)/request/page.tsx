@@ -126,7 +126,7 @@ export default function RequestListPage() {
     },
     {
       title: 'Cây phê duyệt',
-      dataIndex: ['TransactionNode', 'Workflow', 'Name'],
+      dataIndex: ['ApprovalTree', 'Name'],
       key: 'WorkflowName',
       render: (val: string) => val || '-'
     }
