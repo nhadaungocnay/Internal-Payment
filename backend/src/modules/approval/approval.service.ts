@@ -159,6 +159,7 @@ export class ApprovalService {
         IsTemplate: false,
         Description: original.Description,
         Active: true,
+        ApprovalTreeType: original.ApprovalTreeType,
       });
 
       const savedClone = await manager.save(ApprovalTree, clone);
