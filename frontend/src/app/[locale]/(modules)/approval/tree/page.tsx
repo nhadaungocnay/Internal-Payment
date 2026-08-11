@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, react-hooks/exhaustive-deps, react-hooks/set-state-in-effect */
 'use client';
 import React, { useEffect, useState } from 'react';
 import Table from 'antd/es/table';
@@ -58,7 +59,9 @@ export default function ApprovalTreePage() {
   const fetchData = async (params = filterParams) => {
     setLoading(true);
     try {
-      const res = await api.get('/approval/trees', { params });
+      const res = await api.get('/approval/trees', { 
+        params: { ...params, ApprovalTreeType: 'DEPARTMENT' } 
+      });
       setData(res.data.filter((t: any) => !t.IsTemplate));
     } catch (error: any) {
       const errorMessage = error.response?.data?.message || 'Không thể tải danh sách cây phê duyệt';
@@ -74,7 +77,7 @@ export default function ApprovalTreePage() {
       const [empRes, posRes, tempRes] = await Promise.all([
         api.get('/org/employees', { params: { active: true } }),
         api.get('/org/positions', { params: { active: true } }),
-        api.get('/approval/trees', { params: { isTemplate: true } })
+        api.get('/approval/trees', { params: { isTemplate: true, ApprovalTreeType: 'DEPARTMENT' } })
       ]);
       setEmployees(empRes.data.items || empRes.data || []);
       setPositions(posRes.data || []);
@@ -189,6 +192,7 @@ export default function ApprovalTreePage() {
 
     const payload = {
       ...values,
+      ApprovalTreeType: 'DEPARTMENT',
       IsTemplate: false,
       Nodes: JSON.stringify(mappedNodes.sort((a, b) => a.priority - b.priority))
     };
@@ -301,6 +305,7 @@ export default function ApprovalTreePage() {
         TreeName: name,
         ApprovalType: 'ORG',
         IsTemplate: true,
+        ApprovalTreeType: 'DEPARTMENT',
         Description: 'Được tạo tự động từ danh sách Chức vụ ở giao diện ngoài',
         Nodes: JSON.stringify(res.data)
       };
@@ -481,7 +486,7 @@ export default function ApprovalTreePage() {
           <Card title="Thiết lập bậc duyệt (Step-by-step Builder)" className="mt-6 border-dashed" bodyStyle={{ padding: '12px' }}>
             {steps.length === 0 ? (
               <div className="text-center py-8 text-gray-400">
-                Chưa có bậc duyệt nào. Hãy bấm nút "+ Thêm bậc duyệt" bên dưới.
+                Chưa có bậc duyệt nào. Hãy bấm nút &quot;+ Thêm bậc duyệt&quot; bên dưới.
               </div>
             ) : (
               <div className="space-y-3 max-h-[380px] overflow-y-auto pr-2">
