@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "jest",
+    "test": "NODE_OPTIONS=\"--max-old-space-size=2048\" jest --runInBand",
     "test:e2e": "playwright test"
   },
   "dependencies": {
