@@ -3,6 +3,7 @@ import {
   CanActivate,
   ExecutionContext,
   ForbiddenException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../../users/users.service';
@@ -111,14 +112,15 @@ export class GlobalPermissionsGuard implements CanActivate {
             user = { id: payload.sub, userId: payload.sub, username: payload.username, employeeId: dbUser.EmployeeID, roles, permissions };
             request.user = user;
           }
-        } catch (e) {
+        } catch (e: any) {
+          require('fs').appendFileSync('/tmp/auth_error.log', new Date().toISOString() + ' ' + e.message + '\n');
           // Token invalid or expired
         }
       }
     }
 
     if (!user) {
-      throw new ForbiddenException('User not authenticated');
+      throw new UnauthorizedException('User not authenticated');
     }
 
     // Admin override: if role is ADMIN and no explicit permission config, allow
