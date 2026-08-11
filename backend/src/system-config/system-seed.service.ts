@@ -87,7 +87,8 @@ export class SystemSeedService implements OnApplicationBootstrap {
         { id: 'b0000000-0000-0000-0000-000000000401', ParentID: 'b0000000-0000-0000-0000-000000000006', Name: 'Hộp thư phê duyệt (Inbox)', RoutePath: '/approval/inbox', RolesAllowed: 'ADMIN,MANAGER,CFO,USER', Sequence: 1 },
         { id: 'b0000000-0000-0000-0000-000000000402', ParentID: 'b0000000-0000-0000-0000-000000000006', Name: 'Mẫu phê duyệt (Templates)', RoutePath: '/approval/template', RolesAllowed: 'ADMIN,MANAGER,CFO,USER', Sequence: 2 },
         { id: 'b0000000-0000-0000-0000-000000000403', ParentID: 'b0000000-0000-0000-0000-000000000006', Name: 'Approval Trees', RoutePath: '/approval/tree', RolesAllowed: 'ADMIN,MANAGER,CFO,USER', Sequence: 3 },
-        { id: 'b0000000-0000-0000-0000-000000000404', ParentID: 'b0000000-0000-0000-0000-000000000006', Name: 'Delegations', RoutePath: '/approval/delegation', RolesAllowed: 'ADMIN,MANAGER,CFO,USER', Sequence: 4 },
+        { id: 'b0000000-0000-0000-0000-000000000405', ParentID: 'b0000000-0000-0000-0000-000000000006', Name: 'Accounting Cost Trees', RoutePath: '/approval/accounting-tree', RolesAllowed: 'ADMIN,MANAGER,CFO,USER', Sequence: 4 },
+        { id: 'b0000000-0000-0000-0000-000000000404', ParentID: 'b0000000-0000-0000-0000-000000000006', Name: 'Delegations', RoutePath: '/approval/delegation', RolesAllowed: 'ADMIN,MANAGER,CFO,USER', Sequence: 5 },
 
         // Budget Submenus
         { id: 'b0000000-0000-0000-0000-000000000501', ParentID: 'b0000000-0000-0000-0000-000000000007', Name: 'Quản lý Kỳ', RoutePath: '/budget/period', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT', Sequence: 1 },

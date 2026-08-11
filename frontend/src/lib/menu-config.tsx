@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React from 'react';
 import {
   HomeOutlined,
@@ -84,6 +85,11 @@ export const getMenuItems = (router: any) => [
         key: '/approval/tree',
         label: 'Approval Trees',
         onClick: () => router.push('/approval/tree'),
+      },
+      {
+        key: '/approval/accounting-tree',
+        label: 'Accounting Cost Trees',
+        onClick: () => router.push('/approval/accounting-tree'),
       },
 
       {
