@@ -66,7 +66,9 @@ export class TestDataService {
               `ALTER TABLE "${table}" DISABLE TRIGGER ALL;`,
             );
           } catch (e) {
-            console.log(`Skipped disabling triggers for ${table}: ${e.message}`);
+            console.log(
+              `Skipped disabling triggers for ${table}: ${e.message}`,
+            );
           }
         }
       } else if (dbType === 'mssql') {
@@ -76,7 +78,9 @@ export class TestDataService {
               `ALTER TABLE "${table}" NOCHECK CONSTRAINT ALL;`,
             );
           } catch (e) {
-            console.log(`Skipped disabling constraints for ${table}: ${e.message}`);
+            console.log(
+              `Skipped disabling constraints for ${table}: ${e.message}`,
+            );
           }
         }
       }
@@ -92,7 +96,9 @@ export class TestDataService {
                 `DBCC CHECKIDENT ('${table}', RESEED, 0);`,
               );
             } catch (e) {
-              console.log(`Skipped reseed checkident for ${table}: ${e.message}`);
+              console.log(
+                `Skipped reseed checkident for ${table}: ${e.message}`,
+              );
             }
           } else {
             await queryRunner.query(`DELETE FROM "${table}"`);
@@ -123,7 +129,9 @@ export class TestDataService {
               `ALTER TABLE "${table}" CHECK CONSTRAINT ALL;`,
             );
           } catch (e) {
-            console.log(`Skipped enabling constraints for ${table}: ${e.message}`);
+            console.log(
+              `Skipped enabling constraints for ${table}: ${e.message}`,
+            );
           }
         }
       }

@@ -164,7 +164,11 @@ export class ApprovalRouterService {
 
       const targetIds: string[] = [];
       for (const currentDetail of details) {
-        const targetId = await this.resolveTargetId(currentDetail, txn, manager);
+        const targetId = await this.resolveTargetId(
+          currentDetail,
+          txn,
+          manager,
+        );
         if (targetId && !targetIds.includes(targetId)) targetIds.push(targetId);
       }
 

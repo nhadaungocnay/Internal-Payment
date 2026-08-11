@@ -15,7 +15,12 @@ describe('BudgetReconcileService', () => {
         BudgetReconcileService,
         { provide: getRepositoryToken(BudgetPeriod), useValue: {} },
         { provide: getRepositoryToken(BudgetTransaction), useValue: {} },
-        { provide: OverBudgetPolicyService, useValue: { handle: jest.fn().mockRejectedValue(new BadRequestException()) } },
+        {
+          provide: OverBudgetPolicyService,
+          useValue: {
+            handle: jest.fn().mockRejectedValue(new BadRequestException()),
+          },
+        },
       ],
     }).compile();
 
@@ -112,7 +117,8 @@ describe('BudgetReconcileService', () => {
           return Promise.resolve(null);
         }),
         find: jest.fn().mockImplementation((entity, options) => {
-          if (entity.name === 'BudgetTransaction') return Promise.resolve([btx]);
+          if (entity.name === 'BudgetTransaction')
+            return Promise.resolve([btx]);
           return Promise.resolve([]);
         }),
         create: jest.fn().mockImplementation((entity, dto) => dto),
@@ -134,7 +140,7 @@ describe('BudgetReconcileService', () => {
         BudgetPeriodID: 'bp-1',
         AccountantTotalAmount: 500,
         TotalAmount: 500,
-        TransactionNode: { StatusName: 'Rework' }
+        TransactionNode: { StatusName: 'Rework' },
       };
 
       const bp = {
@@ -162,7 +168,8 @@ describe('BudgetReconcileService', () => {
           return Promise.resolve(null);
         }),
         find: jest.fn().mockImplementation((entity, options) => {
-          if (entity.name === 'BudgetTransaction') return Promise.resolve([btx]);
+          if (entity.name === 'BudgetTransaction')
+            return Promise.resolve([btx]);
           return Promise.resolve([]);
         }),
         create: jest.fn().mockImplementation((entity, dto) => dto),
@@ -170,7 +177,11 @@ describe('BudgetReconcileService', () => {
       };
 
       // 1. Rollback without force should skip because StatusName is Rework
-      await service.rollbackPaymentBudget(mockManager as any, 'payment-1', false);
+      await service.rollbackPaymentBudget(
+        mockManager as any,
+        'payment-1',
+        false,
+      );
       expect(bp.PayableAmount).toEqual(500); // untouched
       expect(btx.Status).toEqual('HOLD_PAYABLE'); // untouched
 

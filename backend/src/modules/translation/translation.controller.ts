@@ -16,7 +16,9 @@ export class TranslationController {
   }
 
   @Post('admin/save')
-  saveTranslations(@Body() payload: { key: string; values: Record<string, string> }[]) {
+  saveTranslations(
+    @Body() payload: { key: string; values: Record<string, string> }[],
+  ) {
     return this.translationService.saveTranslations(payload);
   }
 

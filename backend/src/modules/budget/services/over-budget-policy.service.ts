@@ -20,7 +20,9 @@ export class OverBudgetPolicyService {
 
       case 'REQUIRE_MANAGER_APPROVAL':
         if (!bp.BudgetManagerID) {
-          throw new BadRequestException('Budget Manager not found for REROUTE policy');
+          throw new BadRequestException(
+            'Budget Manager not found for REROUTE policy',
+          );
         }
         return { action: 'REROUTE', approverId: bp.BudgetManagerID };
 

@@ -15,10 +15,10 @@ export class MenusService {
       where: { Active: true },
       order: { Sequence: 'ASC' },
     });
-    return allMenus.filter(m => {
+    return allMenus.filter((m) => {
       if (!m.RolesAllowed) return false;
-      const allowed = m.RolesAllowed.split(',').map(r => r.trim());
-      return allowed.some(r => roles.includes(r));
+      const allowed = m.RolesAllowed.split(',').map((r) => r.trim());
+      return allowed.some((r) => roles.includes(r));
     });
   }
 

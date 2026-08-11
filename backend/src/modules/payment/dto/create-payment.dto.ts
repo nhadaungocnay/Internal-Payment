@@ -63,23 +63,24 @@ export class CreatePaymentDto {
   @IsNotEmpty()
   Title: string;
 
-  @IsUUID()
+  @IsString()
+  @IsNotEmpty()
   TransactionTypeID: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsString()
   ApprovalTreeID?: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsString()
   RequesterID?: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsString()
   AccountantID?: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsString()
   RequestID?: string;
 
   @IsOptional()
@@ -95,7 +96,7 @@ export class CreatePaymentDto {
   Advances?: CreatePaymentAdvanceDto[];
 
   @IsOptional()
-  @IsUUID()
+  @IsString()
   BudgetPeriodID?: string;
 
   @IsOptional()

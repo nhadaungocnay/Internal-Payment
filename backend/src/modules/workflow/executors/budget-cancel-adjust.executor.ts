@@ -6,7 +6,9 @@ import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 
 @Injectable()
 export class BudgetCancelAdjustExecutor implements WorkflowElementExecutor {
-  constructor(private readonly budgetReconcileService: BudgetReconcileService) {}
+  constructor(
+    private readonly budgetReconcileService: BudgetReconcileService,
+  ) {}
 
   async execute(
     manager: EntityManager,

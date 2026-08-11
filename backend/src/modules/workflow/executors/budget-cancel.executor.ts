@@ -35,16 +35,16 @@ export class BudgetCancelExecutor implements WorkflowElementExecutor {
         if (payment.AdvanceClearingTransaction) {
           const originalAdvance: any = null; // AdvanceClearingTransaction needs AdvanceID in Payment. Temporary null bypass.
           if (originalAdvance) {
-          const advAmt = Number(originalAdvance?.AdvanceAmount || 0);
-          const diff = Number(payment.AccountantTotalAmount) - advAmt;
-          if (diff > 0) {
-            await this.budgetReconcileService.cancelFund(
-              manager,
-              payment.Request.BudgetPeriodID,
-              diff,
-              txn.id,
-            );
-          }
+            const advAmt = Number(originalAdvance?.AdvanceAmount || 0);
+            const diff = Number(payment.AccountantTotalAmount) - advAmt;
+            if (diff > 0) {
+              await this.budgetReconcileService.cancelFund(
+                manager,
+                payment.Request.BudgetPeriodID,
+                diff,
+                txn.id,
+              );
+            }
           }
         } else {
           await this.budgetReconcileService.cancelFund(

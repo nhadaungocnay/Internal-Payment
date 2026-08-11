@@ -13,7 +13,7 @@ async function bootstrap() {
   const manager = dataSource.manager;
 
   console.log('--- Seeding Translations ---');
-  
+
   // 1. Seed Languages
   const languages = [
     { code: 'en', name: 'English' },
@@ -21,7 +21,9 @@ async function bootstrap() {
   ];
 
   for (const lang of languages) {
-    let existing = await manager.findOne(Language, { where: { code: lang.code } });
+    const existing = await manager.findOne(Language, {
+      where: { code: lang.code },
+    });
     if (!existing) {
       const newLang = manager.create(Language, lang);
       await manager.save(Language, newLang);
@@ -30,9 +32,14 @@ async function bootstrap() {
   }
 
   // 2. Read JSON files
-  const frontendMessagesPath = path.resolve(__dirname, '../../frontend/src/messages');
+  const frontendMessagesPath = path.resolve(
+    __dirname,
+    '../../frontend/src/messages',
+  );
   if (!fs.existsSync(frontendMessagesPath)) {
-    console.warn(`Path not found: ${frontendMessagesPath}. Skipping translation seed.`);
+    console.warn(
+      `Path not found: ${frontendMessagesPath}. Skipping translation seed.`,
+    );
     await app.close();
     return;
   }
@@ -48,10 +55,10 @@ async function bootstrap() {
 
     const content = fs.readFileSync(filePath, 'utf-8');
     const json = JSON.parse(content);
-    
+
     // Function to flatten JSON
     const flattenObject = (ob: any, prefix = '') => {
-      let res: Record<string, string> = {};
+      const res: Record<string, string> = {};
       for (const [key, value] of Object.entries(ob)) {
         const newKey = prefix ? `${prefix}.${key}` : key;
         if (typeof value === 'object' && value !== null) {
@@ -72,10 +79,10 @@ async function bootstrap() {
         await manager.save(TranslationKey, tKey);
       }
 
-      let tValue = await manager.findOne(TranslationValue, { 
-        where: { keyId: tKey.id, languageId: lang.id } 
+      let tValue = await manager.findOne(TranslationValue, {
+        where: { keyId: tKey.id, languageId: lang.id },
       });
-      
+
       if (!tValue) {
         tValue = manager.create(TranslationValue, {
           keyId: tKey.id,

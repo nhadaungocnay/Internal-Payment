@@ -126,10 +126,7 @@ export class TransactionController {
   @Post(':id/watchers')
   @Permissions({ model: '/transaction/list', action: 'update' })
   @ApiOperation({ summary: 'Thêm người theo dõi vào giao dịch' })
-  async addWatcher(
-    @Param('id') id: string,
-    @Body() body: { UserID: string }
-  ) {
+  async addWatcher(@Param('id') id: string, @Body() body: { UserID: string }) {
     return this.transactionService.addWatcher(id, body.UserID);
   }
 
@@ -138,7 +135,7 @@ export class TransactionController {
   @ApiOperation({ summary: 'Xóa người theo dõi khỏi giao dịch' })
   async removeWatcher(
     @Param('id') id: string,
-    @Param('userId') userId: string
+    @Param('userId') userId: string,
   ) {
     await this.transactionService.removeWatcher(id, userId);
     return { success: true };

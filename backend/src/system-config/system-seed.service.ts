@@ -27,15 +27,37 @@ export class SystemSeedService implements OnApplicationBootstrap {
 
       // 1. Seed Roles
       const roles = [
-        { id: '00000000-0000-0000-0000-000000000001', RoleCode: 'ADMIN', RoleName: 'System Administrator' },
-        { id: '00000000-0000-0000-0000-000000000010', RoleCode: 'CFO', RoleName: 'Giám đốc tài chính' },
-        { id: '00000000-0000-0000-0000-000000000011', RoleCode: 'ACCOUNTANT', RoleName: 'Kế toán' },
-        { id: '00000000-0000-0000-0000-000000000012', RoleCode: 'MANAGER', RoleName: 'Quản lý' },
-        { id: '00000000-0000-0000-0000-000000000013', RoleCode: 'USER', RoleName: 'Nhân viên' },
+        {
+          id: '00000000-0000-0000-0000-000000000001',
+          RoleCode: 'ADMIN',
+          RoleName: 'System Administrator',
+        },
+        {
+          id: '00000000-0000-0000-0000-000000000010',
+          RoleCode: 'CFO',
+          RoleName: 'Giám đốc tài chính',
+        },
+        {
+          id: '00000000-0000-0000-0000-000000000011',
+          RoleCode: 'ACCOUNTANT',
+          RoleName: 'Kế toán',
+        },
+        {
+          id: '00000000-0000-0000-0000-000000000012',
+          RoleCode: 'MANAGER',
+          RoleName: 'Quản lý',
+        },
+        {
+          id: '00000000-0000-0000-0000-000000000013',
+          RoleCode: 'USER',
+          RoleName: 'Nhân viên',
+        },
       ];
 
       for (const role of roles) {
-        let exists = await manager.findOne(Role, { where: { RoleCode: role.RoleCode } });
+        const exists = await manager.findOne(Role, {
+          where: { RoleCode: role.RoleCode },
+        });
         if (!exists) {
           const newRole = manager.create(Role, {
             id: role.id,
@@ -46,83 +68,444 @@ export class SystemSeedService implements OnApplicationBootstrap {
           this.logger.log(`Seeded ${role.RoleCode} role.`);
         }
       }
-      
+
       const roleId = roles[0].id; // ADMIN role
 
       // 1.1 Seed AppMenu for ADMIN
       const menus = [
-        { id: 'b0000000-0000-0000-0000-000000000001', Name: 'Dashboard', RoutePath: '/', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER', Sequence: 1 },
-        { id: 'b0000000-0000-0000-0000-000000000002', Name: 'Giao dịch', RoutePath: 'transaction', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER', Sequence: 2 },
-        { id: 'b0000000-0000-0000-0000-000000000004', Name: 'Tổ chức (Org)', RoutePath: 'org', RolesAllowed: 'ADMIN,ACCOUNTANT,CFO', Sequence: 3 },
-        { id: 'b0000000-0000-0000-0000-000000000005', Name: 'Master Data', RoutePath: 'master-data', RolesAllowed: 'ADMIN,ACCOUNTANT,CFO', Sequence: 4 },
-        { id: 'b0000000-0000-0000-0000-000000000006', Name: 'Phê duyệt', RoutePath: 'approval', RolesAllowed: 'ADMIN,MANAGER,CFO,USER', Sequence: 5 },
-        { id: 'b0000000-0000-0000-0000-000000000007', Name: 'Ngân sách', RoutePath: 'budget', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT', Sequence: 6 },
-        { id: 'b0000000-0000-0000-0000-000000000008', Name: 'Tờ trình', RoutePath: '/request', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER', Sequence: 7 },
-        { id: 'b0000000-0000-0000-0000-000000000009', Name: 'Tạm ứng', RoutePath: '/advance-payment/advance', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER', Sequence: 8 },
-        { id: 'b0000000-0000-0000-0000-000000000010', Name: 'Thanh toán', RoutePath: '/advance-payment/payment', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER', Sequence: 9 },
-        { id: 'b0000000-0000-0000-0000-000000000011', Name: 'Không gian Kế toán', RoutePath: 'accountant', RolesAllowed: 'ADMIN,ACCOUNTANT,CFO', Sequence: 10 },
-        { id: 'b0000000-0000-0000-0000-000000000012', Name: 'Workflow Engine', RoutePath: 'workflow', RolesAllowed: 'ADMIN', Sequence: 11 },
-        { id: 'b0000000-0000-0000-0000-000000000003', Name: 'Cấu hình hệ thống', RoutePath: 'system-config-group', RolesAllowed: 'ADMIN', Sequence: 99 },
+        {
+          id: 'b0000000-0000-0000-0000-000000000001',
+          Name: 'Dashboard',
+          RoutePath: '/',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
+          Sequence: 1,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000002',
+          Name: 'Giao dịch',
+          RoutePath: 'transaction',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
+          Sequence: 2,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000004',
+          Name: 'Tổ chức (Org)',
+          RoutePath: 'org',
+          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
+          Sequence: 3,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000005',
+          Name: 'Master Data',
+          RoutePath: 'master-data',
+          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
+          Sequence: 4,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000006',
+          Name: 'Phê duyệt',
+          RoutePath: 'approval',
+          RolesAllowed: 'ADMIN,MANAGER,CFO,USER',
+          Sequence: 5,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000007',
+          Name: 'Ngân sách',
+          RoutePath: 'budget',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
+          Sequence: 6,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000008',
+          Name: 'Tờ trình',
+          RoutePath: '/request',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
+          Sequence: 7,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000009',
+          Name: 'Tạm ứng',
+          RoutePath: '/advance-payment/advance',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
+          Sequence: 8,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000010',
+          Name: 'Thanh toán',
+          RoutePath: '/advance-payment/payment',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
+          Sequence: 9,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000011',
+          Name: 'Không gian Kế toán',
+          RoutePath: 'accountant',
+          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
+          Sequence: 10,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000012',
+          Name: 'Workflow Engine',
+          RoutePath: 'workflow',
+          RolesAllowed: 'ADMIN',
+          Sequence: 11,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000003',
+          Name: 'Cấu hình hệ thống',
+          RoutePath: 'system-config-group',
+          RolesAllowed: 'ADMIN',
+          Sequence: 99,
+        },
 
         // Org Submenus
-        { id: 'b0000000-0000-0000-0000-000000000101', ParentID: 'b0000000-0000-0000-0000-000000000004', Name: 'Phòng ban (Department)', RoutePath: '/org/department', RolesAllowed: 'ADMIN,ACCOUNTANT,CFO', Sequence: 1 },
-        { id: 'b0000000-0000-0000-0000-000000000102', ParentID: 'b0000000-0000-0000-0000-000000000004', Name: 'Nhân viên (Employee)', RoutePath: '/org/employee', RolesAllowed: 'ADMIN,ACCOUNTANT,CFO', Sequence: 2 },
-        { id: 'b0000000-0000-0000-0000-000000000103', ParentID: 'b0000000-0000-0000-0000-000000000004', Name: 'Chức vụ (Position)', RoutePath: '/org/position', RolesAllowed: 'ADMIN,ACCOUNTANT,CFO', Sequence: 3 },
+        {
+          id: 'b0000000-0000-0000-0000-000000000101',
+          ParentID: 'b0000000-0000-0000-0000-000000000004',
+          Name: 'Phòng ban (Department)',
+          RoutePath: '/org/department',
+          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
+          Sequence: 1,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000102',
+          ParentID: 'b0000000-0000-0000-0000-000000000004',
+          Name: 'Nhân viên (Employee)',
+          RoutePath: '/org/employee',
+          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
+          Sequence: 2,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000103',
+          ParentID: 'b0000000-0000-0000-0000-000000000004',
+          Name: 'Chức vụ (Position)',
+          RoutePath: '/org/position',
+          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
+          Sequence: 3,
+        },
 
         // Master Data Submenus & folders
-        { id: 'b0000000-0000-0000-0000-000000000200', ParentID: 'b0000000-0000-0000-0000-000000000005', Name: 'Expenses', RoutePath: 'expense-group', RolesAllowed: 'ADMIN,ACCOUNTANT,CFO', Sequence: 1 },
-        { id: 'b0000000-0000-0000-0000-000000000300', ParentID: 'b0000000-0000-0000-0000-000000000005', Name: 'Products', RoutePath: 'product-group', RolesAllowed: 'ADMIN,ACCOUNTANT,CFO', Sequence: 2 },
+        {
+          id: 'b0000000-0000-0000-0000-000000000200',
+          ParentID: 'b0000000-0000-0000-0000-000000000005',
+          Name: 'Expenses',
+          RoutePath: 'expense-group',
+          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
+          Sequence: 1,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000300',
+          ParentID: 'b0000000-0000-0000-0000-000000000005',
+          Name: 'Products',
+          RoutePath: 'product-group',
+          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
+          Sequence: 2,
+        },
 
-        { id: 'b0000000-0000-0000-0000-000000000201', ParentID: 'b0000000-0000-0000-0000-000000000200', Name: 'Categories (Expense)', RoutePath: '/expense/categories', RolesAllowed: 'ADMIN,ACCOUNTANT,CFO', Sequence: 1 },
-        { id: 'b0000000-0000-0000-0000-000000000202', ParentID: 'b0000000-0000-0000-0000-000000000200', Name: 'SubCategories (Expense)', RoutePath: '/expense/subcategories', RolesAllowed: 'ADMIN,ACCOUNTANT,CFO', Sequence: 2 },
-        { id: 'b0000000-0000-0000-0000-000000000203', ParentID: 'b0000000-0000-0000-0000-000000000200', Name: 'Items (Expense)', RoutePath: '/expense/items', RolesAllowed: 'ADMIN,ACCOUNTANT,CFO', Sequence: 3 },
+        {
+          id: 'b0000000-0000-0000-0000-000000000201',
+          ParentID: 'b0000000-0000-0000-0000-000000000200',
+          Name: 'Categories (Expense)',
+          RoutePath: '/expense/categories',
+          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
+          Sequence: 1,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000202',
+          ParentID: 'b0000000-0000-0000-0000-000000000200',
+          Name: 'SubCategories (Expense)',
+          RoutePath: '/expense/subcategories',
+          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
+          Sequence: 2,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000203',
+          ParentID: 'b0000000-0000-0000-0000-000000000200',
+          Name: 'Items (Expense)',
+          RoutePath: '/expense/items',
+          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
+          Sequence: 3,
+        },
 
-        { id: 'b0000000-0000-0000-0000-000000000301', ParentID: 'b0000000-0000-0000-0000-000000000300', Name: 'Categories (Product)', RoutePath: '/product/categories', RolesAllowed: 'ADMIN,ACCOUNTANT,CFO', Sequence: 1 },
-        { id: 'b0000000-0000-0000-0000-000000000302', ParentID: 'b0000000-0000-0000-0000-000000000300', Name: 'SubCategories (Product)', RoutePath: '/product/subcategories', RolesAllowed: 'ADMIN,ACCOUNTANT,CFO', Sequence: 2 },
-        { id: 'b0000000-0000-0000-0000-000000000303', ParentID: 'b0000000-0000-0000-0000-000000000300', Name: 'Products (Item)', RoutePath: '/product/items', RolesAllowed: 'ADMIN,ACCOUNTANT,CFO', Sequence: 3 },
-        { id: 'b0000000-0000-0000-0000-000000000304', ParentID: 'b0000000-0000-0000-0000-000000000300', Name: 'Units', RoutePath: '/product/units', RolesAllowed: 'ADMIN,ACCOUNTANT,CFO', Sequence: 4 },
-        { id: 'b0000000-0000-0000-0000-000000000305', ParentID: 'b0000000-0000-0000-0000-000000000300', Name: 'Product Units', RoutePath: '/product/product-units', RolesAllowed: 'ADMIN,ACCOUNTANT,CFO', Sequence: 5 },
+        {
+          id: 'b0000000-0000-0000-0000-000000000301',
+          ParentID: 'b0000000-0000-0000-0000-000000000300',
+          Name: 'Categories (Product)',
+          RoutePath: '/product/categories',
+          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
+          Sequence: 1,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000302',
+          ParentID: 'b0000000-0000-0000-0000-000000000300',
+          Name: 'SubCategories (Product)',
+          RoutePath: '/product/subcategories',
+          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
+          Sequence: 2,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000303',
+          ParentID: 'b0000000-0000-0000-0000-000000000300',
+          Name: 'Products (Item)',
+          RoutePath: '/product/items',
+          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
+          Sequence: 3,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000304',
+          ParentID: 'b0000000-0000-0000-0000-000000000300',
+          Name: 'Units',
+          RoutePath: '/product/units',
+          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
+          Sequence: 4,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000305',
+          ParentID: 'b0000000-0000-0000-0000-000000000300',
+          Name: 'Product Units',
+          RoutePath: '/product/product-units',
+          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
+          Sequence: 5,
+        },
 
         // Approval Submenus
-        { id: 'b0000000-0000-0000-0000-000000000401', ParentID: 'b0000000-0000-0000-0000-000000000006', Name: 'Hộp thư phê duyệt (Inbox)', RoutePath: '/approval/inbox', RolesAllowed: 'ADMIN,MANAGER,CFO,USER', Sequence: 1 },
-        { id: 'b0000000-0000-0000-0000-000000000402', ParentID: 'b0000000-0000-0000-0000-000000000006', Name: 'Mẫu phê duyệt (Templates)', RoutePath: '/approval/template', RolesAllowed: 'ADMIN,MANAGER,CFO,USER', Sequence: 2 },
-        { id: 'b0000000-0000-0000-0000-000000000403', ParentID: 'b0000000-0000-0000-0000-000000000006', Name: 'Approval Trees', RoutePath: '/approval/tree', RolesAllowed: 'ADMIN,MANAGER,CFO,USER', Sequence: 3 },
-        { id: 'b0000000-0000-0000-0000-000000000405', ParentID: 'b0000000-0000-0000-0000-000000000006', Name: 'Accounting Cost Trees', RoutePath: '/approval/accounting-tree', RolesAllowed: 'ADMIN,MANAGER,CFO,USER', Sequence: 4 },
-        { id: 'b0000000-0000-0000-0000-000000000404', ParentID: 'b0000000-0000-0000-0000-000000000006', Name: 'Delegations', RoutePath: '/approval/delegation', RolesAllowed: 'ADMIN,MANAGER,CFO,USER', Sequence: 5 },
+        {
+          id: 'b0000000-0000-0000-0000-000000000401',
+          ParentID: 'b0000000-0000-0000-0000-000000000006',
+          Name: 'Hộp thư phê duyệt (Inbox)',
+          RoutePath: '/approval/inbox',
+          RolesAllowed: 'ADMIN,MANAGER,CFO,USER',
+          Sequence: 1,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000402',
+          ParentID: 'b0000000-0000-0000-0000-000000000006',
+          Name: 'Mẫu phê duyệt (Templates)',
+          RoutePath: '/approval/template',
+          RolesAllowed: 'ADMIN,MANAGER,CFO,USER',
+          Sequence: 2,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000403',
+          ParentID: 'b0000000-0000-0000-0000-000000000006',
+          Name: 'Approval Trees',
+          RoutePath: '/approval/tree',
+          RolesAllowed: 'ADMIN,MANAGER,CFO,USER',
+          Sequence: 3,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000405',
+          ParentID: 'b0000000-0000-0000-0000-000000000006',
+          Name: 'Accounting Cost Trees',
+          RoutePath: '/approval/accounting-tree',
+          RolesAllowed: 'ADMIN,MANAGER,CFO,USER',
+          Sequence: 4,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000404',
+          ParentID: 'b0000000-0000-0000-0000-000000000006',
+          Name: 'Delegations',
+          RoutePath: '/approval/delegation',
+          RolesAllowed: 'ADMIN,MANAGER,CFO,USER',
+          Sequence: 5,
+        },
 
         // Budget Submenus
-        { id: 'b0000000-0000-0000-0000-000000000501', ParentID: 'b0000000-0000-0000-0000-000000000007', Name: 'Quản lý Kỳ', RoutePath: '/budget/period', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT', Sequence: 1 },
-        { id: 'b0000000-0000-0000-0000-000000000502', ParentID: 'b0000000-0000-0000-0000-000000000007', Name: 'Danh sách ngân sách', RoutePath: '/budget/list', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT', Sequence: 2 },
-        { id: 'b0000000-0000-0000-0000-000000000503', ParentID: 'b0000000-0000-0000-0000-000000000007', Name: 'Ngân sách theo kỳ', RoutePath: '/budget/allocation', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT', Sequence: 3 },
-        { id: 'b0000000-0000-0000-0000-000000000504', ParentID: 'b0000000-0000-0000-0000-000000000007', Name: 'Sổ cái Ngân sách', RoutePath: '/budget/transactions', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT', Sequence: 4 },
-        { id: 'b0000000-0000-0000-0000-000000000505', ParentID: 'b0000000-0000-0000-0000-000000000007', Name: 'Transfer', RoutePath: '/budget/transfers', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT', Sequence: 5 },
-        { id: 'b0000000-0000-0000-0000-000000000506', ParentID: 'b0000000-0000-0000-0000-000000000007', Name: 'Change', RoutePath: '/budget/changes', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT', Sequence: 6 },
-        { id: 'b0000000-0000-0000-0000-000000000507', ParentID: 'b0000000-0000-0000-0000-000000000007', Name: 'Chủ sở hữu Quỹ', RoutePath: '/budget/owners', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT', Sequence: 7 },
-        { id: 'b0000000-0000-0000-0000-000000000508', ParentID: 'b0000000-0000-0000-0000-000000000007', Name: 'Phân quyền Sử dụng', RoutePath: '/budget/departments', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT', Sequence: 8 },
-        { id: 'b0000000-0000-0000-0000-000000000509', ParentID: 'b0000000-0000-0000-0000-000000000007', Name: 'Báo cáo Ngân sách', RoutePath: '/budget/reports', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT', Sequence: 9 },
-        { id: 'b0000000-0000-0000-0000-000000000510', ParentID: 'b0000000-0000-0000-0000-000000000007', Name: 'Budget Approval Tree', RoutePath: '/budget/approval-tree', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT', Sequence: 10 },
+        {
+          id: 'b0000000-0000-0000-0000-000000000501',
+          ParentID: 'b0000000-0000-0000-0000-000000000007',
+          Name: 'Quản lý Kỳ',
+          RoutePath: '/budget/period',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
+          Sequence: 1,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000502',
+          ParentID: 'b0000000-0000-0000-0000-000000000007',
+          Name: 'Danh sách ngân sách',
+          RoutePath: '/budget/list',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
+          Sequence: 2,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000503',
+          ParentID: 'b0000000-0000-0000-0000-000000000007',
+          Name: 'Ngân sách theo kỳ',
+          RoutePath: '/budget/allocation',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
+          Sequence: 3,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000504',
+          ParentID: 'b0000000-0000-0000-0000-000000000007',
+          Name: 'Sổ cái Ngân sách',
+          RoutePath: '/budget/transactions',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
+          Sequence: 4,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000505',
+          ParentID: 'b0000000-0000-0000-0000-000000000007',
+          Name: 'Transfer',
+          RoutePath: '/budget/transfers',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
+          Sequence: 5,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000506',
+          ParentID: 'b0000000-0000-0000-0000-000000000007',
+          Name: 'Change',
+          RoutePath: '/budget/changes',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
+          Sequence: 6,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000507',
+          ParentID: 'b0000000-0000-0000-0000-000000000007',
+          Name: 'Chủ sở hữu Quỹ',
+          RoutePath: '/budget/owners',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
+          Sequence: 7,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000508',
+          ParentID: 'b0000000-0000-0000-0000-000000000007',
+          Name: 'Phân quyền Sử dụng',
+          RoutePath: '/budget/departments',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
+          Sequence: 8,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000509',
+          ParentID: 'b0000000-0000-0000-0000-000000000007',
+          Name: 'Báo cáo Ngân sách',
+          RoutePath: '/budget/reports',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
+          Sequence: 9,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000510',
+          ParentID: 'b0000000-0000-0000-0000-000000000007',
+          Name: 'Budget Approval Tree',
+          RoutePath: '/budget/approval-tree',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
+          Sequence: 10,
+        },
 
         // Transaction Submenus
-        { id: 'b0000000-0000-0000-0000-000000000601', ParentID: 'b0000000-0000-0000-0000-000000000002', Name: 'Nhóm Giao dịch', RoutePath: '/transaction/categories', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER', Sequence: 1 },
-        { id: 'b0000000-0000-0000-0000-000000000602', ParentID: 'b0000000-0000-0000-0000-000000000002', Name: 'Loại Giao dịch', RoutePath: '/transaction/types', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER', Sequence: 2 },
-        { id: 'b0000000-0000-0000-0000-000000000603', ParentID: 'b0000000-0000-0000-0000-000000000002', Name: 'Danh sách Giao dịch', RoutePath: '/transaction/list', RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER', Sequence: 3 },
+        {
+          id: 'b0000000-0000-0000-0000-000000000601',
+          ParentID: 'b0000000-0000-0000-0000-000000000002',
+          Name: 'Nhóm Giao dịch',
+          RoutePath: '/transaction/categories',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
+          Sequence: 1,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000602',
+          ParentID: 'b0000000-0000-0000-0000-000000000002',
+          Name: 'Loại Giao dịch',
+          RoutePath: '/transaction/types',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
+          Sequence: 2,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000603',
+          ParentID: 'b0000000-0000-0000-0000-000000000002',
+          Name: 'Danh sách Giao dịch',
+          RoutePath: '/transaction/list',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
+          Sequence: 3,
+        },
 
         // Workflow Submenus
-        { id: 'b0000000-0000-0000-0000-000000000701', ParentID: 'b0000000-0000-0000-0000-000000000012', Name: 'Danh sách Quy trình', RoutePath: '/workflow/list', RolesAllowed: 'ADMIN', Sequence: 1 },
-        { id: 'b0000000-0000-0000-0000-000000000702', ParentID: 'b0000000-0000-0000-0000-000000000012', Name: 'Danh mục Trạng thái', RoutePath: '/workflow/status', RolesAllowed: 'ADMIN', Sequence: 2 },
-        { id: 'b0000000-0000-0000-0000-000000000703', ParentID: 'b0000000-0000-0000-0000-000000000012', Name: 'Danh mục màu sắc', RoutePath: '/workflow/categories', RolesAllowed: 'ADMIN', Sequence: 3 },
-        { id: 'b0000000-0000-0000-0000-000000000704', ParentID: 'b0000000-0000-0000-0000-000000000012', Name: 'Script Editor', RoutePath: '/workflow/scripts', RolesAllowed: 'ADMIN', Sequence: 4 },
-        { id: 'b0000000-0000-0000-0000-000000000705', ParentID: 'b0000000-0000-0000-0000-000000000012', Name: 'Từ điển Thuộc tính', RoutePath: '/workflow/properties', RolesAllowed: 'ADMIN', Sequence: 5 },
+        {
+          id: 'b0000000-0000-0000-0000-000000000701',
+          ParentID: 'b0000000-0000-0000-0000-000000000012',
+          Name: 'Danh sách Quy trình',
+          RoutePath: '/workflow/list',
+          RolesAllowed: 'ADMIN',
+          Sequence: 1,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000702',
+          ParentID: 'b0000000-0000-0000-0000-000000000012',
+          Name: 'Danh mục Trạng thái',
+          RoutePath: '/workflow/status',
+          RolesAllowed: 'ADMIN',
+          Sequence: 2,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000703',
+          ParentID: 'b0000000-0000-0000-0000-000000000012',
+          Name: 'Danh mục màu sắc',
+          RoutePath: '/workflow/categories',
+          RolesAllowed: 'ADMIN',
+          Sequence: 3,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000704',
+          ParentID: 'b0000000-0000-0000-0000-000000000012',
+          Name: 'Script Editor',
+          RoutePath: '/workflow/scripts',
+          RolesAllowed: 'ADMIN',
+          Sequence: 4,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000705',
+          ParentID: 'b0000000-0000-0000-0000-000000000012',
+          Name: 'Từ điển Thuộc tính',
+          RoutePath: '/workflow/properties',
+          RolesAllowed: 'ADMIN',
+          Sequence: 5,
+        },
 
         // System Config Submenus
-        { id: 'b0000000-0000-0000-0000-000000000801', ParentID: 'b0000000-0000-0000-0000-000000000003', Name: 'Tham số hệ thống', RoutePath: '/admin/system-config', RolesAllowed: 'ADMIN', Sequence: 1 },
-        { id: 'b0000000-0000-0000-0000-000000000802', ParentID: 'b0000000-0000-0000-0000-000000000003', Name: 'Quản lý Tài khoản (User)', RoutePath: '/admin/users', RolesAllowed: 'ADMIN', Sequence: 2 },
-        { id: 'b0000000-0000-0000-0000-000000000803', ParentID: 'b0000000-0000-0000-0000-000000000003', Name: 'Quản lý Phân quyền (Role)', RoutePath: '/admin/roles', RolesAllowed: 'ADMIN', Sequence: 3 },
-        { id: 'b0000000-0000-0000-0000-000000000804', ParentID: 'b0000000-0000-0000-0000-000000000003', Name: 'Quản lý Menu Động', RoutePath: '/admin/menus', RolesAllowed: 'ADMIN', Sequence: 4 },
-        { id: 'b0000000-0000-0000-0000-000000000805', ParentID: 'b0000000-0000-0000-0000-000000000003', Name: 'Dữ liệu mẫu (Test Data)', RoutePath: '/admin/test-data', RolesAllowed: 'ADMIN', Sequence: 5 }
+        {
+          id: 'b0000000-0000-0000-0000-000000000801',
+          ParentID: 'b0000000-0000-0000-0000-000000000003',
+          Name: 'Tham số hệ thống',
+          RoutePath: '/admin/system-config',
+          RolesAllowed: 'ADMIN',
+          Sequence: 1,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000802',
+          ParentID: 'b0000000-0000-0000-0000-000000000003',
+          Name: 'Quản lý Tài khoản (User)',
+          RoutePath: '/admin/users',
+          RolesAllowed: 'ADMIN',
+          Sequence: 2,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000803',
+          ParentID: 'b0000000-0000-0000-0000-000000000003',
+          Name: 'Quản lý Phân quyền (Role)',
+          RoutePath: '/admin/roles',
+          RolesAllowed: 'ADMIN',
+          Sequence: 3,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000804',
+          ParentID: 'b0000000-0000-0000-0000-000000000003',
+          Name: 'Quản lý Menu Động',
+          RoutePath: '/admin/menus',
+          RolesAllowed: 'ADMIN',
+          Sequence: 4,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000805',
+          ParentID: 'b0000000-0000-0000-0000-000000000003',
+          Name: 'Dữ liệu mẫu (Test Data)',
+          RoutePath: '/admin/test-data',
+          RolesAllowed: 'ADMIN',
+          Sequence: 5,
+        },
       ];
       for (const menu of menus) {
-        let exists = await manager.findOne(AppMenu, { where: { id: menu.id } });
+        const exists = await manager.findOne(AppMenu, {
+          where: { id: menu.id },
+        });
         if (!exists) {
           const newMenu = manager.create(AppMenu, menu);
           await manager.save(AppMenu, newMenu);
@@ -131,9 +514,13 @@ export class SystemSeedService implements OnApplicationBootstrap {
       }
 
       // 1.2 Seed ModelAccess for ADMIN (Grant full access to ALL models dynamically)
-      const models = this.dataSource.entityMetadatas.map(metadata => metadata.name);
+      const models = this.dataSource.entityMetadatas.map(
+        (metadata) => metadata.name,
+      );
       for (const model of models) {
-        let exists = await manager.findOne(ModelAccess, { where: { RoleID: roleId, ModelName: model } });
+        const exists = await manager.findOne(ModelAccess, {
+          where: { RoleID: roleId, ModelName: model },
+        });
         if (!exists) {
           const newAccess = manager.create(ModelAccess, {
             RoleID: roleId,
@@ -153,18 +540,22 @@ export class SystemSeedService implements OnApplicationBootstrap {
       const dbMenus = await manager.find(AppMenu);
       for (const menu of dbMenus) {
         if (!menu.RolesAllowed || !menu.RoutePath) continue;
-        const allowedRoles = menu.RolesAllowed.split(',').map(r => r.trim()).filter(Boolean);
-        const routePath = menu.RoutePath.startsWith('/') ? menu.RoutePath : `/${menu.RoutePath}`;
-        
+        const allowedRoles = menu.RolesAllowed.split(',')
+          .map((r) => r.trim())
+          .filter(Boolean);
+        const routePath = menu.RoutePath.startsWith('/')
+          ? menu.RoutePath
+          : `/${menu.RoutePath}`;
+
         for (const roleCode of allowedRoles) {
           if (roleCode === 'ADMIN') continue; // ADMIN already handled dynamically
-          const matchingRole = dbRoles.find(r => r.RoleCode === roleCode);
+          const matchingRole = dbRoles.find((r) => r.RoleCode === roleCode);
           if (!matchingRole) continue;
-          
-          let access = await manager.findOne(ModelAccess, { 
-            where: { RoleID: matchingRole.id, ModelName: routePath } 
+
+          let access = await manager.findOne(ModelAccess, {
+            where: { RoleID: matchingRole.id, ModelName: routePath },
           });
-          
+
           if (!access) {
             access = manager.create(ModelAccess, {
               RoleID: matchingRole.id,
@@ -175,7 +566,12 @@ export class SystemSeedService implements OnApplicationBootstrap {
               CanDelete: roleCode === 'USER' ? false : true,
             });
             await manager.save(ModelAccess, access);
-          } else if (!access.CanRead && !access.CanCreate && !access.CanUpdate && !access.CanDelete) {
+          } else if (
+            !access.CanRead &&
+            !access.CanCreate &&
+            !access.CanUpdate &&
+            !access.CanDelete
+          ) {
             // If it exists but all are false, enable them by default
             access.CanRead = true;
             access.CanCreate = true;
@@ -185,13 +581,16 @@ export class SystemSeedService implements OnApplicationBootstrap {
           }
         }
       }
-      this.logger.log('Seeded default ModelAccess permissions for non-ADMIN roles.');
-
+      this.logger.log(
+        'Seeded default ModelAccess permissions for non-ADMIN roles.',
+      );
 
       // 2. Seed Admin User
       if (process.env.NODE_ENV !== 'production') {
         const userId = '00000000-0000-0000-0000-000000000002';
-        let adminUser = await manager.findOne(User, { where: [{ id: userId }, { Username: 'admin' }] });
+        let adminUser = await manager.findOne(User, {
+          where: [{ id: userId }, { Username: 'admin' }],
+        });
         if (!adminUser) {
           // Gán cho Trưởng phòng IT (EmployeeID cố định e0000000-0000-0000-0000-000000000002)
           adminUser = manager.create(User, {
@@ -281,11 +680,36 @@ export class SystemSeedService implements OnApplicationBootstrap {
 
       // 3.1 Seed Status
       const statuses = [
-        { id: 'f0000000-0000-0000-0000-000000000001', StatusCode: 'START', StatusName: 'Bắt đầu (Draft)', CategoryID: 'c0000000-0000-0000-0000-000000000001' },
-        { id: 'f0000000-0000-0000-0000-000000000002', StatusCode: 'AWAITING_APPROVAL', StatusName: 'Chờ phê duyệt', CategoryID: 'c0000000-0000-0000-0000-000000000002' },
-        { id: 'f0000000-0000-0000-0000-000000000003', StatusCode: 'APPROVED', StatusName: 'Đã duyệt', CategoryID: 'c0000000-0000-0000-0000-000000000003' },
-        { id: 'f0000000-0000-0000-0000-000000000005', StatusCode: 'REJECTED', StatusName: 'Đã từ chối', CategoryID: 'c0000000-0000-0000-0000-000000000004' },
-        { id: 'f0000000-0000-0000-0000-000000000006', StatusCode: 'PENDING', StatusName: 'Tạm dừng', CategoryID: 'c0000000-0000-0000-0000-000000000005' },
+        {
+          id: 'f0000000-0000-0000-0000-000000000001',
+          StatusCode: 'START',
+          StatusName: 'Bắt đầu (Draft)',
+          CategoryID: 'c0000000-0000-0000-0000-000000000001',
+        },
+        {
+          id: 'f0000000-0000-0000-0000-000000000002',
+          StatusCode: 'AWAITING_APPROVAL',
+          StatusName: 'Chờ phê duyệt',
+          CategoryID: 'c0000000-0000-0000-0000-000000000002',
+        },
+        {
+          id: 'f0000000-0000-0000-0000-000000000003',
+          StatusCode: 'APPROVED',
+          StatusName: 'Đã duyệt',
+          CategoryID: 'c0000000-0000-0000-0000-000000000003',
+        },
+        {
+          id: 'f0000000-0000-0000-0000-000000000005',
+          StatusCode: 'REJECTED',
+          StatusName: 'Đã từ chối',
+          CategoryID: 'c0000000-0000-0000-0000-000000000004',
+        },
+        {
+          id: 'f0000000-0000-0000-0000-000000000006',
+          StatusCode: 'PENDING',
+          StatusName: 'Tạm dừng',
+          CategoryID: 'c0000000-0000-0000-0000-000000000005',
+        },
       ];
 
       for (const status of statuses) {
@@ -308,19 +732,74 @@ export class SystemSeedService implements OnApplicationBootstrap {
       // 3.2 Seed WorkflowScriptRegistry system rules
       const scriptRegistryItems = [
         // Conditions
-        { id: 'd0000000-0000-0000-0000-000000000001', ScriptCode: 'CONDITION_APPROVAL_APPROVE', ScriptName: 'Điều kiện phê duyệt đạt', ScriptType: 'CONDITION' },
-        { id: 'd0000000-0000-0000-0000-000000000002', ScriptCode: 'CONDITION_APPROVAL_REJECT', ScriptName: 'Điều kiện phê duyệt không đạt', ScriptType: 'CONDITION' },
+        {
+          id: 'd0000000-0000-0000-0000-000000000001',
+          ScriptCode: 'CONDITION_APPROVAL_APPROVE',
+          ScriptName: 'Điều kiện phê duyệt đạt',
+          ScriptType: 'CONDITION',
+        },
+        {
+          id: 'd0000000-0000-0000-0000-000000000002',
+          ScriptCode: 'CONDITION_APPROVAL_REJECT',
+          ScriptName: 'Điều kiện phê duyệt không đạt',
+          ScriptType: 'CONDITION',
+        },
         // Validators
-        { id: 'd0000000-0000-0000-0000-000000000003', ScriptCode: 'BUDGET_REMAINING_VALIDATOR', ScriptName: 'Kiểm tra ngân sách còn lại', ScriptType: 'VALIDATOR' },
+        {
+          id: 'd0000000-0000-0000-0000-000000000003',
+          ScriptCode: 'BUDGET_REMAINING_VALIDATOR',
+          ScriptName: 'Kiểm tra ngân sách còn lại',
+          ScriptType: 'VALIDATOR',
+        },
         // Post-functions
-        { id: 'd0000000-0000-0000-0000-000000000004', ScriptCode: 'BUDGET_HOLD', ScriptName: 'Giữ ngân sách', ScriptType: 'POST_FUNCTION' },
-        { id: 'd0000000-0000-0000-0000-000000000005', ScriptCode: 'BUDGET_COMMIT', ScriptName: 'Chi ngân sách', ScriptType: 'POST_FUNCTION' },
-        { id: 'd0000000-0000-0000-0000-000000000006', ScriptCode: 'BUDGET_CANCEL', ScriptName: 'Hủy ngân sách', ScriptType: 'POST_FUNCTION' },
-        { id: 'd0000000-0000-0000-0000-00000000000b', ScriptCode: 'BUDGET_CANCEL_ADJUST', ScriptName: 'Hủy điều chỉnh/điều chuyển ngân sách', ScriptType: 'POST_FUNCTION' },
-        { id: 'd0000000-0000-0000-0000-000000000007', ScriptCode: 'BUDGET_ADJUST', ScriptName: 'Điều chỉnh ngân sách', ScriptType: 'POST_FUNCTION' },
-        { id: 'd0000000-0000-0000-0000-000000000008', ScriptCode: 'BUDGET_TRANSFER', ScriptName: 'Điều chuyển ngân sách', ScriptType: 'POST_FUNCTION' },
-        { id: 'd0000000-0000-0000-0000-000000000009', ScriptCode: 'ASSIGN_TO_FIELD', ScriptName: 'Gán người duyệt', ScriptType: 'POST_FUNCTION' },
-        { id: 'd0000000-0000-0000-0000-00000000000a', ScriptCode: 'APPROVAL_TRANSITION', ScriptName: 'Chuyển bước phê duyệt', ScriptType: 'POST_FUNCTION' },
+        {
+          id: 'd0000000-0000-0000-0000-000000000004',
+          ScriptCode: 'BUDGET_HOLD',
+          ScriptName: 'Giữ ngân sách',
+          ScriptType: 'POST_FUNCTION',
+        },
+        {
+          id: 'd0000000-0000-0000-0000-000000000005',
+          ScriptCode: 'BUDGET_COMMIT',
+          ScriptName: 'Chi ngân sách',
+          ScriptType: 'POST_FUNCTION',
+        },
+        {
+          id: 'd0000000-0000-0000-0000-000000000006',
+          ScriptCode: 'BUDGET_CANCEL',
+          ScriptName: 'Hủy ngân sách',
+          ScriptType: 'POST_FUNCTION',
+        },
+        {
+          id: 'd0000000-0000-0000-0000-00000000000b',
+          ScriptCode: 'BUDGET_CANCEL_ADJUST',
+          ScriptName: 'Hủy điều chỉnh/điều chuyển ngân sách',
+          ScriptType: 'POST_FUNCTION',
+        },
+        {
+          id: 'd0000000-0000-0000-0000-000000000007',
+          ScriptCode: 'BUDGET_ADJUST',
+          ScriptName: 'Điều chỉnh ngân sách',
+          ScriptType: 'POST_FUNCTION',
+        },
+        {
+          id: 'd0000000-0000-0000-0000-000000000008',
+          ScriptCode: 'BUDGET_TRANSFER',
+          ScriptName: 'Điều chuyển ngân sách',
+          ScriptType: 'POST_FUNCTION',
+        },
+        {
+          id: 'd0000000-0000-0000-0000-000000000009',
+          ScriptCode: 'ASSIGN_TO_FIELD',
+          ScriptName: 'Gán người duyệt',
+          ScriptType: 'POST_FUNCTION',
+        },
+        {
+          id: 'd0000000-0000-0000-0000-00000000000a',
+          ScriptCode: 'APPROVAL_TRANSITION',
+          ScriptName: 'Chuyển bước phê duyệt',
+          ScriptType: 'POST_FUNCTION',
+        },
       ];
 
       for (const item of scriptRegistryItems) {
@@ -343,17 +822,64 @@ export class SystemSeedService implements OnApplicationBootstrap {
 
       // 4. Seed default SystemConfig
       const configs = [
-        { id: 'e0000000-0000-0000-0000-000000000001', key: 'TIMEZONE_OFFSET', value: '7', type: 'string', description: 'Timezone offset from UTC' },
-        { id: 'e0000000-0000-0000-0000-000000000002', key: 'SYSTEM_CURRENCY', value: 'VND', type: 'string', description: 'Default system currency' },
-        { id: 'e0000000-0000-0000-0000-000000000003', key: 'REQUEST_FILTER', value: '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"req.BuyerID","label":"Người mua hàng","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"req.BudgetPeriodID","label":"Nguồn ngân sách","type":"api-select","apiUrl":"/v1/budgets/periods","labelField":"BudgetPeriodName","valueField":"id","defaultOp":"in"},{"key":"req.ApprovalTreeID","label":"Cây phê duyệt","type":"api-select","apiUrl":"/approval/trees?isTemplate=false&ApprovalTreeType=DEPARTMENT","labelField":"TreeName","valueField":"id","defaultOp":"in"},{"key":"req.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]', type: 'json', description: 'Filter config for Request list page' },
-        { id: 'e0000000-0000-0000-0000-000000000004', key: 'BUDGET_CHANGE_FILTER', value: '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"change.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"change.BudgetPeriodID","label":"Nguồn ngân sách","type":"api-select","apiUrl":"/v1/budgets/periods","labelField":"BudgetPeriodName","valueField":"id","defaultOp":"in"},{"key":"change.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]', type: 'json', description: 'Filter config for Budget Change list page' },
-        { id: 'e0000000-0000-0000-0000-000000000005', key: 'BUDGET_TRANSFER_FILTER', value: '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"transfer.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"transfer.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]', type: 'json', description: 'Filter config for Budget Transfer list page' },
-        { id: 'e0000000-0000-0000-0000-000000000006', key: 'PAYMENT_FILTER', value: '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"payment.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"payment.Amount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]', type: 'json', description: 'Filter config for Payment list page' },
-        { id: 'e0000000-0000-0000-0000-000000000007', key: 'ADVANCE_FILTER', value: '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"advance.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"advance.Amount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]', type: 'json', description: 'Filter config for Advance list page' },
+        {
+          id: 'e0000000-0000-0000-0000-000000000001',
+          key: 'TIMEZONE_OFFSET',
+          value: '7',
+          type: 'string',
+          description: 'Timezone offset from UTC',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000002',
+          key: 'SYSTEM_CURRENCY',
+          value: 'VND',
+          type: 'string',
+          description: 'Default system currency',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000003',
+          key: 'REQUEST_FILTER',
+          value:
+            '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"req.BuyerID","label":"Người mua hàng","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"req.BudgetPeriodID","label":"Nguồn ngân sách","type":"api-select","apiUrl":"/v1/budgets/periods","labelField":"BudgetPeriodName","valueField":"id","defaultOp":"in"},{"key":"req.ApprovalTreeID","label":"Cây phê duyệt","type":"api-select","apiUrl":"/approval/trees?isTemplate=false&ApprovalTreeType=DEPARTMENT","labelField":"TreeName","valueField":"id","defaultOp":"in"},{"key":"req.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
+          type: 'json',
+          description: 'Filter config for Request list page',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000004',
+          key: 'BUDGET_CHANGE_FILTER',
+          value:
+            '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"change.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"change.BudgetPeriodID","label":"Nguồn ngân sách","type":"api-select","apiUrl":"/v1/budgets/periods","labelField":"BudgetPeriodName","valueField":"id","defaultOp":"in"},{"key":"change.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
+          type: 'json',
+          description: 'Filter config for Budget Change list page',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000005',
+          key: 'BUDGET_TRANSFER_FILTER',
+          value:
+            '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"transfer.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"transfer.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
+          type: 'json',
+          description: 'Filter config for Budget Transfer list page',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000006',
+          key: 'PAYMENT_FILTER',
+          value:
+            '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"payment.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"payment.Amount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
+          type: 'json',
+          description: 'Filter config for Payment list page',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000007',
+          key: 'ADVANCE_FILTER',
+          value:
+            '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"advance.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"advance.Amount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
+          type: 'json',
+          description: 'Filter config for Advance list page',
+        },
       ];
 
       for (const conf of configs) {
-        let exists = await manager.findOne(SystemConfig, {
+        const exists = await manager.findOne(SystemConfig, {
           where: { ConfigKey: conf.key },
         });
         if (!exists) {

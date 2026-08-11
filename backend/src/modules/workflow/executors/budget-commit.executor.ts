@@ -42,7 +42,7 @@ export class BudgetCommitExecutor implements WorkflowElementExecutor {
               Number(payment.AccountantTotalAmount),
               advAmt,
               txn.id,
-              originalAdvance?.TransactionNodeID || ''
+              originalAdvance?.TransactionNodeID || '',
             );
           }
         } else {

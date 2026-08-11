@@ -64,14 +64,34 @@ describe('PaymentModule (e2e)', () => {
     jwtService = app.get(JwtService);
 
     // Temp USER users + role links (cleaned up in afterAll).
-    await dataSource.query(
-      `INSERT INTO "User" (id, "Username", "PasswordHash", "Active", "EmployeeID") VALUES ($1, $2, $3, true, $4), ($5, $6, $7, true, $8)`,
-      [USER_A_ID, 'e2e-user-a', 'x', USER_A_EMP, USER_B_ID, 'e2e-user-b', 'x', USER_B_EMP],
-    ).catch(() => undefined);
-    await dataSource.query(
-      `INSERT INTO "UserRole" (id, "UserID", "RoleID") VALUES ($1, $2, $3), ($4, $5, $6)`,
-      ['f1000000-0000-0000-ffff-0000000000a1', USER_A_ID, USER_ROLE_ID, 'f1000000-0000-0000-ffff-0000000000b1', USER_B_ID, USER_ROLE_ID],
-    ).catch(() => undefined);
+    await dataSource
+      .query(
+        `INSERT INTO "User" (id, "Username", "PasswordHash", "Active", "EmployeeID") VALUES ($1, $2, $3, true, $4), ($5, $6, $7, true, $8)`,
+        [
+          USER_A_ID,
+          'e2e-user-a',
+          'x',
+          USER_A_EMP,
+          USER_B_ID,
+          'e2e-user-b',
+          'x',
+          USER_B_EMP,
+        ],
+      )
+      .catch(() => undefined);
+    await dataSource
+      .query(
+        `INSERT INTO "UserRole" (id, "UserID", "RoleID") VALUES ($1, $2, $3), ($4, $5, $6)`,
+        [
+          'f1000000-0000-0000-ffff-0000000000a1',
+          USER_A_ID,
+          USER_ROLE_ID,
+          'f1000000-0000-0000-ffff-0000000000b1',
+          USER_B_ID,
+          USER_ROLE_ID,
+        ],
+      )
+      .catch(() => undefined);
 
     // Use existing seed records for a realistic create payload.
     const txType = await dataSource
@@ -80,9 +100,13 @@ describe('PaymentModule (e2e)', () => {
     const req = await dataSource
       .getRepository('Request')
       .findOne({ where: {}, order: { CreatedAt: 'ASC' } });
-    const bp = await dataSource.getRepository('BudgetPeriod').findOne({ where: {} });
+    const bp = await dataSource
+      .getRepository('BudgetPeriod')
+      .findOne({ where: {} });
 
-    transactionTypeId = txType ? txType.id : 'ff000000-0000-0000-0000-000000000004';
+    transactionTypeId = txType
+      ? txType.id
+      : 'ff000000-0000-0000-0000-000000000004';
     requestId = req ? req.id : 'fec00000-0000-0000-0000-000000000001';
     budgetPeriodId = bp ? bp.id : 'bf000000-0000-0000-0000-000000000001';
   });
@@ -125,8 +149,15 @@ describe('PaymentModule (e2e)', () => {
       }
     }
     // Remove temp users.
-    await dataSource.query(`DELETE FROM "UserRole" WHERE "UserID" IN ($1, $2)`, [USER_A_ID, USER_B_ID]).catch(() => undefined);
-    await dataSource.query(`DELETE FROM "User" WHERE id IN ($1, $2)`, [USER_A_ID, USER_B_ID]).catch(() => undefined);
+    await dataSource
+      .query(`DELETE FROM "UserRole" WHERE "UserID" IN ($1, $2)`, [
+        USER_A_ID,
+        USER_B_ID,
+      ])
+      .catch(() => undefined);
+    await dataSource
+      .query(`DELETE FROM "User" WHERE id IN ($1, $2)`, [USER_A_ID, USER_B_ID])
+      .catch(() => undefined);
     await app.close();
   });
 
@@ -176,7 +207,9 @@ describe('PaymentModule (e2e)', () => {
     expect(links[0].RequestID).toBe(requestId);
 
     // A Transaction node was created for the workflow
-    const tx = await txRepo.findOne({ where: { id: created.TransactionNodeID } });
+    const tx = await txRepo.findOne({
+      where: { id: created.TransactionNodeID },
+    });
     expect(tx).toBeTruthy();
     expect(tx!.TransactionSEQ).toBeTruthy();
   });
@@ -211,10 +244,14 @@ describe('PaymentModule (e2e)', () => {
       .expect(201);
 
     // Same master profile (no duplicate Master created)
-    expect(res2.body.data.PaymentProfileID).toBe(res1.body.data.PaymentProfileID);
+    expect(res2.body.data.PaymentProfileID).toBe(
+      res1.body.data.PaymentProfileID,
+    );
     createdPaymentIds.push(res2.body.data.id);
 
-    const profiles = await profileRepo.find({ where: { ContractID: requestId } });
+    const profiles = await profileRepo.find({
+      where: { ContractID: requestId },
+    });
     expect(profiles.length).toBe(1);
   });
 

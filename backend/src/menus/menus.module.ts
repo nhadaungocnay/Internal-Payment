@@ -7,6 +7,6 @@ import { AppMenu } from '../entities/core/AppMenu.entity';
 @Module({
   imports: [TypeOrmModule.forFeature([AppMenu])],
   providers: [MenusService],
-  controllers: [MenusController]
+  controllers: [MenusController],
 })
 export class MenusModule {}

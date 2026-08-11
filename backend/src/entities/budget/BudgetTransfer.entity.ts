@@ -50,7 +50,10 @@ export class BudgetTransfer {
   @AfterLoad()
   addTotalAmountText() {
     if (this.details && this.details.length > 0) {
-      const total = this.details.reduce((sum, d) => sum + Number(d.Amount || 0), 0);
+      const total = this.details.reduce(
+        (sum, d) => sum + Number(d.Amount || 0),
+        0,
+      );
       this.TotalAmountText = readNumberToWords(total);
     }
   }

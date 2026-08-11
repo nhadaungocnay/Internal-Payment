@@ -29,7 +29,12 @@ export class Advance extends BaseEntity {
   @Column({ name: 'Title', type: 'varchar', length: 255 })
   Title: string;
 
-  @Column({ name: 'Description', type: 'varchar', length: 1000, nullable: true })
+  @Column({
+    name: 'Description',
+    type: 'varchar',
+    length: 1000,
+    nullable: true,
+  })
   Description: string;
 
   @Column({

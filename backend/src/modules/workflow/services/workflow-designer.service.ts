@@ -148,7 +148,10 @@ export class WorkflowDesignerService {
                 ? JSON.parse(node.data.PropertiesJSON)
                 : node.data.PropertiesJSON;
           } catch (err) {
-            console.error('Workflow designer JSON parse error for PropertiesJSON:', err);
+            console.error(
+              'Workflow designer JSON parse error for PropertiesJSON:',
+              err,
+            );
           }
         }
 
@@ -175,7 +178,9 @@ export class WorkflowDesignerService {
 
         let transition = isNew
           ? new WorkflowStatusTransition()
-          : await manager.findOne(WorkflowStatusTransition, { where: { id: edge.id } });
+          : await manager.findOne(WorkflowStatusTransition, {
+              where: { id: edge.id },
+            });
         if (!transition) transition = new WorkflowStatusTransition();
 
         const resolvedSource = idMap[edge.source] || edge.source;
@@ -203,7 +208,9 @@ export class WorkflowDesignerService {
       }
 
       const targetNodeIds = new Set(payload.edges.map((e: any) => e.target));
-      const startNode = payload.nodes.find((n: any) => !targetNodeIds.has(n.id));
+      const startNode = payload.nodes.find(
+        (n: any) => !targetNodeIds.has(n.id),
+      );
 
       if (startNode) {
         const startPK = idMap[startNode.id];

@@ -5,7 +5,10 @@ import { Repository, EntityManager } from 'typeorm';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
-import { Payment, PaymentType } from '../../../entities/advance-payment/Payment.entity';
+import {
+  Payment,
+  PaymentType,
+} from '../../../entities/advance-payment/Payment.entity';
 import { PaymentRequests } from '../../../entities/advance-payment/PaymentRequests.entity';
 import { Request } from '../../../entities/request/Request.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
@@ -86,16 +89,24 @@ export class BudgetReconcileService {
       const sumCommit = await getSum('COMMITTED');
 
       if (sumPlan !== Number(bp.ReservedAmount)) {
-        this.logger.error(`[MISMATCH] BudgetPeriod ${bp.id}: ReservedAmount is ${bp.ReservedAmount}, but sum(HOLD_PLAN) is ${sumPlan}`);
+        this.logger.error(
+          `[MISMATCH] BudgetPeriod ${bp.id}: ReservedAmount is ${bp.ReservedAmount}, but sum(HOLD_PLAN) is ${sumPlan}`,
+        );
       }
       if (sumPayable !== Number(bp.PayableAmount)) {
-        this.logger.error(`[MISMATCH] BudgetPeriod ${bp.id}: PayableAmount is ${bp.PayableAmount}, but sum(HOLD_PAYABLE) is ${sumPayable}`);
+        this.logger.error(
+          `[MISMATCH] BudgetPeriod ${bp.id}: PayableAmount is ${bp.PayableAmount}, but sum(HOLD_PAYABLE) is ${sumPayable}`,
+        );
       }
       if (sumAdvance !== Number(bp.AdvancedAmount)) {
-        this.logger.error(`[MISMATCH] BudgetPeriod ${bp.id}: AdvancedAmount is ${bp.AdvancedAmount}, but sum(HOLD_ADVANCE) is ${sumAdvance}`);
+        this.logger.error(
+          `[MISMATCH] BudgetPeriod ${bp.id}: AdvancedAmount is ${bp.AdvancedAmount}, but sum(HOLD_ADVANCE) is ${sumAdvance}`,
+        );
       }
       if (sumCommit !== Number(bp.CommittedAmount)) {
-        this.logger.error(`[MISMATCH] BudgetPeriod ${bp.id}: CommittedAmount is ${bp.CommittedAmount}, but sum(COMMITTED) is ${sumCommit}`);
+        this.logger.error(
+          `[MISMATCH] BudgetPeriod ${bp.id}: CommittedAmount is ${bp.CommittedAmount}, but sum(COMMITTED) is ${sumCommit}`,
+        );
       }
     }
     this.logger.log('Budget Reconciliation Job completed');
@@ -108,8 +119,12 @@ export class BudgetReconcileService {
       const orphanedTxs = await manager
         .createQueryBuilder(BudgetTransaction, 'btx')
         .innerJoin(Transaction, 'txn', 'txn.id = btx.ReferenceID')
-        .where('btx.Status IN (:...statuses)', { statuses: ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'] })
-        .andWhere('txn.StatusName IN (:...terminal)', { terminal: ['Huỷ bỏ', 'Từ chối', 'Cancelled', 'Bị từ chối'] })
+        .where('btx.Status IN (:...statuses)', {
+          statuses: ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'],
+        })
+        .andWhere('txn.StatusName IN (:...terminal)', {
+          terminal: ['Huỷ bỏ', 'Từ chối', 'Cancelled', 'Bị từ chối'],
+        })
         .getMany();
 
       if (orphanedTxs.length === 0) {
@@ -120,10 +135,18 @@ export class BudgetReconcileService {
       this.logger.log(`Found ${orphanedTxs.length} orphaned holds to recover.`);
       for (const btx of orphanedTxs) {
         try {
-          await this.cancelFund(manager, btx.BudgetPeriodID, Number(btx.Amount), btx.ReferenceID);
+          await this.cancelFund(
+            manager,
+            btx.BudgetPeriodID,
+            Number(btx.Amount),
+            btx.ReferenceID,
+          );
           this.logger.log(`Recovered hold for reference ${btx.ReferenceID}`);
         } catch (e) {
-          this.logger.error(`Failed to recover hold for reference ${btx.ReferenceID}`, e);
+          this.logger.error(
+            `Failed to recover hold for reference ${btx.ReferenceID}`,
+            e,
+          );
         }
       }
     });
@@ -157,7 +180,12 @@ export class BudgetReconcileService {
       Number(bp.CommittedAmount);
     if (available < amount) {
       const policy = bp.OverBudgetPolicy || 'HARD_BLOCK';
-      const policyResult = await this.policyService.handle(policy, bp, amount, available);
+      const policyResult = await this.policyService.handle(
+        policy,
+        bp,
+        amount,
+        available,
+      );
       if (policyResult?.action === 'REROUTE') {
         return policyResult;
       }
@@ -205,10 +233,13 @@ export class BudgetReconcileService {
     });
     if (!bp) throw new BadRequestException('BudgetPeriod not found');
 
-    const holdTx = await manager.createQueryBuilder(BudgetTransaction, 'tx')
+    const holdTx = await manager
+      .createQueryBuilder(BudgetTransaction, 'tx')
       .where('tx.BudgetPeriodID = :periodId', { periodId })
       .andWhere('tx.ReferenceID = :referenceId', { referenceId })
-      .andWhere('tx.Status IN (:...statuses)', { statuses: ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'] })
+      .andWhere('tx.Status IN (:...statuses)', {
+        statuses: ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'],
+      })
       .getOne();
 
     if (holdTx) {
@@ -222,7 +253,7 @@ export class BudgetReconcileService {
         bp.AdvancedAmount = Number(bp.AdvancedAmount) - Number(holdTx.Amount);
         if (bp.AdvancedAmount < 0) bp.AdvancedAmount = 0;
       }
-      
+
       bp.CommittedAmount = Number(bp.CommittedAmount) + amount;
       await manager.save(bp);
 
@@ -259,10 +290,13 @@ export class BudgetReconcileService {
     });
     if (!bp) throw new BadRequestException('BudgetPeriod not found');
 
-    const holdTx = await manager.createQueryBuilder(BudgetTransaction, 'tx')
+    const holdTx = await manager
+      .createQueryBuilder(BudgetTransaction, 'tx')
       .where('tx.BudgetPeriodID = :periodId', { periodId })
       .andWhere('tx.ReferenceID = :referenceId', { referenceId })
-      .andWhere('tx.Status IN (:...statuses)', { statuses: ['HOLD_PLAN', 'HOLD_PAYABLE'] })
+      .andWhere('tx.Status IN (:...statuses)', {
+        statuses: ['HOLD_PLAN', 'HOLD_PAYABLE'],
+      })
       .getOne();
 
     if (holdTx) {
@@ -273,7 +307,7 @@ export class BudgetReconcileService {
         bp.PayableAmount = Number(bp.PayableAmount) - Number(holdTx.Amount);
         if (bp.PayableAmount < 0) bp.PayableAmount = 0;
       }
-      
+
       bp.AdvancedAmount = Number(bp.AdvancedAmount) + Number(holdTx.Amount);
       await manager.save(bp);
 
@@ -337,12 +371,12 @@ export class BudgetReconcileService {
         await manager.save(payableTx);
       }
     }
-    
+
     await manager.save(bp);
 
     // Update the original Advance hold to COMMITTED
-    const advTx = await manager.findOne(BudgetTransaction, { 
-      where: { ReferenceID: advanceTxId, Status: 'HOLD_ADVANCE' } 
+    const advTx = await manager.findOne(BudgetTransaction, {
+      where: { ReferenceID: advanceTxId, Status: 'HOLD_ADVANCE' },
     });
     if (advTx) {
       advTx.Status = 'COMMITTED';
@@ -394,10 +428,13 @@ export class BudgetReconcileService {
     });
     if (!bp) throw new BadRequestException('BudgetPeriod not found');
 
-    const holdTx = await manager.createQueryBuilder(BudgetTransaction, 'tx')
+    const holdTx = await manager
+      .createQueryBuilder(BudgetTransaction, 'tx')
       .where('tx.BudgetPeriodID = :periodId', { periodId })
       .andWhere('tx.ReferenceID = :referenceId', { referenceId })
-      .andWhere('tx.Status IN (:...statuses)', { statuses: ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'] })
+      .andWhere('tx.Status IN (:...statuses)', {
+        statuses: ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'],
+      })
       .getOne();
 
     if (holdTx) {
@@ -441,9 +478,11 @@ export class BudgetReconcileService {
         Number(bp.PayableAmount) -
         Number(bp.AdvancedAmount) -
         Number(bp.CommittedAmount);
-        
+
       if (available < Math.abs(amount)) {
-        throw new BadRequestException('Không đủ ngân sách khả dụng để điều chuyển');
+        throw new BadRequestException(
+          'Không đủ ngân sách khả dụng để điều chuyển',
+        );
       }
     }
 
@@ -491,7 +530,9 @@ export class BudgetReconcileService {
           Number(bp.CommittedAmount);
 
         if (available < amountToReverse) {
-          throw new BadRequestException('Không đủ số dư khả dụng để đảo ngược điều chỉnh tăng ngân sách');
+          throw new BadRequestException(
+            'Không đủ số dư khả dụng để đảo ngược điều chỉnh tăng ngân sách',
+          );
         }
         bp.AdjustmentAmount = Number(bp.AdjustmentAmount) - amountToReverse;
       } else {
@@ -519,27 +560,45 @@ export class BudgetReconcileService {
     });
     if (!payment) throw new BadRequestException('Payment not found');
 
-    const totalAmount = Number(payment.AccountantTotalAmount || payment.TotalAmount || 0);
+    const totalAmount = Number(
+      payment.AccountantTotalAmount || payment.TotalAmount || 0,
+    );
 
     // 1. Direct Expense
     if (payment.PaymentType === PaymentType.DIRECT_EXPENSE) {
       const periodId = payment.BudgetPeriodID;
-      if (!periodId) throw new BadRequestException('BudgetPeriodID is required for Direct Expense');
-      return this.holdFund(manager, periodId, totalAmount, paymentId, undefined, undefined, 'PAYABLE');
+      if (!periodId)
+        throw new BadRequestException(
+          'BudgetPeriodID is required for Direct Expense',
+        );
+      return this.holdFund(
+        manager,
+        periodId,
+        totalAmount,
+        paymentId,
+        undefined,
+        undefined,
+        'PAYABLE',
+      );
     }
 
     // 2. Contract Installment (Single Request)
     if (payment.PaymentType === PaymentType.CONTRACT_INSTALLMENT) {
-      const periodId = payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
-      if (!periodId) throw new BadRequestException('BudgetPeriod not found for payment');
-      
+      const periodId =
+        payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
+      if (!periodId)
+        throw new BadRequestException('BudgetPeriod not found for payment');
+
       const bp = await manager.findOne(BudgetPeriod, {
         where: { id: periodId },
         ...(isSqlite ? {} : { lock: { mode: 'pessimistic_write' } }),
       });
       if (!bp) throw new BadRequestException('BudgetPeriod not found');
 
-      const reservedToConsume = Math.min(Number(bp.ReservedAmount), totalAmount);
+      const reservedToConsume = Math.min(
+        Number(bp.ReservedAmount),
+        totalAmount,
+      );
       bp.ReservedAmount = Number(bp.ReservedAmount) - reservedToConsume;
       if (bp.ReservedAmount < 0) bp.ReservedAmount = 0;
 
@@ -549,11 +608,22 @@ export class BudgetReconcileService {
       payment.TotalAvailableConsumed = totalAmount - reservedToConsume;
       await manager.save(payment);
 
-      return this.holdFund(manager, periodId, totalAmount, paymentId, undefined, undefined, 'PAYABLE');
+      return this.holdFund(
+        manager,
+        periodId,
+        totalAmount,
+        paymentId,
+        undefined,
+        undefined,
+        'PAYABLE',
+      );
     }
 
     // 3. Multi-request / Multi-advance (ONE_OFF_PURCHASE, ADVANCE_CLEARING)
-    if (payment.PaymentType === PaymentType.ONE_OFF_PURCHASE || payment.PaymentType === PaymentType.ADVANCE_CLEARING) {
+    if (
+      payment.PaymentType === PaymentType.ONE_OFF_PURCHASE ||
+      payment.PaymentType === PaymentType.ADVANCE_CLEARING
+    ) {
       const links = await manager.find(PaymentRequests, {
         where: { PaymentID: paymentId },
       });
@@ -565,7 +635,9 @@ export class BudgetReconcileService {
       for (const link of links) {
         let periodId = payment.BudgetPeriodID;
         if (link.RequestID) {
-          const req = await manager.findOne(Request, { where: { id: link.RequestID } });
+          const req = await manager.findOne(Request, {
+            where: { id: link.RequestID },
+          });
           if (req && req.BudgetPeriodID) periodId = req.BudgetPeriodID;
         }
 
@@ -587,7 +659,15 @@ export class BudgetReconcileService {
         totalAvailableConsumed += Number(link.AmountFromAvailable || 0);
 
         const portion = amtReserved + Number(link.AmountFromAvailable || 0);
-        holdResult = await this.holdFund(manager, periodId, portion, paymentId, undefined, undefined, 'PAYABLE');
+        holdResult = await this.holdFund(
+          manager,
+          periodId,
+          portion,
+          paymentId,
+          undefined,
+          undefined,
+          'PAYABLE',
+        );
       }
 
       payment.TotalReservedConsumed = totalReservedConsumed;
@@ -614,9 +694,13 @@ export class BudgetReconcileService {
     if (!payment) return;
 
     // KHÔNG xả tiền khi phiếu đang ở trạng thái Rework, trừ khi có cờ ép buộc từ quy trình Atomic Update
-    const isRework = payment.TransactionNode?.StatusName === 'Rework' || payment.TransactionNode?.StatusName === 'Cần sửa đổi';
+    const isRework =
+      payment.TransactionNode?.StatusName === 'Rework' ||
+      payment.TransactionNode?.StatusName === 'Cần sửa đổi';
     if (isRework && !forceReleaseForRework) {
-      this.logger.log(`Skipping budget rollback for Payment ${paymentId} since it is in Rework state.`);
+      this.logger.log(
+        `Skipping budget rollback for Payment ${paymentId} since it is in Rework state.`,
+      );
       return;
     }
 
@@ -641,14 +725,17 @@ export class BudgetReconcileService {
 
     // 2. Restore ReservedAmount for Contract / Multi-Request
     if (payment.PaymentType === PaymentType.CONTRACT_INSTALLMENT) {
-      const periodId = payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
+      const periodId =
+        payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
       if (periodId) {
         const bp = await manager.findOne(BudgetPeriod, {
           where: { id: periodId },
           ...(isSqlite ? {} : { lock: { mode: 'pessimistic_write' } }),
         });
         if (bp) {
-          bp.ReservedAmount = Number(bp.ReservedAmount) + Number(payment.TotalReservedConsumed || payment.TotalAmount || 0);
+          bp.ReservedAmount =
+            Number(bp.ReservedAmount) +
+            Number(payment.TotalReservedConsumed || payment.TotalAmount || 0);
           await manager.save(bp);
         }
       }
@@ -661,7 +748,9 @@ export class BudgetReconcileService {
         let periodId = payment.BudgetPeriodID;
         let reqTxNodeId = null;
         if (link.RequestID) {
-          const req = await manager.findOne(Request, { where: { id: link.RequestID } });
+          const req = await manager.findOne(Request, {
+            where: { id: link.RequestID },
+          });
           if (req && req.BudgetPeriodID) {
             periodId = req.BudgetPeriodID;
             reqTxNodeId = req.TransactionNodeID;
@@ -674,7 +763,8 @@ export class BudgetReconcileService {
             ...(isSqlite ? {} : { lock: { mode: 'pessimistic_write' } }),
           });
           if (bp) {
-            bp.ReservedAmount = Number(bp.ReservedAmount) + Number(link.AmountFromReserved);
+            bp.ReservedAmount =
+              Number(bp.ReservedAmount) + Number(link.AmountFromReserved);
             await manager.save(bp);
 
             if (reqTxNodeId) {
@@ -700,7 +790,7 @@ export class BudgetReconcileService {
     // Chạy trong 1 Transaction nguyên khối (Atomic Update):
     // Bước 1: Ép buộc xả tiền cũ
     await this.rollbackPaymentBudget(manager, paymentId, true);
-    
+
     // Bước 2: Lập tức giữ tiền mới
     return this.holdPaymentBudget(manager, paymentId);
   }

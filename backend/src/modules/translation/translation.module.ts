@@ -7,7 +7,9 @@ import { TranslationKey } from '../../entities/core/TranslationKey.entity';
 import { TranslationValue } from '../../entities/core/TranslationValue.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Language, TranslationKey, TranslationValue])],
+  imports: [
+    TypeOrmModule.forFeature([Language, TranslationKey, TranslationValue]),
+  ],
   controllers: [TranslationController],
   providers: [TranslationService],
 })

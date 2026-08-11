@@ -42,7 +42,9 @@ export class Payment extends BaseEntity {
   @Column({ name: 'PaymentProfileID', type: 'uuid', nullable: true })
   PaymentProfileID: string;
 
-  @ManyToOne(() => PaymentProfile, (profile) => profile.Payments, { nullable: true })
+  @ManyToOne(() => PaymentProfile, (profile) => profile.Payments, {
+    nullable: true,
+  })
   @JoinColumn({ name: 'PaymentProfileID', referencedColumnName: 'id' })
   PaymentProfile: PaymentProfile;
 
@@ -103,4 +105,3 @@ export class Payment extends BaseEntity {
   @OneToMany(() => PaymentDetail, (detail) => detail.Payment, { cascade: true })
   Details: PaymentDetail[];
 }
-

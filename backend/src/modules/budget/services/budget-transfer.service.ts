@@ -114,7 +114,8 @@ export class BudgetTransferService {
       const transfer = await manager.findOne(BudgetTransfer, {
         where: { id: id },
       });
-      if (!transfer) throw new NotFoundException(`BudgetTransfer ${id} not found`);
+      if (!transfer)
+        throw new NotFoundException(`BudgetTransfer ${id} not found`);
 
       const transitionId = payload.transitionId;
       if (!transitionId) {

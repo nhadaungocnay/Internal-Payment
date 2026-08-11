@@ -9,6 +9,6 @@ import { AppMenu } from '../entities/core/AppMenu.entity';
 @Module({
   imports: [TypeOrmModule.forFeature([Role, ModelAccess, AppMenu])],
   providers: [RolesService],
-  controllers: [RolesController]
+  controllers: [RolesController],
 })
 export class RolesModule {}

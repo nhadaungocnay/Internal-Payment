@@ -22,18 +22,20 @@ export class RolesService {
   }
 
   async getRolePermissions(roleId: string) {
-    const models = await this.modelAccessRepo.find({ where: { RoleID: roleId } });
-    
+    const models = await this.modelAccessRepo.find({
+      where: { RoleID: roleId },
+    });
+
     // Tìm các menu được allow cho role này
     const role = await this.roleRepo.findOne({ where: { id: roleId } });
     const menus = await this.menuRepo.find();
     const allowedMenus = menus
-      .filter(m => {
+      .filter((m) => {
         if (!m.RolesAllowed) return false;
-        const allowed = m.RolesAllowed.split(',').map(r => r.trim());
+        const allowed = m.RolesAllowed.split(',').map((r) => r.trim());
         return allowed.includes(role?.RoleCode || '');
       })
-      .map(m => m.id);
+      .map((m) => m.id);
 
     return {
       models,
@@ -48,23 +50,29 @@ export class RolesService {
     // 1. Cập nhật Model Access
     await this.modelAccessRepo.delete({ RoleID: roleId });
     if (payload.models && payload.models.length > 0) {
-      const accesses = payload.models.map((m: any) => this.modelAccessRepo.create({
-        RoleID: roleId,
-        ModelName: m.ModelName,
-        CanRead: m.CanRead,
-        CanCreate: m.CanCreate,
-        CanUpdate: m.CanUpdate,
-        CanDelete: m.CanDelete,
-      }));
+      const accesses = payload.models.map((m: any) =>
+        this.modelAccessRepo.create({
+          RoleID: roleId,
+          ModelName: m.ModelName,
+          CanRead: m.CanRead,
+          CanCreate: m.CanCreate,
+          CanUpdate: m.CanUpdate,
+          CanDelete: m.CanDelete,
+        }),
+      );
       await this.modelAccessRepo.save(accesses);
     }
 
     // 2. Cập nhật Menu (RolesAllowed string in AppMenu)
     const menus = await this.menuRepo.find();
     for (const menu of menus) {
-      const allowedRoles = menu.RolesAllowed ? menu.RolesAllowed.split(',').map(r => r.trim()).filter(Boolean) : [];
+      const allowedRoles = menu.RolesAllowed
+        ? menu.RolesAllowed.split(',')
+            .map((r) => r.trim())
+            .filter(Boolean)
+        : [];
       const isSelected = payload.menus && payload.menus.includes(menu.id);
-      
+
       let changed = false;
       if (isSelected && !allowedRoles.includes(role.RoleCode)) {
         allowedRoles.push(role.RoleCode);

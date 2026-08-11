@@ -32,13 +32,27 @@ export class AdvanceService {
 
   async create(payload: any, userId: string) {
     return this.dataSource.transaction(async (manager) => {
-      const { TransactionTypeID, Title, Description, BudgetPeriodID, AdvanceAmount, ApprovalTreeID, AccountantID, ExpectedClearingDate, RequesterID } =
-        payload;
+      const {
+        TransactionTypeID,
+        Title,
+        Description,
+        BudgetPeriodID,
+        AdvanceAmount,
+        ApprovalTreeID,
+        AccountantID,
+        ExpectedClearingDate,
+        RequesterID,
+      } = payload;
 
       let bp = null;
       if (BudgetPeriodID) {
-        bp = await manager.findOne(BudgetPeriod, { where: { id: BudgetPeriodID } });
-        if (!bp) throw new NotFoundException(`BudgetPeriod ${BudgetPeriodID} not found`);
+        bp = await manager.findOne(BudgetPeriod, {
+          where: { id: BudgetPeriodID },
+        });
+        if (!bp)
+          throw new NotFoundException(
+            `BudgetPeriod ${BudgetPeriodID} not found`,
+          );
       }
 
       let creatorEmployeeId = null;
@@ -70,8 +84,12 @@ export class AdvanceService {
         ClearingAmount: 0,
         RemainingClearingAmount: amount,
         AccountantID: sanitizeUuid(AccountantID) as any,
-        ExpectedClearingDate: ExpectedClearingDate ? new Date(ExpectedClearingDate) : null,
-        RequesterID: (sanitizeUuid(RequesterID) || sanitizeUuid(creatorEmployeeId) || undefined) as any,
+        ExpectedClearingDate: ExpectedClearingDate
+          ? new Date(ExpectedClearingDate)
+          : null,
+        RequesterID: (sanitizeUuid(RequesterID) ||
+          sanitizeUuid(creatorEmployeeId) ||
+          undefined) as any,
       });
 
       const savedAdv = await manager.save(AdvanceEntity, advance);
@@ -196,7 +214,8 @@ export class AdvanceService {
       await manager.save(AdvanceRefund, refund);
 
       adv.ClearingAmount = Number(adv.ClearingAmount) + amount;
-      adv.RemainingClearingAmount = Number(adv.RemainingClearingAmount) - amount;
+      adv.RemainingClearingAmount =
+        Number(adv.RemainingClearingAmount) - amount;
       await manager.save(AdvanceEntity, adv);
 
       if (adv.BudgetPeriodID) {
@@ -247,18 +266,22 @@ export class AdvanceService {
     });
     if (!data) throw new NotFoundException(`Advance ${id} not found`);
 
-    const advancePayments = await this.dataSource.getRepository(AdvancePayment).find({
-      where: { AdvanceID: id },
-      relations: {
-        Payment: { TransactionNode: true },
-      },
-      order: { CreatedAt: 'DESC' },
-    });
+    const advancePayments = await this.dataSource
+      .getRepository(AdvancePayment)
+      .find({
+        where: { AdvanceID: id },
+        relations: {
+          Payment: { TransactionNode: true },
+        },
+        order: { CreatedAt: 'DESC' },
+      });
 
-    const advanceRefunds = await this.dataSource.getRepository(AdvanceRefund).find({
-      where: { AdvanceID: id },
-      order: { CreatedAt: 'DESC' },
-    });
+    const advanceRefunds = await this.dataSource
+      .getRepository(AdvanceRefund)
+      .find({
+        where: { AdvanceID: id },
+        order: { CreatedAt: 'DESC' },
+      });
 
     let statusProperties = null;
     let isFinal = false;
@@ -296,16 +319,46 @@ export class AdvanceService {
         });
         const editable = wfs?.PropertiesJSON?.editable;
         if (editable !== true && editable !== 'true') {
-          throw new BadRequestException('Tạm ứng không ở trạng thái cho phép chỉnh sửa');
+          throw new BadRequestException(
+            'Tạm ứng không ở trạng thái cho phép chỉnh sửa',
+          );
         }
       }
 
-      const { Title, Description, BudgetPeriodID, AdvanceAmount, ExpectedClearingDate, AccountantID, RequesterID } = payload;
+      const {
+        Title,
+        Description,
+        BudgetPeriodID,
+        AdvanceAmount,
+        ExpectedClearingDate,
+        AccountantID,
+        RequesterID,
+      } = payload;
 
-      if (BudgetPeriodID) {
-        const bp = await manager.findOne(BudgetPeriod, { where: { id: BudgetPeriodID } });
-        if (!bp) throw new NotFoundException(`BudgetPeriod ${BudgetPeriodID} not found`);
-        adv.BudgetPeriodID = BudgetPeriodID;
+      const cleanBudgetPeriodID = sanitizeUuid(BudgetPeriodID);
+      if (cleanBudgetPeriodID) {
+        const bp = await manager.findOne(BudgetPeriod, { where: { id: cleanBudgetPeriodID } });
+        if (!bp) throw new NotFoundException(`BudgetPeriod ${cleanBudgetPeriodID} not found`);
+        adv.BudgetPeriodID = cleanBudgetPeriodID;
+        adv.BudgetPeriod = bp;
+      }
+
+      const cleanAccountantID = sanitizeUuid(AccountantID);
+      if (cleanAccountantID) {
+        const acc = await manager.findOne('Employee', { where: { id: cleanAccountantID } });
+        if (acc) {
+          adv.AccountantID = cleanAccountantID;
+          adv.Accountant = acc;
+        }
+      }
+
+      const cleanRequesterID = sanitizeUuid(RequesterID);
+      if (cleanRequesterID) {
+        const req = await manager.findOne('Employee', { where: { id: cleanRequesterID } });
+        if (req) {
+          adv.RequesterID = cleanRequesterID;
+          adv.Requester = req;
+        }
       }
 
       const oldAdvCopy = { ...adv };
@@ -315,8 +368,6 @@ export class AdvanceService {
       adv.AdvanceAmount = AdvanceAmount;
       adv.RemainingClearingAmount = AdvanceAmount;
       adv.ExpectedClearingDate = ExpectedClearingDate;
-      adv.AccountantID = AccountantID;
-      adv.RequesterID = RequesterID;
 
       const savedAdv = await manager.save(AdvanceEntity, adv);
 

@@ -22,13 +22,16 @@ async function bootstrap() {
 
   // Enable CORS
   app.enableCors({
-    origin: (origin: string, callback: (err: Error | null, allow?: boolean) => void) => {
+    origin: (
+      origin: string,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => {
       if (!origin || process.env.NODE_ENV !== 'production') {
         // Trong môi trường dev, cho phép mọi origin để tránh lỗi CORS khó chịu
         return callback(null, true);
       }
-      const allowedOrigins = process.env.CORS_ORIGIN 
-        ? process.env.CORS_ORIGIN.split(',') 
+      const allowedOrigins = process.env.CORS_ORIGIN
+        ? process.env.CORS_ORIGIN.split(',')
         : ['http://localhost:3001', 'http://127.0.0.1:3001'];
       if (allowedOrigins.includes(origin)) {
         callback(null, true);

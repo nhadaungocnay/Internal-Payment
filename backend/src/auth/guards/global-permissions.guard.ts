@@ -20,7 +20,8 @@ export function mapRequestPathToMenuPath(path: string): string | null {
   // Prioritized matching (most specific routes first)
 
   // 1. Transaction Module
-  if (cleanPath.startsWith('/transaction-types/categories')) return '/transaction/categories';
+  if (cleanPath.startsWith('/transaction-types/categories'))
+    return '/transaction/categories';
   if (cleanPath.startsWith('/transaction-types')) return '/transaction/types';
   if (cleanPath.startsWith('/transactions')) return '/transaction/list';
 
@@ -31,13 +32,16 @@ export function mapRequestPathToMenuPath(path: string): string | null {
 
   // 3. Expense Module
   if (cleanPath.startsWith('/expense/categories')) return '/expense/categories';
-  if (cleanPath.startsWith('/expense/subcategories')) return '/expense/subcategories';
+  if (cleanPath.startsWith('/expense/subcategories'))
+    return '/expense/subcategories';
   if (cleanPath.startsWith('/expense/items')) return '/expense/items';
 
   // 4. Product Module
   if (cleanPath.startsWith('/product/categories')) return '/product/categories';
-  if (cleanPath.startsWith('/product/subcategories')) return '/product/subcategories';
-  if (cleanPath.startsWith('/product/product-units')) return '/product/product-units';
+  if (cleanPath.startsWith('/product/subcategories'))
+    return '/product/subcategories';
+  if (cleanPath.startsWith('/product/product-units'))
+    return '/product/product-units';
   if (cleanPath.startsWith('/product/units')) return '/product/units';
   if (cleanPath.startsWith('/product/items')) return '/product/items';
 
@@ -45,9 +49,11 @@ export function mapRequestPathToMenuPath(path: string): string | null {
   if (cleanPath.startsWith('/budgets/transfers')) return '/budget/transfers';
   if (cleanPath.startsWith('/budgets/changes')) return '/budget/changes';
   if (cleanPath.startsWith('/budgets/owners')) return '/budget/owners';
-  if (cleanPath.startsWith('/budgets/approval-trees')) return '/budget/approval-tree';
+  if (cleanPath.startsWith('/budgets/approval-trees'))
+    return '/budget/approval-tree';
   if (cleanPath.startsWith('/budgets/allocations')) return '/budget/allocation';
-  if (cleanPath.startsWith('/budgets/transactions')) return '/budget/transactions';
+  if (cleanPath.startsWith('/budgets/transactions'))
+    return '/budget/transactions';
   if (cleanPath.startsWith('/budgets/master/periods')) return '/budget/period';
   if (cleanPath.startsWith('/budgets/periods')) return '/budget/period';
   if (cleanPath.startsWith('/budgets')) return '/budget/list';
@@ -56,12 +62,15 @@ export function mapRequestPathToMenuPath(path: string): string | null {
   if (cleanPath.startsWith('/requests')) return '/request';
 
   // 7. Advance Payment
-  if (cleanPath.startsWith('/advance-payment/advance')) return '/advance-payment/advance';
-  if (cleanPath.startsWith('/advance-payment/payment')) return '/advance-payment/payment';
+  if (cleanPath.startsWith('/advance-payment/advance'))
+    return '/advance-payment/advance';
+  if (cleanPath.startsWith('/advance-payment/payment'))
+    return '/advance-payment/payment';
   if (cleanPath.startsWith('/payments')) return '/advance-payment/payment';
 
   // 8. Admin Configs
-  if (cleanPath.startsWith('/system-config/test-data')) return '/admin/test-data';
+  if (cleanPath.startsWith('/system-config/test-data'))
+    return '/admin/test-data';
   if (cleanPath === '/system-config') return '/admin/system-config';
   if (cleanPath.startsWith('/system-config/')) return null; // Allow reading specific config keys
   if (cleanPath.startsWith('/users')) return '/admin/users';
@@ -70,7 +79,8 @@ export function mapRequestPathToMenuPath(path: string): string | null {
   if (cleanPath.startsWith('/menus')) return '/admin/menus';
 
   // 9. Workflow Engine
-  if (cleanPath.startsWith('/workflows-crud/categories')) return '/workflow/status';
+  if (cleanPath.startsWith('/workflows-crud/categories'))
+    return '/workflow/status';
   if (cleanPath.startsWith('/workflows-crud')) return '/workflow/list';
   if (cleanPath.startsWith('/workflows')) return '/workflow/list';
 
@@ -86,9 +96,12 @@ export class GlobalPermissionsGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
-    
+
     // Skip public or setup paths
-    if (request.path.startsWith('/system-setup') || request.path.startsWith('/auth/login')) {
+    if (
+      request.path.startsWith('/system-setup') ||
+      request.path.startsWith('/auth/login')
+    ) {
       return true;
     }
 
@@ -108,12 +121,24 @@ export class GlobalPermissionsGuard implements CanActivate {
           const dbUser = await this.usersService.findById(payload.sub);
           if (dbUser && dbUser.Active) {
             const roles = await this.usersService.getUserRoles(payload.sub);
-            const permissions = await this.usersService.getUserPermissions(payload.sub);
-            user = { id: payload.sub, userId: payload.sub, username: payload.username, employeeId: dbUser.EmployeeID, roles, permissions };
+            const permissions = await this.usersService.getUserPermissions(
+              payload.sub,
+            );
+            user = {
+              id: payload.sub,
+              userId: payload.sub,
+              username: payload.username,
+              employeeId: dbUser.EmployeeID,
+              roles,
+              permissions,
+            };
             request.user = user;
           }
         } catch (e: any) {
-          require('fs').appendFileSync('/tmp/auth_error.log', new Date().toISOString() + ' ' + e.message + '\n');
+          require('fs').appendFileSync(
+            '/tmp/auth_error.log',
+            new Date().toISOString() + ' ' + e.message + '\n',
+          );
           // Token invalid or expired
         }
       }
@@ -124,23 +149,28 @@ export class GlobalPermissionsGuard implements CanActivate {
     }
 
     // Admin override: if role is ADMIN and no explicit permission config, allow
-    const hasConfig = user.permissions && Object.prototype.hasOwnProperty.call(user.permissions, menuPath);
+    const hasConfig =
+      user.permissions &&
+      Object.prototype.hasOwnProperty.call(user.permissions, menuPath);
     if (user.roles?.includes('ADMIN') && !hasConfig) {
       return true;
     }
 
     const method = request.method;
     let action: 'read' | 'create' | 'update' | 'delete' = 'read';
-    if (request.path && request.path.endsWith('/bulk-delete')) action = 'delete';
+    if (request.path && request.path.endsWith('/bulk-delete'))
+      action = 'delete';
     else if (method === 'POST') action = 'create';
     else if (method === 'PUT' || method === 'PATCH') action = 'update';
     else if (method === 'DELETE') action = 'delete';
 
     const userPermissions = user.permissions?.[menuPath] || [];
     const hasPermission = userPermissions.includes(action);
-    
+
     if (!hasPermission) {
-      throw new ForbiddenException(`Insufficient permissions: ${action} on ${menuPath}`);
+      throw new ForbiddenException(
+        `Insufficient permissions: ${action} on ${menuPath}`,
+      );
     }
 
     return true;

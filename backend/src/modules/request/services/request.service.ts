@@ -328,10 +328,16 @@ export class RequestService {
       });
       if (!req) throw new NotFoundException(`Request ${id} not found`);
 
-      const hasPrivilege = user?.roles?.some((r: string) => ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r));
-      const isOwner = req.RequesterID === user?.employeeId || req.RequesterID === user?.userId;
+      const hasPrivilege = user?.roles?.some((r: string) =>
+        ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r),
+      );
+      const isOwner =
+        req.RequesterID === user?.employeeId ||
+        req.RequesterID === user?.userId;
       if (!isOwner && !hasPrivilege && user?.userId !== 'system') {
-        throw new ForbiddenException('Bạn không có quyền chỉnh sửa tờ trình này');
+        throw new ForbiddenException(
+          'Bạn không có quyền chỉnh sửa tờ trình này',
+        );
       }
 
       // Check editable property

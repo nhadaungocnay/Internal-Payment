@@ -11,7 +11,10 @@ import * as bcrypt from 'bcrypt';
 @Injectable()
 export class UsersService {
   // In-Memory cache for user roles and permissions
-  private static permissionsCache = new Map<string, { roles: string[]; permissions: any; expiresAt: number }>();
+  private static permissionsCache = new Map<
+    string,
+    { roles: string[]; permissions: any; expiresAt: number }
+  >();
 
   constructor(
     @InjectRepository(User)
@@ -26,7 +29,9 @@ export class UsersService {
     }
   }
 
-  async getCachedUserRolesAndPermissions(userId: string): Promise<{ roles: string[]; permissions: Record<string, string[]> }> {
+  async getCachedUserRolesAndPermissions(
+    userId: string,
+  ): Promise<{ roles: string[]; permissions: Record<string, string[]> }> {
     const now = Date.now();
     const cached = UsersService.permissionsCache.get(userId);
     if (cached && cached.expiresAt > now) {
@@ -45,7 +50,9 @@ export class UsersService {
     return { roles, permissions };
   }
 
-  async create(createData: Partial<User> & { Password?: string; RoleIDs?: string[] }): Promise<User> {
+  async create(
+    createData: Partial<User> & { Password?: string; RoleIDs?: string[] },
+  ): Promise<User> {
     const { Password, RoleIDs, ...userData } = createData;
 
     // Check username conflict
@@ -62,10 +69,12 @@ export class UsersService {
     // Check EmployeeID conflict
     if (userData.EmployeeID) {
       const existingEmp = await this.usersRepository.findOne({
-        where: { EmployeeID: userData.EmployeeID }
+        where: { EmployeeID: userData.EmployeeID },
       });
       if (existingEmp) {
-        throw new ConflictException('Nhân viên này đã được liên kết với một tài khoản khác.');
+        throw new ConflictException(
+          'Nhân viên này đã được liên kết với một tài khoản khác.',
+        );
       }
     }
 
@@ -93,7 +102,9 @@ export class UsersService {
   }
 
   async findOneByUsername(username: string): Promise<User | null> {
-    return this.usersRepository.findOne({ where: { Username: username.toLowerCase() } });
+    return this.usersRepository.findOne({
+      where: { Username: username.toLowerCase() },
+    });
   }
 
   async findById(id: string): Promise<User | null> {
@@ -139,7 +150,14 @@ export class UsersService {
 
   async findAll(): Promise<any[]> {
     const users = await this.usersRepository.find({
-      select: { id: true, Username: true, EmployeeID: true, Active: true, Email: true, PhoneNumber: true },
+      select: {
+        id: true,
+        Username: true,
+        EmployeeID: true,
+        Active: true,
+        Email: true,
+        PhoneNumber: true,
+      },
       order: { Username: 'ASC' },
     });
 
@@ -169,7 +187,7 @@ export class UsersService {
 
       const userRoles = await this.usersRepository.manager.query(
         `SELECT "RoleID" FROM "UserRole" WHERE "UserID" = $1`,
-        [u.id]
+        [u.id],
       );
       const roleIds = userRoles.map((r: any) => r.RoleID);
 
@@ -189,9 +207,12 @@ export class UsersService {
     return result;
   }
 
-  async update(id: string, updateData: Partial<User> & { Password?: string; RoleIDs?: string[] }): Promise<User> {
+  async update(
+    id: string,
+    updateData: Partial<User> & { Password?: string; RoleIDs?: string[] },
+  ): Promise<User> {
     const { Password, RoleIDs, ...userData } = updateData;
-    
+
     if (userData.Username) {
       const username = userData.Username.toLowerCase();
       const existing = await this.findOneByUsername(username);
@@ -208,10 +229,12 @@ export class UsersService {
 
     if (userData.EmployeeID) {
       const existing = await this.usersRepository.findOne({
-        where: { EmployeeID: userData.EmployeeID }
+        where: { EmployeeID: userData.EmployeeID },
       });
       if (existing && existing.id !== id) {
-        throw new ConflictException('Nhân viên này đã được liên kết với một tài khoản khác.');
+        throw new ConflictException(
+          'Nhân viên này đã được liên kết với một tài khoản khác.',
+        );
       }
     }
     await this.usersRepository.update(id, userData);
