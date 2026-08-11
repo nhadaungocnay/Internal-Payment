@@ -21,7 +21,6 @@ import { numberToWords } from '@/utils/numberToWords';
 import dayjs from 'dayjs';
 
 export default function AdvanceDetailPage() {
-  const [form] = Form.useForm();
   const router = useRouter();
   const params = useParams();
   const id = params?.id as string;
@@ -78,7 +77,6 @@ export default function AdvanceDetailPage() {
       const dataRes = await api.get(`/v1/advance-payment/advances/${id}`);
       const advData = dataRes.data;
       setAdvance(advData);
-      form.setFieldsValue(advData);
       
       const txNode = advData.TransactionNode;
       if (txNode) {
