@@ -41,15 +41,15 @@ export function DetailsEditor({ expenses, expenseLoading }: Props) {
       {(fields, { add, remove }) => (
         <>
           <Row gutter={8} className="font-semibold text-gray-600 mb-2 px-2 hidden md:flex">
-            <Col span={7}>Danh mục chi phí</Col>
-            <Col span={7}>Diễn giải</Col>
-            <Col span={8}>Số tiền (VNĐ)</Col>
+            <Col span={6}>Danh mục chi phí</Col>
+            <Col span={6}>Diễn giải</Col>
+            <Col span={10}>Số tiền (VNĐ)</Col>
             <Col span={2}></Col>
           </Row>
 
           {fields.map(({ key, name, ...restField }) => (
             <Row gutter={8} key={key} className="mb-2 items-start">
-              <Col xs={24} md={7} className="mb-2 md:mb-0">
+              <Col xs={24} md={6} className="mb-2 md:mb-0">
                 <Form.Item {...restField} name={[name, 'ExpenseID']} className="mb-0">
                   <Select
                     showSearch
@@ -63,12 +63,12 @@ export function DetailsEditor({ expenses, expenseLoading }: Props) {
                   />
                 </Form.Item>
               </Col>
-              <Col xs={24} md={7} className="mb-2 md:mb-0">
+              <Col xs={24} md={6} className="mb-2 md:mb-0">
                 <Form.Item {...restField} name={[name, 'Description']} className="mb-0">
                   <Input placeholder="Diễn giải chi tiết" />
                 </Form.Item>
               </Col>
-              <Col xs={24} md={8} className="mb-2 md:mb-0">
+              <Col xs={24} md={10} className="mb-2 md:mb-0">
                 <Form.Item
                   {...restField}
                   name={[name, 'EmployeeAmount']}

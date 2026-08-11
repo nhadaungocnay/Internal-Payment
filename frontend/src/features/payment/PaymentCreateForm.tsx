@@ -312,7 +312,7 @@ export function PaymentCreateForm() {
               </Form.Item>
             </Col>
 
-            {TypeFields && (
+            {TypeFields && paymentType !== PaymentType.DIRECT_EXPENSE && (
               <Col span={24}>
                 <Card type="inner" title="Nguồn gốc" size="small" className="mb-4">
                   {TypeFields}
