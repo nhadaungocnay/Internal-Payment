@@ -44,6 +44,20 @@ export default function AdvanceDetailPage() {
   const [refundForm] = Form.useForm();
   const [refundLoading, setRefundLoading] = useState(false);
 
+  const [form] = Form.useForm();
+  const [isEditing, setIsEditing] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [budgetPeriods, setBudgetPeriods] = useState<any[]>([]);
+
+  const fetchBudgetPeriods = async (treeId: string) => {
+    try {
+      const res = await api.get(`/v1/budgets/periods?active=true&approvalTreeId=${treeId}`);
+      setBudgetPeriods(res.data || []);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   const fetchEmployees = async () => {
     try {
       const res = await api.get('/org/employees', { params: { active: true } });
@@ -84,6 +98,9 @@ export default function AdvanceDetailPage() {
         setTransactionNodeId(txNode.id);
         fetchTransitions(txNode.id);
         fetchHistory(txNode.id);
+        if (txNode.ApprovalTree?.id || txNode.ApprovalTreeID) {
+          fetchBudgetPeriods(txNode.ApprovalTree?.id || txNode.ApprovalTreeID);
+        }
       } else {
         setStatus('N/A');
       }
@@ -94,6 +111,32 @@ export default function AdvanceDetailPage() {
       setLoading(false);
     }
   };
+
+  const onSave = async () => {
+    try {
+      const values = await form.validateFields();
+      setActionLoading(true);
+      await api.put(`/v1/advance-payment/advances/${id}`, values);
+      message.success('Đã lưu thay đổi Tạm ứng');
+      setIsEditing(false);
+      fetchData();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (err: any) {
+      if (err.errorFields) return;
+      message.error(err.response?.data?.message || 'Có lỗi khi lưu thay đổi');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!loading && advance) {
+      form.setFieldsValue({
+        ...advance,
+        ExpectedClearingDate: advance.ExpectedClearingDate ? dayjs(advance.ExpectedClearingDate).format('YYYY-MM-DD') : undefined
+      });
+    }
+  }, [loading, advance, form]);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleRefundSubmit = async (values: any) => {
@@ -163,7 +206,16 @@ export default function AdvanceDetailPage() {
           Chi tiết: <span className="text-blue-600 font-bold">{advance?.TransactionNode?.TransactionSEQ || 'Phiếu Tạm ứng'}</span>
         </h1>
         <Space>
-          {availableTransitions.map(t => (
+          {(advance?.StatusPropertiesJSON?.editable === true || advance?.StatusPropertiesJSON?.editable === 'true') && !isEditing && (
+            <Button type="default" onClick={() => setIsEditing(true)}>Sửa</Button>
+          )}
+          {isEditing && (
+            <>
+              <Button onClick={() => { setIsEditing(false); form.setFieldsValue(advance); }}>Hủy</Button>
+              <Button type="primary" loading={actionLoading} onClick={onSave}>Lưu</Button>
+            </>
+          )}
+          {!isEditing && availableTransitions.map(t => (
             <Button 
               key={t.id} 
               type="primary" 
@@ -173,18 +225,21 @@ export default function AdvanceDetailPage() {
               {t.TransitionName}
             </Button>
           ))}
-          {transactionNodeId && (
+          {!isEditing && transactionNodeId && (
             <Button onClick={() => setIsWfOpen(true)}>Sơ đồ Quy trình</Button>
           )}
-          {Number(advance?.RemainingClearingAmount) > 0 && status === 'APPROVED' && (
+          {!isEditing && Number(advance?.RemainingClearingAmount) > 0 && status === 'APPROVED' && (
             <Button danger onClick={() => setIsRefundModalOpen(true)}>Thu hồi tiền thừa</Button>
           )}
-          <Button onClick={() => router.push('/advance-payment/advance')}>Quay lại</Button>
+          {!isEditing && (
+            <Button onClick={() => router.push('/advance-payment/advance')}>Quay lại</Button>
+          )}
         </Space>
       </div>
 
       <Row gutter={24}>
         <Col span={16}>
+          <Form form={form} layout="vertical" disabled={!isEditing}>
           <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden mb-6">
             <div className="px-5 py-3 border-b border-gray-200 font-semibold text-gray-800 bg-gray-50/50 text-sm">
               Thông tin chung
@@ -192,9 +247,15 @@ export default function AdvanceDetailPage() {
             <div className="p-5 flex flex-col gap-4">
               <div className="flex flex-col gap-1">
                 <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tiêu đề / Lý do</span>
-                <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                  {advance?.Title || ''}
-                </div>
+                {isEditing ? (
+                  <Form.Item name="Title" rules={[{ required: true, message: 'Nhập tiêu đề / lý do' }]} className="mb-0">
+                    <Input />
+                  </Form.Item>
+                ) : (
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                    {advance?.Title || ''}
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -206,9 +267,21 @@ export default function AdvanceDetailPage() {
                 </div>
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Người đề nghị</span>
-                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                    {advance?.Requester?.EmployeeName || advance?.TransactionNode?.CreatedBy?.FullName || 'N/A'}
-                  </div>
+                  {isEditing ? (
+                    <Form.Item name="RequesterID" rules={[{ required: true }]} className="mb-0">
+                      <Select showSearch optionFilterProp="label" placeholder="Chọn người đề nghị">
+                        {employees.map(e => (
+                          <Select.Option key={e.id} value={e.id} label={e.EmployeeName || e.Name}>
+                            {e.EmployeeName || e.Name}
+                          </Select.Option>
+                        ))}
+                      </Select>
+                    </Form.Item>
+                  ) : (
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                      {advance?.Requester?.EmployeeName || advance?.TransactionNode?.CreatedBy?.FullName || 'N/A'}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -221,47 +294,89 @@ export default function AdvanceDetailPage() {
                 </div>
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Kỳ ngân sách</span>
-                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                    {advance?.BudgetPeriod?.PeriodName || 'Không có'}
-                  </div>
+                  {isEditing ? (
+                    <Form.Item name="BudgetPeriodID" rules={[{ required: true }]} className="mb-0">
+                      <Select showSearch optionFilterProp="label" placeholder="Chọn Kỳ ngân sách">
+                        {budgetPeriods.map(p => (
+                          <Select.Option key={p.id} value={p.id} label={p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}>
+                            {p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}
+                          </Select.Option>
+                        ))}
+                      </Select>
+                    </Form.Item>
+                  ) : (
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                      {advance?.BudgetPeriod?.BudgetPeriodName || 'Không có'}
+                    </div>
+                  )}
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Kế toán</span>
-                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                    {advance?.Accountant?.FullName || 'N/A'}
-                  </div>
+                  {isEditing ? (
+                    <Form.Item name="AccountantID" rules={[{ required: true }]} className="mb-0">
+                      <Select showSearch optionFilterProp="label" placeholder="Chọn kế toán">
+                        {employees.map(e => (
+                          <Select.Option key={e.id} value={e.id} label={e.EmployeeName || e.Name}>
+                            {e.EmployeeName || e.Name}
+                          </Select.Option>
+                        ))}
+                      </Select>
+                    </Form.Item>
+                  ) : (
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                      {advance?.Accountant?.EmployeeName || 'N/A'}
+                    </div>
+                  )}
                 </div>
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Ngày hoàn ứng</span>
-                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                    {advance?.ExpectedClearingDate ? dayjs(advance.ExpectedClearingDate).format('DD/MM/YYYY') : 'N/A'}
-                  </div>
+                  {isEditing ? (
+                    <Form.Item name="ExpectedClearingDate" rules={[{ required: true }]} className="mb-0">
+                      <Input type="date" />
+                    </Form.Item>
+                  ) : (
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                      {advance?.ExpectedClearingDate ? dayjs(advance.ExpectedClearingDate).format('DD/MM/YYYY') : 'N/A'}
+                    </div>
+                  )}
                 </div>
               </div>
 
               <div className="flex flex-col gap-1">
                 <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Diễn giải</span>
-                <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[60px] flex items-start whitespace-pre-wrap">
-                  {advance?.Description || 'Không có'}
-                </div>
+                {isEditing ? (
+                  <Form.Item name="Description" className="mb-0">
+                    <Input.TextArea rows={3} />
+                  </Form.Item>
+                ) : (
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[60px] flex items-start whitespace-pre-wrap">
+                    {advance?.Description || 'Không có'}
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4 pt-2 border-t border-gray-100">
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tổng Tạm ứng</span>
-                  <div>
-                    <div className="text-2xl font-bold text-blue-600 tabular-nums">
-                      {Number(advance?.AdvanceAmount || 0).toLocaleString()} VNĐ
-                    </div>
-                    {Number(advance?.AdvanceAmount || 0) > 0 && (
-                      <div className="text-xs text-gray-500 italic mt-1">
-                        (Bằng chữ: {numberToWords(Number(advance?.AdvanceAmount || 0))} đồng)
+                  {isEditing ? (
+                    <Form.Item name="AdvanceAmount" rules={[{ required: true }]} className="mb-0">
+                      <Input type="number" />
+                    </Form.Item>
+                  ) : (
+                    <div>
+                      <div className="text-2xl font-bold text-blue-600 tabular-nums">
+                        {Number(advance?.AdvanceAmount || 0).toLocaleString()} VNĐ
                       </div>
-                    )}
-                  </div>
+                      {Number(advance?.AdvanceAmount || 0) > 0 && (
+                        <div className="text-xs text-gray-500 italic mt-1">
+                          (Bằng chữ: {numberToWords(Number(advance?.AdvanceAmount || 0))} đồng)
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Dư nợ hiện tại</span>
@@ -272,6 +387,7 @@ export default function AdvanceDetailPage() {
               </div>
             </div>
           </div>
+          </Form>
 
           <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden mb-6">
             <div className="px-5 py-3 border-b border-gray-200 font-semibold text-gray-800 bg-gray-50/50 text-sm">

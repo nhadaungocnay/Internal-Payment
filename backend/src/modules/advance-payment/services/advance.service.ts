@@ -15,6 +15,7 @@ import { BudgetReconcileService } from '../../budget/services/budget-reconcile.s
 import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { AuditLogService } from '../../transaction/services/audit-log.service';
+import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 
 @Injectable()
 export class AdvanceService {
@@ -259,10 +260,86 @@ export class AdvanceService {
       order: { CreatedAt: 'DESC' },
     });
 
+    let statusProperties = null;
+    let isFinal = false;
+    if (data.TransactionNode?.WorkflowID && data.TransactionNode?.StatusID) {
+      const wfs = await this.dataSource.manager.findOne(WorkflowStatus, {
+        where: { id: data.TransactionNode.StatusID },
+      });
+      statusProperties = wfs?.PropertiesJSON;
+      isFinal = wfs?.IsFinal || false;
+    }
+
     return {
       ...data,
+      StatusPropertiesJSON: statusProperties,
+      IsFinal: isFinal,
       AdvancePayments: advancePayments || [],
       AdvanceRefunds: advanceRefunds || [],
     };
+  }
+
+  async update(id: string, payload: any, userId: string) {
+    return this.dataSource.transaction(async (manager) => {
+      const adv = await manager.findOne(AdvanceEntity, {
+        where: { id: id },
+        relations: {
+          TransactionNode: true,
+        },
+      });
+      if (!adv) throw new NotFoundException(`Advance ${id} not found`);
+
+      // Check editable property of the workflow status
+      if (adv.TransactionNode?.WorkflowID && adv.TransactionNode?.StatusID) {
+        const wfs = await manager.findOne(WorkflowStatus, {
+          where: { id: adv.TransactionNode.StatusID },
+        });
+        const editable = wfs?.PropertiesJSON?.editable;
+        if (editable !== true && editable !== 'true') {
+          throw new BadRequestException('Tạm ứng không ở trạng thái cho phép chỉnh sửa');
+        }
+      }
+
+      const { Title, Description, BudgetPeriodID, AdvanceAmount, ExpectedClearingDate, AccountantID, RequesterID } = payload;
+
+      if (BudgetPeriodID) {
+        const bp = await manager.findOne(BudgetPeriod, { where: { id: BudgetPeriodID } });
+        if (!bp) throw new NotFoundException(`BudgetPeriod ${BudgetPeriodID} not found`);
+        adv.BudgetPeriodID = BudgetPeriodID;
+      }
+
+      const oldAdvCopy = { ...adv };
+
+      adv.Title = Title;
+      adv.Description = Description;
+      adv.AdvanceAmount = AdvanceAmount;
+      adv.RemainingClearingAmount = AdvanceAmount;
+      adv.ExpectedClearingDate = ExpectedClearingDate;
+      adv.AccountantID = AccountantID;
+      adv.RequesterID = RequesterID;
+
+      const savedAdv = await manager.save(AdvanceEntity, adv);
+
+      await this.auditLogService.compareAndLog(
+        adv.TransactionNodeID,
+        userId,
+        oldAdvCopy,
+        adv,
+        {
+          entityType: 'Advance',
+          fieldLabels: {
+            Title: 'Tiêu đề / Lý do',
+            Description: 'Diễn giải',
+            AdvanceAmount: 'Số tiền tạm ứng',
+            ExpectedClearingDate: 'Ngày hoàn ứng',
+            AccountantID: 'Kế toán',
+            RequesterID: 'Người đề nghị',
+            BudgetPeriodID: 'Kỳ ngân sách',
+          },
+        },
+      );
+
+      return savedAdv;
+    });
   }
 }

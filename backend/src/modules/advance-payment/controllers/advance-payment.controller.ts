@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Put,
   Body,
   Param,
   Query,
@@ -67,6 +68,18 @@ export class AdvancePaymentController {
   @Get('advances/:id')
   async findOneAdvance(@Param('id') id: string) {
     return this.advanceService.findOne(id);
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Put('advances/:id')
+  async updateAdvance(
+    @Param('id') id: string,
+    @Body() payload: any,
+    @Req() req: any,
+  ) {
+    const userId = req.user?.id || 'system';
+    return this.advanceService.update(id, payload, userId);
   }
 
   @UseGuards(ThrottlerGuard)
