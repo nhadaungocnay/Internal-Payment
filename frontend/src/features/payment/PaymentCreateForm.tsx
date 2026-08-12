@@ -307,14 +307,6 @@ export function PaymentCreateForm() {
               </Form.Item>
             </Col>
 
-            {TypeFields && paymentType !== PaymentType.DIRECT_EXPENSE && (
-              <Col span={24}>
-                <Card type="inner" title="Nguồn gốc" size="small" className="mb-4">
-                  {TypeFields}
-                </Card>
-              </Col>
-            )}
-
             <Col span={12}>
               <Form.Item name="TransactionTypeID" label="Loại chứng từ" rules={[{ required: true }]}>
                 <Select
@@ -346,6 +338,14 @@ export function PaymentCreateForm() {
                 />
               </Form.Item>
             </Col>
+
+            {TypeFields && paymentType !== PaymentType.DIRECT_EXPENSE && (
+              <Col span={24}>
+                <Card type="inner" title="Nguồn gốc" size="small" className="mb-4">
+                  {TypeFields}
+                </Card>
+              </Col>
+            )}
 
             <Col span={12}>
               <Form.Item name="ApprovalTreeID" label="Cây phê duyệt" rules={[{ required: true }]}>
