@@ -13,10 +13,10 @@ export function numberToWords(number: number | string): string {
   let blockCount = 0;
 
   while (str.length > 0) {
-    let chunk = str.slice(-3);
+    const chunk = str.slice(-3);
     str = str.slice(0, -3);
 
-    let chunkText = readChunk(chunk, str.length > 0);
+    const chunkText = readChunk(chunk, str.length > 0);
     if (chunkText) {
       result = chunkText + (blocks[blockCount] || '') + ' ' + result;
     }

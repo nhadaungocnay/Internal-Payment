@@ -52,7 +52,19 @@ const makeIdempotencyKey = () =>
  * Renders the fields depending on the selected PaymentType (requirement §3B).
  * Supports Quick Action: `?type=..&requestId=..` / `?advanceId=..` auto-fill.
  */
-export function PaymentCreateForm() {
+export function PaymentCreateForm({
+  isEditMode = false,
+  paymentId,
+  initialData,
+  onCancel,
+  onSuccess,
+}: {
+  isEditMode?: boolean;
+  paymentId?: string;
+  initialData?: any;
+  onCancel?: () => void;
+  onSuccess?: () => void;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -118,6 +130,49 @@ export function PaymentCreateForm() {
     }
   };
 
+  const onApprovalTreeChange = async (treeId: string) => {
+    form.setFieldsValue({ BudgetPeriodID: undefined });
+    setBudgetPeriods([]);
+    
+    const selectedTree = approvalTrees.find(t => t.id === treeId) as any;
+    if (selectedTree?.PaymentAccountantID) {
+      form.setFieldsValue({ AccountantID: selectedTree.PaymentAccountantID });
+    }
+
+    if (!treeId) return;
+    try {
+      const res = await api.get(`/v1/budgets/periods?active=true&approvalTreeId=${treeId}`);
+      setBudgetPeriods(res.data);
+    } catch {
+      message.error('Lỗi khi tải danh sách ngân sách cho cây phê duyệt này');
+    }
+  };
+
+  // ---- Map Initial Data for Edit Mode ----
+  useEffect(() => {
+    if (isEditMode && initialData) {
+      form.setFieldsValue({
+        Title: initialData.Title,
+        TransactionTypeID: initialData.TransactionNode?.TransactionTypeID,
+        ApprovalTreeID: initialData.TransactionNode?.ApprovalTreeID,
+        RequesterID: initialData.RequesterID,
+        AccountantID: initialData.AccountantID,
+        BudgetPeriodID: initialData.BudgetPeriodID,
+        Description: initialData.Description,
+        IsAdvanceClearing: initialData.AdvanceClearingTransaction,
+        Details: initialData.Details?.length ? initialData.Details : [{}],
+        // Note: Currently backend might not return PaymentRequests in detail API without explicit relation,
+        // Assuming we rely on initialData being complete or falling back
+      });
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPaymentType(initialData.PaymentType);
+      if (initialData.TransactionNode?.ApprovalTreeID) {
+        onApprovalTreeChange(initialData.TransactionNode.ApprovalTreeID);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditMode, initialData, form]);
+
   const requesterId = Form.useWatch('RequesterID', form);
 
   // ---- BUGFIX: Auto-clear Advances when requesterId changes ----
@@ -173,6 +228,7 @@ export function PaymentCreateForm() {
     } else {
       setOpenAdvances([]);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedTxType, isAdvanceClearing, requesterId, form]);
 
   // ---- Quick Action auto-fill ----
@@ -211,23 +267,7 @@ export function PaymentCreateForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const onApprovalTreeChange = async (treeId: string) => {
-    form.setFieldsValue({ BudgetPeriodID: undefined });
-    setBudgetPeriods([]);
-    
-    const selectedTree = approvalTrees.find(t => t.id === treeId) as any;
-    if (selectedTree?.PaymentAccountantID) {
-      form.setFieldsValue({ AccountantID: selectedTree.PaymentAccountantID });
-    }
-
-    if (!treeId) return;
-    try {
-      const res = await api.get(`/v1/budgets/periods?active=true&approvalTreeId=${treeId}`);
-      setBudgetPeriods(res.data);
-    } catch {
-      message.error('Lỗi khi tải danh sách ngân sách cho cây phê duyệt này');
-    }
-  };
+  // (onApprovalTreeChange moved up)
 
   const onSave = async (submit: boolean) => {
     try {
@@ -261,22 +301,28 @@ export function PaymentCreateForm() {
           : {}),
       };
 
-      const res = await api.post('/v1/payments', payload, {
-        headers: { 'Idempotency-Key': idempotencyKeyRef.current || makeIdempotencyKey() },
-      });
-      const createdId = res.data?.data?.id;
+      let res;
+      if (isEditMode && paymentId) {
+         res = await api.put(`/v1/payments/${paymentId}`, payload);
+      } else {
+         res = await api.post('/v1/payments', payload, {
+           headers: { 'Idempotency-Key': idempotencyKeyRef.current || makeIdempotencyKey() },
+         });
+      }
+      const createdId = res.data?.data?.id || paymentId;
 
       if (submit && createdId) {
         await api.post(`/v1/payments/${createdId}/submit`, {
           transitionId: 'submit',
           comment: 'Trình duyệt thanh toán',
         });
-        message.success('Đã lưu và trình duyệt Thanh toán thành công');
+        message.success(isEditMode ? 'Đã lưu và trình duyệt thành công' : 'Đã lưu và trình duyệt Thanh toán thành công');
       } else {
-        message.success('Đã lưu nháp Thanh toán thành công');
+        message.success(isEditMode ? 'Cập nhật thành công' : 'Đã lưu nháp Thanh toán thành công');
       }
 
-      if (createdId) router.push(`/advance-payment/payment/${createdId}`);
+      if (onSuccess) onSuccess();
+      else if (createdId) router.push(`/advance-payment/payment/${createdId}`);
       else router.push('/advance-payment/payment');
     } catch (err) {
       const e = err as {
@@ -306,15 +352,17 @@ export function PaymentCreateForm() {
   }, [paymentType, requests, openAdvances]);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-120px)] max-w-7xl mx-auto overflow-hidden">
-      <div className="flex items-center justify-between mb-4 flex-shrink-0">
-        <Space>
-          <Button icon={<ArrowLeftOutlined />} onClick={() => router.push('/advance-payment/payment')} />
-          <h1 className="text-2xl font-semibold">Tạo mới Phiếu Thanh toán</h1>
-        </Space>
-      </div>
+    <div className={!isEditMode ? "flex flex-col h-[calc(100vh-120px)] max-w-7xl mx-auto overflow-hidden" : ""}>
+      {!isEditMode && (
+        <div className="flex items-center justify-between mb-4 flex-shrink-0">
+          <Space>
+            <Button icon={<ArrowLeftOutlined />} onClick={() => router.push('/advance-payment/payment')} />
+            <h1 className="text-2xl font-semibold">Tạo mới Phiếu Thanh toán</h1>
+          </Space>
+        </div>
+      )}
 
-      <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar pb-4">
+      <div className={!isEditMode ? "flex-1 overflow-y-auto pr-2 custom-scrollbar pb-4" : "pb-4"}>
         <Form
           form={form}
           layout="vertical"
@@ -433,9 +481,16 @@ export function PaymentCreateForm() {
       </div>
 
       {/* Fixed Bottom Actions Bar */}
-      <div className="flex justify-end items-center border-t pt-4 bg-[#f8fafc] flex-shrink-0 pr-2">
+      <div className={`flex justify-end items-center border-t pt-4 ${!isEditMode ? 'bg-[#f8fafc]' : ''} flex-shrink-0 pr-2`}>
         <Space>
-          <Button onClick={() => router.push('/advance-payment/payment')}>Hủy</Button>
+          <Button onClick={() => { if (onCancel) onCancel(); else router.push('/advance-payment/payment'); }}>Hủy</Button>
+          <Button
+            type="default"
+            onClick={() => onSave(false)}
+            loading={loading}
+          >
+            Lưu nháp
+          </Button>
           <Button
             type="primary"
             icon={<SendOutlined />}

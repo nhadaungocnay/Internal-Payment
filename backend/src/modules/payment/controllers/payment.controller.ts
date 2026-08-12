@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Put,
   Body,
   Param,
   Query,
@@ -10,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { PaymentService } from '../services/payment.service';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
+import { UpdatePaymentDto } from '../dto/update-payment.dto';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
 
@@ -42,6 +44,18 @@ export class PaymentController {
   async findOne(@Param('id') id: string, @Req() req: any) {
     const data = await this.paymentService.findOne(id, req.user);
     return { statusCode: 200, data };
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Put(':id')
+  async update(
+    @Param('id') id: string,
+    @Body() payload: UpdatePaymentDto,
+    @Req() req: any,
+  ) {
+    const data = await this.paymentService.update(id, payload, req.user);
+    return { statusCode: 200, message: 'Cập nhật thành công', data };
   }
 
   @UseGuards(ThrottlerGuard)

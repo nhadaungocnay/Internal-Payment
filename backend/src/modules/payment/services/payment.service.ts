@@ -22,6 +22,7 @@ import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
+import { UpdatePaymentDto } from '../dto/update-payment.dto';
 
 @Injectable()
 export class PaymentService {
@@ -185,6 +186,103 @@ export class PaymentService {
       }
 
       return savedPayment;
+    });
+  }
+
+  async update(id: string, payload: UpdatePaymentDto, user: any) {
+    const userId = user?.id || user?.userId || 'system';
+
+    return this.dataSource.transaction(async (manager) => {
+      // Find the payment
+      const pmt = await manager.findOne(PaymentEntity, {
+        where: { id },
+        relations: { TransactionNode: { WorkflowStatusNode: { Status: { Category: true } } } },
+      });
+      if (!pmt) throw new NotFoundException(`Payment ${id} không tồn tại`);
+
+      // Check edit permissions (usually DRAFT or REJECTED)
+      const txNode: any = pmt.TransactionNode;
+      const categoryCode = txNode?.WorkflowStatusNode?.Status?.Category?.Code;
+      if (categoryCode !== 'DRAFT' && categoryCode !== 'REJECTED') {
+        const editable = txNode?.WorkflowStatusNode?.Status?.PropertiesJSON?.editable;
+        if (editable !== true && editable !== 'true') {
+           throw new ForbiddenException('Phiếu thanh toán không ở trạng thái cho phép chỉnh sửa');
+        }
+      }
+
+      let totalAmount = Number(pmt.TotalAmount);
+
+      // Update details if provided
+      if (payload.Details && payload.Details.length > 0) {
+        totalAmount = 0;
+        await manager.delete(PaymentDetail, { PaymentID: pmt.id });
+
+        for (const d of payload.Details) {
+          const empAmt = Number(d.EmployeeAmount) || 0;
+          const accAmt = d.AccountantAmount !== undefined ? Number(d.AccountantAmount) || empAmt : empAmt;
+          if (empAmt <= 0) {
+            throw new BadRequestException('Chi tiết thanh toán phải có số tiền lớn hơn 0');
+          }
+          totalAmount += empAmt;
+          await manager.save(PaymentDetail, manager.create(PaymentDetail, {
+            PaymentID: pmt.id,
+            ExpenseID: d.ExpenseID ? d.ExpenseID : undefined,
+            Description: d.Description ? d.Description : undefined,
+            EmployeeAmount: empAmt,
+            AccountantAmount: accAmt,
+          }));
+        }
+        pmt.TotalAmount = totalAmount;
+        pmt.AccountantTotalAmount = totalAmount;
+      }
+
+      // Update PaymentRequests if Requests or Advances provided
+      if (payload.Requests || payload.Advances) {
+         await manager.delete(PaymentRequests, { PaymentID: pmt.id });
+         const dummyPayload = {
+           PaymentType: payload.PaymentType || pmt.PaymentType,
+           Requests: payload.Requests || [],
+           Advances: payload.Advances || []
+         } as CreatePaymentDto;
+         await this.saveLinks(manager, pmt, dummyPayload, totalAmount);
+      }
+
+      // Update base fields
+      if (payload.Title !== undefined) pmt.Title = payload.Title;
+      if (payload.AccountantID !== undefined) pmt.AccountantID = (payload.AccountantID ? sanitizeUuid(payload.AccountantID) : null) as any;
+      if (payload.RequesterID !== undefined) pmt.RequesterID = (payload.RequesterID ? sanitizeUuid(payload.RequesterID) : null) as any;
+      if (payload.BudgetPeriodID !== undefined) pmt.BudgetPeriodID = (payload.BudgetPeriodID ? sanitizeUuid(payload.BudgetPeriodID) : null) as any;
+      if (payload.PaymentType !== undefined) pmt.PaymentType = payload.PaymentType;
+
+      // Re-save Payment
+      const savedPmt = await manager.save(PaymentEntity, pmt);
+      
+      // Update Title in TransactionNode
+      if (payload.Title !== undefined) {
+         await manager.update('Transaction', { id: txNode.id }, { Title: payload.Title });
+      }
+
+      // Audit Log
+      try {
+        await this.auditLogService.compareAndLog(
+          txNode.id,
+          userId,
+          null,
+          savedPmt,
+          {
+            entityType: 'Payment',
+            fieldLabels: {
+              Title: 'Tiêu đề / Lý do',
+              TotalAmount: 'Tổng tiền',
+            },
+          },
+          [{ field: 'Hành động', oldValue: null, newValue: 'Cập nhật Phiếu thanh toán' }]
+        );
+      } catch (e) {
+        this.logger.warn(`AuditLog compareAndLog failed: ${(e as Error).message}`);
+      }
+
+      return savedPmt;
     });
   }
 

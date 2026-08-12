@@ -16,6 +16,7 @@ import api from '@/lib/axios';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
+import { PaymentCreateForm } from '@/features/payment/PaymentCreateForm';
 
 export default function PaymentDetailPage() {
   const [form] = Form.useForm();
@@ -25,6 +26,7 @@ export default function PaymentDetailPage() {
 
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [payment, setPayment] = useState<any>(null);
   const [status, setStatus] = useState<string>('');
   const [availableTransitions, setAvailableTransitions] = useState<any[]>([]);
@@ -110,7 +112,13 @@ export default function PaymentDetailPage() {
           {status !== 'N/A' && !['APPROVED', 'DRAFT', 'PENDING', 'REJECTED'].includes(status) && <Tag color="purple">{status}</Tag>}
         </h1>
         <Space>
-          {availableTransitions.map(t => (
+          {(payment?.TransactionNode?.WorkflowStatusNode?.Status?.PropertiesJSON?.editable === true || 
+            payment?.TransactionNode?.WorkflowStatusNode?.Status?.PropertiesJSON?.editable === 'true' || 
+            status === 'DRAFT' || 
+            status === 'REJECTED') && !isEditing && (
+            <Button type="default" onClick={() => setIsEditing(true)}>Sửa</Button>
+          )}
+          {!isEditing && availableTransitions.map(t => (
             <Button
               key={t.id}
               type="primary"
@@ -127,6 +135,17 @@ export default function PaymentDetailPage() {
         </Space>
       </div>
 
+      {isEditing ? (
+        <div className="mt-4">
+          <PaymentCreateForm 
+            isEditMode={true} 
+            paymentId={id}
+            initialData={payment} 
+            onCancel={() => setIsEditing(false)}
+            onSuccess={() => { setIsEditing(false); fetchData(); }} 
+          />
+        </div>
+      ) : (
       <Row gutter={24}>
         <Col span={16}>
           <Form form={form} layout="vertical" disabled={true}>
@@ -267,6 +286,7 @@ export default function PaymentDetailPage() {
           )}
         </Col>
       </Row>
+      )}
 
       <WorkflowProcessModal
         open={isWfOpen}
