@@ -222,6 +222,7 @@ export function PaymentCreateForm() {
         RequesterID: values.RequesterID,
         AccountantID: values.AccountantID,
         BudgetPeriodID: values.BudgetPeriodID,
+        Description: values.Description,
         Details: details,
         ...(values.RequestID ? { RequestID: values.RequestID } : {}),
         ...(Array.isArray(values.Requests) && values.Requests.length
@@ -300,6 +301,20 @@ export function PaymentCreateForm() {
               <Input />
             </Form.Item>
 
+            <Col span={24}>
+              <Form.Item name="Title" label="Tiêu đề" rules={[{ required: true }]}>
+                <Input placeholder="Vd: Thanh toán tiền mua thiết bị..." />
+              </Form.Item>
+            </Col>
+
+            {TypeFields && paymentType !== PaymentType.DIRECT_EXPENSE && (
+              <Col span={24}>
+                <Card type="inner" title="Nguồn gốc" size="small" className="mb-4">
+                  {TypeFields}
+                </Card>
+              </Col>
+            )}
+
             <Col span={12}>
               <Form.Item name="TransactionTypeID" label="Loại chứng từ" rules={[{ required: true }]}>
                 <Select
@@ -319,18 +334,19 @@ export function PaymentCreateForm() {
               )}
             </Col>
             <Col span={12}>
-              <Form.Item name="Title" label="Tiêu đề / Lý do thanh toán" rules={[{ required: true }]}>
-                <Input placeholder="Vd: Thanh toán tiền mua thiết bị..." />
+              <Form.Item name="RequesterID" label="Người đề nghị">
+                <Select
+                  showSearch
+                  optionFilterProp="label"
+                  placeholder="Chọn người đề nghị"
+                  options={employees.map((e) => ({
+                    value: e.id,
+                    label: e.EmployeeName || e.Name,
+                  }))}
+                />
               </Form.Item>
             </Col>
 
-            {TypeFields && paymentType !== PaymentType.DIRECT_EXPENSE && (
-              <Col span={24}>
-                <Card type="inner" title="Nguồn gốc" size="small" className="mb-4">
-                  {TypeFields}
-                </Card>
-              </Col>
-            )}
             <Col span={12}>
               <Form.Item name="ApprovalTreeID" label="Cây phê duyệt" rules={[{ required: true }]}>
                 <Select
@@ -358,19 +374,7 @@ export function PaymentCreateForm() {
                 />
               </Form.Item>
             </Col>
-            <Col span={12}>
-              <Form.Item name="RequesterID" label="Người đề nghị">
-                <Select
-                  showSearch
-                  optionFilterProp="label"
-                  placeholder="Chọn người đề nghị"
-                  options={employees.map((e) => ({
-                    value: e.id,
-                    label: e.EmployeeName || e.Name,
-                  }))}
-                />
-              </Form.Item>
-            </Col>
+
             <Col span={12}>
               <Form.Item name="AccountantID" label="Kế toán thanh toán">
                 <Select
@@ -382,6 +386,13 @@ export function PaymentCreateForm() {
                     label: e.EmployeeName || e.Name,
                   }))}
                 />
+              </Form.Item>
+            </Col>
+            <Col span={12}></Col>
+
+            <Col span={24}>
+              <Form.Item name="Description" label="Diễn giải">
+                <Input.TextArea rows={3} placeholder="Nhập diễn giải thanh toán..." />
               </Form.Item>
             </Col>
           </Row>
