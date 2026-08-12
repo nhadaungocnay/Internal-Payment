@@ -16,6 +16,8 @@ describe('AdvanceService', () => {
   let mockTransactionService: any;
   let mockDataSource: any;
   let mockManager: any;
+  let mockQueryBuilder: any;
+  let mockRepo: any;
 
   beforeEach(async () => {
     mockTransactionService = {
@@ -34,10 +36,23 @@ describe('AdvanceService', () => {
       }),
     };
 
+    mockQueryBuilder = {
+      leftJoinAndSelect: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      skip: jest.fn().mockReturnThis(),
+      take: jest.fn().mockReturnThis(),
+      getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
+    };
+
+    mockRepo = {
+      createQueryBuilder: jest.fn().mockReturnValue(mockQueryBuilder),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AdvanceService,
-        { provide: getRepositoryToken(AdvanceEntity), useValue: {} },
+        { provide: getRepositoryToken(AdvanceEntity), useValue: mockRepo },
         { provide: TransactionService, useValue: mockTransactionService },
         { provide: BudgetService, useValue: {} },
         { provide: BudgetReconcileService, useValue: {} },
@@ -90,5 +105,20 @@ describe('AdvanceService', () => {
     await expect(service.create(payload, 'user-1')).rejects.toThrow(
       NotFoundException,
     );
+  });
+
+  describe('findAll', () => {
+    it('should query without requesterId filter if not provided', async () => {
+      await service.findAll({});
+      expect(mockRepo.createQueryBuilder).toHaveBeenCalledWith('adv');
+      expect(mockQueryBuilder.andWhere).not.toHaveBeenCalledWith('adv.RequesterID = :requesterId', expect.anything());
+    });
+
+    it('should query with requesterId filter if provided', async () => {
+      const requesterId = 'some-requester-uuid';
+      await service.findAll({ requesterId });
+      expect(mockRepo.createQueryBuilder).toHaveBeenCalledWith('adv');
+      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith('adv.RequesterID = :requesterId', { requesterId });
+    });
   });
 });

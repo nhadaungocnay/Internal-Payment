@@ -172,6 +172,10 @@ export class AdvanceService {
       qb.andWhere('adv.RemainingClearingAmount > 0');
     }
 
+    if (query.requesterId) {
+      qb.andWhere('adv.RequesterID = :requesterId', { requesterId: query.requesterId });
+    }
+
     const page = query.page ? parseInt(query.page) : 1;
     const limit = query.limit ? parseInt(query.limit) : 10;
     qb.skip((page - 1) * limit).take(limit);
@@ -254,7 +258,10 @@ export class AdvanceService {
     const data = await this.advanceRepo.findOne({
       where: { id: id },
       relations: {
-        BudgetPeriod: true,
+        BudgetPeriod: {
+          Budget: true,
+          Period: true,
+        },
         Accountant: true,
         Requester: true,
         TransactionNode: {

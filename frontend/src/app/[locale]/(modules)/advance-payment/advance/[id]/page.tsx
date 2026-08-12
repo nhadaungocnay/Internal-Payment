@@ -306,7 +306,7 @@ export default function AdvanceDetailPage() {
                     </Form.Item>
                   ) : (
                     <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                      {advance?.BudgetPeriod?.BudgetPeriodName || 'Không có'}
+                      {advance?.BudgetPeriod?.BudgetPeriodName || (advance?.BudgetPeriod?.Period?.PeriodName ? `${advance.BudgetPeriod.Period.PeriodName} - ${advance.BudgetPeriod.Budget?.BudgetName || ''}` : advance?.BudgetPeriod?.Budget?.BudgetName) || 'Không có'}
                     </div>
                   )}
                 </div>

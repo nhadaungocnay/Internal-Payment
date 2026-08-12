@@ -107,9 +107,16 @@ export function PaymentCreateForm() {
     }
   };
 
-  const fetchUnclearedAdvances = async () => {
+  const requesterId = Form.useWatch('RequesterID', form);
+
+  const fetchUnclearedAdvances = async (rId?: string) => {
+    const filterRequesterId = rId || requesterId;
+    if (!filterRequesterId) {
+      setOpenAdvances([]);
+      return;
+    }
     try {
-      const res = await api.get('/v1/advance-payment/advances?uncleared=true&limit=50');
+      const res = await api.get(`/v1/advance-payment/advances?uncleared=true&requesterId=${filterRequesterId}&limit=50`);
       setOpenAdvances(res.data?.data || res.data || []);
     } catch (e) {
       console.error(e);
@@ -140,9 +147,11 @@ export function PaymentCreateForm() {
     form.setFieldsValue({ PaymentType: computedType });
 
     if (computedType === PaymentType.ADVANCE_CLEARING) {
-      void fetchUnclearedAdvances();
+      void fetchUnclearedAdvances(requesterId);
+    } else {
+      setOpenAdvances([]);
     }
-  }, [selectedTxType, isAdvanceClearing, form]);
+  }, [selectedTxType, isAdvanceClearing, requesterId, form]);
 
   // ---- Quick Action auto-fill ----
   useEffect(() => {
