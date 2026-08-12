@@ -8,9 +8,13 @@ import {
   IsEnum,
   IsNumber,
   Min,
+  Matches,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { PaymentType } from '../../../entities/advance-payment/Payment.entity';
+
+const UUID_REGEX = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
 
 export class CreatePaymentDetailDto {
   @IsOptional()
@@ -63,24 +67,33 @@ export class CreatePaymentDto {
   @IsNotEmpty()
   Title: string;
 
-  @IsString()
-  @IsNotEmpty()
+  @Matches(UUID_REGEX, {
+    message: 'TransactionTypeID must be a valid UUID format (8-4-4-4-12 hex format)',
+  })
   TransactionTypeID: string;
 
   @IsOptional()
-  @IsString()
+  @Matches(UUID_REGEX, {
+    message: 'ApprovalTreeID must be a valid UUID format (8-4-4-4-12 hex format)',
+  })
   ApprovalTreeID?: string;
 
   @IsOptional()
-  @IsString()
+  @Matches(UUID_REGEX, {
+    message: 'RequesterID must be a valid UUID format (8-4-4-4-12 hex format)',
+  })
   RequesterID?: string;
 
   @IsOptional()
-  @IsString()
+  @Matches(UUID_REGEX, {
+    message: 'AccountantID must be a valid UUID format (8-4-4-4-12 hex format)',
+  })
   AccountantID?: string;
 
   @IsOptional()
-  @IsString()
+  @Matches(UUID_REGEX, {
+    message: 'RequestID must be a valid UUID format (8-4-4-4-12 hex format)',
+  })
   RequestID?: string;
 
   @IsOptional()
@@ -96,8 +109,11 @@ export class CreatePaymentDto {
   Advances?: CreatePaymentAdvanceDto[];
 
   @IsOptional()
-  @IsString()
+  @Matches(UUID_REGEX, {
+    message: 'BudgetPeriodID must be a valid UUID format (8-4-4-4-12 hex format)',
+  })
   BudgetPeriodID?: string;
+
 
   @IsOptional()
   @IsArray()
