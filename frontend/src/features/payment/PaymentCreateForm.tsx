@@ -13,6 +13,7 @@ import Space from 'antd/es/space';
 import message from 'antd/es/message';
 import { SendOutlined, ArrowLeftOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
+import { useAuthStore } from '@/store/useAuthStore';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { PaymentType, DocumentOption, BudgetPeriodOption } from './types';
 import { DetailsEditor } from './components/DetailsEditor';
@@ -57,6 +58,7 @@ export function PaymentCreateForm() {
 
   const initialType = (searchParams?.get('type') as PaymentType) || undefined;
   const [form] = Form.useForm();
+  const user = useAuthStore(state => state.user);
 
   const [paymentType, setPaymentType] = useState<PaymentType | undefined>(initialType);
   const [txTypes, setTxTypes] = useState<TxTypeOption[]>([]);
@@ -68,6 +70,15 @@ export function PaymentCreateForm() {
   const [expenses, setExpenses] = useState<{ id: string; ExpenseName?: string; Name?: string }[]>([]);
 
   const [loading, setLoading] = useState(false);
+
+  // ---- Auto-fill RequesterID ----
+  useEffect(() => {
+    if (!form.getFieldValue('RequesterID') && user?.employeeId && employees.length > 0) {
+      if (employees.some(e => e.id === user.employeeId)) {
+        form.setFieldsValue({ RequesterID: user.employeeId });
+      }
+    }
+  }, [user, employees, form]);
 
   // Generated once on mount; reused across retries so a double-click on Save
   // after a network failure does not create two payments.
@@ -192,6 +203,12 @@ export function PaymentCreateForm() {
   const onApprovalTreeChange = async (treeId: string) => {
     form.setFieldsValue({ BudgetPeriodID: undefined });
     setBudgetPeriods([]);
+    
+    const selectedTree = approvalTrees.find(t => t.id === treeId) as any;
+    if (selectedTree?.PaymentAccountantID) {
+      form.setFieldsValue({ AccountantID: selectedTree.PaymentAccountantID });
+    }
+
     if (!treeId) return;
     try {
       const res = await api.get(`/v1/budgets/periods?active=true&approvalTreeId=${treeId}`);
