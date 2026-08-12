@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Form from 'antd/es/form';
+import Input from 'antd/es/input';
 import Card from 'antd/es/card';
 import Button from 'antd/es/button';
 import message from 'antd/es/message';
@@ -16,6 +18,7 @@ import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 
 export default function PaymentDetailPage() {
+  const [form] = Form.useForm();
   const router = useRouter();
   const params = useParams();
   const id = params?.id as string;
@@ -43,6 +46,7 @@ export default function PaymentDetailPage() {
       const dataRes = await api.get(`/v1/advance-payment/payments/${id}`);
       const pmData = dataRes.data;
       setPayment(pmData);
+      form.setFieldsValue(pmData);
       
       const txNode = pmData.TransactionNode;
       if (txNode) {
@@ -125,94 +129,80 @@ export default function PaymentDetailPage() {
 
       <Row gutter={24}>
         <Col span={16}>
-          <div className="flex flex-col gap-6">
-            <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden mb-6">
-              <div className="px-5 py-3 border-b border-gray-200 font-semibold text-gray-800 bg-gray-50/50 text-sm">
-                Thông tin chung
-              </div>
-              <div className="p-5 flex flex-col gap-4">
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tiêu đề / Lý do</span>
-                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                    {payment?.Title || 'N/A'}
-                  </div>
-                </div>
+          <Form form={form} layout="vertical" disabled={true}>
+            <Card title="Thông tin chung" className="mb-6 shadow-sm">
+              <Row gutter={16}>
+                <Col span={24}>
+                  <Form.Item name="Title" label="Tiêu đề / Lý do">
+                    <Input />
+                  </Form.Item>
+                </Col>
                 
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="flex flex-col gap-1">
-                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tổng đề nghị (NV)</span>
-                    <div className="text-xl font-bold text-gray-700 min-h-[38px] flex items-center">
-                      {Number(payment?.TotalAmount || 0).toLocaleString()} VNĐ
-                    </div>
-                  </div>
-                  
-                  <div className="flex flex-col gap-1">
-                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tổng Kế toán duyệt</span>
-                    <div className="text-xl font-bold text-blue-600 min-h-[38px] flex items-center">
-                      {Number(payment?.AccountantTotalAmount || 0).toLocaleString()} VNĐ
-                    </div>
-                  </div>
-                  
-                  <div className="flex flex-col gap-1">
-                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Đã cấn trừ tạm ứng</span>
-                    <div className="text-xl font-bold text-purple-600 min-h-[38px] flex items-center">
-                      {payment?.AdvanceClearingTransaction ? 'CÓ' : 'KHÔNG'}
-                    </div>
-                  </div>
-                </div>
+                <Col span={12}>
+                  <Form.Item label="Cây phê duyệt">
+                    <Input value={payment?.TransactionNode?.ApprovalTree?.TreeName || 'N/A'} disabled />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item label="Kỳ ngân sách">
+                    <Input 
+                      value={payment?.BudgetPeriod?.BudgetPeriodName || (payment?.BudgetPeriod?.Period?.PeriodName ? `${payment.BudgetPeriod.Period.PeriodName} - ${payment.BudgetPeriod.Budget?.BudgetName || ''}` : payment?.BudgetPeriod?.Budget?.BudgetName) || 'Không có'} 
+                      disabled 
+                    />
+                  </Form.Item>
+                </Col>
                 
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tờ trình tham chiếu</span>
-                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                    {payment?.Request ? `${payment.Request.TransactionNode?.TransactionSEQ} - ${payment.Request.Title}` : 'N/A'}
-                  </div>
-                </div>
+                <Col span={12}>
+                  <Form.Item label="Người đề nghị">
+                    <Input value={payment?.Requester?.EmployeeName || 'N/A'} disabled />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item label="Kế toán thanh toán">
+                    <Input value={payment?.Accountant?.EmployeeName || 'N/A'} disabled />
+                  </Form.Item>
+                </Col>
                 
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="flex flex-col gap-1">
-                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Loại chứng từ</span>
-                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                      {payment?.TransactionNode?.TransactionType?.TransactionTypeName || 'N/A'}
-                    </div>
-                  </div>
-                  
-                  <div className="flex flex-col gap-1">
-                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Người đề nghị</span>
-                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                      {payment?.Requester?.EmployeeName || 'N/A'}
-                    </div>
-                  </div>
-                  
-                  <div className="flex flex-col gap-1">
-                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Kế toán thanh toán</span>
-                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                      {payment?.Accountant?.EmployeeName || 'N/A'}
-                    </div>
-                  </div>
-                </div>
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-1">
-                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Cây phê duyệt</span>
-                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                      {payment?.TransactionNode?.ApprovalTree?.TreeName || 'N/A'}
-                    </div>
-                  </div>
-                  
-                  <div className="flex flex-col gap-1">
-                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Kỳ ngân sách</span>
-                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                      {payment?.BudgetPeriod?.BudgetPeriodName || (payment?.BudgetPeriod?.Period?.PeriodName ? `${payment.BudgetPeriod.Period.PeriodName} - ${payment.BudgetPeriod.Budget?.BudgetName || ''}` : payment?.BudgetPeriod?.Budget?.BudgetName) || 'Không có'}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+                <Col span={12}>
+                  <Form.Item label="Loại chứng từ">
+                    <Input value={payment?.TransactionNode?.TransactionType?.TransactionTypeName || 'N/A'} disabled />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item label="Tờ trình tham chiếu">
+                    <Input 
+                      value={payment?.Request ? `${payment.Request.TransactionNode?.TransactionSEQ} - ${payment.Request.Title}` : 'N/A'} 
+                      disabled 
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
 
-            <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden mb-6">
-              <div className="px-5 py-3 border-b border-gray-200 font-semibold text-gray-800 bg-gray-50/50 text-sm">
-                Chi tiết khoản mục chi phí
+              <div className="mt-6 pt-6 border-t border-gray-150 grid grid-cols-3 gap-6">
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tổng đề nghị (NV)</span>
+                  <div className="text-xl font-bold text-gray-700">
+                    {Number(payment?.TotalAmount || 0).toLocaleString()} VNĐ
+                  </div>
+                </div>
+                
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tổng Kế toán duyệt</span>
+                  <div className="text-xl font-bold text-blue-600">
+                    {Number(payment?.AccountantTotalAmount || 0).toLocaleString()} VNĐ
+                  </div>
+                </div>
+                
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Đã cấn trừ tạm ứng</span>
+                  <div className="text-xl font-bold text-purple-650">
+                    {payment?.AdvanceClearingTransaction ? 'CÓ' : 'KHÔNG'}
+                  </div>
+                </div>
               </div>
+            </Card>
+
+            <Card title="Chi tiết khoản mục chi phí" className="shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
@@ -244,8 +234,8 @@ export default function PaymentDetailPage() {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </div>
+            </Card>
+          </Form>
         </Col>
         
         <Col span={8}>
