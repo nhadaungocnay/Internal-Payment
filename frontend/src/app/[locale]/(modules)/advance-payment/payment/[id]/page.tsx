@@ -126,133 +126,125 @@ export default function PaymentDetailPage() {
       <Row gutter={24}>
         <Col span={16}>
           <div className="flex flex-col gap-6">
-            <Card title="Thông tin chung" className="shadow-sm">
-              <Row gutter={[16, 16]}>
-                <Col span={24}>
-                  <div className="flex flex-col gap-1">
-                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tiêu đề / Lý do</span>
-                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                      {payment?.Title || 'N/A'}
-                    </div>
+            <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden mb-6">
+              <div className="px-5 py-3 border-b border-gray-200 font-semibold text-gray-800 bg-gray-50/50 text-sm">
+                Thông tin chung
+              </div>
+              <div className="p-5 flex flex-col gap-4">
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tiêu đề / Lý do</span>
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                    {payment?.Title || 'N/A'}
                   </div>
-                </Col>
+                </div>
                 
-                <Col span={8}>
+                <div className="grid grid-cols-3 gap-4">
                   <div className="flex flex-col gap-1">
                     <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tổng đề nghị (NV)</span>
                     <div className="text-xl font-bold text-gray-700 min-h-[38px] flex items-center">
                       {Number(payment?.TotalAmount || 0).toLocaleString()} VNĐ
                     </div>
                   </div>
-                </Col>
-                
-                <Col span={8}>
+                  
                   <div className="flex flex-col gap-1">
                     <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tổng Kế toán duyệt</span>
                     <div className="text-xl font-bold text-blue-600 min-h-[38px] flex items-center">
                       {Number(payment?.AccountantTotalAmount || 0).toLocaleString()} VNĐ
                     </div>
                   </div>
-                </Col>
-                
-                <Col span={8}>
+                  
                   <div className="flex flex-col gap-1">
                     <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Đã cấn trừ tạm ứng</span>
                     <div className="text-xl font-bold text-purple-600 min-h-[38px] flex items-center">
                       {payment?.AdvanceClearingTransaction ? 'CÓ' : 'KHÔNG'}
                     </div>
                   </div>
-                </Col>
+                </div>
                 
-                <Col span={24}>
-                  <div className="flex flex-col gap-1">
-                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tờ trình tham chiếu</span>
-                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                      {payment?.Request ? `${payment.Request.TransactionNode?.TransactionSEQ} - ${payment.Request.Title}` : 'N/A'}
-                    </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tờ trình tham chiếu</span>
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                    {payment?.Request ? `${payment.Request.TransactionNode?.TransactionSEQ} - ${payment.Request.Title}` : 'N/A'}
                   </div>
-                </Col>
+                </div>
                 
-                <Col span={8}>
+                <div className="grid grid-cols-3 gap-4">
                   <div className="flex flex-col gap-1">
                     <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Loại chứng từ</span>
                     <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
                       {payment?.TransactionNode?.TransactionType?.TransactionTypeName || 'N/A'}
                     </div>
                   </div>
-                </Col>
-                
-                <Col span={8}>
+                  
                   <div className="flex flex-col gap-1">
                     <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Người đề nghị</span>
                     <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
                       {payment?.Requester?.EmployeeName || 'N/A'}
                     </div>
                   </div>
-                </Col>
-                
-                <Col span={8}>
+                  
                   <div className="flex flex-col gap-1">
                     <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Kế toán thanh toán</span>
                     <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
                       {payment?.Accountant?.EmployeeName || 'N/A'}
                     </div>
                   </div>
-                </Col>
+                </div>
                 
-                <Col span={12}>
+                <div className="grid grid-cols-2 gap-4">
                   <div className="flex flex-col gap-1">
                     <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Cây phê duyệt</span>
                     <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
                       {payment?.TransactionNode?.ApprovalTree?.TreeName || 'N/A'}
                     </div>
                   </div>
-                </Col>
-                
-                <Col span={12}>
+                  
                   <div className="flex flex-col gap-1">
                     <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Kỳ ngân sách</span>
                     <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
                       {payment?.BudgetPeriod?.BudgetPeriodName || (payment?.BudgetPeriod?.Period?.PeriodName ? `${payment.BudgetPeriod.Period.PeriodName} - ${payment.BudgetPeriod.Budget?.BudgetName || ''}` : payment?.BudgetPeriod?.Budget?.BudgetName) || 'Không có'}
                     </div>
                   </div>
-                </Col>
-              </Row>
-            </Card>
+                </div>
+              </div>
+            </div>
 
-            <Card title="Chi tiết khoản mục chi phí" className="shadow-sm">
+            <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden mb-6">
+              <div className="px-5 py-3 border-b border-gray-200 font-semibold text-gray-800 bg-gray-50/50 text-sm">
+                Chi tiết khoản mục chi phí
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-gray-50 text-gray-700">
-                      <th className="p-3 border-b">Danh mục chi phí</th>
-                      <th className="p-3 border-b">Diễn giải</th>
-                      <th className="p-3 border-b text-right">Mức đề nghị (VNĐ)</th>
-                      <th className="p-3 border-b text-right">Kế toán duyệt (VNĐ)</th>
+                    <tr className="bg-gray-50 text-gray-500 text-xs font-semibold uppercase tracking-wider">
+                      <th className="p-3 border-b border-gray-200 font-medium">Danh mục chi phí</th>
+                      <th className="p-3 border-b border-gray-200 font-medium">Diễn giải</th>
+                      <th className="p-3 border-b border-gray-200 font-medium text-right">Mức đề nghị (VNĐ)</th>
+                      <th className="p-3 border-b border-gray-200 font-medium text-right">Kế toán duyệt (VNĐ)</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="divide-y divide-gray-150 text-sm">
                     {payment?.Details?.map((d: any, idx: number) => (
-                      <tr key={idx} className="border-b">
-                        <td className="p-3">{d.Expense?.ExpenseName || 'N/A'}</td>
-                        <td className="p-3">{d.Description || 'N/A'}</td>
-                        <td className="p-3 text-right text-gray-500">
+                      <tr key={idx} className="hover:bg-gray-50/50">
+                        <td className="p-3 text-gray-700">{d.Expense?.ExpenseName || 'N/A'}</td>
+                        <td className="p-3 text-gray-600">{d.Description || 'N/A'}</td>
+                        <td className="p-3 text-right text-gray-500 tabular-nums">
                           {Number(d.EmployeeAmount || 0).toLocaleString()}
                         </td>
-                        <td className="p-3 text-right font-medium text-blue-600">
+                        <td className="p-3 text-right font-semibold text-blue-600 tabular-nums">
                           {Number(d.AccountantAmount || 0).toLocaleString()}
                         </td>
                       </tr>
                     ))}
                     {(!payment?.Details || payment.Details.length === 0) && (
                       <tr>
-                        <td colSpan={4} className="p-3 text-center text-gray-500">Chưa có chi tiết</td>
+                        <td colSpan={4} className="p-6 text-center text-gray-400">Chưa có chi tiết</td>
                       </tr>
                     )}
                   </tbody>
                 </table>
               </div>
-            </Card>
+            </div>
           </div>
         </Col>
         
