@@ -67,6 +67,7 @@ export class PaymentService {
         totalAmount += empAmt;
         paymentDetails.push(
           manager.create(PaymentDetail, {
+            ExpenseID: d.ExpenseID ? d.ExpenseID : undefined,
             Description: d.Description ? d.Description : undefined,
             EmployeeAmount: empAmt,
             AccountantAmount: accAmt,
@@ -326,6 +327,7 @@ export class PaymentService {
       .leftJoinAndSelect('pmt.Request', 'req')
       .leftJoinAndSelect('req.TransactionNode', 'reqtx')
       .leftJoinAndSelect('pmt.Details', 'details')
+      .leftJoinAndSelect('details.Expense', 'expense')
       .where('pmt.id = :id', { id });
 
     this.applyRealtimeRls(qb, user);

@@ -13,10 +13,16 @@ import {
 import { Type } from 'class-transformer';
 import { PaymentType } from '../../../entities/advance-payment/Payment.entity';
 
-const UUID_REGEX = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
-
+const UUID_REGEX =
+  /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
 export class CreatePaymentDetailDto {
+  @IsOptional()
+  @Matches(UUID_REGEX, {
+    message: 'ExpenseID must be a valid UUID format (8-4-4-4-12 hex format)',
+  })
+  ExpenseID?: string;
+
   @IsOptional()
   @IsString()
   Description?: string;
@@ -68,13 +74,15 @@ export class CreatePaymentDto {
   Title: string;
 
   @Matches(UUID_REGEX, {
-    message: 'TransactionTypeID must be a valid UUID format (8-4-4-4-12 hex format)',
+    message:
+      'TransactionTypeID must be a valid UUID format (8-4-4-4-12 hex format)',
   })
   TransactionTypeID: string;
 
   @IsOptional()
   @Matches(UUID_REGEX, {
-    message: 'ApprovalTreeID must be a valid UUID format (8-4-4-4-12 hex format)',
+    message:
+      'ApprovalTreeID must be a valid UUID format (8-4-4-4-12 hex format)',
   })
   ApprovalTreeID?: string;
 
@@ -110,10 +118,10 @@ export class CreatePaymentDto {
 
   @IsOptional()
   @Matches(UUID_REGEX, {
-    message: 'BudgetPeriodID must be a valid UUID format (8-4-4-4-12 hex format)',
+    message:
+      'BudgetPeriodID must be a valid UUID format (8-4-4-4-12 hex format)',
   })
   BudgetPeriodID?: string;
-
 
   @IsOptional()
   @IsArray()

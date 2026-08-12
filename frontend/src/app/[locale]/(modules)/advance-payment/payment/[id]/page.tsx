@@ -174,6 +174,7 @@ export default function PaymentDetailPage() {
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-gray-50 text-gray-700">
+                      <th className="p-3 border-b">Danh mục chi phí</th>
                       <th className="p-3 border-b">Diễn giải</th>
                       <th className="p-3 border-b text-right">Mức đề nghị (VNĐ)</th>
                       <th className="p-3 border-b text-right">Kế toán duyệt (VNĐ)</th>
@@ -182,6 +183,7 @@ export default function PaymentDetailPage() {
                   <tbody>
                     {payment?.Details?.map((d: any, idx: number) => (
                       <tr key={idx} className="border-b">
+                        <td className="p-3">{d.Expense?.ExpenseName || 'N/A'}</td>
                         <td className="p-3">{d.Description || 'N/A'}</td>
                         <td className="p-3 text-right text-gray-500">
                           {Number(d.EmployeeAmount || 0).toLocaleString()}
@@ -193,7 +195,7 @@ export default function PaymentDetailPage() {
                     ))}
                     {(!payment?.Details || payment.Details.length === 0) && (
                       <tr>
-                        <td colSpan={3} className="p-3 text-center text-gray-500">Chưa có chi tiết</td>
+                        <td colSpan={4} className="p-3 text-center text-gray-500">Chưa có chi tiết</td>
                       </tr>
                     )}
                   </tbody>

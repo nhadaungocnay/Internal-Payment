@@ -207,7 +207,8 @@ export function PaymentCreateForm() {
       setLoading(true);
 
       const details = (values.Details || [])
-        .map((d: { Description?: string; EmployeeAmount?: number }) => ({
+        .map((d: { Description?: string; ExpenseID?: string; EmployeeAmount?: number }) => ({
+          ExpenseID: d.ExpenseID,
           Description: d.Description,
           EmployeeAmount: Number(d.EmployeeAmount) || 0,
         }))
