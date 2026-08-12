@@ -304,6 +304,8 @@ export function PaymentCreateForm() {
               <Form.Item name="TransactionTypeID" label="Loại chứng từ" rules={[{ required: true }]}>
                 <Select
                   placeholder="Chọn loại chứng từ"
+                  showSearch
+                  optionFilterProp="label"
                   options={txTypes.map((t) => ({
                     value: t.id,
                     label: t.TransactionTypeName || t.Name,
@@ -333,6 +335,8 @@ export function PaymentCreateForm() {
               <Form.Item name="ApprovalTreeID" label="Cây phê duyệt" rules={[{ required: true }]}>
                 <Select
                   placeholder="Chọn cây phê duyệt"
+                  showSearch
+                  optionFilterProp="label"
                   onChange={onApprovalTreeChange}
                   options={approvalTrees.map((t) => ({
                     value: t.id,
@@ -345,6 +349,8 @@ export function PaymentCreateForm() {
               <Form.Item name="BudgetPeriodID" label="Nguồn ngân sách">
                 <Select
                   placeholder="Chọn kỳ ngân sách"
+                  showSearch
+                  optionFilterProp="label"
                   options={budgetPeriods.map((bp) => ({
                     value: bp.id,
                     label: `${bp.Period?.PeriodName || ''} — ${bp.Budget?.BudgetName || ''}`,
