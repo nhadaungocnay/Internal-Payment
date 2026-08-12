@@ -220,7 +220,7 @@ export class PaymentService {
     const data = await this.paymentRepo.findOne({
       where: { id: id },
       relations: {
-        Details: true,
+        Details: { Expense: true },
         TransactionNode: true,
         Request: { Details: true },
       },
