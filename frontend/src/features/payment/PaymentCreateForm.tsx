@@ -120,6 +120,17 @@ export function PaymentCreateForm() {
 
   const requesterId = Form.useWatch('RequesterID', form);
 
+  // ---- BUGFIX: Auto-clear Advances when requesterId changes ----
+  const prevRequesterIdRef = useRef<string | undefined>(requesterId);
+  useEffect(() => {
+    if (prevRequesterIdRef.current !== requesterId) {
+      if (prevRequesterIdRef.current !== undefined) {
+        form.setFieldsValue({ Advances: [] });
+      }
+      prevRequesterIdRef.current = requesterId;
+    }
+  }, [requesterId, form]);
+
   const fetchUnclearedAdvances = async (rId?: string) => {
     const filterRequesterId = rId || requesterId;
     if (!filterRequesterId) {
