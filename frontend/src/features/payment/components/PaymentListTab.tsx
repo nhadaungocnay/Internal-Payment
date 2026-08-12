@@ -9,7 +9,7 @@ import Input from 'antd/es/input';
 import Select from 'antd/es/select';
 import Tag from 'antd/es/tag';
 import message from 'antd/es/message';
-import { PlusOutlined, SearchOutlined, EyeOutlined } from '@ant-design/icons';
+import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 import { useRouter } from 'next/navigation';
@@ -112,20 +112,6 @@ export function PaymentListTab() {
       key: 'CreatedAt',
       render: (val: string) => (val ? formatDateTime(val) : ''),
     },
-    {
-      title: 'Thao tác',
-      key: 'actions',
-      render: (_: unknown, record: PaymentRecord) => (
-        <Space>
-          <Button
-            type="link"
-            icon={<EyeOutlined />}
-            onClick={() => router.push(`/advance-payment/payment/${record.id}`)}
-            title="Chi tiết"
-          />
-        </Space>
-      ),
-    },
   ];
 
   return (
@@ -164,6 +150,12 @@ export function PaymentListTab() {
         pagination={{ current: filters.page, pageSize: filters.limit, total }}
         onChange={handleTableChange}
         scroll={{ x: 1100 }}
+        onRow={(record) => ({
+          onClick: () => {
+            router.push(`/advance-payment/payment/${record.id}`);
+          },
+          style: { cursor: 'pointer' },
+        })}
       />
     </Card>
   );
