@@ -185,10 +185,11 @@ export class UsersService {
         }
       }
 
-      const userRoles = await this.usersRepository.manager.query(
-        `SELECT "RoleID" FROM "UserRole" WHERE "UserID" = $1`,
-        [u.id],
-      );
+      const userRoles = await this.usersRepository.manager.find(UserRole, {
+        where: { UserID: u.id },
+        select: { RoleID: true },
+      });
+
       const roleIds = userRoles.map((r: any) => r.RoleID);
 
       result.push({
