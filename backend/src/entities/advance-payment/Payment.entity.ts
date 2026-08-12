@@ -25,6 +25,17 @@ export class Payment extends BaseEntity {
   @Column({ name: 'AccountantID', type: 'uuid', nullable: true })
   AccountantID: string;
 
+  @ManyToOne('Employee', { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'AccountantID' })
+  Accountant: any;
+
+  @Column({ name: 'RequesterID', type: 'uuid', nullable: true })
+  RequesterID: string;
+
+  @ManyToOne('Employee', { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'RequesterID' })
+  Requester: any;
+
   @Column({ name: 'RequestID', type: 'uuid', nullable: true })
   RequestID: string;
 

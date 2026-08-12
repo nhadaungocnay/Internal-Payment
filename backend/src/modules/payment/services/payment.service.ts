@@ -128,6 +128,7 @@ export class PaymentService {
       const payment = manager.create(PaymentEntity, {
         TransactionNodeID: txNode.id as any,
         AccountantID: sanitizeUuid(payload.AccountantID) as any,
+        RequesterID: sanitizeUuid(payload.RequesterID) as any,
         RequestID: (isContract
           ? sanitizeUuid(
               payload.RequestID ||

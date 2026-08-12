@@ -166,6 +166,41 @@ export default function PaymentDetailPage() {
                     />
                   </Form.Item>
                 </Col>
+                <Col span={8}>
+                  <Form.Item label="Loại chứng từ">
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                      {payment?.TransactionNode?.TransactionType?.TransactionTypeName || 'N/A'}
+                    </div>
+                  </Form.Item>
+                </Col>
+                <Col span={8}>
+                  <Form.Item label="Người đề nghị">
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                      {payment?.Requester?.EmployeeName || 'N/A'}
+                    </div>
+                  </Form.Item>
+                </Col>
+                <Col span={8}>
+                  <Form.Item label="Kế toán thanh toán">
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                      {payment?.Accountant?.EmployeeName || 'N/A'}
+                    </div>
+                  </Form.Item>
+                </Col>
+                <Col span={8}>
+                  <Form.Item label="Cây phê duyệt">
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                      {payment?.TransactionNode?.ApprovalTree?.TreeName || 'N/A'}
+                    </div>
+                  </Form.Item>
+                </Col>
+                <Col span={8}>
+                  <Form.Item label="Kỳ ngân sách">
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                      {payment?.BudgetPeriod?.BudgetPeriodName || (payment?.BudgetPeriod?.Period?.PeriodName ? `${payment.BudgetPeriod.Period.PeriodName} - ${payment.BudgetPeriod.Budget?.BudgetName || ''}` : payment?.BudgetPeriod?.Budget?.BudgetName) || 'Không có'}
+                    </div>
+                  </Form.Item>
+                </Col>
               </Row>
             </Card>
 

@@ -36,6 +36,8 @@ export class PaymentService {
         TransactionTypeID,
         Title,
         RequestID,
+        RequesterID,
+        AccountantID,
         AdvanceClearingTransaction,
         Details,
         ClearingAdvances,
@@ -81,6 +83,8 @@ export class PaymentService {
       const payment = manager.create(PaymentEntity, {
         TransactionNodeID: txNode.id,
         RequestID: sanitizeUuid(req ? req.id : null) as any,
+        RequesterID: sanitizeUuid(RequesterID) as any,
+        AccountantID: sanitizeUuid(AccountantID) as any,
         Title,
         AdvanceClearingTransaction: AdvanceClearingTransaction || false,
         TotalAmount: totalAmount,
@@ -221,8 +225,11 @@ export class PaymentService {
       where: { id: id },
       relations: {
         Details: { Expense: true },
-        TransactionNode: true,
+        TransactionNode: { TransactionType: true, ApprovalTree: true },
         Request: { Details: true },
+        Requester: true,
+        Accountant: true,
+        BudgetPeriod: { Period: true, Budget: true },
       },
     });
     if (!data) throw new NotFoundException(`Payment ${id} not found`);
