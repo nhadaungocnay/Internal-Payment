@@ -10,13 +10,18 @@ import Space from 'antd/es/space';
 import Row from 'antd/es/row';
 import Col from 'antd/es/col';
 import Tag from 'antd/es/tag';
-import Timeline from 'antd/es/timeline';
 import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/axios';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
-import { useSystemFormatter } from '@/hooks/useSystemFormatter';
+import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
+import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import { PaymentCreateForm } from '@/features/payment/PaymentCreateForm';
+
+interface EmployeeOption {
+  id?: string;
+  EmployeeName?: string;
+}
 
 export default function PaymentDetailPage() {
   const [form] = Form.useForm();
@@ -34,13 +39,25 @@ export default function PaymentDetailPage() {
 
   const [transactionNodeId, setTransactionNodeId] = useState<string>('');
   const [isWfOpen, setIsWfOpen] = useState(false);
-  const { formatDateTime } = useSystemFormatter();
+  const [isChangeLogOpen, setIsChangeLogOpen] = useState(false);
+  const [statusName, setStatusName] = useState<string>('');
+  const [employees, setEmployees] = useState<EmployeeOption[]>([]);
 
   useEffect(() => {
     if (id) {
       fetchData();
     }
+    fetchEmployees();
   }, [id]);
+
+  async function fetchEmployees() {
+    try {
+      const res = await api.get('/org/employees', { params: { active: true } });
+      setEmployees(res.data.items || res.data || []);
+    } catch (e) {
+      console.error(e);
+    }
+  }
 
   async function fetchData() {
     setLoading(true);
@@ -53,11 +70,13 @@ export default function PaymentDetailPage() {
       const txNode = pmData.TransactionNode;
       if (txNode) {
         setStatus(txNode.StatusCode);
+        setStatusName(txNode.StatusName || txNode.StatusCode);
         setTransactionNodeId(txNode.id);
         fetchTransitions(txNode.id);
         fetchHistory(txNode.id);
       } else {
         setStatus('N/A');
+        setStatusName('N/A');
       }
     } catch (err) {
       console.error(err);
@@ -130,6 +149,9 @@ export default function PaymentDetailPage() {
           ))}
           {transactionNodeId && (
             <Button onClick={() => setIsWfOpen(true)}>Sơ đồ Quy trình</Button>
+          )}
+          {transactionNodeId && (
+            <Button type="default" className="border-purple-500 text-purple-600 font-medium" onClick={() => setIsChangeLogOpen(true)}>Nhật ký thay đổi</Button>
           )}
           <Button onClick={() => router.push('/advance-payment/payment')}>Quay lại</Button>
         </Space>
@@ -258,27 +280,13 @@ export default function PaymentDetailPage() {
         </Col>
 
         <Col span={8}>
-          <Card title="Tiến trình phê duyệt" className="shadow-sm sticky top-6">
-            <Timeline
-              items={history.map(h => ({
-                color: h.ActionName?.toLowerCase().includes('reject') ? 'red' : 'green',
-                children: (
-                  <>
-                    <p className="font-semibold mb-1">{h.ActionName}</p>
-                    <p className="text-xs text-gray-500 mb-1">{h.ActionDate ? formatDateTime(h.ActionDate) : ''}</p>
-                    <p className="text-sm">Bởi: {h.ActionBy}</p>
-                    {h.Comment && <p className="text-sm italic mt-1 text-gray-600">&ldquo;{h.Comment}&rdquo;</p>}
-                    <p className="text-xs mt-1">
-                      <Tag color="default">{h.FromStatus?.StatusName || 'Start'}</Tag>
-                      {" -> "}
-                      <Tag color="blue">{h.ToStatus?.StatusName || 'End'}</Tag>
-                    </p>
-                  </>
-                ),
-              }))}
-            />
-            {history.length === 0 && <p className="text-gray-500 italic">Chưa có lịch sử</p>}
-          </Card>
+          <TransactionProgressCard
+            transactionNode={payment?.TransactionNode}
+            history={history}
+            status={statusName}
+            employees={employees}
+            isFinal={payment?.TransactionNode?.WorkflowStatusNode?.Status?.PropertiesJSON?.stopTimer === true || payment?.TransactionNode?.WorkflowStatusNode?.Status?.PropertiesJSON?.stopTimer === 'true'}
+          />
           {transactionNodeId && (
             <div className="mt-4">
               <WatcherWidget transactionId={transactionNodeId} />
@@ -292,6 +300,23 @@ export default function PaymentDetailPage() {
         open={isWfOpen}
         onCancel={() => setIsWfOpen(false)}
         transactionId={transactionNodeId}
+      />
+      <ChangeLogDrawer
+        isOpen={isChangeLogOpen}
+        onClose={() => setIsChangeLogOpen(false)}
+        transactionId={transactionNodeId}
+        currentStatusName={history.length > 0 ? (history[history.length - 1].ToStatus?.StatusName || history[history.length - 1].ToStatusName) : statusName}
+        fieldLabels={{
+          Title: 'Tiêu đề / Lý do',
+          RequesterID: 'Người đề nghị',
+          AccountantID: 'Kế toán thanh toán',
+          BudgetPeriodID: 'Kỳ ngân sách',
+          ApprovalTreeID: 'Cây phê duyệt',
+          TotalAmount: 'Tổng tiền',
+          AccountantTotalAmount: 'Kế toán duyệt',
+          AdvanceClearingTransaction: 'Thanh toán cấn trừ tạm ứng',
+          RequestID: 'Tờ trình tham chiếu',
+        }}
       />
     </div>
   );
