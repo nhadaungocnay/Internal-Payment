@@ -17,6 +17,7 @@ import TransactionProgressCard from '@/components/shared/Transaction/Transaction
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import { PaymentCreateForm } from '@/features/payment/PaymentCreateForm';
+import { numberToWords } from '@/utils/numberToWords';
 
 interface EmployeeOption {
   id?: string;
@@ -117,6 +118,16 @@ export default function PaymentDetailPage() {
     }
   };
 
+  // TASK-134: Hoàn ứng (advance clearing) total. Prefer per-advance clearing
+  // amounts when the API returns them; fall back to the accountant-approved
+  // total applied against advances when AdvanceClearingTransaction is set.
+  // [DEBT]: detail API (payment.service.findOne) does not load AdvancePayment
+  // rows yet, so per-advance ClearingAmount is unavailable. Upgrade: add the
+  // AdvancePayment relation to findOne relations.
+  const hoanUngSum = Array.isArray(payment?.Advances) && payment.Advances.length > 0
+    ? payment.Advances.reduce((sum: number, adv: { ClearingAmount?: number }) => sum + (Number(adv?.ClearingAmount) || 0), 0)
+    : Number(payment?.AccountantTotalAmount || 0);
+
   if (loading) return <div className="p-6">Đang tải dữ liệu...</div>;
 
   return (
@@ -209,37 +220,30 @@ export default function PaymentDetailPage() {
                     <Input value={payment?.TransactionNode?.TransactionType?.TransactionTypeName || 'N/A'} disabled />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
-                  <Form.Item label="Tờ trình tham chiếu">
-                    <Input
-                      value={payment?.Request ? `${payment.Request.TransactionNode?.TransactionSEQ} - ${payment.Request.Title}` : 'N/A'}
-                      disabled
-                    />
-                  </Form.Item>
-                </Col>
               </Row>
 
-              <div className="mt-6 pt-6 border-t border-gray-150 grid grid-cols-3 gap-6">
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tổng đề nghị (NV)</span>
-                  <div className="text-xl font-bold text-gray-700">
-                    {Number(payment?.TotalAmount || 0).toLocaleString()} VNĐ
+              <div className="mt-6 pt-6 border-t border-gray-150">
+                <div className="flex flex-wrap items-baseline gap-x-8 gap-y-1">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-sm font-semibold text-gray-700">Tổng tiền:</span>
+                    <span className="text-xl font-bold text-gray-800 tabular-nums">
+                      {Number(payment?.TotalAmount || 0).toLocaleString()} VNĐ
+                    </span>
                   </div>
+                  {payment?.AdvanceClearingTransaction && (
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-sm font-semibold text-gray-700">Hoàn ứng:</span>
+                      <span className="text-xl font-bold text-purple-600 tabular-nums">
+                        {hoanUngSum.toLocaleString()} VNĐ
+                      </span>
+                    </div>
+                  )}
                 </div>
-
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tổng Kế toán duyệt</span>
-                  <div className="text-xl font-bold text-blue-600">
-                    {Number(payment?.AccountantTotalAmount || 0).toLocaleString()} VNĐ
+                {Number(payment?.TotalAmount || 0) > 0 && (
+                  <div className="text-xs text-gray-500 italic mt-1">
+                    (Bằng chữ: {numberToWords(Number(payment?.TotalAmount || 0))} đồng)
                   </div>
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Đã cấn trừ tạm ứng</span>
-                  <div className="text-xl font-bold text-purple-650">
-                    {payment?.AdvanceClearingTransaction ? 'CÓ' : 'KHÔNG'}
-                  </div>
-                </div>
+                )}
               </div>
             </Card>
 
@@ -250,8 +254,8 @@ export default function PaymentDetailPage() {
                     <tr className="bg-gray-50 text-gray-500 text-xs font-semibold uppercase tracking-wider">
                       <th className="p-3 border-b border-gray-200 font-medium">Danh mục chi phí</th>
                       <th className="p-3 border-b border-gray-200 font-medium">Diễn giải</th>
-                      <th className="p-3 border-b border-gray-200 font-medium text-right">Mức đề nghị (VNĐ)</th>
-                      <th className="p-3 border-b border-gray-200 font-medium text-right">Kế toán duyệt (VNĐ)</th>
+                      <th className="p-3 border-b border-gray-200 font-medium text-right">Số tiền</th>
+                      <th className="p-3 border-b border-gray-200 font-medium text-right">Kế toán ghi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-150 text-sm">
