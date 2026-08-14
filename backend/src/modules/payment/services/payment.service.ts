@@ -13,8 +13,7 @@ import {
 } from '../../../entities/advance-payment/Payment.entity';
 import { PaymentDetail } from '../../../entities/advance-payment/PaymentDetail.entity';
 import { PaymentProfile } from '../../../entities/advance-payment/PaymentProfile.entity';
-import { PaymentRequests } from '../../../entities/advance-payment/PaymentRequests.entity';
-import { Advance as AdvanceEntity } from '../../../entities/advance-payment/Advance.entity';
+import { PaymentRequest } from '../../../entities/advance-payment/PaymentRequest.entity';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
 import { TransactionWatcher } from '../../../entities/transaction/TransactionWatcher.entity';
 import { TransactionService } from '../../transaction/services/transaction.service';
@@ -153,7 +152,7 @@ export class PaymentService {
         await manager.save(PaymentDetail, d);
       }
 
-      // 6. Persist junction links (Payment_Requests) for multi-request / advance flows
+      // 6. Persist junction links (PaymentRequest) for multi-request / advance flows
       await this.saveLinks(manager, savedPayment, payload, totalAmount);
 
       // 7. Audit log
@@ -236,9 +235,9 @@ export class PaymentService {
         pmt.AccountantTotalAmount = totalAmount;
       }
 
-      // Update PaymentRequests if Requests or Advances provided
+      // Update PaymentRequest if Requests or Advances provided
       if (payload.Requests || payload.Advances) {
-         await manager.delete(PaymentRequests, { PaymentID: pmt.id });
+         await manager.delete(PaymentRequest, { PaymentID: pmt.id });
          const dummyPayload = {
            PaymentType: payload.PaymentType || pmt.PaymentType,
            Requests: payload.Requests || [],
@@ -287,13 +286,13 @@ export class PaymentService {
   }
 
   /**
-   * Persists Payment_Requests junction rows so the budget rollback logic knows
-   * exactly which Request/Advance funded which slice (Reserved vs Available).
+   * Persists PaymentRequest junction rows so the budget rollback logic knows
+   * exactly which Request funded which slice (Reserved vs Available).
    *
    * The amount split is taken from the client (Requests[].AmountFromReserved /
    * AmountFromAvailable), NOT fabricated server-side: only the payer knows which
    * Request the money actually came from, and the budget rollback must refund the
-   * correct bucket. Throws on a missing Request/Advance instead of silently
+   * correct bucket. Throws on a missing Request instead of silently
    * dropping the link, so budget traceability can never be silently broken.
    */
   private async saveLinks(
@@ -302,7 +301,7 @@ export class PaymentService {
     payload: CreatePaymentDto,
     totalAmount: number,
   ): Promise<void> {
-    const links: PaymentRequests[] = [];
+    const links: PaymentRequest[] = [];
 
     if (
       payload.PaymentType === PaymentType.ONE_OFF_PURCHASE &&
@@ -321,7 +320,7 @@ export class PaymentService {
         const fromReserved = Number(item.AmountFromReserved || 0);
         const fromAvailable = Number(item.AmountFromAvailable || 0);
         links.push(
-          manager.create(PaymentRequests, {
+          manager.create(PaymentRequest, {
             PaymentID: payment.id,
             RequestID: req.id,
             AmountFromReserved: fromReserved,
@@ -331,36 +330,8 @@ export class PaymentService {
       }
     }
 
-    if (
-      payload.PaymentType === PaymentType.ADVANCE_CLEARING &&
-      Array.isArray(payload.Advances) &&
-      payload.Advances.length > 0
-    ) {
-      for (const item of payload.Advances) {
-        const adv = await manager.findOne(AdvanceEntity, {
-          where: { id: item.AdvanceID },
-        });
-        if (!adv) {
-          throw new NotFoundException(
-            `Advance ${item.AdvanceID} không tồn tại`,
-          );
-        }
-        // Advance clearing consumes the held Advance funds (AdvancedAmount bucket),
-        // not a department Available slice. Recorded as Reserved==0 so rollback does
-        // not refund the wrong pool; the AdvancedAmount release is handled separately.
-        links.push(
-          manager.create(PaymentRequests, {
-            PaymentID: payment.id,
-            AdvanceID: adv.id,
-            AmountFromReserved: 0,
-            AmountFromAvailable: Number(item.Amount || 0),
-          }),
-        );
-      }
-    }
-
     for (const link of links) {
-      await manager.save(PaymentRequests, link);
+      await manager.save(PaymentRequest, link);
     }
   }
 

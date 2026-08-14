@@ -7,7 +7,7 @@ import { AppModule } from './../src/app.module';
 import { DataSource } from 'typeorm';
 import { Payment } from '../src/entities/advance-payment/Payment.entity';
 import { PaymentProfile } from '../src/entities/advance-payment/PaymentProfile.entity';
-import { PaymentRequests } from '../src/entities/advance-payment/PaymentRequests.entity';
+import { PaymentRequest } from '../src/entities/advance-payment/PaymentRequest.entity';
 import { Transaction } from '../src/entities/transaction/Transaction.entity';
 
 /**
@@ -59,7 +59,7 @@ describe('PaymentModule (e2e)', () => {
     dataSource = app.get(DataSource);
     paymentRepo = dataSource.getRepository(Payment);
     profileRepo = dataSource.getRepository(PaymentProfile);
-    linksRepo = dataSource.getRepository(PaymentRequests);
+    linksRepo = dataSource.getRepository(PaymentRequest);
     txRepo = dataSource.getRepository(Transaction);
     jwtService = app.get(JwtService);
 
