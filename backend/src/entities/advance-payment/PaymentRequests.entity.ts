@@ -4,7 +4,7 @@ import { Payment } from './Payment.entity';
 import { Request } from '../request/Request.entity';
 import { Advance } from './Advance.entity';
 
-@Entity('Payment_Requests')
+@Entity('PaymentRequests')
 export class PaymentRequests extends BaseEntity {
   @Column({ name: 'PaymentID', type: 'uuid' })
   PaymentID: string;
