@@ -19,6 +19,7 @@ import { PlusOutlined } from '@ant-design/icons';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
+import ChildPaymentModal from './ChildPaymentModal';
 
 const WorkflowProcessModal = dynamic(
   () =>
@@ -44,6 +45,7 @@ export default function PaymentMasterDetailPage() {
   const [transactionNodeId, setTransactionNodeId] = useState<string>('');
   const [isWfOpen, setIsWfOpen] = useState(false);
   const [isChangeLogOpen, setIsChangeLogOpen] = useState(false);
+  const [isChildModalOpen, setIsChildModalOpen] = useState(false);
   const [employees, setEmployees] = useState<any[]>([]);
 
   useEffect(() => {
@@ -328,7 +330,7 @@ export default function PaymentMasterDetailPage() {
               <Button
                 type="primary"
                 icon={<PlusOutlined />}
-                onClick={() => router.push(`/advance-payment/payment/create?profileId=${profile?.PaymentProfileID || profile?.id}`)}
+                onClick={() => setIsChildModalOpen(true)}
               >
                 Tạo đợt mới
               </Button>
@@ -361,6 +363,17 @@ export default function PaymentMasterDetailPage() {
       </Row>
 
       {/* Modals & Drawers */}
+      <ChildPaymentModal
+        open={isChildModalOpen}
+        onCancel={() => setIsChildModalOpen(false)}
+        onSuccess={() => {
+          setIsChildModalOpen(false);
+          fetchData();
+        }}
+        masterProfile={profile}
+        remainingAmount={remainingAmount}
+        employees={employees}
+      />
       <WorkflowProcessModal
         open={isWfOpen}
         onCancel={() => setIsWfOpen(false)}
