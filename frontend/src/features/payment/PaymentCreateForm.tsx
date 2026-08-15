@@ -214,15 +214,19 @@ export function PaymentCreateForm() {
   const onApprovalTreeChange = async (treeId: string) => {
     form.setFieldsValue({ BudgetPeriodID: undefined });
     setBudgetPeriods([]);
-    
-    const selectedTree = approvalTrees.find(t => t.id === treeId) as any;
+
+    const selectedTree = approvalTrees.find((t) => t.id === treeId) as
+      | (ApprovalTreeOption & { PaymentAccountantID?: string })
+      | undefined;
     if (selectedTree?.PaymentAccountantID) {
       form.setFieldsValue({ AccountantID: selectedTree.PaymentAccountantID });
     }
 
     if (!treeId) return;
     try {
-      const res = await api.get(`/v1/budgets/periods?active=true&approvalTreeId=${treeId}`);
+      const res = await api.get(
+        `/v1/budgets/periods?active=true&approvalTreeId=${treeId}`,
+      );
       setBudgetPeriods(res.data);
     } catch {
       message.error('Lỗi khi tải danh sách ngân sách cho cây phê duyệt này');
