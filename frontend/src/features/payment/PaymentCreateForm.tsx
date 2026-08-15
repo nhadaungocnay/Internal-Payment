@@ -261,13 +261,13 @@ export function PaymentCreateForm() {
           : {}),
       };
 
-      const res = await api.post('/v1/payments', payload, {
+      const res = await api.post('/v1/advance-payment/payments', payload, {
         headers: { 'Idempotency-Key': idempotencyKeyRef.current || makeIdempotencyKey() },
       });
-      const createdId = res.data?.data?.id;
+      const createdId = res.data?.data?.id || res.data?.id;
 
       if (submit && createdId) {
-        await api.post(`/v1/payments/${createdId}/submit`, {
+        await api.post(`/v1/advance-payment/payments/${createdId}/submit`, {
           transitionId: 'submit',
           comment: 'Trình duyệt thanh toán',
         });
