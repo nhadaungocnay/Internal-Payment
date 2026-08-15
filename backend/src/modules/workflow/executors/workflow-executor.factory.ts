@@ -20,6 +20,9 @@ import { ChildPaymentCancelExecutor } from './child-payment-cancel.executor';
 import { PaymentType2CancelExecutor } from './payment-type2-cancel.executor';
 import { PaymentStandardCancelExecutor } from './payment-standard-cancel.executor';
 
+import { PaymentProfileUpdateExecutor } from './payment-profile-update.executor';
+import { PaymentRequestStatusUpdateExecutor } from './payment-request-status-update.executor';
+
 @Injectable()
 export class WorkflowExecutorFactory {
   private readonly executorMap = new Map<string, any>([
@@ -40,6 +43,8 @@ export class WorkflowExecutorFactory {
     ['CHILD_PAYMENT_CANCEL', ChildPaymentCancelExecutor],
     ['PAYMENT_TYPE2_CANCEL', PaymentType2CancelExecutor],
     ['PAYMENT_STANDARD_CANCEL', PaymentStandardCancelExecutor],
+    ['PAYMENT_PROFILE_UPDATE', PaymentProfileUpdateExecutor],
+    ['PAYMENT_REQUEST_STATUS_UPDATE', PaymentRequestStatusUpdateExecutor],
   ]);
 
   constructor(private readonly moduleRef: ModuleRef) {}

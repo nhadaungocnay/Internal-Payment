@@ -8,6 +8,8 @@ import { PaymentBudgetCommitExecutor } from './payment-budget-commit.executor';
 import { ChildPaymentCancelExecutor } from './child-payment-cancel.executor';
 import { PaymentType2CancelExecutor } from './payment-type2-cancel.executor';
 import { PaymentStandardCancelExecutor } from './payment-standard-cancel.executor';
+import { PaymentProfileUpdateExecutor } from './payment-profile-update.executor';
+import { PaymentRequestStatusUpdateExecutor } from './payment-request-status-update.executor';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
 
 describe('Payment Executors', () => {
@@ -20,6 +22,8 @@ describe('Payment Executors', () => {
   let childPaymentCancel: ChildPaymentCancelExecutor;
   let paymentType2Cancel: PaymentType2CancelExecutor;
   let paymentStandardCancel: PaymentStandardCancelExecutor;
+  let paymentProfileUpdate: PaymentProfileUpdateExecutor;
+  let paymentRequestStatusUpdate: PaymentRequestStatusUpdateExecutor;
 
   const mockBudgetReconcileService = {
     commitFund: jest.fn(),
@@ -38,6 +42,8 @@ describe('Payment Executors', () => {
         ChildPaymentCancelExecutor,
         PaymentType2CancelExecutor,
         PaymentStandardCancelExecutor,
+        PaymentProfileUpdateExecutor,
+        PaymentRequestStatusUpdateExecutor,
         {
           provide: BudgetReconcileService,
           useValue: mockBudgetReconcileService,
@@ -54,6 +60,8 @@ describe('Payment Executors', () => {
     childPaymentCancel = module.get<ChildPaymentCancelExecutor>(ChildPaymentCancelExecutor);
     paymentType2Cancel = module.get<PaymentType2CancelExecutor>(PaymentType2CancelExecutor);
     paymentStandardCancel = module.get<PaymentStandardCancelExecutor>(PaymentStandardCancelExecutor);
+    paymentProfileUpdate = module.get<PaymentProfileUpdateExecutor>(PaymentProfileUpdateExecutor);
+    paymentRequestStatusUpdate = module.get<PaymentRequestStatusUpdateExecutor>(PaymentRequestStatusUpdateExecutor);
   });
 
   it('all executors should be defined', () => {
@@ -66,5 +74,7 @@ describe('Payment Executors', () => {
     expect(childPaymentCancel).toBeDefined();
     expect(paymentType2Cancel).toBeDefined();
     expect(paymentStandardCancel).toBeDefined();
+    expect(paymentProfileUpdate).toBeDefined();
+    expect(paymentRequestStatusUpdate).toBeDefined();
   });
 });

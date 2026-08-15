@@ -54,6 +54,9 @@ import { ChildPaymentCancelExecutor } from './executors/child-payment-cancel.exe
 import { PaymentType2CancelExecutor } from './executors/payment-type2-cancel.executor';
 import { PaymentStandardCancelExecutor } from './executors/payment-standard-cancel.executor';
 
+import { PaymentProfileUpdateExecutor } from './executors/payment-profile-update.executor';
+import { PaymentRequestStatusUpdateExecutor } from './executors/payment-request-status-update.executor';
+
 @Module({
   imports: [
     forwardRef(() => BudgetModule),
@@ -108,6 +111,8 @@ import { PaymentStandardCancelExecutor } from './executors/payment-standard-canc
     ChildPaymentCancelExecutor,
     PaymentType2CancelExecutor,
     PaymentStandardCancelExecutor,
+    PaymentProfileUpdateExecutor,
+    PaymentRequestStatusUpdateExecutor,
   ],
   exports: [
     WorkflowEngineService,
@@ -139,6 +144,8 @@ import { PaymentStandardCancelExecutor } from './executors/payment-standard-canc
     ChildPaymentCancelExecutor,
     PaymentType2CancelExecutor,
     PaymentStandardCancelExecutor,
+    PaymentProfileUpdateExecutor,
+    PaymentRequestStatusUpdateExecutor,
   ],
 })
 export class WorkflowModule {}
