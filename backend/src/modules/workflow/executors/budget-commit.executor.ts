@@ -31,28 +31,14 @@ export class BudgetCommitExecutor implements WorkflowElementExecutor {
     });
 
     if (payment) {
-      if (payment.Request?.BudgetPeriodID) {
-        if (payment.AdvanceClearingTransaction) {
-          const originalAdvance: any = null; // AdvanceClearingTransaction needs AdvanceID in Payment. Temporary null bypass.
-          if (originalAdvance) {
-            const advAmt = Number(originalAdvance?.AdvanceAmount || 0);
-            await this.budgetReconcileService.commitAdvanceClearance(
-              manager,
-              payment.Request.BudgetPeriodID,
-              Number(payment.AccountantTotalAmount),
-              advAmt,
-              txn.id,
-              originalAdvance?.TransactionNodeID || '',
-            );
-          }
-        } else {
-          await this.budgetReconcileService.commitFund(
-            manager,
-            payment.Request.BudgetPeriodID,
-            Number(payment.AccountantTotalAmount),
-            txn.id,
-          );
-        }
+      const periodId = payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
+      if (periodId) {
+        await this.budgetReconcileService.commitFund(
+          manager,
+          periodId,
+          Number(payment.AccountantTotalAmount || payment.TotalAmount || 0),
+          txn.id,
+        );
       }
     } else if (advance) {
       if (advance.BudgetPeriodID) {

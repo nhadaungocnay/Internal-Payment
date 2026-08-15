@@ -31,29 +31,14 @@ export class BudgetCancelExecutor implements WorkflowElementExecutor {
     });
 
     if (payment) {
-      if (payment.Request?.BudgetPeriodID) {
-        if (payment.AdvanceClearingTransaction) {
-          const originalAdvance: any = null; // AdvanceClearingTransaction needs AdvanceID in Payment. Temporary null bypass.
-          if (originalAdvance) {
-            const advAmt = Number(originalAdvance?.AdvanceAmount || 0);
-            const diff = Number(payment.AccountantTotalAmount) - advAmt;
-            if (diff > 0) {
-              await this.budgetReconcileService.cancelFund(
-                manager,
-                payment.Request.BudgetPeriodID,
-                diff,
-                txn.id,
-              );
-            }
-          }
-        } else {
-          await this.budgetReconcileService.cancelFund(
-            manager,
-            payment.Request.BudgetPeriodID,
-            Number(payment.AccountantTotalAmount),
-            txn.id,
-          );
-        }
+      const periodId = payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
+      if (periodId) {
+        await this.budgetReconcileService.cancelFund(
+          manager,
+          periodId,
+          Number(payment.AccountantTotalAmount || payment.TotalAmount || 0),
+          txn.id,
+        );
       }
     } else if (advance) {
       if (advance.BudgetPeriodID) {

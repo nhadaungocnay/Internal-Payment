@@ -22,6 +22,7 @@ import { PaymentStandardCancelExecutor } from './payment-standard-cancel.executo
 
 import { PaymentProfileUpdateExecutor } from './payment-profile-update.executor';
 import { PaymentRequestStatusUpdateExecutor } from './payment-request-status-update.executor';
+import { PaymentAdvanceClearingExecutor } from './payment-advance-clearing.executor';
 
 @Injectable()
 export class WorkflowExecutorFactory {
@@ -45,6 +46,7 @@ export class WorkflowExecutorFactory {
     ['PAYMENT_STANDARD_CANCEL', PaymentStandardCancelExecutor],
     ['PAYMENT_PROFILE_UPDATE', PaymentProfileUpdateExecutor],
     ['PAYMENT_REQUEST_STATUS_UPDATE', PaymentRequestStatusUpdateExecutor],
+    ['PAYMENT_ADVANCE_CLEARING', PaymentAdvanceClearingExecutor],
   ]);
 
   constructor(private readonly moduleRef: ModuleRef) {}

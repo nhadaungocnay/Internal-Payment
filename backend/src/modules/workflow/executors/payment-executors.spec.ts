@@ -10,6 +10,7 @@ import { PaymentType2CancelExecutor } from './payment-type2-cancel.executor';
 import { PaymentStandardCancelExecutor } from './payment-standard-cancel.executor';
 import { PaymentProfileUpdateExecutor } from './payment-profile-update.executor';
 import { PaymentRequestStatusUpdateExecutor } from './payment-request-status-update.executor';
+import { PaymentAdvanceClearingExecutor } from './payment-advance-clearing.executor';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
 
 describe('Payment Executors', () => {
@@ -24,6 +25,7 @@ describe('Payment Executors', () => {
   let paymentStandardCancel: PaymentStandardCancelExecutor;
   let paymentProfileUpdate: PaymentProfileUpdateExecutor;
   let paymentRequestStatusUpdate: PaymentRequestStatusUpdateExecutor;
+  let paymentAdvanceClearing: PaymentAdvanceClearingExecutor;
 
   const mockBudgetReconcileService = {
     commitFund: jest.fn(),
@@ -44,6 +46,7 @@ describe('Payment Executors', () => {
         PaymentStandardCancelExecutor,
         PaymentProfileUpdateExecutor,
         PaymentRequestStatusUpdateExecutor,
+        PaymentAdvanceClearingExecutor,
         {
           provide: BudgetReconcileService,
           useValue: mockBudgetReconcileService,
@@ -62,6 +65,7 @@ describe('Payment Executors', () => {
     paymentStandardCancel = module.get<PaymentStandardCancelExecutor>(PaymentStandardCancelExecutor);
     paymentProfileUpdate = module.get<PaymentProfileUpdateExecutor>(PaymentProfileUpdateExecutor);
     paymentRequestStatusUpdate = module.get<PaymentRequestStatusUpdateExecutor>(PaymentRequestStatusUpdateExecutor);
+    paymentAdvanceClearing = module.get<PaymentAdvanceClearingExecutor>(PaymentAdvanceClearingExecutor);
   });
 
   it('all executors should be defined', () => {
@@ -76,5 +80,6 @@ describe('Payment Executors', () => {
     expect(paymentStandardCancel).toBeDefined();
     expect(paymentProfileUpdate).toBeDefined();
     expect(paymentRequestStatusUpdate).toBeDefined();
+    expect(paymentAdvanceClearing).toBeDefined();
   });
 });
