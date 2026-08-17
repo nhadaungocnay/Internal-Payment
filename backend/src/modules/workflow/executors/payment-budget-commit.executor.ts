@@ -2,7 +2,7 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Payment } from '../../../entities/advance-payment/Payment.entity';
-import { PaymentRequests } from '../../../entities/advance-payment/PaymentRequests.entity';
+import { PaymentRequest } from '../../../entities/advance-payment/PaymentRequest.entity';
 import { Request } from '../../../entities/request/Request.entity';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
@@ -44,7 +44,7 @@ export class PaymentBudgetCommitExecutor implements WorkflowElementExecutor {
       }
     } else {
       // Type 2 hoặc Type 3
-      const links = await manager.find(PaymentRequests, {
+      const links = await manager.find(PaymentRequest, {
         where: { PaymentID: payment.id },
       });
 

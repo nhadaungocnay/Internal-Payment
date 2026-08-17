@@ -267,7 +267,7 @@ export class PaymentService {
       where: { id: id },
       relations: {
         Details: { Expense: true },
-        TransactionNode: { TransactionType: true, ApprovalTree: true },
+        TransactionNode: { TransactionType: true, ApprovalTree: true, WorkflowStatusNode: true },
         Request: { Details: true },
         Requester: true,
         Accountant: true,
