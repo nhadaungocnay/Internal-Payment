@@ -127,14 +127,14 @@ export class SystemSeedService implements OnApplicationBootstrap {
         {
           id: 'b0000000-0000-0000-0000-000000000009',
           Name: 'Tạm ứng',
-          RoutePath: '/advance-payment/advance',
+          RoutePath: '/advance',
           RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
           Sequence: 8,
         },
         {
           id: 'b0000000-0000-0000-0000-000000000010',
           Name: 'Thanh toán',
-          RoutePath: '/advance-payment/payment',
+          RoutePath: '/payment',
           RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
           Sequence: 9,
         },
