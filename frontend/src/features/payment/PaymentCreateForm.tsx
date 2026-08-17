@@ -267,8 +267,6 @@ export function PaymentCreateForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // (onApprovalTreeChange moved up)
-
   const onSave = async (submit: boolean) => {
     try {
       const values = await form.validateFields();
@@ -311,15 +309,7 @@ export function PaymentCreateForm({
       }
       const createdId = res.data?.data?.id || paymentId;
 
-      if (submit && createdId) {
-        await api.post(`/v1/payments/${createdId}/submit`, {
-          transitionId: 'submit',
-          comment: 'Trình duyệt thanh toán',
-        });
-        message.success(isEditMode ? 'Đã lưu và trình duyệt thành công' : 'Đã lưu và trình duyệt Thanh toán thành công');
-      } else {
-        message.success(isEditMode ? 'Cập nhật thành công' : 'Đã lưu nháp Thanh toán thành công');
-      }
+      message.success(isEditMode ? 'Cập nhật thành công' : 'Đã lưu nháp Phiếu thanh toán thành công');
 
       if (onSuccess) onSuccess();
       else if (createdId) router.push(`/advance-payment/payment/${createdId}`);
@@ -494,10 +484,10 @@ export function PaymentCreateForm({
           <Button
             type="primary"
             icon={<SendOutlined />}
-            onClick={() => onSave(true)}
+            onClick={() => onSave(false)}
             loading={loading}
           >
-            Lưu & Trình duyệt
+            Lưu & Xem chi tiết
           </Button>
         </Space>
       </div>

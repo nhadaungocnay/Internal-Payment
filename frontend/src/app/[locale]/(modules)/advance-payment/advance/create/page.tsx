@@ -103,13 +103,7 @@ export default function AdvanceCreatePage() {
       });
       const createdId = res.data?.data?.id || res.data?.id;
 
-      if (submit && createdId) {
-        // Mock transition ID for submission
-        await api.post(`/v1/advance-payment/advances/${createdId}/submit`, { transitionId: 'submit', comment: 'Trình duyệt tạm ứng' });
-        message.success('Đã lưu và trình duyệt Tạm ứng thành công');
-      } else {
-        message.success('Đã lưu nháp Tạm ứng thành công');
-      }
+      message.success('Đã lưu nháp Tạm ứng thành công');
 
       if (createdId) {
         router.push(`/advance-payment/advance/${createdId}`);

@@ -10,6 +10,8 @@ import { WorkflowScriptRegistry } from '../entities/workflow/WorkflowScriptRegis
 import { AppMenu } from '../entities/core/AppMenu.entity';
 import { ModelAccess } from '../entities/core/ModelAccess.entity';
 import { SystemConfig } from '../entities/core/SystemConfig.entity';
+import { TransactionType } from '../entities/transaction/TransactionType.entity';
+import { TransactionTypeCategory } from '../entities/transaction/TransactionTypeCategory.entity';
 @Injectable()
 export class SystemSeedService implements OnApplicationBootstrap {
   private readonly logger = new Logger(SystemSeedService.name);
@@ -892,6 +894,69 @@ export class SystemSeedService implements OnApplicationBootstrap {
           });
           await manager.save(SystemConfig, newConfig);
           this.logger.log(`Seeded SystemConfig ${conf.key}`);
+        }
+      }
+
+      // 6. Seed Payment Transaction Types
+      let payCat = await manager.findOne(TransactionTypeCategory, {
+        where: { CategoryCode: 'PAYMENT' },
+      });
+      if (!payCat) {
+        payCat = manager.create(TransactionTypeCategory, {
+          id: 'e0000000-0000-0000-0000-000000000020',
+          CategoryCode: 'PAYMENT',
+          CategoryName: 'Phân hệ Thanh toán',
+        });
+        await manager.save(TransactionTypeCategory, payCat);
+      }
+
+      const paymentTypes = [
+        {
+          id: 'ff000000-0000-0000-0000-000000000011',
+          TransactionTypeCode: 'PAY_CONTRACT_REQUEST',
+          TransactionTypeName: 'Thanh toán Hợp đồng từ Tờ trình (Type 1)',
+          CategoryID: payCat.id,
+          TargetEntity: 'Payment',
+        },
+        {
+          id: 'ff000000-0000-0000-0000-000000000012',
+          TransactionTypeCode: 'PAY_PURCHASE_DIRECT',
+          TransactionTypeName: 'Thanh toán Mua hàng đơn lẻ từ Tờ trình (Type 2)',
+          CategoryID: payCat.id,
+          TargetEntity: 'Payment',
+        },
+        {
+          id: 'ff000000-0000-0000-0000-000000000013',
+          TransactionTypeCode: 'PAY_EXPENSE_DIRECT',
+          TransactionTypeName: 'Thanh toán Chi phí trực tiếp không qua Tờ trình (Type 3)',
+          CategoryID: payCat.id,
+          TargetEntity: 'Payment',
+        },
+        {
+          id: 'ff000000-0000-0000-0000-000000000014',
+          TransactionTypeCode: 'PAY_CONTRACT_DIRECT',
+          TransactionTypeName: 'Thanh toán Hợp đồng trực tiếp không qua Tờ trình (Type 4)',
+          CategoryID: payCat.id,
+          TargetEntity: 'Payment',
+        },
+      ];
+
+      for (const pt of paymentTypes) {
+        const exists = await manager.findOne(TransactionType, {
+          where: { TransactionTypeCode: pt.TransactionTypeCode },
+        });
+        if (!exists) {
+          const newType = manager.create(TransactionType, {
+            id: pt.id,
+            TransactionTypeCode: pt.TransactionTypeCode,
+            TransactionTypeName: pt.TransactionTypeName,
+            CategoryID: pt.CategoryID,
+            TargetEntity: pt.TargetEntity,
+            CurrentSEQ: 0,
+            IncrementSEQ: 1,
+          });
+          await manager.save(TransactionType, newType);
+          this.logger.log(`Seeded TransactionType ${pt.TransactionTypeCode}`);
         }
       }
 
