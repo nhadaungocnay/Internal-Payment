@@ -10,17 +10,13 @@ import {
   Req,
 } from '@nestjs/common';
 import { AdvanceService } from '../services/advance.service';
-import { PaymentService } from '../services/payment.service';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
 
-@Controller('v1/advance-payment')
+@Controller('v1/advance')
 @UseGuards(JwtAuthGuard)
-export class AdvancePaymentController {
-  constructor(
-    private readonly advanceService: AdvanceService,
-    private readonly paymentService: PaymentService,
-  ) {}
+export class AdvanceController {
+  constructor(private readonly advanceService: AdvanceService) {}
 
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
@@ -81,47 +77,5 @@ export class AdvancePaymentController {
   ) {
     const userId = req.user?.id || 'system';
     return this.advanceService.update(id, payload, userId);
-  }
-
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @Post('payments')
-  async createPayment(@Body() payload: any, @Req() req: any) {
-    const userId = req.user?.id || 'system';
-    return this.paymentService.create(payload, userId);
-  }
-
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @Post('payments/:id/submit')
-  async submitPayment(
-    @Param('id') id: string,
-    @Body() payload: any,
-    @Req() req: any,
-  ) {
-    const userId = req.user?.id || 'system';
-    return this.paymentService.submit(id, userId, payload);
-  }
-
-  @Get('payments')
-  async findAllPayments(@Query() query: any) {
-    return this.paymentService.findAll(query);
-  }
-
-  @Get('payments/:id')
-  async findOnePayment(@Param('id') id: string) {
-    return this.paymentService.findOne(id);
-  }
-
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @Put('payments/:id')
-  async updatePayment(
-    @Param('id') id: string,
-    @Body() payload: any,
-    @Req() req: any,
-  ) {
-    const userId = req.user?.id || 'system';
-    return this.paymentService.update(id, payload, userId);
   }
 }

@@ -1,16 +1,15 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
-import { Advance } from '../../entities/advance-payment/Advance.entity';
-import { AdvanceRefund } from '../../entities/advance-payment/AdvanceRefund.entity';
+import { Advance } from '../../entities/advance/Advance.entity';
+import { AdvanceRefund } from '../../entities/advance/AdvanceRefund.entity';
 import { Payment } from '../../entities/payment/Payment.entity';
 import { PaymentDetail } from '../../entities/payment/PaymentDetail.entity';
-import { AdvancePayment } from '../../entities/advance-payment/AdvancePayment.entity';
-import { AccountingCategoryApprover } from '../../entities/advance-payment/AccountingCategoryApprover.entity';
+import { AdvancePayment } from '../../entities/advance/AdvancePayment.entity';
+import { AccountingCategoryApprover } from '../../entities/advance/AccountingCategoryApprover.entity';
 
 import { AdvanceService } from './services/advance.service';
-import { PaymentService } from './services/payment.service';
-import { AdvancePaymentController } from './controllers/advance-payment.controller';
+import { AdvanceController } from './controllers/advance.controller';
 
 import { TransactionModule } from '../transaction/transaction.module';
 import { BudgetModule } from '../budget/budget.module';
@@ -30,8 +29,8 @@ import { WorkflowModule } from '../workflow/workflow.module';
     BudgetModule,
     WorkflowModule,
   ],
-  controllers: [AdvancePaymentController],
-  providers: [AdvanceService, PaymentService],
-  exports: [AdvanceService, PaymentService],
+  controllers: [AdvanceController],
+  providers: [AdvanceService],
+  exports: [AdvanceService],
 })
-export class AdvancePaymentModule {}
+export class AdvanceModule {}

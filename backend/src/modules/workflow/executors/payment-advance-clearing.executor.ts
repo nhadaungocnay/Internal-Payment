@@ -2,8 +2,8 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { EntityManager, MoreThan } from 'typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Payment } from '../../../entities/payment/Payment.entity';
-import { Advance } from '../../../entities/advance-payment/Advance.entity';
-import { AdvancePayment } from '../../../entities/advance-payment/AdvancePayment.entity';
+import { Advance } from '../../../entities/advance/Advance.entity';
+import { AdvancePayment } from '../../../entities/advance/AdvancePayment.entity';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 
 @Injectable()

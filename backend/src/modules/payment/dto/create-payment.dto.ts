@@ -128,4 +128,7 @@ export class CreatePaymentDto {
   @ValidateNested({ each: true })
   @Type(() => CreatePaymentDetailDto)
   Details?: CreatePaymentDetailDto[];
+
+  @IsOptional()
+  AdvanceClearingTransaction?: boolean;
 }

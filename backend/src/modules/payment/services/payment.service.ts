@@ -14,7 +14,7 @@ import {
 import { PaymentDetail } from '../../../entities/payment/PaymentDetail.entity';
 import { PaymentProfile } from '../../../entities/payment/PaymentProfile.entity';
 import { PaymentRequests } from '../../../entities/payment/PaymentRequests.entity';
-import { Advance as AdvanceEntity } from '../../../entities/advance-payment/Advance.entity';
+import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.entity';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
 import { TransactionWatcher } from '../../../entities/transaction/TransactionWatcher.entity';
 import { TransactionService } from '../../transaction/services/transaction.service';

@@ -565,7 +565,7 @@ export class BudgetReconcileService {
     );
 
     // 1. Direct Expense
-    if (payment.PaymentType === PaymentType.DIRECT_EXPENSE) {
+    if (payment.PaymentType === PaymentType.DIRECT_EXPENSE && !payment.AdvanceClearingTransaction) {
       const periodId = payment.BudgetPeriodID;
       if (!periodId)
         throw new BadRequestException(

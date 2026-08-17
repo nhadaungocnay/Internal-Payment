@@ -93,15 +93,15 @@ import { RequestTemplate } from './entities/request/RequestTemplate.entity';
 import { RequestTemplateDetail } from './entities/request/RequestTemplateDetail.entity';
 import { RequestModule } from './modules/request/request.module';
 
-import { Advance } from './entities/advance-payment/Advance.entity';
+import { Advance } from './entities/advance/Advance.entity';
 import { Payment } from './entities/payment/Payment.entity';
 import { PaymentDetail } from './entities/payment/PaymentDetail.entity';
 import { PaymentProfile } from './entities/payment/PaymentProfile.entity';
 import { PaymentRequests } from './entities/payment/PaymentRequests.entity';
-import { AdvancePayment } from './entities/advance-payment/AdvancePayment.entity';
-import { AdvanceRefund } from './entities/advance-payment/AdvanceRefund.entity';
-import { AccountingCategoryApprover } from './entities/advance-payment/AccountingCategoryApprover.entity';
-import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.module';
+import { AdvancePayment } from './entities/advance/AdvancePayment.entity';
+import { AdvanceRefund } from './entities/advance/AdvanceRefund.entity';
+import { AccountingCategoryApprover } from './entities/advance/AccountingCategoryApprover.entity';
+import { AdvanceModule } from './modules/advance/advance.module';
 import { PaymentModule } from './modules/payment/payment.module';
 import { RolesModule } from './roles/roles.module';
 import { MenusModule } from './menus/menus.module';
@@ -370,7 +370,7 @@ import { MenusModule } from './menus/menus.module';
     TransactionModule,
     WorkflowModule,
     RequestModule,
-    AdvancePaymentModule,
+    AdvanceModule,
     PaymentModule,
     RolesModule,
     MenusModule,
