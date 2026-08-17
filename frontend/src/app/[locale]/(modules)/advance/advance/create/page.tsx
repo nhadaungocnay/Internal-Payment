@@ -98,7 +98,7 @@ export default function AdvanceCreatePage() {
         ...values,
       };
 
-      const res = await api.post('/v1/advance-payment/advances', payload, {
+      const res = await api.post('/v1/advance/advances', payload, {
         headers: { 'Idempotency-Key': idempotencyKeyRef.current }
       });
       const createdId = res.data?.data?.id || res.data?.id;
@@ -106,9 +106,9 @@ export default function AdvanceCreatePage() {
       message.success('Đã lưu nháp Tạm ứng thành công');
 
       if (createdId) {
-        router.push(`/advance-payment/advance/${createdId}`);
+        router.push(`/advance/advance/${createdId}`);
       } else {
-        router.push('/advance-payment/advance');
+        router.push('/advance/advance');
       }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
@@ -123,7 +123,7 @@ export default function AdvanceCreatePage() {
     <div className="flex flex-col h-[calc(100vh-120px)] max-w-6xl mx-auto overflow-hidden">
       <div className="flex justify-between items-center mb-4 flex-shrink-0">
         <Space>
-          <Button icon={<ArrowLeftOutlined />} onClick={() => router.push('/advance-payment/advance')} />
+          <Button icon={<ArrowLeftOutlined />} onClick={() => router.push('/advance/advance')} />
           <Title level={2} style={{ margin: 0 }}>Tạo Mới Đề nghị Tạm ứng</Title>
         </Space>
       </div>
@@ -222,7 +222,7 @@ export default function AdvanceCreatePage() {
       {/* Fixed Bottom Actions Bar */}
       <div className="flex justify-end items-center border-t pt-4 bg-[#f8fafc] flex-shrink-0 pr-2">
         <Space>
-          <Button onClick={() => router.push('/advance-payment/advance')}>Hủy</Button>
+          <Button onClick={() => router.push('/advance/advance')}>Hủy</Button>
           <Button type="primary" icon={<SendOutlined />} onClick={() => onSave(false)} loading={loading}>Lưu & Xem chi tiết</Button>
         </Space>
       </div>

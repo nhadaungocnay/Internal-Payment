@@ -67,7 +67,7 @@ export default function ChildPaymentModal({
         Notes: values.Notes,
       };
 
-      await api.post('/v1/advance-payment/payments', payload);
+      await api.post('/v1/payments', payload);
       message.success('Tạo đợt thanh toán thành công');
       form.resetFields();
       onSuccess();

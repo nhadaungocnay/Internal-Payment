@@ -136,7 +136,7 @@ export function PaymentListTab() {
         <Button
           type="primary"
           icon={<PlusOutlined />}
-          onClick={() => router.push('/advance-payment/payment/create')}
+          onClick={() => router.push('/advance/payment/create')}
         >
           Tạo mới
         </Button>
@@ -152,7 +152,7 @@ export function PaymentListTab() {
         scroll={{ x: 1100 }}
         onRow={(record) => ({
           onClick: () => {
-            router.push(`/advance-payment/payment/${record.id}`);
+            router.push(`/advance/payment/${record.id}`);
           },
           style: { cursor: 'pointer' },
         })}

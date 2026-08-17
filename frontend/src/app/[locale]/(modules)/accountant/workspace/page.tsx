@@ -17,7 +17,7 @@ const { Title, Text } = Typography;
 
 export default function AccountantWorkspacePage() {
   const { data: res, error, isLoading: loading, mutate: fetchTasks } = useSWR<any>(
-    '/v1/advance-payment/payments',
+    '/v1/payments',
     fetcher
   );
 

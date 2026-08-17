@@ -68,7 +68,7 @@ export default function PaymentMasterDetailPage() {
     setLoading(true);
     try {
       // 1. Fetch Profile Data (or Master Payment)
-      const dataRes = await api.get(`/v1/advance-payment/payments/${id}`);
+      const dataRes = await api.get(`/v1/payments/${id}`);
       const pmData = dataRes.data.data || dataRes.data;
       setProfile(pmData);
       form.setFieldsValue(pmData);
@@ -110,7 +110,7 @@ export default function PaymentMasterDetailPage() {
   const handleTransition = async (transitionId: string) => {
     setActionLoading(true);
     try {
-      await api.post(`/v1/advance-payment/payments/${id}/submit`, {
+      await api.post(`/v1/payments/${id}/submit`, {
         transitionId,
         comment: 'Đã xử lý qua Master',
       });
@@ -136,7 +136,7 @@ export default function PaymentMasterDetailPage() {
       key: 'Title',
       render: (text: string, record: any) => (
         <div>
-          <div className="font-semibold text-blue-600 cursor-pointer" onClick={() => router.push(`/advance-payment/payment/${record.id}`)}>
+          <div className="font-semibold text-blue-600 cursor-pointer" onClick={() => router.push(`/advance/payment/${record.id}`)}>
             {text}
           </div>
           <div className="text-xs text-gray-400">
@@ -178,7 +178,7 @@ export default function PaymentMasterDetailPage() {
         <Button
           type="link"
           size="small"
-          onClick={() => router.push(`/advance-payment/payment/${record.id}`)}
+          onClick={() => router.push(`/advance/payment/${record.id}`)}
         >
           Xem chi tiết
         </Button>
@@ -224,7 +224,7 @@ export default function PaymentMasterDetailPage() {
           {transactionNodeId && (
             <Button onClick={() => setIsChangeLogOpen(true)}>Nhật ký thay đổi</Button>
           )}
-          <Button onClick={() => router.push('/advance-payment/payment')}>
+          <Button onClick={() => router.push('/advance/payment')}>
             Quay lại
           </Button>
         </Space>

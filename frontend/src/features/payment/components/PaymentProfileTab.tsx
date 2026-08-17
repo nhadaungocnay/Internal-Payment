@@ -91,7 +91,7 @@ export function PaymentProfileTab() {
           <Button
             type="link"
             icon={<EyeOutlined />}
-            onClick={() => router.push('/advance-payment/payment')}
+            onClick={() => router.push('/advance/payment')}
             title="Xem các đợt thanh toán"
           />
         </Space>
