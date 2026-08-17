@@ -138,7 +138,7 @@ export function PaymentCreateForm() {
       return;
     }
     try {
-      const res = await api.get(`/v1/advance/advances?uncleared=true&requesterId=${filterRequesterId}&limit=50`);
+      const res = await api.get(`/v1/advances?uncleared=true&requesterId=${filterRequesterId}&limit=50`);
       setOpenAdvances(res.data?.data || res.data || []);
     } catch (e) {
       console.error(e);
@@ -272,8 +272,8 @@ export function PaymentCreateForm() {
 
       message.success('Đã lưu nháp Phiếu thanh toán thành công');
 
-      if (createdId) router.push(`/advance/payment/${createdId}`);
-      else router.push('/advance/payment');
+      if (createdId) router.push(`/payment/${createdId}`);
+      else router.push('/payment');
     } catch (err) {
       const e = err as {
         errorFields?: unknown;
@@ -305,7 +305,7 @@ export function PaymentCreateForm() {
     <div className="flex flex-col h-[calc(100vh-120px)] max-w-7xl mx-auto overflow-hidden">
       <div className="flex items-center justify-between mb-4 flex-shrink-0">
         <Space>
-          <Button icon={<ArrowLeftOutlined />} onClick={() => router.push('/advance/payment')} />
+          <Button icon={<ArrowLeftOutlined />} onClick={() => router.push('/payment')} />
           <h1 className="text-2xl font-semibold">Tạo mới Phiếu Thanh toán</h1>
         </Space>
       </div>
@@ -431,7 +431,7 @@ export function PaymentCreateForm() {
       {/* Fixed Bottom Actions Bar */}
       <div className="flex justify-end items-center border-t pt-4 bg-[#f8fafc] flex-shrink-0 pr-2">
         <Space>
-          <Button onClick={() => router.push('/advance/payment')}>Hủy</Button>
+          <Button onClick={() => router.push('/payment')}>Hủy</Button>
           <Button
             type="primary"
             icon={<SendOutlined />}

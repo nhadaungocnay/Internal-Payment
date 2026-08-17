@@ -136,7 +136,7 @@ export default function PaymentMasterDetailPage() {
       key: 'Title',
       render: (text: string, record: any) => (
         <div>
-          <div className="font-semibold text-blue-600 cursor-pointer" onClick={() => router.push(`/advance/payment/${record.id}`)}>
+          <div className="font-semibold text-blue-600 cursor-pointer" onClick={() => router.push(`/payment/${record.id}`)}>
             {text}
           </div>
           <div className="text-xs text-gray-400">
@@ -178,7 +178,7 @@ export default function PaymentMasterDetailPage() {
         <Button
           type="link"
           size="small"
-          onClick={() => router.push(`/advance/payment/${record.id}`)}
+          onClick={() => router.push(`/payment/${record.id}`)}
         >
           Xem chi tiết
         </Button>
@@ -224,7 +224,7 @@ export default function PaymentMasterDetailPage() {
           {transactionNodeId && (
             <Button onClick={() => setIsChangeLogOpen(true)}>Nhật ký thay đổi</Button>
           )}
-          <Button onClick={() => router.push('/advance/payment')}>
+          <Button onClick={() => router.push('/payment')}>
             Quay lại
           </Button>
         </Space>
