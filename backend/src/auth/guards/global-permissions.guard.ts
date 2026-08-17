@@ -62,11 +62,11 @@ export function mapRequestPathToMenuPath(path: string): string | null {
   if (cleanPath.startsWith('/requests')) return '/request';
 
   // 7. Advance Payment
-  if (cleanPath.startsWith('/advance-payment/advance'))
-    return '/advance-payment/advance';
-  if (cleanPath.startsWith('/advance-payment/payment'))
-    return '/advance-payment/payment';
-  if (cleanPath.startsWith('/payments')) return '/advance-payment/payment';
+  if (cleanPath.startsWith('/advance/advance'))
+    return '/advance/advance';
+  if (cleanPath.startsWith('/advance/payment'))
+    return '/advance/payment';
+  if (cleanPath.startsWith('/payments')) return '/advance/payment';
 
   // 8. Admin Configs
   if (cleanPath.startsWith('/system-config/test-data'))

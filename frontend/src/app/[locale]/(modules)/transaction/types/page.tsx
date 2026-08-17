@@ -224,10 +224,10 @@ export default function TransactionTypesPage() {
                 label="Hành vi Thanh toán Kỹ thuật (Payment Behavior)"
               >
                 <Select placeholder="Chọn hành vi thanh toán">
-                  <Option value="CONTRACT_INSTALLMENT">Thanh toán theo đợt hợp đồng</Option>
-                  <Option value="ONE_OFF_PURCHASE">Thanh toán mua hàng 1 lần</Option>
-                  <Option value="ADVANCE_CLEARING">Thanh toán hoàn ứng</Option>
-                  <Option value="DIRECT_EXPENSE">Chi trực tiếp (Direct Expense)</Option>
+                  <Option value="CONTRACT_FROM_REQUEST">Thanh toán có hợp đồng từ Tờ trình gốc</Option>
+                  <Option value="ONE_OFF_PURCHASE">Thanh toán mua hàng một lần</Option>
+                  <Option value="DIRECT_EXPENSE">Chi trực tiếp / Cấn trừ tạm ứng</Option>
+                  <Option value="CONTRACT_DIRECT">Hợp đồng trực tiếp không qua Request</Option>
                 </Select>
               </Form.Item>
 

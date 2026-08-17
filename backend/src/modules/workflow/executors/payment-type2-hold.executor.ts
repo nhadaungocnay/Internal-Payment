@@ -1,8 +1,8 @@
 import { Injectable, ConflictException, BadRequestException } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
-import { Payment } from '../../../entities/advance-payment/Payment.entity';
-import { PaymentRequest } from '../../../entities/advance-payment/PaymentRequest.entity';
+import { Payment } from '../../../entities/payment/Payment.entity';
+import { PaymentRequests } from '../../../entities/payment/PaymentRequests.entity';
 import { Request } from '../../../entities/request/Request.entity';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';

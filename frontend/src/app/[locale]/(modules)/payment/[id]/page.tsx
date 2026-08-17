@@ -118,15 +118,21 @@ export default function PaymentDetailPage() {
     }
   };
 
-  // TASK-134: Hoàn ứng (advance clearing) total. Prefer per-advance clearing
-  // amounts when the API returns them; fall back to the accountant-approved
-  // total applied against advances when AdvanceClearingTransaction is set.
-  // [DEBT]: detail API (payment.service.findOne) does not load AdvancePayment
-  // rows yet, so per-advance ClearingAmount is unavailable. Upgrade: add the
-  // AdvancePayment relation to findOne relations.
-  const hoanUngSum = Array.isArray(payment?.Advances) && payment.Advances.length > 0
-    ? payment.Advances.reduce((sum: number, adv: { ClearingAmount?: number }) => sum + (Number(adv?.ClearingAmount) || 0), 0)
-    : Number(payment?.AccountantTotalAmount || 0);
+  const handleSave = async () => {
+    try {
+      const values = await form.validateFields();
+      setActionLoading(true);
+      await api.put(`/v1/payments/${id}`, values);
+      message.success('Cập nhật thành công');
+      setIsEditing(false);
+      fetchData();
+    } catch (err: any) {
+      if (err.errorFields) return;
+      message.error(err.response?.data?.message || 'Có lỗi xảy ra');
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   if (loading) return <div className="p-6">Đang tải dữ liệu...</div>;
 

@@ -36,8 +36,8 @@ export async function middleware(request: NextRequest) {
       if (res.ok) {
         const data = await res.json();
         if (data.needsSetup) {
-          // If system needs setup, redirect to /setup (without locale prefix)
-          return NextResponse.redirect(new URL('/setup', request.url));
+          // If system needs setup, redirect to /vi/setup so next-intl works
+          return NextResponse.redirect(new URL('/vi/setup', request.url));
         }
       }
     } catch (error) {
@@ -46,11 +46,6 @@ export async function middleware(request: NextRequest) {
   }
 
   // --- Locale handling via next-intl ---
-  // Skip locale handling for /setup path (without locale prefix)
-  if (pathname === '/setup') {
-    return NextResponse.next();
-  }
-
   return intlMiddleware(request);
 }
 

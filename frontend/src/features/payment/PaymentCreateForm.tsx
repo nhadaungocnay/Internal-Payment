@@ -193,7 +193,7 @@ export function PaymentCreateForm({
       return;
     }
     try {
-      const res = await api.get(`/v1/advances?uncleared=true&requesterId=${filterRequesterId}&limit=50`);
+      const res = await api.get(`/v1/advance/advances?uncleared=true&requesterId=${filterRequesterId}&limit=50`);
       setOpenAdvances(res.data?.data || res.data || []);
     } catch (e) {
       console.error(e);
@@ -299,20 +299,14 @@ export function PaymentCreateForm({
           : {}),
       };
 
-      let res;
-      if (isEditMode && paymentId) {
-         res = await api.put(`/v1/payments/${paymentId}`, payload);
-      } else {
-         res = await api.post('/v1/payments', payload, {
-           headers: { 'Idempotency-Key': idempotencyKeyRef.current || makeIdempotencyKey() },
-         });
-      }
-      const createdId = res.data?.data?.id || paymentId;
+      const res = await api.post('/v1/payments', payload, {
+        headers: { 'Idempotency-Key': idempotencyKeyRef.current || makeIdempotencyKey() },
+      });
+      const createdId = res.data?.data?.id || res.data?.id;
 
       message.success(isEditMode ? 'Cập nhật thành công' : 'Đã lưu nháp Phiếu thanh toán thành công');
 
-      if (onSuccess) onSuccess();
-      else if (createdId) router.push(`/payment/${createdId}`);
+      if (createdId) router.push(`/payment/${createdId}`);
       else router.push('/payment');
     } catch (err) {
       const e = err as {
@@ -342,15 +336,13 @@ export function PaymentCreateForm({
   }, [paymentType, requests, openAdvances]);
 
   return (
-    <div className={!isEditMode ? "flex flex-col h-[calc(100vh-120px)] max-w-7xl mx-auto overflow-hidden" : ""}>
-      {!isEditMode && (
-        <div className="flex items-center justify-between mb-4 flex-shrink-0">
-          <Space>
-            <Button icon={<ArrowLeftOutlined />} onClick={() => router.push('/payment')} />
-            <h1 className="text-2xl font-semibold">Tạo mới Phiếu Thanh toán</h1>
-          </Space>
-        </div>
-      )}
+    <div className="flex flex-col h-[calc(100vh-120px)] max-w-7xl mx-auto overflow-hidden">
+      <div className="flex items-center justify-between mb-4 flex-shrink-0">
+        <Space>
+          <Button icon={<ArrowLeftOutlined />} onClick={() => router.push('/payment')} />
+          <h1 className="text-2xl font-semibold">Tạo mới Phiếu Thanh toán</h1>
+        </Space>
+      </div>
 
       <div className={!isEditMode ? "flex-1 overflow-y-auto pr-2 custom-scrollbar pb-4" : "pb-4"}>
         <Form
@@ -473,14 +465,7 @@ export function PaymentCreateForm({
       {/* Fixed Bottom Actions Bar */}
       <div className={`flex justify-end items-center border-t pt-4 ${!isEditMode ? 'bg-[#f8fafc]' : ''} flex-shrink-0 pr-2`}>
         <Space>
-          <Button onClick={() => { if (onCancel) onCancel(); else router.push('/payment'); }}>Hủy</Button>
-          <Button
-            type="default"
-            onClick={() => onSave(false)}
-            loading={loading}
-          >
-            Lưu nháp
-          </Button>
+          <Button onClick={() => router.push('/payment')}>Hủy</Button>
           <Button
             type="primary"
             icon={<SendOutlined />}

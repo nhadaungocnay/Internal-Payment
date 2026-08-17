@@ -12,6 +12,12 @@ export class TestDataService {
 
     try {
       const tables = [
+        'AdvancePayment',
+        'AdvanceRefund',
+        'Advance',
+        'PaymentRequests',
+        'PaymentDetail',
+        'PaymentProfile',
         'Payment',
         'RequestDetail',
         'Request',
@@ -27,14 +33,8 @@ export class TestDataService {
         'Budget',
         'Period',
         'WorkflowHistory',
-        'WorkflowScriptRegistry',
-        'WorkflowStatusTransition',
-        'WorkflowStatus',
-        'Workflow',
         'TransactionLink',
         'Transaction',
-        'TransactionType',
-        'TransactionTypeCategory',
         'Employee',
         'Department',
         'ApprovalDelegation',
@@ -47,10 +47,6 @@ export class TestDataService {
         'Expense',
         'ExpenseSubCategory',
         'ExpenseCategory',
-        'Unit',
-        'Status',
-        'UserRole',
-        'User',
       ];
 
       const dbType = this.dataSource.options.type as string;
@@ -108,6 +104,13 @@ export class TestDataService {
         }
       }
 
+      try {
+        await queryRunner.query(`DELETE FROM "UserRole" WHERE "UserID" IN (SELECT "id" FROM "User" WHERE "Username" != 'admin')`);
+        await queryRunner.query(`DELETE FROM "User" WHERE "Username" != 'admin'`);
+      } catch (err) {
+        console.warn('Failed to clear test users:', err.message);
+      }
+
       if (dbType === 'sqlite' || dbType === 'better-sqlite3') {
         await queryRunner.query('PRAGMA foreign_keys = ON;');
       } else if (dbType === 'mysql' || dbType === 'mariadb') {
@@ -158,7 +161,7 @@ export class TestDataService {
       const deptIdMKT = 'd0000000-0000-0000-0000-000000000005';
       const deptIdBOD = 'd0000000-0000-0000-0000-000000000006';
 
-      await queryRunner.manager.insert('Department', [
+      await queryRunner.manager.save('Department', [
         {
           id: `${deptIdIT}`,
           DepartmentCode: 'DEPT_IT',
@@ -217,7 +220,7 @@ export class TestDataService {
       const empId5 = 'e0000000-0000-0000-0000-000000000005';
       const empId6 = 'e0000000-0000-0000-0000-000000000006';
 
-      await queryRunner.manager.insert('Employee', [
+      await queryRunner.manager.save('Employee', [
         {
           id: `${empId1}`,
           EmployeeCode: 'EMP_IT_STAFF',
@@ -288,7 +291,7 @@ export class TestDataService {
 
       // 2.2 Tạo tài khoản đăng nhập cho nhân viên mẫu (dùng chung mật khẩu 'admin')
       const testPasswordHash = await bcrypt.hash('admin', 10);
-      await queryRunner.manager.insert('User', [
+      await queryRunner.manager.save('User', [
         {
           id: 'f0000000-0000-0000-0000-000000000011',
           Username: 'test_user',
@@ -301,7 +304,7 @@ export class TestDataService {
           Username: 'test_manager',
           PasswordHash: testPasswordHash,
           Active: true,
-          EmployeeID: `${empId2}`,
+          EmployeeID: `${empId4}`,
         },
         {
           id: 'f0000000-0000-0000-0000-000000000013',
@@ -320,7 +323,7 @@ export class TestDataService {
       ]);
 
       // 2.3 Gán vai trò cho tài khoản mẫu
-      await queryRunner.manager.insert('UserRole', [
+      await queryRunner.manager.save('UserRole', [
         {
           id: 'f0000000-0000-0000-0000-000000000021',
           UserID: 'f0000000-0000-0000-0000-000000000011',
@@ -347,7 +350,7 @@ export class TestDataService {
       const posManager = 'fff00000-0000-0000-0000-000000000001';
       const posCFO = 'fff00000-0000-0000-0000-000000000002';
 
-      await queryRunner.manager.insert('ApprovalPosition', [
+      await queryRunner.manager.save('ApprovalPosition', [
         {
           id: `${posManager}`,
           PositionCode: 'MANAGER',
@@ -389,7 +392,7 @@ export class TestDataService {
         startNodeId: 'f7e00000-0000-0000-0000-000000000001',
       };
 
-      await queryRunner.manager.insert('ApprovalTree', [
+      await queryRunner.manager.save('ApprovalTree', [
         {
           id: `${treeStandard}`,
           TreeName: 'Cây phê duyệt Tiêu chuẩn (2 Bước)',
@@ -423,7 +426,7 @@ export class TestDataService {
       const unitCai = 'f0000000-0000-0000-0000-000000000001';
       const unitThang = 'f0000000-0000-0000-0000-000000000002';
       const unitGoi = 'f0000000-0000-0000-0000-000000000003';
-      await queryRunner.manager.insert('Unit', [
+      await queryRunner.manager.save('Unit', [
         {
           id: `${unitCai}`,
           UnitCode: 'CAI',
@@ -450,7 +453,7 @@ export class TestDataService {
       // 4. Chi phí & Sản phẩm đa dạng
       const expCatOpex = 'fc000000-0000-0000-0000-000000000001';
       const expCatCapex = 'fc000000-0000-0000-0000-000000000002';
-      await queryRunner.manager.insert('ExpenseCategory', [
+      await queryRunner.manager.save('ExpenseCategory', [
         {
           id: `${expCatOpex}`,
           CategoryCode: 'EXP_OPEX',
@@ -471,7 +474,7 @@ export class TestDataService {
 
       const expSubCatOffice = 'ff000000-0000-0000-0000-000000000001';
       const expSubCatServer = 'ff000000-0000-0000-0000-000000000002';
-      await queryRunner.manager.insert('ExpenseSubCategory', [
+      await queryRunner.manager.save('ExpenseSubCategory', [
         {
           id: `${expSubCatOffice}`,
           SubCategoryCode: 'EXP_OFFICE',
@@ -494,7 +497,7 @@ export class TestDataService {
 
       const expLaptop = 'f0000000-0000-0000-0000-000000000001';
       const expAws = 'f0000000-0000-0000-0000-000000000002';
-      await queryRunner.manager.insert('Expense', [
+      await queryRunner.manager.save('Expense', [
         {
           id: `${expLaptop}`,
           ExpenseCode: 'EXP_LAPTOP',
@@ -517,7 +520,7 @@ export class TestDataService {
 
       const prodCatHw = 'fc000000-0000-0000-0000-000000000001';
       const prodCatSw = 'fc000000-0000-0000-0000-000000000002';
-      await queryRunner.manager.insert('ProductCategory', [
+      await queryRunner.manager.save('ProductCategory', [
         {
           id: `${prodCatHw}`,
           CategoryCode: 'PROD_HW',
@@ -538,7 +541,7 @@ export class TestDataService {
 
       const prodSubLaptop = 'ff000000-0000-0000-0000-000000000001';
       const prodSubCloud = 'ff000000-0000-0000-0000-000000000002';
-      await queryRunner.manager.insert('ProductSubCategory', [
+      await queryRunner.manager.save('ProductSubCategory', [
         {
           id: `${prodSubLaptop}`,
           SubCategoryCode: 'PROD_LAPTOP',
@@ -561,7 +564,7 @@ export class TestDataService {
 
       const prodDell = 'f0000000-0000-0000-0000-000000000001';
       const prodAws = 'f0000000-0000-0000-0000-000000000002';
-      await queryRunner.manager.insert('Product', [
+      await queryRunner.manager.save('Product', [
         {
           id: `${prodDell}`,
           ProductCode: 'PROD_DELL',
@@ -588,7 +591,7 @@ export class TestDataService {
 
       // 5. Nhiều Kỳ ngân sách & Nhiều Dự toán
       const periodId = 'fe000000-0000-0000-0000-000000000001';
-      await queryRunner.manager.insert('Period', [
+      await queryRunner.manager.save('Period', [
         {
           id: `${periodId}`,
           PeriodCode: 2026,
@@ -602,7 +605,7 @@ export class TestDataService {
 
       const budgetIdIT = 'b0000000-0000-0000-0000-000000000001';
       const budgetIdMKT = 'b0000000-0000-0000-0000-000000000002';
-      await queryRunner.manager.insert('Budget', [
+      await queryRunner.manager.save('Budget', [
         {
           id: `${budgetIdIT}`,
           BudgetCode: 'BUDGET_IT_2026',
@@ -613,7 +616,7 @@ export class TestDataService {
         },
       ]);
 
-      await queryRunner.manager.insert('BudgetApprovalTree', [
+      await queryRunner.manager.save('BudgetApprovalTree', [
         {
           id: 'b0038062-be7a-492e-a1ec-f103ba5edb6e',
           BudgetID: `${budgetIdIT}`,
@@ -621,7 +624,7 @@ export class TestDataService {
           Active: true,
         },
       ]);
-      await queryRunner.manager.insert('Budget', [
+      await queryRunner.manager.save('Budget', [
         {
           id: `${budgetIdMKT}`,
           BudgetCode: 'BG_MKT_2026',
@@ -634,7 +637,7 @@ export class TestDataService {
 
       const budgetPeriodId1 = 'bf000000-0000-0000-0000-000000000001';
       const budgetPeriodId2 = 'bf000000-0000-0000-0000-000000000002';
-      await queryRunner.manager.insert('BudgetPeriod', [
+      await queryRunner.manager.save('BudgetPeriod', [
         {
           id: `${budgetPeriodId1}`,
           BudgetID: `${budgetIdIT}`,
@@ -662,7 +665,7 @@ export class TestDataService {
       ]);
 
       // Phân quyền sử dụng Ngân sách cho phòng IT & phòng Marketing
-      await queryRunner.manager.insert('BudgetDepartment', [
+      await queryRunner.manager.save('BudgetDepartment', [
         {
           id: 'bd000000-0000-0000-0000-000000000001',
           BudgetID: `${budgetIdIT}`,
@@ -686,7 +689,7 @@ export class TestDataService {
       ]);
 
       // 5.5. Cấu hình sẵn các Post-Functions & Validators ngân sách vào Registry để hiển thị trên UI designer
-      await queryRunner.manager.insert('WorkflowScriptRegistry', [
+      await queryRunner.manager.save('WorkflowScriptRegistry', [
         {
           id: 'fcf00000-0000-0000-0000-000000000001',
           ScriptCode: 'BUDGET_HOLD',
@@ -781,7 +784,7 @@ export class TestDataService {
 
       // Workflow 1: Tờ trình tiêu chuẩn
       const workflowId1 = 'ff000000-0000-0000-0000-000000000001';
-      await queryRunner.manager.insert('Workflow', [
+      await queryRunner.manager.save('Workflow', [
         {
           id: `${workflowId1}`,
           WorkflowCode: 'WF_REQUEST_STD',
@@ -795,7 +798,7 @@ export class TestDataService {
 
       const statusIdReject = 'd699b1ad-ebfa-471c-b14c-1cc2d6e28778';
 
-      await queryRunner.manager.insert('WorkflowStatus', [
+      await queryRunner.manager.save('WorkflowStatus', [
         {
           id: `${wf1StatusId1}`,
           WorkflowID: `${workflowId1}`,
@@ -863,7 +866,7 @@ export class TestDataService {
         },
       ]);
 
-      await queryRunner.manager.insert('WorkflowStatusTransition', [
+      await queryRunner.manager.save('WorkflowStatusTransition', [
         {
           id: 'fff00000-0000-0000-0000-000000000001',
           WorkflowID: `${workflowId1}`,
@@ -937,7 +940,7 @@ export class TestDataService {
 
       // Workflow 2: Tờ trình giá trị cao (Cần CFO duyệt)
       const workflowId2 = 'ff000000-0000-0000-0000-000000000002';
-      await queryRunner.manager.insert('Workflow', [
+      await queryRunner.manager.save('Workflow', [
         {
           id: `${workflowId2}`,
           WorkflowCode: 'WF_REQUEST_HIGH',
@@ -950,7 +953,7 @@ export class TestDataService {
       const wf2StatusId3 = 'fff00000-0000-0000-0000-000000000006';
       const wf2StatusId4 = 'fff00000-0000-0000-0000-000000000007';
 
-      await queryRunner.manager.insert('WorkflowStatus', [
+      await queryRunner.manager.save('WorkflowStatus', [
         {
           id: `${wf2StatusId1}`,
           WorkflowID: `${workflowId2}`,
@@ -989,7 +992,7 @@ export class TestDataService {
         },
       ]);
 
-      await queryRunner.manager.insert('WorkflowStatusTransition', [
+      await queryRunner.manager.save('WorkflowStatusTransition', [
         {
           id: 'fff00000-0000-0000-0000-000000000003',
           WorkflowID: `${workflowId2}`,
@@ -1029,7 +1032,7 @@ export class TestDataService {
 
       // Workflow 3: Điều chỉnh / Điều chuyển ngân sách
       const workflowId3 = 'ff000000-0000-0000-0000-000000000003';
-      await queryRunner.manager.insert('Workflow', [
+      await queryRunner.manager.save('Workflow', [
         {
           id: `${workflowId3}`,
           WorkflowCode: 'WF_BUDGET_ADJ',
@@ -1041,7 +1044,7 @@ export class TestDataService {
       const wf3StatusId2 = 'fff00000-0000-0000-0000-000000000009';
       const wf3StatusId3 = 'fff00000-0000-0000-0000-000000000010';
 
-      await queryRunner.manager.insert('WorkflowStatus', [
+      await queryRunner.manager.save('WorkflowStatus', [
         {
           id: `${wf3StatusId1}`,
           WorkflowID: `${workflowId3}`,
@@ -1071,7 +1074,7 @@ export class TestDataService {
         },
       ]);
 
-      await queryRunner.manager.insert('WorkflowStatusTransition', [
+      await queryRunner.manager.save('WorkflowStatusTransition', [
         {
           id: 'fff00000-0000-0000-0000-000000000006',
           WorkflowID: `${workflowId3}`,
@@ -1107,7 +1110,7 @@ export class TestDataService {
 
       // 7. Seed các Loại Giao dịch mẫu
       const txCatId = 'fc000000-0000-0000-0000-000000000001';
-      await queryRunner.manager.insert('TransactionTypeCategory', [
+      await queryRunner.manager.save('TransactionTypeCategory', [
         {
           id: `${txCatId}`,
           CategoryCode: 'EXECUTE',
@@ -1115,7 +1118,7 @@ export class TestDataService {
         },
       ]);
 
-      await queryRunner.manager.insert('TransactionType', [
+      await queryRunner.manager.save('TransactionType', [
         {
           id: 'ff000000-0000-0000-0000-000000000001',
           TransactionTypeCode: 'REQ_OPEX',
@@ -1206,7 +1209,7 @@ export class TestDataService {
 
       // 8.2. Giao dịch Tờ trình Mua sắm (REQ_OPEX-0001) - Trạng thái APPROVED
       const txReqId = 'ff000000-0000-0000-0000-000000000001';
-      await queryRunner.manager.insert('Transaction', [
+      await queryRunner.manager.save('Transaction', [
         {
           id: `${txReqId}`,
           TransactionSEQ: 'REQ_OPEX-0001',
@@ -1225,7 +1228,7 @@ export class TestDataService {
         },
       ]);
 
-      await queryRunner.manager.insert('Request', [
+      await queryRunner.manager.save('Request', [
         {
           id: 'fec00000-0000-0000-0000-000000000001',
           TransactionNodeID: `${txReqId}`,
@@ -1239,7 +1242,7 @@ export class TestDataService {
         },
       ]);
 
-      await queryRunner.manager.insert('RequestDetail', [
+      await queryRunner.manager.save('RequestDetail', [
         {
           id: 'fec00000-0000-0000-0000-000000000002',
           RequestID: 'fec00000-0000-0000-0000-000000000001',
@@ -1256,7 +1259,7 @@ export class TestDataService {
       ]);
 
       // Ghi nhận lịch sử duyệt tờ trình
-      await queryRunner.manager.insert('WorkflowHistory', [
+      await queryRunner.manager.save('WorkflowHistory', [
         {
           id: 'f8000000-0000-0000-0000-000000000001',
           TransactionID: `${txReqId}`,
@@ -1296,7 +1299,7 @@ export class TestDataService {
       ]);
 
       // Ghi sổ phụ Ledger cho tờ trình
-      await queryRunner.manager.insert('BudgetTransaction', [
+      await queryRunner.manager.save('BudgetTransaction', [
         {
           id: 'b4000000-0000-0000-0000-000000000001',
           BudgetPeriodID: `${budgetPeriodId1}`,
@@ -1310,7 +1313,7 @@ export class TestDataService {
 
       // 8.3. Phiếu điều chỉnh ngân sách (BG_CHG-0001) - Trạng thái APPROVED
       const txChgId = 'ff000000-0000-0000-0000-000000000002';
-      await queryRunner.manager.insert('Transaction', [
+      await queryRunner.manager.save('Transaction', [
         {
           id: `${txChgId}`,
           TransactionSEQ: 'BG_CHG-0001',
@@ -1329,7 +1332,7 @@ export class TestDataService {
         },
       ]);
 
-      await queryRunner.manager.insert('BudgetChange', [
+      await queryRunner.manager.save('BudgetChange', [
         {
           id: 'c8600000-0000-0000-0000-000000000001',
           TransactionNodeID: `${txChgId}`,
@@ -1341,7 +1344,7 @@ export class TestDataService {
         },
       ]);
 
-      await queryRunner.manager.insert('BudgetChangeDetail', [
+      await queryRunner.manager.save('BudgetChangeDetail', [
         {
           id: 'c8600000-0000-0000-0000-000000000002',
           BudgetChangeID: 'c8600000-0000-0000-0000-000000000001',
@@ -1352,7 +1355,7 @@ export class TestDataService {
       ]);
 
       // Ghi lịch sử duyệt điều chỉnh
-      await queryRunner.manager.insert('WorkflowHistory', [
+      await queryRunner.manager.save('WorkflowHistory', [
         {
           id: 'f8000000-0000-0000-0000-000000000004',
           TransactionID: `${txChgId}`,
@@ -1392,7 +1395,7 @@ export class TestDataService {
       ]);
 
       // Ghi sổ phụ Ledger cho điều chỉnh
-      await queryRunner.manager.insert('BudgetTransaction', [
+      await queryRunner.manager.save('BudgetTransaction', [
         {
           id: 'b4000000-0000-0000-0000-000000000002',
           BudgetPeriodID: `${budgetPeriodId1}`,
@@ -1405,7 +1408,7 @@ export class TestDataService {
 
       // 8.4. Phiếu điều chuyển ngân sách (BG_TXR-0001) - Trạng thái APPROVED
       const txTxrId = 'ff000000-0000-0000-0000-000000000003';
-      await queryRunner.manager.insert('Transaction', [
+      await queryRunner.manager.save('Transaction', [
         {
           id: `${txTxrId}`,
           TransactionSEQ: 'BG_TXR-0001',
@@ -1424,7 +1427,7 @@ export class TestDataService {
         },
       ]);
 
-      await queryRunner.manager.insert('BudgetTransfer', [
+      await queryRunner.manager.save('BudgetTransfer', [
         {
           id: 'f8400000-0000-0000-0000-000000000001',
           TransactionNodeID: `${txTxrId}`,
@@ -1436,7 +1439,7 @@ export class TestDataService {
         },
       ]);
 
-      await queryRunner.manager.insert('BudgetTransferDetail', [
+      await queryRunner.manager.save('BudgetTransferDetail', [
         {
           id: 'f8400000-0000-0000-0000-000000000002',
           BudgetTransferID: 'f8400000-0000-0000-0000-000000000001',
@@ -1447,7 +1450,7 @@ export class TestDataService {
       ]);
 
       // Ghi lịch sử duyệt điều chuyển
-      await queryRunner.manager.insert('WorkflowHistory', [
+      await queryRunner.manager.save('WorkflowHistory', [
         {
           id: 'f8000000-0000-0000-0000-000000000007',
           TransactionID: `${txTxrId}`,
@@ -1487,7 +1490,7 @@ export class TestDataService {
       ]);
 
       // Ghi sổ phụ Ledger cho điều chuyển (1 trừ nguồn, 1 cộng đích)
-      await queryRunner.manager.insert('BudgetTransaction', [
+      await queryRunner.manager.save('BudgetTransaction', [
         {
           id: 'b4000000-0000-0000-0000-000000000003',
           BudgetPeriodID: `${budgetPeriodId2}`,

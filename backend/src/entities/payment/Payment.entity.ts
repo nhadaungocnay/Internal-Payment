@@ -7,10 +7,10 @@ import { PaymentProfile } from './PaymentProfile.entity';
 import { BudgetPeriod } from '../budget/BudgetPeriod.entity';
 
 export enum PaymentType {
-  CONTRACT_INSTALLMENT = 'CONTRACT_INSTALLMENT',
+  CONTRACT_FROM_REQUEST = 'CONTRACT_FROM_REQUEST',
   ONE_OFF_PURCHASE = 'ONE_OFF_PURCHASE',
-  ADVANCE_CLEARING = 'ADVANCE_CLEARING',
   DIRECT_EXPENSE = 'DIRECT_EXPENSE',
+  CONTRACT_DIRECT = 'CONTRACT_DIRECT',
 }
 
 @Entity('Payment')

@@ -13,7 +13,7 @@ import { AdvanceService } from '../services/advance.service';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
 
-@Controller('v1/advances')
+@Controller('v1/advance')
 @UseGuards(JwtAuthGuard)
 export class AdvanceController {
   constructor(private readonly advanceService: AdvanceService) {}

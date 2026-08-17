@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AdvanceService } from './advance.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Advance as AdvanceEntity } from '../../../entities/advance-payment/Advance.entity';
+import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.entity';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
 import { TransactionService } from '../../transaction/services/transaction.service';
 import { BudgetService } from '../../budget/services/budget.service';

@@ -5,9 +5,9 @@ import { JwtService } from '@nestjs/jwt';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { AppModule } from './../src/app.module';
 import { DataSource } from 'typeorm';
-import { Payment } from '../src/entities/advance-payment/Payment.entity';
-import { PaymentProfile } from '../src/entities/advance-payment/PaymentProfile.entity';
-import { PaymentRequest } from '../src/entities/advance-payment/PaymentRequest.entity';
+import { Payment } from '../src/entities/payment/Payment.entity';
+import { PaymentProfile } from '../src/entities/payment/PaymentProfile.entity';
+import { PaymentRequests } from '../src/entities/payment/PaymentRequests.entity';
 import { Transaction } from '../src/entities/transaction/Transaction.entity';
 
 /**
@@ -214,9 +214,9 @@ describe('PaymentModule (e2e)', () => {
     expect(tx!.TransactionSEQ).toBeTruthy();
   });
 
-  it('CONTRACT_INSTALLMENT auto-creates the Master PaymentProfile (upsert, not duplicate)', async () => {
+  it('CONTRACT_FROM_REQUEST auto-creates the Master PaymentProfile (upsert, not duplicate)', async () => {
     const payload = {
-      PaymentType: 'CONTRACT_INSTALLMENT',
+      PaymentType: 'CONTRACT_FROM_REQUEST',
       Title: 'E2E Thanh toán đợt 1 hợp đồng',
       TransactionTypeID: transactionTypeId,
       RequestID: requestId,

@@ -127,14 +127,14 @@ export class SystemSeedService implements OnApplicationBootstrap {
         {
           id: 'b0000000-0000-0000-0000-000000000009',
           Name: 'Tạm ứng',
-          RoutePath: '/advance',
+          RoutePath: '/advance/advance',
           RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
           Sequence: 8,
         },
         {
           id: 'b0000000-0000-0000-0000-000000000010',
           Name: 'Thanh toán',
-          RoutePath: '/payment',
+          RoutePath: '/advance/payment',
           RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
           Sequence: 9,
         },
@@ -697,20 +697,68 @@ export class SystemSeedService implements OnApplicationBootstrap {
         {
           id: 'f0000000-0000-0000-0000-000000000003',
           StatusCode: 'APPROVED',
-          StatusName: 'Đã duyệt',
+          StatusName: 'Đã duyệt hoàn thành',
           CategoryID: 'c0000000-0000-0000-0000-000000000003',
+        },
+        {
+          id: 'f0000000-0000-0000-0000-000000000004',
+          StatusCode: 'WAIT_CFO_APPROVE',
+          StatusName: 'Chờ CFO duyệt',
+          CategoryID: 'c0000000-0000-0000-0000-000000000002',
         },
         {
           id: 'f0000000-0000-0000-0000-000000000005',
           StatusCode: 'REJECTED',
           StatusName: 'Đã từ chối',
-          CategoryID: 'c0000000-0000-0000-0000-000000000004',
+          CategoryID: 'c0000000-0000-0000-0000-000000000005',
         },
         {
           id: 'f0000000-0000-0000-0000-000000000006',
           StatusCode: 'PENDING',
           StatusName: 'Tạm dừng',
           CategoryID: 'c0000000-0000-0000-0000-000000000005',
+        },
+        {
+          id: 'fee9a6c0-9dda-4d0a-907a-94fb4d5e86bf',
+          StatusCode: 'IN_PROGRESS',
+          StatusName: 'Đang xử lý',
+          CategoryID: 'c0000000-0000-0000-0000-000000000002',
+        },
+        {
+          id: 'ee211713-ca09-45d9-9e32-a7bca3e7f8bb',
+          StatusCode: 'AWAITING_BUDGET_REVIEW',
+          StatusName: 'Kiểm tra ngân sách',
+          CategoryID: 'c0000000-0000-0000-0000-000000000002',
+        },
+        {
+          id: 'c6c24748-affc-4b13-a73b-709da47bafee',
+          StatusCode: 'AWAITING_PAYMENT',
+          StatusName: 'Chờ thanh toán',
+          CategoryID: 'c0000000-0000-0000-0000-000000000002',
+        },
+        {
+          id: 'fbac137f-249c-46ae-bd9f-a53e9aa85137',
+          StatusCode: 'AWAITING_ACCEPTANCE',
+          StatusName: 'Chờ phê duyệt chi phí',
+          CategoryID: 'c0000000-0000-0000-0000-000000000002',
+        },
+        {
+          id: '585c2780-d08a-45c8-89d0-b14a7d78e7ba',
+          StatusCode: 'CANCALLED',
+          StatusName: 'Huỷ bỏ',
+          CategoryID: 'c0000000-0000-0000-0000-000000000004',
+        },
+        {
+          id: '28c37572-7711-44f0-b1aa-35a319f08aa3',
+          StatusCode: 'DONE',
+          StatusName: 'Hoàn thành',
+          CategoryID: 'c0000000-0000-0000-0000-000000000003',
+        },
+        {
+          id: '7ba3c3bf-528f-419c-82d0-7a84f3585680',
+          StatusCode: 'AWAITING_PURCHASING',
+          StatusName: 'Chờ mua hàng',
+          CategoryID: 'c0000000-0000-0000-0000-000000000002',
         },
       ];
 
@@ -921,21 +969,24 @@ export class SystemSeedService implements OnApplicationBootstrap {
         {
           id: 'ff000000-0000-0000-0000-000000000012',
           TransactionTypeCode: 'PAY_PURCHASE_DIRECT',
-          TransactionTypeName: 'Thanh toán Mua hàng đơn lẻ từ Tờ trình (Type 2)',
+          TransactionTypeName:
+            'Thanh toán Mua hàng đơn lẻ từ Tờ trình (Type 2)',
           CategoryID: payCat.id,
           TargetEntity: 'Payment',
         },
         {
           id: 'ff000000-0000-0000-0000-000000000013',
           TransactionTypeCode: 'PAY_EXPENSE_DIRECT',
-          TransactionTypeName: 'Thanh toán Chi phí trực tiếp không qua Tờ trình (Type 3)',
+          TransactionTypeName:
+            'Thanh toán Chi phí trực tiếp không qua Tờ trình (Type 3)',
           CategoryID: payCat.id,
           TargetEntity: 'Payment',
         },
         {
           id: 'ff000000-0000-0000-0000-000000000014',
           TransactionTypeCode: 'PAY_CONTRACT_DIRECT',
-          TransactionTypeName: 'Thanh toán Hợp đồng trực tiếp không qua Tờ trình (Type 4)',
+          TransactionTypeName:
+            'Thanh toán Hợp đồng trực tiếp không qua Tờ trình (Type 4)',
           CategoryID: payCat.id,
           TargetEntity: 'Payment',
         },

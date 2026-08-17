@@ -10,10 +10,11 @@ import { Repository, DataSource, Brackets, EntityManager } from 'typeorm';
 import {
   Payment as PaymentEntity,
   PaymentType,
-} from '../../../entities/advance-payment/Payment.entity';
-import { PaymentDetail } from '../../../entities/advance-payment/PaymentDetail.entity';
-import { PaymentProfile } from '../../../entities/advance-payment/PaymentProfile.entity';
-import { PaymentRequest } from '../../../entities/advance-payment/PaymentRequest.entity';
+} from '../../../entities/payment/Payment.entity';
+import { PaymentDetail } from '../../../entities/payment/PaymentDetail.entity';
+import { PaymentProfile } from '../../../entities/payment/PaymentProfile.entity';
+import { PaymentRequests } from '../../../entities/payment/PaymentRequests.entity';
+import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.entity';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
 import { TransactionWatcher } from '../../../entities/transaction/TransactionWatcher.entity';
 import { TransactionService } from '../../transaction/services/transaction.service';
@@ -86,9 +87,9 @@ export class PaymentService {
         { skipTargetEntity: true, ApprovalTreeID: payload.ApprovalTreeID },
       );
 
-      // 3. Master-Child: auto-create PaymentProfile for CONTRACT_INSTALLMENT if missing
+      // 3. Master-Child: auto-create PaymentProfile for CONTRACT_FROM_REQUEST if missing
       const isContract =
-        payload.PaymentType === PaymentType.CONTRACT_INSTALLMENT;
+        payload.PaymentType === PaymentType.CONTRACT_FROM_REQUEST;
       let profile: PaymentProfile | null = null;
       if (isContract) {
         const sourceRequestId = sanitizeUuid(
@@ -97,7 +98,7 @@ export class PaymentService {
         );
         if (!sourceRequestId) {
           throw new BadRequestException(
-            'CONTRACT_INSTALLMENT yêu cầu RequestID gốc của hợp đồng',
+            'CONTRACT_FROM_REQUEST yêu cầu RequestID gốc của hợp đồng',
           );
         }
         const sourceRequest = await manager.findOne(RequestEntity, {
@@ -326,6 +327,34 @@ export class PaymentService {
             RequestID: req.id,
             AmountFromReserved: fromReserved,
             AmountFromAvailable: fromAvailable,
+          }),
+        );
+      }
+    }
+
+    if (
+      (payload.PaymentType === PaymentType.DIRECT_EXPENSE && payload.AdvanceClearingTransaction) &&
+      Array.isArray(payload.Advances) &&
+      payload.Advances.length > 0
+    ) {
+      for (const item of payload.Advances) {
+        const adv = await manager.findOne(AdvanceEntity, {
+          where: { id: item.AdvanceID },
+        });
+        if (!adv) {
+          throw new NotFoundException(
+            `Advance ${item.AdvanceID} không tồn tại`,
+          );
+        }
+        // Advance clearing consumes the held Advance funds (AdvancedAmount bucket),
+        // not a department Available slice. Recorded as Reserved==0 so rollback does
+        // not refund the wrong pool; the AdvancedAmount release is handled separately.
+        links.push(
+          manager.create(PaymentRequests, {
+            PaymentID: payment.id,
+            AdvanceID: adv.id,
+            AmountFromReserved: 0,
+            AmountFromAvailable: Number(item.Amount || 0),
           }),
         );
       }

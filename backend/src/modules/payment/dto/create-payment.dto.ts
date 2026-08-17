@@ -11,7 +11,7 @@ import {
   Matches,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { PaymentType } from '../../../entities/advance-payment/Payment.entity';
+import { PaymentType } from '../../../entities/payment/Payment.entity';
 
 const UUID_REGEX =
   /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
@@ -128,4 +128,7 @@ export class CreatePaymentDto {
   @ValidateNested({ each: true })
   @Type(() => CreatePaymentDetailDto)
   Details?: CreatePaymentDetailDto[];
+
+  @IsOptional()
+  AdvanceClearingTransaction?: boolean;
 }
