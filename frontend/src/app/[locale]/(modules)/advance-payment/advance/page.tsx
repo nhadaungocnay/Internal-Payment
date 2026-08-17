@@ -29,7 +29,7 @@ export default function AdvanceListPage() {
   ).toString();
 
   const { data: res, error, isLoading: loading, mutate: fetchAdvances } = useSWR<any>(
-    `/v1/advance-payment/advances?${qs}`,
+    `/v1/advances?${qs}`,
     fetcher
   );
 

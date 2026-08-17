@@ -63,7 +63,7 @@ export default function PaymentDetailPage() {
   async function fetchData() {
     setLoading(true);
     try {
-      const dataRes = await api.get(`/v1/advance-payment/payments/${id}`);
+      const dataRes = await api.get(`/v1/payments/${id}`);
       const pmData = dataRes.data;
       setPayment(pmData);
       form.setFieldsValue(pmData);
@@ -108,7 +108,7 @@ export default function PaymentDetailPage() {
   const handleTransition = async (transitionId: string) => {
     setActionLoading(true);
     try {
-      await api.post(`/v1/advance-payment/payments/${id}/submit`, { transitionId, comment: 'Đã xử lý' });
+      await api.post(`/v1/payments/${id}/submit`, { transitionId, comment: 'Đã xử lý' });
       message.success('Thực hiện hành động thành công');
       fetchData();
     } catch (err: any) {

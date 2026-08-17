@@ -68,7 +68,7 @@ export default function PaymentMasterDetailPage() {
     setLoading(true);
     try {
       // 1. Fetch Profile Data (or Master Payment)
-      const dataRes = await api.get(`/v1/advance-payment/payments/${id}`);
+      const dataRes = await api.get(`/v1/payments/${id}`);
       const pmData = dataRes.data.data || dataRes.data;
       setProfile(pmData);
       form.setFieldsValue(pmData);
@@ -110,7 +110,7 @@ export default function PaymentMasterDetailPage() {
   const handleTransition = async (transitionId: string) => {
     setActionLoading(true);
     try {
-      await api.post(`/v1/advance-payment/payments/${id}/submit`, {
+      await api.post(`/v1/payments/${id}/submit`, {
         transitionId,
         comment: 'Đã xử lý qua Master',
       });

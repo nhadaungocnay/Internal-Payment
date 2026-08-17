@@ -193,7 +193,7 @@ export function PaymentCreateForm({
       return;
     }
     try {
-      const res = await api.get(`/v1/advance-payment/advances?uncleared=true&requesterId=${filterRequesterId}&limit=50`);
+      const res = await api.get(`/v1/advances?uncleared=true&requesterId=${filterRequesterId}&limit=50`);
       setOpenAdvances(res.data?.data || res.data || []);
     } catch (e) {
       console.error(e);
