@@ -46,8 +46,8 @@ describe('BudgetReconcileService - Concurrency (e2e)', () => {
     const bp = periodRepo.create({
       BudgetID: budget.id,
       AllocatedAmount: 100,
-      EncumberedAmount: 0,
-      ExpendedAmount: 0,
+      ReservedAmount: 0,
+      PayableAmount: 0,
       AdjustmentAmount: 0,
       Active: true,
     });
@@ -83,7 +83,7 @@ describe('BudgetReconcileService - Concurrency (e2e)', () => {
     expect(failCount).toBe(5);
 
     const finalBp = await periodRepo.findOne({ where: { id: bp.id } });
-    expect(Number(finalBp.EncumberedAmount)).toBe(100);
+    expect(Number(finalBp.ReservedAmount)).toBe(100);
 
     const txs = await txRepo.find({ where: { BudgetPeriodID: bp.id } });
     expect(txs.length).toBe(5);

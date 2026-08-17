@@ -1,7 +1,7 @@
 import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { BaseEntity } from '../core/Base.entity';
 import { Advance } from './Advance.entity';
-import { Payment } from './Payment.entity';
+import { Payment } from '../payment/Payment.entity';
 
 @Entity('AdvancePayment')
 export class AdvancePayment extends BaseEntity {

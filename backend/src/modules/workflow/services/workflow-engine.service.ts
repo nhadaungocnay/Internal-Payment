@@ -16,7 +16,7 @@ import { User } from '../../../entities/core/User.entity';
 import { Employee } from '../../../entities/master-data/Employee.entity';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
 import { Advance as AdvanceEntity } from '../../../entities/advance-payment/Advance.entity';
-import { Payment as PaymentEntity } from '../../../entities/advance-payment/Payment.entity';
+import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { ConditionEvaluatorService } from './condition-evaluator.service';
 import { ScriptExecutorService } from './script-executor.service';

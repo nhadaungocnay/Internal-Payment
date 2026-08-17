@@ -10,10 +10,10 @@ import { Repository, DataSource, Brackets, EntityManager } from 'typeorm';
 import {
   Payment as PaymentEntity,
   PaymentType,
-} from '../../../entities/advance-payment/Payment.entity';
-import { PaymentDetail } from '../../../entities/advance-payment/PaymentDetail.entity';
-import { PaymentProfile } from '../../../entities/advance-payment/PaymentProfile.entity';
-import { PaymentRequests } from '../../../entities/advance-payment/PaymentRequests.entity';
+} from '../../../entities/payment/Payment.entity';
+import { PaymentDetail } from '../../../entities/payment/PaymentDetail.entity';
+import { PaymentProfile } from '../../../entities/payment/PaymentProfile.entity';
+import { PaymentRequests } from '../../../entities/payment/PaymentRequests.entity';
 import { Advance as AdvanceEntity } from '../../../entities/advance-payment/Advance.entity';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
 import { TransactionWatcher } from '../../../entities/transaction/TransactionWatcher.entity';
@@ -86,9 +86,9 @@ export class PaymentService {
         { skipTargetEntity: true, ApprovalTreeID: payload.ApprovalTreeID },
       );
 
-      // 3. Master-Child: auto-create PaymentProfile for CONTRACT_INSTALLMENT if missing
+      // 3. Master-Child: auto-create PaymentProfile for CONTRACT_FROM_REQUEST if missing
       const isContract =
-        payload.PaymentType === PaymentType.CONTRACT_INSTALLMENT;
+        payload.PaymentType === PaymentType.CONTRACT_FROM_REQUEST;
       let profile: PaymentProfile | null = null;
       if (isContract) {
         const sourceRequestId = sanitizeUuid(
@@ -97,7 +97,7 @@ export class PaymentService {
         );
         if (!sourceRequestId) {
           throw new BadRequestException(
-            'CONTRACT_INSTALLMENT yêu cầu RequestID gốc của hợp đồng',
+            'CONTRACT_FROM_REQUEST yêu cầu RequestID gốc của hợp đồng',
           );
         }
         const sourceRequest = await manager.findOne(RequestEntity, {
@@ -235,7 +235,7 @@ export class PaymentService {
     }
 
     if (
-      payload.PaymentType === PaymentType.ADVANCE_CLEARING &&
+      (payload.PaymentType === PaymentType.DIRECT_EXPENSE && payload.AdvanceClearingTransaction) &&
       Array.isArray(payload.Advances) &&
       payload.Advances.length > 0
     ) {

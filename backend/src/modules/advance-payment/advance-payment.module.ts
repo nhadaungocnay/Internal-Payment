@@ -3,8 +3,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { Advance } from '../../entities/advance-payment/Advance.entity';
 import { AdvanceRefund } from '../../entities/advance-payment/AdvanceRefund.entity';
-import { Payment } from '../../entities/advance-payment/Payment.entity';
-import { PaymentDetail } from '../../entities/advance-payment/PaymentDetail.entity';
+import { Payment } from '../../entities/payment/Payment.entity';
+import { PaymentDetail } from '../../entities/payment/PaymentDetail.entity';
 import { AdvancePayment } from '../../entities/advance-payment/AdvancePayment.entity';
 import { AccountingCategoryApprover } from '../../entities/advance-payment/AccountingCategoryApprover.entity';
 

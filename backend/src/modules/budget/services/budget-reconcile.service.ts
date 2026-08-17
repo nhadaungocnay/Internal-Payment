@@ -8,8 +8,8 @@ import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import {
   Payment,
   PaymentType,
-} from '../../../entities/advance-payment/Payment.entity';
-import { PaymentRequests } from '../../../entities/advance-payment/PaymentRequests.entity';
+} from '../../../entities/payment/Payment.entity';
+import { PaymentRequests } from '../../../entities/payment/PaymentRequests.entity';
 import { Request } from '../../../entities/request/Request.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { OverBudgetPolicyService } from './over-budget-policy.service';
@@ -583,7 +583,7 @@ export class BudgetReconcileService {
     }
 
     // 2. Contract Installment (Single Request)
-    if (payment.PaymentType === PaymentType.CONTRACT_INSTALLMENT) {
+    if (payment.PaymentType === PaymentType.CONTRACT_FROM_REQUEST) {
       const periodId =
         payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
       if (!periodId)
@@ -619,10 +619,10 @@ export class BudgetReconcileService {
       );
     }
 
-    // 3. Multi-request / Multi-advance (ONE_OFF_PURCHASE, ADVANCE_CLEARING)
+    // 3. Multi-request / Multi-advance (ONE_OFF_PURCHASE, DIRECT_EXPENSE with AdvanceClearing)
     if (
       payment.PaymentType === PaymentType.ONE_OFF_PURCHASE ||
-      payment.PaymentType === PaymentType.ADVANCE_CLEARING
+      (payment.PaymentType === PaymentType.DIRECT_EXPENSE && payment.AdvanceClearingTransaction)
     ) {
       const links = await manager.find(PaymentRequests, {
         where: { PaymentID: paymentId },
@@ -724,7 +724,7 @@ export class BudgetReconcileService {
     }
 
     // 2. Restore ReservedAmount for Contract / Multi-Request
-    if (payment.PaymentType === PaymentType.CONTRACT_INSTALLMENT) {
+    if (payment.PaymentType === PaymentType.CONTRACT_FROM_REQUEST) {
       const periodId =
         payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
       if (periodId) {

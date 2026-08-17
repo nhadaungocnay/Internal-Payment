@@ -5,8 +5,8 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
-import { Payment as PaymentEntity } from '../../../entities/advance-payment/Payment.entity';
-import { PaymentDetail } from '../../../entities/advance-payment/PaymentDetail.entity';
+import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
+import { PaymentDetail } from '../../../entities/payment/PaymentDetail.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { AdvancePayment } from '../../../entities/advance-payment/AdvancePayment.entity';
 import { Advance } from '../../../entities/advance-payment/Advance.entity';

@@ -4,7 +4,7 @@ import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
 import { Advance as AdvanceEntity } from '../../../entities/advance-payment/Advance.entity';
-import { Payment as PaymentEntity } from '../../../entities/advance-payment/Payment.entity';
+import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 
 @Injectable()
