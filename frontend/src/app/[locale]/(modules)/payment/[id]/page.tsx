@@ -164,7 +164,7 @@ export default function PaymentDetailPage() {
           {transactionNodeId && (
             <Button type="default" className="border-purple-500 text-purple-600 font-medium" onClick={() => setIsChangeLogOpen(true)}>Nhật ký thay đổi</Button>
           )}
-          <Button onClick={() => router.push('/advance-payment/payment')}>Quay lại</Button>
+          <Button onClick={() => router.push('/payment')}>Quay lại</Button>
         </Space>
       </div>
 

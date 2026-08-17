@@ -109,7 +109,7 @@ export default function AdvanceListPage() {
             enterButton={<SearchOutlined />}
             style={{ width: 300 }}
           />
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => router.push('/advance-payment/advance/create')}>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => router.push('/advance/create')}>
             Tạo mới
           </Button>
         </Space>
@@ -125,7 +125,7 @@ export default function AdvanceListPage() {
           onChange={handleTableChange}
           scroll={{ x: 1200 }}
           onRow={(record) => ({
-            onClick: () => router.push(`/advance-payment/advance/${record.id}`),
+            onClick: () => router.push(`/advance/${record.id}`),
             className: "cursor-pointer hover:bg-gray-50",
           })}
         />

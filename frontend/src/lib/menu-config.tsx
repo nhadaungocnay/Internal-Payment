@@ -170,16 +170,16 @@ export const getMenuItems = (router: any) => [
     onClick: () => router.push('/request'),
   },
   {
-    key: '/advance-payment/advance',
+    key: '/advance',
     icon: <WalletOutlined />,
     label: 'Tạm ứng (Advance)',
-    onClick: () => router.push('/advance-payment/advance'),
+    onClick: () => router.push('/advance'),
   },
   {
-    key: '/advance-payment/payment',
+    key: '/payment',
     icon: <MoneyCollectOutlined />,
     label: 'Thanh toán (Payment)',
-    onClick: () => router.push('/advance-payment/payment'),
+    onClick: () => router.push('/payment'),
   },
   {
     key: 'accountant',

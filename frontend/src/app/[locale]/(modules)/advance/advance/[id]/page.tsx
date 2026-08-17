@@ -237,7 +237,7 @@ export default function AdvanceDetailPage() {
             <Button danger onClick={() => setIsRefundModalOpen(true)}>Thu hồi tiền thừa</Button>
           )}
           {!isEditing && (
-            <Button onClick={() => router.push('/advance-payment/advance')}>Quay lại</Button>
+            <Button onClick={() => router.push('/advance')}>Quay lại</Button>
           )}
         </Space>
       </div>

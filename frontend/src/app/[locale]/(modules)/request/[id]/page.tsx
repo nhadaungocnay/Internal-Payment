@@ -273,7 +273,7 @@ export default function RequestDetailPage() {
               className="border-green-500 text-green-600 bg-transparent"
               icon={<PlusOutlined />}
               onClick={() =>
-                router.push(`/advance-payment/payment/create?type=ONE_OFF_PURCHASE&requestId=${request.id}`)
+                router.push(`/payment/create?type=ONE_OFF_PURCHASE&requestId=${request.id}`)
               }
             >
               Tạo Thanh Toán

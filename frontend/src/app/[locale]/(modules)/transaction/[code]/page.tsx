@@ -36,10 +36,10 @@ export default function TransactionDispatcherPage() {
           router.replace(`/request/${payloadId}`);
           break;
         case 'ADV':
-          router.replace(`/advance-payment/advance/${payloadId}`);
+          router.replace(`/advance/${payloadId}`);
           break;
         case 'PAY':
-          router.replace(`/advance-payment/payment/${payloadId}`);
+          router.replace(`/payment/${payloadId}`);
           break;
         default:
           setInternalError(`Loại giao dịch không hỗ trợ: ${tx.TransactionTypeCode}`);
