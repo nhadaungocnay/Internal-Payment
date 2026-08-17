@@ -270,15 +270,7 @@ export function PaymentCreateForm() {
       });
       const createdId = res.data?.data?.id || res.data?.id;
 
-      if (submit && createdId) {
-        await api.post(`/v1/advance-payment/payments/${createdId}/submit`, {
-          transitionId: 'submit',
-          comment: 'Trình duyệt thanh toán',
-        });
-        message.success('Đã lưu và trình duyệt Thanh toán thành công');
-      } else {
-        message.success('Đã lưu nháp Thanh toán thành công');
-      }
+      message.success('Đã lưu nháp Phiếu thanh toán thành công');
 
       if (createdId) router.push(`/advance-payment/payment/${createdId}`);
       else router.push('/advance-payment/payment');
@@ -443,10 +435,10 @@ export function PaymentCreateForm() {
           <Button
             type="primary"
             icon={<SendOutlined />}
-            onClick={() => onSave(true)}
+            onClick={() => onSave(false)}
             loading={loading}
           >
-            Lưu & Trình duyệt
+            Lưu & Xem chi tiết
           </Button>
         </Space>
       </div>
