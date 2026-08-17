@@ -142,8 +142,8 @@ export default function PaymentDetailPage() {
           {status !== 'N/A' && !['APPROVED', 'DRAFT', 'PENDING', 'REJECTED'].includes(status) && <Tag color="purple">{status}</Tag>}
         </h1>
         <Space>
-          {(payment?.TransactionNode?.WorkflowStatusNode?.Status?.PropertiesJSON?.editable === true || 
-            payment?.TransactionNode?.WorkflowStatusNode?.Status?.PropertiesJSON?.editable === 'true' || 
+          {(payment?.TransactionNode?.WorkflowStatusNode?.PropertiesJSON?.editable === true || 
+            payment?.TransactionNode?.WorkflowStatusNode?.PropertiesJSON?.editable === 'true' || 
             status === 'DRAFT' || 
             status === 'REJECTED') && !isEditing && (
             <Button type="default" onClick={() => setIsEditing(true)}>Sửa</Button>
@@ -289,7 +289,7 @@ export default function PaymentDetailPage() {
             history={history}
             status={statusName}
             employees={employees}
-            isFinal={payment?.TransactionNode?.WorkflowStatusNode?.Status?.PropertiesJSON?.stopTimer === true || payment?.TransactionNode?.WorkflowStatusNode?.Status?.PropertiesJSON?.stopTimer === 'true'}
+            isFinal={payment?.TransactionNode?.WorkflowStatusNode?.PropertiesJSON?.stopTimer === true || payment?.TransactionNode?.WorkflowStatusNode?.PropertiesJSON?.stopTimer === 'true'}
           />
           {transactionNodeId && (
             <div className="mt-4">
