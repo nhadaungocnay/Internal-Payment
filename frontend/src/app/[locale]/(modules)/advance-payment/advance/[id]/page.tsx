@@ -14,6 +14,7 @@ import Select from 'antd/es/select';
 import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/axios';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
+import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
@@ -39,6 +40,7 @@ export default function AdvanceDetailPage() {
   
   const [transactionNodeId, setTransactionNodeId] = useState<string>('');
   const [isWfOpen, setIsWfOpen] = useState(false);
+  const [isChangeLogOpen, setIsChangeLogOpen] = useState(false);
   const { formatDateTime } = useSystemFormatter();
   const [isRefundModalOpen, setIsRefundModalOpen] = useState(false);
   const [refundForm] = Form.useForm();
@@ -226,7 +228,10 @@ export default function AdvanceDetailPage() {
             </Button>
           ))}
           {!isEditing && transactionNodeId && (
-            <Button onClick={() => setIsWfOpen(true)}>Sơ đồ Quy trình</Button>
+            <>
+              <Button onClick={() => setIsWfOpen(true)}>Sơ đồ Quy trình</Button>
+              <Button type="default" className="border-purple-500 text-purple-600 font-medium" onClick={() => setIsChangeLogOpen(true)}>Nhật ký thay đổi</Button>
+            </>
           )}
           {!isEditing && Number(advance?.RemainingClearingAmount) > 0 && status === 'APPROVED' && (
             <Button danger onClick={() => setIsRefundModalOpen(true)}>Thu hồi tiền thừa</Button>
@@ -475,6 +480,21 @@ export default function AdvanceDetailPage() {
         open={isWfOpen}
         onCancel={() => setIsWfOpen(false)}
         transactionId={transactionNodeId}
+      />
+      <ChangeLogDrawer
+        isOpen={isChangeLogOpen}
+        onClose={() => setIsChangeLogOpen(false)}
+        transactionId={transactionNodeId}
+        currentStatusName={history.length > 0 ? (history[history.length - 1].ToStatus?.StatusName || history[history.length - 1].ToStatusName) : status}
+        fieldLabels={{
+          Title: 'Tiêu đề / Lý do',
+          Description: 'Diễn giải',
+          AdvanceAmount: 'Số tiền tạm ứng',
+          ExpectedClearingDate: 'Ngày hoàn ứng',
+          AccountantID: 'Kế toán',
+          RequesterID: 'Người đề nghị',
+          BudgetPeriodID: 'Kỳ ngân sách',
+        }}
       />
     </div>
   );

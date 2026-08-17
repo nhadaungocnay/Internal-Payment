@@ -112,4 +112,16 @@ export class AdvancePaymentController {
   async findOnePayment(@Param('id') id: string) {
     return this.paymentService.findOne(id);
   }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Put('payments/:id')
+  async updatePayment(
+    @Param('id') id: string,
+    @Body() payload: any,
+    @Req() req: any,
+  ) {
+    const userId = req.user?.id || 'system';
+    return this.paymentService.update(id, payload, userId);
+  }
 }

@@ -10,6 +10,7 @@ import { PaymentDetail } from '../../../entities/advance-payment/PaymentDetail.e
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { AdvancePayment } from '../../../entities/advance-payment/AdvancePayment.entity';
 import { Advance } from '../../../entities/advance-payment/Advance.entity';
+import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 import { TransactionService } from '../../transaction/services/transaction.service';
 import { BudgetService } from '../../budget/services/budget.service';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
@@ -171,6 +172,47 @@ export class PaymentService {
       );
 
       return savedPayment;
+    });
+  }
+
+  async update(id: string, payload: any, userId: string) {
+    return this.dataSource.transaction(async (manager) => {
+      const pmt = await manager.findOne(PaymentEntity, {
+        where: { id },
+        relations: { TransactionNode: true },
+      });
+      if (!pmt) throw new NotFoundException(`Payment ${id} not found`);
+
+      if (pmt.TransactionNode?.WorkflowID && pmt.TransactionNode?.StatusID) {
+        const wfs = await manager.findOne(WorkflowStatus, {
+          where: { id: pmt.TransactionNode.StatusID },
+        });
+        const editable = wfs?.PropertiesJSON?.editable;
+        if (editable !== true && editable !== 'true') {
+          throw new BadRequestException('Phiếu thanh toán không ở trạng thái cho phép chỉnh sửa');
+        }
+      }
+
+      const oldCopy = { ...pmt };
+      
+      if (payload.Title !== undefined) pmt.Title = payload.Title;
+      
+      const savedPmt = await manager.save(PaymentEntity, pmt);
+
+      await this.auditLogService.compareAndLog(
+        pmt.TransactionNodeID,
+        userId,
+        oldCopy,
+        pmt,
+        {
+          entityType: 'Payment',
+          fieldLabels: {
+            Title: 'Tiêu đề / Lý do',
+          },
+        }
+      );
+      
+      return savedPmt;
     });
   }
 

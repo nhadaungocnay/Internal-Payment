@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
+import InputNumber from 'antd/es/input-number';
 import Card from 'antd/es/card';
 import Button from 'antd/es/button';
 import message from 'antd/es/message';
@@ -16,6 +17,8 @@ import api from '@/lib/axios';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
+import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
+import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 
 export default function PaymentDetailPage() {
   const [form] = Form.useForm();
@@ -32,6 +35,8 @@ export default function PaymentDetailPage() {
 
   const [transactionNodeId, setTransactionNodeId] = useState<string>('');
   const [isWfOpen, setIsWfOpen] = useState(false);
+  const [isChangeLogOpen, setIsChangeLogOpen] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const { formatDateTime } = useSystemFormatter();
 
   useEffect(() => {
@@ -96,6 +101,22 @@ export default function PaymentDetailPage() {
     }
   };
 
+  const handleSave = async () => {
+    try {
+      const values = await form.validateFields();
+      setActionLoading(true);
+      await api.put(`/v1/advance-payment/payments/${id}`, values);
+      message.success('Cập nhật thành công');
+      setIsEditing(false);
+      fetchData();
+    } catch (err: any) {
+      if (err.errorFields) return;
+      message.error(err.response?.data?.message || 'Có lỗi xảy ra');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   if (loading) return <div className="p-6">Đang tải dữ liệu...</div>;
 
   return (
@@ -110,7 +131,7 @@ export default function PaymentDetailPage() {
           {status !== 'N/A' && !['APPROVED', 'DRAFT', 'PENDING', 'REJECTED'].includes(status) && <Tag color="purple">{status}</Tag>}
         </h1>
         <Space>
-          {availableTransitions.map(t => (
+          {!isEditing && availableTransitions.map(t => (
             <Button
               key={t.id}
               type="primary"
@@ -120,8 +141,20 @@ export default function PaymentDetailPage() {
               {t.TransitionName}
             </Button>
           ))}
-          {transactionNodeId && (
+          {(payment?.TransactionNode?.WorkflowStatusNode?.PropertiesJSON?.editable === true || payment?.TransactionNode?.WorkflowStatusNode?.PropertiesJSON?.editable === 'true') && !isEditing && (
+            <Button type="default" onClick={() => setIsEditing(true)}>Sửa</Button>
+          )}
+          {isEditing && (
+            <>
+              <Button onClick={() => { setIsEditing(false); form.setFieldsValue(payment); }}>Hủy</Button>
+              <Button type="primary" loading={actionLoading} onClick={handleSave}>Lưu lại</Button>
+            </>
+          )}
+          {!isEditing && transactionNodeId && (
             <Button onClick={() => setIsWfOpen(true)}>Sơ đồ Quy trình</Button>
+          )}
+          {transactionNodeId && (
+            <Button type="default" className="border-purple-500 text-purple-600 font-medium" onClick={() => setIsChangeLogOpen(true)}>Nhật ký thay đổi</Button>
           )}
           <Button onClick={() => router.push('/advance-payment/payment')}>Quay lại</Button>
         </Space>
@@ -129,11 +162,11 @@ export default function PaymentDetailPage() {
 
       <Row gutter={24}>
         <Col span={16}>
-          <Form form={form} layout="vertical" disabled={true}>
+          <Form form={form} layout="vertical" disabled={!isEditing}>
             <Card title="Thông tin chung" className="mb-6 shadow-sm">
               <Row gutter={16}>
                 <Col span={24}>
-                  <Form.Item name="Title" label="Tiêu đề / Lý do">
+                  <Form.Item name="Title" label="Tiêu đề / Lý do" rules={[{ required: true }]}>
                     <Input />
                   </Form.Item>
                 </Col>
@@ -214,18 +247,47 @@ export default function PaymentDetailPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-150 text-sm">
-                    {payment?.Details?.map((d: any, idx: number) => (
-                      <tr key={idx} className="hover:bg-gray-50/50">
-                        <td className="p-3 text-gray-700">{d.Expense?.ExpenseName || 'N/A'}</td>
-                        <td className="p-3 text-gray-600">{d.Description || 'N/A'}</td>
-                        <td className="p-3 text-right text-gray-500 tabular-nums">
-                          {Number(d.EmployeeAmount || 0).toLocaleString()}
-                        </td>
-                        <td className="p-3 text-right font-semibold text-blue-600 tabular-nums">
-                          {Number(d.AccountantAmount || 0).toLocaleString()}
-                        </td>
-                      </tr>
-                    ))}
+                    <Form.List name="Details">
+                      {(fields) => (
+                        <>
+                          {fields.map((field) => {
+                            const detail = form.getFieldValue(['Details', field.name]) || {};
+                            return (
+                              <tr key={field.key} className="hover:bg-gray-50/50">
+                                <td className="p-3 text-gray-700">{detail.Expense?.ExpenseName || 'N/A'}</td>
+                                <td className="p-3 text-gray-600">
+                                  {isEditing ? (
+                                    <Form.Item {...field} name={[field.name, 'Description']} noStyle>
+                                      <Input />
+                                    </Form.Item>
+                                  ) : (
+                                    detail.Description || 'N/A'
+                                  )}
+                                </td>
+                                <td className="p-3 text-right text-gray-500 tabular-nums">
+                                  {isEditing ? (
+                                    <Form.Item {...field} name={[field.name, 'EmployeeAmount']} noStyle>
+                                      <InputNumber style={{ width: '100%' }} />
+                                    </Form.Item>
+                                  ) : (
+                                    Number(detail.EmployeeAmount || 0).toLocaleString()
+                                  )}
+                                </td>
+                                <td className="p-3 text-right font-semibold text-blue-600 tabular-nums">
+                                  {isEditing ? (
+                                    <Form.Item {...field} name={[field.name, 'AccountantAmount']} noStyle>
+                                      <InputNumber style={{ width: '100%' }} />
+                                    </Form.Item>
+                                  ) : (
+                                    Number(detail.AccountantAmount || 0).toLocaleString()
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </>
+                      )}
+                    </Form.List>
                     {(!payment?.Details || payment.Details.length === 0) && (
                       <tr>
                         <td colSpan={4} className="p-6 text-center text-gray-400">Chưa có chi tiết</td>
@@ -239,27 +301,13 @@ export default function PaymentDetailPage() {
         </Col>
 
         <Col span={8}>
-          <Card title="Tiến trình phê duyệt" className="shadow-sm sticky top-6">
-            <Timeline
-              items={history.map(h => ({
-                color: h.ActionName?.toLowerCase().includes('reject') ? 'red' : 'green',
-                children: (
-                  <>
-                    <p className="font-semibold mb-1">{h.ActionName}</p>
-                    <p className="text-xs text-gray-500 mb-1">{h.ActionDate ? formatDateTime(h.ActionDate) : ''}</p>
-                    <p className="text-sm">Bởi: {h.ActionBy}</p>
-                    {h.Comment && <p className="text-sm italic mt-1 text-gray-600">&ldquo;{h.Comment}&rdquo;</p>}
-                    <p className="text-xs mt-1">
-                      <Tag color="default">{h.FromStatus?.StatusName || 'Start'}</Tag>
-                      {" -> "}
-                      <Tag color="blue">{h.ToStatus?.StatusName || 'End'}</Tag>
-                    </p>
-                  </>
-                ),
-              }))}
-            />
-            {history.length === 0 && <p className="text-gray-500 italic">Chưa có lịch sử</p>}
-          </Card>
+          <TransactionProgressCard 
+            transactionNode={payment?.TransactionNode} 
+            history={history} 
+            status={payment?.TransactionNode?.StatusName || status} 
+            employees={[]}
+            isFinal={payment?.IsFinal || payment?.StatusPropertiesJSON?.stopTimer}
+          />
           {transactionNodeId && (
             <div className="mt-4">
               <WatcherWidget transactionId={transactionNodeId} />
@@ -272,6 +320,20 @@ export default function PaymentDetailPage() {
         open={isWfOpen}
         onCancel={() => setIsWfOpen(false)}
         transactionId={transactionNodeId}
+      />
+      <ChangeLogDrawer
+        isOpen={isChangeLogOpen}
+        onClose={() => setIsChangeLogOpen(false)}
+        transactionId={transactionNodeId}
+        currentStatusName={history.length > 0 ? (history[history.length - 1].ToStatus?.StatusName || history[history.length - 1].ToStatusName) : status}
+        fieldLabels={{
+          Title: 'Tiêu đề / Lý do',
+          RequesterID: 'Người đề nghị',
+          AccountantID: 'Kế toán',
+          BudgetPeriodID: 'Nguồn ngân sách',
+          ApprovalTreeID: 'Cây phê duyệt',
+          TotalAmount: 'Tổng tiền',
+        }}
       />
     </div>
   );
