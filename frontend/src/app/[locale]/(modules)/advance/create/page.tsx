@@ -98,7 +98,7 @@ export default function AdvanceCreatePage() {
         ...values,
       };
 
-      const res = await api.post('/v1/advance/advances', payload, {
+      const res = await api.post('/v1/advance', payload, {
         headers: { 'Idempotency-Key': idempotencyKeyRef.current }
       });
       const createdId = res.data?.data?.id || res.data?.id;
