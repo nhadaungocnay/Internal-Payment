@@ -15,7 +15,7 @@ export class TestDataService {
         'AdvancePayment',
         'AdvanceRefund',
         'Advance',
-        'PaymentRequests',
+        'PaymentRequest',
         'PaymentDetail',
         'PaymentProfile',
         'Payment',

@@ -13,7 +13,7 @@ import {
 } from '../../../entities/payment/Payment.entity';
 import { PaymentDetail } from '../../../entities/payment/PaymentDetail.entity';
 import { PaymentProfile } from '../../../entities/payment/PaymentProfile.entity';
-import { PaymentRequests } from '../../../entities/payment/PaymentRequests.entity';
+import { PaymentRequest } from '../../../entities/payment/PaymentRequest.entity';
 import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.entity';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
 import { TransactionWatcher } from '../../../entities/transaction/TransactionWatcher.entity';
@@ -350,7 +350,7 @@ export class PaymentService {
         // not a department Available slice. Recorded as Reserved==0 so rollback does
         // not refund the wrong pool; the AdvancedAmount release is handled separately.
         links.push(
-          manager.create(PaymentRequests, {
+          manager.create(PaymentRequest, {
             PaymentID: payment.id,
             AdvanceID: adv.id,
             AmountFromReserved: 0,

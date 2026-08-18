@@ -97,7 +97,7 @@ import { Advance } from './entities/advance/Advance.entity';
 import { Payment } from './entities/payment/Payment.entity';
 import { PaymentDetail } from './entities/payment/PaymentDetail.entity';
 import { PaymentProfile } from './entities/payment/PaymentProfile.entity';
-import { PaymentRequests } from './entities/payment/PaymentRequests.entity';
+import { PaymentRequest } from './entities/payment/PaymentRequest.entity';
 import { AdvancePayment } from './entities/advance/AdvancePayment.entity';
 import { AdvanceRefund } from './entities/advance/AdvanceRefund.entity';
 import { AccountingCategoryApprover } from './entities/advance/AccountingCategoryApprover.entity';

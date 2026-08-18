@@ -240,7 +240,7 @@ export default function PaymentDetailPage() {
                     <div className="flex items-baseline gap-2">
                       <span className="text-sm font-semibold text-gray-700">Hoàn ứng:</span>
                       <span className="text-xl font-bold text-purple-600 tabular-nums">
-                        {hoanUngSum.toLocaleString()} VNĐ
+                        {Number(payment?.AdvanceClearingTransaction?.TotalAmount || 0).toLocaleString()} VNĐ
                       </span>
                     </div>
                   )}
