@@ -1049,7 +1049,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           id: 'e0000000-0000-0000-0000-000000000006',
           key: 'PAYMENT_FILTER',
           value:
-            '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"pmt.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"pmt.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
+            '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"pmt.PaymentType","label":"Loại thanh toán","type":"select","options":[{"label":"Hợp đồng từ Tờ trình","value":"CONTRACT_FROM_REQUEST"},{"label":"Mua hàng đơn lẻ","value":"ONE_OFF_PURCHASE"},{"label":"Chi trực tiếp","value":"DIRECT_EXPENSE"},{"label":"Hợp đồng trực tiếp","value":"CONTRACT_DIRECT"}],"defaultOp":"in"},{"key":"pmt.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"pmt.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
           type: 'json',
           description: 'Filter config for Payment list page',
         },
