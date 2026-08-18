@@ -1,4 +1,8 @@
-import { Injectable, ConflictException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  ConflictException,
+  BadRequestException,
+} from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Payment } from '../../../entities/payment/Payment.entity';
@@ -16,17 +20,13 @@ export class PaymentType2HoldExecutor implements WorkflowElementExecutor {
     txn: Transaction,
     payload: any,
   ): Promise<void> {
-    const isSqlite =
-      (manager.connection.options.type as any) === 'sqlite' ||
-      manager.connection.options.type === 'better-sqlite3';
-
-    if (!isSqlite) {
-      try {
-        await manager.query("SET lock_timeout = '2s'");
-      } catch (e) {
-        // ignore if not supported
-      }
+    const dbType = manager.connection.options.type as string;
+    if (dbType === 'postgres') {
+      await manager.query("SET lock_timeout = '2s'");
+    } else if (dbType === 'mysql' || dbType === 'mariadb') {
+      await manager.query('SET innodb_lock_wait_timeout = 2');
     }
+    // MSSQL & SQLite: ignore (use connection-string default)
 
     const payment = await manager.findOne(Payment, {
       where: { TransactionNodeID: txn.id },
@@ -45,7 +45,10 @@ export class PaymentType2HoldExecutor implements WorkflowElementExecutor {
     }
 
     // Map PeriodID -> { reserved, available }
-    const periodMap = new Map<string, { reserved: number; available: number }>();
+    const periodMap = new Map<
+      string,
+      { reserved: number; available: number }
+    >();
 
     for (const link of links) {
       let periodId = payment.BudgetPeriodID;

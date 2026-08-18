@@ -1,4 +1,8 @@
-import { Injectable, ConflictException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  ConflictException,
+  BadRequestException,
+} from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Payment } from '../../../entities/payment/Payment.entity';
@@ -14,17 +18,13 @@ export class ChildPaymentHoldExecutor implements WorkflowElementExecutor {
     txn: Transaction,
     payload: any,
   ): Promise<void> {
-    const isSqlite =
-      (manager.connection.options.type as any) === 'sqlite' ||
-      manager.connection.options.type === 'better-sqlite3';
-
-    if (!isSqlite) {
-      try {
-        await manager.query("SET lock_timeout = '2s'");
-      } catch (e) {
-        // ignore if not supported
-      }
+    const dbType = manager.connection.options.type as string;
+    if (dbType === 'postgres') {
+      await manager.query("SET lock_timeout = '2s'");
+    } else if (dbType === 'mysql' || dbType === 'mariadb') {
+      await manager.query('SET innodb_lock_wait_timeout = 2');
     }
+    // MSSQL & SQLite: ignore (use connection-string default)
 
     const payment = await manager.findOne(Payment, {
       where: { TransactionNodeID: txn.id },
@@ -40,8 +40,12 @@ export class ChildPaymentHoldExecutor implements WorkflowElementExecutor {
       return;
     }
 
-    const remainingOnMaster = Number(payment.PaymentProfile.RemainingAmount || 0);
-    const requestedAmount = Number(payment.AccountantTotalAmount || payment.TotalAmount || 0);
+    const remainingOnMaster = Number(
+      payment.PaymentProfile.RemainingAmount || 0,
+    );
+    const requestedAmount = Number(
+      payment.AccountantTotalAmount || payment.TotalAmount || 0,
+    );
     const overpaymentAmount = Math.max(0, requestedAmount - remainingOnMaster);
 
     if (overpaymentAmount <= 0) {
