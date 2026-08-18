@@ -97,7 +97,7 @@ export const TransactionGraphModal: React.FC<Props> = ({ open, onCancel, transac
       onCancel={onCancel}
       footer={null}
       width={1000}
-      destroyOnClose
+      destroyOnHidden
     >
       <div style={{ width: '100%', height: '60vh', border: '1px solid #ddd', borderRadius: 8 }}>
         {loading ? (

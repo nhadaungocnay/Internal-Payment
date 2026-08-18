@@ -193,7 +193,7 @@ export default function UsersClient() {
         open={isModalOpen}
         onOk={handleSave}
         onCancel={() => setIsModalOpen(false)}
-        destroyOnClose
+        destroyOnHidden
       >
         <div style={{ marginBottom: 16 }}>
           <div style={{ marginBottom: 8 }}>Username:</div>

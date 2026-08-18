@@ -297,7 +297,7 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
         styles={{ wrapper: { width: 480 } }}
         onClose={onClose}
         open={isOpen}
-        destroyOnClose
+        destroyOnHidden
       >
         {loading ? (
           <div className="flex justify-center p-10"><Spin /></div>

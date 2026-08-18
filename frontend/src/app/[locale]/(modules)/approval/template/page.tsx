@@ -295,7 +295,7 @@ export default function ApprovalTemplatePage() {
         onCancel={() => setIsModalOpen(false)}
         onOk={() => form.submit()}
         width={900}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" onFinish={onFinish} className="mt-4">
           <div className="grid grid-cols-2 gap-4">

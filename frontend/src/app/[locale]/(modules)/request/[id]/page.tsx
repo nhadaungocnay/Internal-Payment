@@ -537,7 +537,7 @@ export default function RequestDetailPage() {
                 onOk={onSaveDetail}
                 onCancel={() => setIsDetailModalOpen(false)}
                 width={500}
-                destroyOnClose
+                destroyOnHidden
               >
                 <Form form={detailForm} layout="vertical" className="mt-4">
                   <Row gutter={16}>
