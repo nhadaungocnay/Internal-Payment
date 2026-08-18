@@ -105,6 +105,7 @@ import { AdvanceModule } from './modules/advance/advance.module';
 import { PaymentModule } from './modules/payment/payment.module';
 import { RolesModule } from './roles/roles.module';
 import { MenusModule } from './menus/menus.module';
+import { WorkspaceModule } from './modules/workspace/workspace.module';
 
 @Module({
   imports: [
@@ -375,6 +376,7 @@ import { MenusModule } from './menus/menus.module';
     RolesModule,
     MenusModule,
     TranslationModule,
+    WorkspaceModule,
   ],
   controllers: [AppController],
   providers: [
