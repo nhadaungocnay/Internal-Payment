@@ -196,66 +196,6 @@ export class AdvanceService {
     return { debtAmount: Number(result?.debtAmount) || 0 };
   }
 
-  async refund(id: string, payload: any, userId: string) {
-    return this.dataSource.transaction(async (manager) => {
-      const adv = await manager.findOne(AdvanceEntity, {
-        where: { id: id },
-        relations: {},
-      });
-      if (!adv) throw new NotFoundException(`Advance ${id} not found`);
-
-      const amount = Number(payload.amount);
-      if (amount <= 0 || amount > Number(adv.RemainingClearingAmount)) {
-        throw new BadRequestException('Số tiền thu hồi không hợp lệ');
-      }
-
-      const refund = manager.create(AdvanceRefund, {
-        AdvanceID: adv.id,
-        Amount: amount,
-        Method: payload.method,
-        Reason: payload.reason,
-        RefundDate: new Date(),
-        CreatedByID: userId,
-      });
-      await manager.save(AdvanceRefund, refund);
-
-      adv.ClearingAmount = Number(adv.ClearingAmount) + amount;
-      adv.RemainingClearingAmount =
-        Number(adv.RemainingClearingAmount) - amount;
-      await manager.save(AdvanceEntity, adv);
-
-      if (adv.BudgetPeriodID) {
-        await this.budgetReconcileService.refundAdvanceFund(
-          manager,
-          adv.BudgetPeriodID,
-          amount,
-          adv.TransactionNodeID,
-        );
-      }
-
-      // Log transaction
-      await this.auditLogService.compareAndLog(
-        adv.TransactionNodeID,
-        userId,
-        null,
-        adv,
-        {
-          entityType: 'AdvanceRefund',
-          fieldLabels: {},
-        },
-        [
-          {
-            field: 'Hành động',
-            oldValue: null,
-            newValue: `Thu hồi tạm ứng: ${amount} (${payload.method})`,
-          },
-        ],
-      );
-
-      return { success: true, message: 'Thu hồi tạm ứng thành công' };
-    });
-  }
-
   async createRefund(payload: any, userId: string) {
     return this.dataSource.transaction(async (manager) => {
       const {
