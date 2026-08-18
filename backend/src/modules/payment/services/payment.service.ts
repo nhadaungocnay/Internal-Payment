@@ -22,6 +22,7 @@ import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
+import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
 import { UpdatePaymentDto } from '../dto/update-payment.dto';
 
@@ -387,6 +388,10 @@ export class PaymentService {
 
     if (query.PaymentType) {
       qb.andWhere('pmt.PaymentType = :pt', { pt: query.PaymentType });
+    }
+
+    if (query.filters) {
+      applyDynamicFilters(qb, query.filters, 'pmt');
     }
 
     const page = query.page ? parseInt(query.page, 10) : 1;

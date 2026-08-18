@@ -16,6 +16,7 @@ import { WorkflowEngineService } from '../../workflow/services/workflow-engine.s
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
+import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
 
 @Injectable()
 export class AdvanceService {
@@ -176,6 +177,10 @@ export class AdvanceService {
       qb.andWhere('adv.RequesterID = :requesterId', {
         requesterId: query.requesterId,
       });
+    }
+
+    if (query.filters) {
+      applyDynamicFilters(qb, query.filters, 'adv');
     }
 
     const page = query.page ? parseInt(query.page) : 1;
@@ -339,6 +344,10 @@ export class AdvanceService {
       qb.andWhere('tx.StatusName = :statusName', {
         statusName: query.statusName,
       });
+    }
+
+    if (query.filters) {
+      applyDynamicFilters(qb, query.filters, 'refund');
     }
 
     const page = query.page ? parseInt(query.page) : 1;
