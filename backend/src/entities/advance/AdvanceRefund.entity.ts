@@ -1,15 +1,26 @@
 import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { BaseEntity } from '../core/Base.entity';
 import { Advance } from './Advance.entity';
+import { Transaction } from '../transaction/Transaction.entity';
 
 @Entity('AdvanceRefund')
 export class AdvanceRefund extends BaseEntity {
+  @Column({ name: 'TransactionNodeID', type: 'uuid', nullable: true })
+  TransactionNodeID: string;
+
+  @ManyToOne(() => Transaction)
+  @JoinColumn({ name: 'TransactionNodeID', referencedColumnName: 'id' })
+  TransactionNode: Transaction;
+
   @Column({ name: 'AdvanceID', type: 'uuid' })
   AdvanceID: string;
 
   @ManyToOne(() => Advance)
   @JoinColumn({ name: 'AdvanceID', referencedColumnName: 'id' })
   Advance: Advance;
+
+  @Column({ name: 'Title', type: 'varchar', length: 255 })
+  Title: string;
 
   @Column({
     name: 'Amount',
@@ -31,4 +42,11 @@ export class AdvanceRefund extends BaseEntity {
 
   @Column({ name: 'CreatedByID', type: 'uuid', nullable: true })
   CreatedByID: string;
+
+  @Column({ name: 'RequesterID', type: 'uuid', nullable: true })
+  RequesterID: string;
+
+  @ManyToOne('Employee', { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'RequesterID' })
+  Requester: any;
 }

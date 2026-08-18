@@ -57,6 +57,7 @@ import { PaymentStandardCancelExecutor } from './executors/payment-standard-canc
 import { PaymentProfileUpdateExecutor } from './executors/payment-profile-update.executor';
 import { PaymentRequestStatusUpdateExecutor } from './executors/payment-request-status-update.executor';
 import { PaymentAdvanceClearingExecutor } from './executors/payment-advance-clearing.executor';
+import { AdvanceRefundApproveExecutor } from './executors/advance-refund-approve.executor';
 
 @Module({
   imports: [
@@ -115,6 +116,7 @@ import { PaymentAdvanceClearingExecutor } from './executors/payment-advance-clea
     PaymentProfileUpdateExecutor,
     PaymentRequestStatusUpdateExecutor,
     PaymentAdvanceClearingExecutor,
+    AdvanceRefundApproveExecutor,
   ],
   exports: [
     WorkflowEngineService,
@@ -149,6 +151,7 @@ import { PaymentAdvanceClearingExecutor } from './executors/payment-advance-clea
     PaymentProfileUpdateExecutor,
     PaymentRequestStatusUpdateExecutor,
     PaymentAdvanceClearingExecutor,
+    AdvanceRefundApproveExecutor,
   ],
 })
 export class WorkflowModule {}

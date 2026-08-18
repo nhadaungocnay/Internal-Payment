@@ -38,18 +38,6 @@ export class AdvanceController {
     return this.advanceService.submit(id, userId, payload);
   }
 
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @Post(':id/refund')
-  async refundAdvance(
-    @Param('id') id: string,
-    @Body() payload: any,
-    @Req() req: any,
-  ) {
-    const userId = req.user?.id || 'system';
-    return this.advanceService.refund(id, payload, userId);
-  }
-
   @Get()
   async findAllAdvances(@Query() query: any) {
     return this.advanceService.findAll(query);
