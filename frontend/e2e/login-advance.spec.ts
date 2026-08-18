@@ -15,7 +15,7 @@ test.describe('Login and Advance List E2E', () => {
 
     // 4. Navigate to Advance Payment List (ignoring locale prefix)
     // We can just click the menu item or go directly. Let's go directly.
-    await page.goto('/en/advance-payment/advance');
+    await page.goto('/en/advance');
 
     // 5. Verify the data table loads successfully (no internal server error toast)
     // Wait for the table row or empty state to appear
