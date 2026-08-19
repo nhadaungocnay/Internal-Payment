@@ -15,6 +15,8 @@ import api from '@/lib/axios';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
+import { AttachmentManager } from '@/components/shared/AttachmentManager';
+import { CommentBox } from '@/components/shared/CommentBox';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import { numberToWords } from '@/utils/numberToWords';
 
@@ -281,9 +283,17 @@ export default function AdvanceRefundDetailPage() {
             isFinal={refund?.IsFinal || refund?.StatusPropertiesJSON?.stopTimer === true || refund?.StatusPropertiesJSON?.stopTimer === 'true'}
           />
           {transactionNodeId && (
-            <div className="mt-4">
-              <WatcherWidget transactionId={transactionNodeId} />
-            </div>
+            <>
+              <div className="mt-4">
+                <WatcherWidget transactionId={transactionNodeId} />
+              </div>
+              <div className="mt-4">
+                <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} />
+              </div>
+              <div className="mt-4">
+                <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} />
+              </div>
+            </>
           )}
         </Col>
       </Row>

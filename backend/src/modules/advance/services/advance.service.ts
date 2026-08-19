@@ -235,8 +235,11 @@ export class AdvanceService {
         creatorEmployeeId = (user as any).EmployeeID;
       }
 
+      const txTypeId =
+        TransactionTypeID || 'ff000000-0000-0000-0000-000000000021';
+
       const txNode = await this.transactionService.createNode(
-        TransactionTypeID,
+        txTypeId,
         Title || `Hoàn tạm ứng ${adv.Title}`,
         '',
         manager,
@@ -259,6 +262,12 @@ export class AdvanceService {
           undefined) as any,
       });
       const savedRefund = await manager.save(AdvanceRefund, refund);
+
+      // Link TransactionNode back to AdvanceRefund target
+      await manager.update('Transaction', txNode.id, {
+        TargetEntity: 'AdvanceRefund',
+        TargetID: savedRefund.id,
+      });
 
       await this.auditLogService.compareAndLog(
         txNode.id,
@@ -362,7 +371,10 @@ export class AdvanceService {
     const data = await this.dataSource.getRepository(AdvanceRefund).findOne({
       where: { id: id },
       relations: {
-        Advance: true,
+        Advance: {
+          TransactionNode: true,
+          Requester: true,
+        },
         Requester: true,
         TransactionNode: {
           TransactionType: true,
@@ -383,8 +395,11 @@ export class AdvanceService {
       isFinal = wfs?.IsFinal || false;
     }
 
+    const requester = data.Requester || (data.Advance as any)?.Requester || null;
+
     return {
       ...data,
+      Requester: requester,
       StatusPropertiesJSON: statusProperties,
       IsFinal: isFinal,
     };
