@@ -95,6 +95,11 @@ export class AttachmentService {
 
     fs.writeFileSync(storagePath, file.buffer);
 
+    const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const safeUserId = userId && UUID_REGEX.test(userId)
+      ? userId
+      : '00000000-0000-0000-0000-000000000000';
+
     // 5. Save Attachment record in DB
     const attachment = this.attachmentRepo.create({
       FileName: file.originalname,
@@ -104,7 +109,7 @@ export class AttachmentService {
       StoragePath: storagePath,
       ReferenceModel: dto.ReferenceModel || 'Transaction',
       ReferenceID: dto.ReferenceID,
-      UploadedBy: userId,
+      UploadedBy: safeUserId,
     });
 
     const saved = await this.attachmentRepo.save(attachment);

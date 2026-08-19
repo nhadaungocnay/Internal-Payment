@@ -42,11 +42,6 @@ export const attachmentService = {
     const res = await apiClient.post<AttachmentItem>(
       '/v1/attachments/upload',
       formData,
-      {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      },
     );
     return res.data;
   },

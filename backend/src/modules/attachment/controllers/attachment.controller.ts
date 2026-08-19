@@ -36,7 +36,11 @@ export class AttachmentController {
     if (!file) {
       throw new BadRequestException('Vui lòng chọn tập tin để tải lên.');
     }
-    const userId = req.user?.userId || req.user?.id || 'system';
+    const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const rawUserId = req.user?.userId || req.user?.id;
+    const userId = rawUserId && UUID_REGEX.test(rawUserId)
+      ? rawUserId
+      : '00000000-0000-0000-0000-000000000000';
     return this.attachmentService.uploadFile(file, dto, userId);
   }
 
