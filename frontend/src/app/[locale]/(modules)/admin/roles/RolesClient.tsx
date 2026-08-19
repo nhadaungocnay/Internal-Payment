@@ -320,7 +320,7 @@ export default function RolesClient() {
       <Drawer
         title={`Cấu hình quyền: ${editingRole?.RoleCode}`}
         placement="right"
-        width={800}
+        size="large"
         onClose={() => setDrawerVisible(false)}
         open={drawerVisible}
         extra={

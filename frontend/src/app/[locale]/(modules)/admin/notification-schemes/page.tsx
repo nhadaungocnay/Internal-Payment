@@ -677,7 +677,7 @@ export default function NotificationSchemesPage() {
             <Text strong style={{ color: '#1677ff' }}>{selectedScheme?.SchemeName}</Text>
           </div>
         }
-        width={750}
+        size="large"
         open={isRuleDrawerOpen}
         onClose={() => {
           setIsRuleDrawerOpen(false);
