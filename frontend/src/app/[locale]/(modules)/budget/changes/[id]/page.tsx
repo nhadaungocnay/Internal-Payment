@@ -224,17 +224,17 @@ export default function ViewBudgetChangePage() {
                 <div className="p-8 text-center text-gray-400">Chưa có chi tiết điều chỉnh</div>
               )}
             </CollapsibleCard>
-
-            {transactionNodeId && (
-              <CollapsibleCard 
-                title="Bình luận & Thảo luận" 
-                icon={<MessageOutlined />}
-                className="mb-6"
-              >
-                <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} bordered={false} />
-              </CollapsibleCard>
-            )}
           </Form>
+
+          {transactionNodeId && (
+            <CollapsibleCard 
+              title="Bình luận & Thảo luận" 
+              icon={<MessageOutlined />}
+              className="mb-6"
+            >
+              <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} bordered={false} />
+            </CollapsibleCard>
+          )}
         </Col>
         <Col span={8}>
           {transactionNodeId && (

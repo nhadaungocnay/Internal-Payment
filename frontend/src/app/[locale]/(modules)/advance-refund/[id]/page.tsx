@@ -281,17 +281,17 @@ export default function AdvanceRefundDetailPage() {
             >
               <p className="text-gray-700 whitespace-pre-wrap">{refund?.Reason || 'Không có lý do'}</p>
             </CollapsibleCard>
-
-            {transactionNodeId && (
-              <CollapsibleCard 
-                title="Bình luận & Thảo luận" 
-                icon={<MessageOutlined />}
-                className="mb-6"
-              >
-                <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} bordered={false} />
-              </CollapsibleCard>
-            )}
           </Form>
+
+          {transactionNodeId && (
+            <CollapsibleCard 
+              title="Bình luận & Thảo luận" 
+              icon={<MessageOutlined />}
+              className="mb-6"
+            >
+              <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} bordered={false} />
+            </CollapsibleCard>
+          )}
         </Col>
 
         <Col span={8}>
