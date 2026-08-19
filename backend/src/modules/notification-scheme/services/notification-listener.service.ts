@@ -57,6 +57,13 @@ export class NotificationListenerService {
           where: { id: transactionId },
           relations: { TransactionType: true, Watchers: true },
         });
+      } else if (txn && !txn.TransactionType && txn.TransactionTypeID) {
+        const txType = await this.txnTypeRepo.findOne({ where: { id: txn.TransactionTypeID } });
+        if (txType) {
+          txn.TransactionType = txType;
+          txn.TransactionTypeCode = txType.TransactionTypeCode;
+          txn.TransactionTypeName = txType.TransactionTypeName;
+        }
       }
 
       if (!txn) {
@@ -224,19 +231,39 @@ export class NotificationListenerService {
   }
 
   private buildActionUrl(txn: Transaction): string {
+    const target = (txn.TransactionType?.TargetEntity || '').toLowerCase();
     const code = (txn.TransactionTypeCode || '').toLowerCase();
-    if (code.includes('advance_refund') || code.includes('refund')) {
-      return `/advance-refund/${txn.ReferenceID || txn.id}`;
+
+    // 1. Advance Refund
+    if (target === 'advancerefund' || code.includes('advance_refund') || code.includes('refund') || code.includes('hoan_ung')) {
+      return `/advance-refund/${txn.id}`;
     }
-    if (code.includes('advance')) {
-      return `/advance/advance/${txn.ReferenceID || txn.id}`;
+
+    // 2. Advance
+    if (target === 'advance' || code.includes('advance') || code.includes('tam_ung')) {
+      return `/advance/${txn.id}`;
     }
-    if (code.includes('payment')) {
-      return `/advance/payment/${txn.ReferenceID || txn.id}`;
+
+    // 3. Payment
+    if (target === 'payment' || code.includes('payment') || code.includes('thanh_toan')) {
+      return `/payment/${txn.id}`;
     }
-    if (code.includes('request')) {
-      return `/request/${txn.ReferenceID || txn.id}`;
+
+    // 4. Request
+    if (target === 'request' || code.includes('request') || code.includes('to_trinh') || code.includes('de_nghi')) {
+      return `/request/${txn.id}`;
     }
+
+    // 5. Budget Transfer
+    if (target === 'budgettransfer' || code.includes('budget_transfer') || code.includes('dieu_chuyen')) {
+      return `/budget/transfers/${txn.ReferenceID || txn.id}`;
+    }
+
+    // 6. Budget Change
+    if (target === 'budgetchange' || code.includes('budget_change') || code.includes('dieu_chinh')) {
+      return `/budget/changes/${txn.ReferenceID || txn.id}`;
+    }
+
     return `/workspace/requester`;
   }
 }
