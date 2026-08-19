@@ -24,11 +24,18 @@ export class CommentService {
   }
 
   async findByReference(
-    referenceModel: string,
-    referenceId: string,
+    referenceModel?: string,
+    referenceId?: string,
   ): Promise<Comment[]> {
+    if (!referenceModel && !referenceId) {
+      return [];
+    }
+    const where: any = {};
+    if (referenceModel) where.ReferenceModel = referenceModel;
+    if (referenceId) where.ReferenceID = referenceId;
+
     const comments = await this.commentRepo.find({
-      where: { ReferenceModel: referenceModel, ReferenceID: referenceId },
+      where,
       relations: { Author: true },
       order: { CreatedAt: 'ASC' },
     });

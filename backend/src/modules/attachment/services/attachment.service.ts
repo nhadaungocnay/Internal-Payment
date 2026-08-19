@@ -134,14 +134,18 @@ export class AttachmentService {
   }
 
   async findByReference(
-    referenceModel: string,
-    referenceId: string,
+    referenceModel?: string,
+    referenceId?: string,
   ): Promise<Attachment[]> {
+    if (!referenceModel && !referenceId) {
+      return [];
+    }
+    const where: any = {};
+    if (referenceModel) where.ReferenceModel = referenceModel;
+    if (referenceId) where.ReferenceID = referenceId;
+
     return this.attachmentRepo.find({
-      where: {
-        ReferenceModel: referenceModel,
-        ReferenceID: referenceId,
-      },
+      where,
       order: { CreatedAt: 'DESC' },
     });
   }
