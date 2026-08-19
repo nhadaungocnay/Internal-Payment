@@ -33,6 +33,7 @@ export interface CommentBoxProps {
     [key: string]: any;
   } | null;
   className?: string;
+  bordered?: boolean;
 }
 
 export default function CommentBox({
@@ -41,6 +42,7 @@ export default function CommentBox({
   watchers = [],
   currentUser: propUser,
   className = '',
+  bordered = true,
 }: CommentBoxProps) {
   const storeUser = useAuthStore((state) => state.user);
   const currentUser = propUser || storeUser;
@@ -161,6 +163,138 @@ export default function CommentBox({
     }
   };
 
+  const content = (
+    <Spin spinning={loading}>
+      {/* Comment List */}
+      <div className="flex flex-col gap-3 max-h-96 overflow-y-auto pr-1 mb-4">
+        {comments.length === 0 ? (
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description={
+              <span className="text-xs text-gray-400 italic">
+                Chưa có bình luận nào. Hãy bắt đầu cuộc trò chuyện!
+              </span>
+            }
+            className="my-3"
+          />
+        ) : (
+          comments.map((item) => {
+            const authorName =
+              item.Author?.Employee?.EmployeeName ||
+              item.Author?.Username ||
+              'Người dùng';
+            const canDelete =
+              !item.IsDeleted &&
+              (item.AuthorID === currentUserId || isAdmin);
+
+            return (
+              <div
+                key={item.id}
+                className={`p-3 rounded-lg border text-sm transition-all ${
+                  item.IsDeleted
+                    ? 'bg-gray-50 border-gray-200 text-gray-400'
+                    : 'bg-slate-50/70 border-slate-200/80 hover:bg-slate-50'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2 mb-1.5">
+                  <div className="flex items-center gap-2">
+                    <Avatar
+                      size="small"
+                      icon={<UserOutlined />}
+                      className={item.IsDeleted ? 'bg-gray-300' : 'bg-blue-500'}
+                    />
+                    <span className="font-semibold text-gray-800 text-xs">
+                      {authorName}
+                    </span>
+                    <span className="text-[11px] text-gray-400">
+                      {item.CreatedAt ? formatDateTime(item.CreatedAt) : ''}
+                    </span>
+                  </div>
+
+                  {canDelete && (
+                    <Popconfirm
+                      title="Xác nhận xóa"
+                      description="Bạn có chắc muốn xóa bình luận này không?"
+                      onConfirm={() => handleDelete(item.id)}
+                      okText="Xóa"
+                      cancelText="Hủy"
+                      okButtonProps={{ danger: true, size: 'small' }}
+                      cancelButtonProps={{ size: 'small' }}
+                    >
+                      <Tooltip title="Xóa bình luận">
+                        <Button
+                          type="text"
+                          size="small"
+                          danger
+                          loading={deletingId === item.id}
+                          icon={<DeleteOutlined className="text-xs" />}
+                          className="h-6 w-6 min-w-0 p-0 flex items-center justify-center text-gray-400 hover:text-red-500"
+                        />
+                      </Tooltip>
+                    </Popconfirm>
+                  )}
+                </div>
+
+                <div
+                  className={`pl-7 whitespace-pre-wrap break-words leading-relaxed text-xs ${
+                    item.IsDeleted
+                      ? 'text-gray-400 italic'
+                      : 'text-gray-700 font-normal'
+                  }`}
+                >
+                  {item.Content}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Input Box */}
+      <div className="border-t border-gray-100 pt-3">
+        <div className="flex flex-col gap-2">
+          <Mentions
+            rows={2}
+            placeholder="Nhập bình luận... (Gõ @ để gắn thẻ người theo dõi)"
+            value={text}
+            onChange={setText}
+            prefix="@"
+            options={mentionOptions}
+            className="rounded-md text-xs"
+            autoSize={{ minRows: 2, maxRows: 5 }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                handleSend();
+              }
+            }}
+          />
+
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] text-gray-400 italic">
+              Mẹo: Nhấn Ctrl+Enter để gửi nhanh
+            </span>
+            <Button
+              type="primary"
+              size="small"
+              icon={<SendOutlined />}
+              loading={submitting}
+              disabled={!text.trim()}
+              onClick={handleSend}
+              className="bg-blue-600 hover:bg-blue-500"
+            >
+              Gửi
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Spin>
+  );
+
+  if (!bordered) {
+    return <div className={className}>{content}</div>;
+  }
+
   return (
     <Card
       title={
@@ -172,131 +306,7 @@ export default function CommentBox({
       size="small"
       className={`shadow-sm rounded-lg border border-gray-200 bg-white ${className}`}
     >
-      <Spin spinning={loading}>
-        {/* Comment List */}
-        <div className="flex flex-col gap-3 max-h-96 overflow-y-auto pr-1 mb-4">
-          {comments.length === 0 ? (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={
-                <span className="text-xs text-gray-400 italic">
-                  Chưa có bình luận nào. Hãy bắt đầu cuộc trò chuyện!
-                </span>
-              }
-              className="my-3"
-            />
-          ) : (
-            comments.map((item) => {
-              const authorName =
-                item.Author?.Employee?.EmployeeName ||
-                item.Author?.Username ||
-                'Người dùng';
-              const canDelete =
-                !item.IsDeleted &&
-                (item.AuthorID === currentUserId || isAdmin);
-
-              return (
-                <div
-                  key={item.id}
-                  className={`p-3 rounded-lg border text-sm transition-all ${
-                    item.IsDeleted
-                      ? 'bg-gray-50 border-gray-200 text-gray-400'
-                      : 'bg-slate-50/70 border-slate-200/80 hover:bg-slate-50'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2 mb-1.5">
-                    <div className="flex items-center gap-2">
-                      <Avatar
-                        size="small"
-                        icon={<UserOutlined />}
-                        className={item.IsDeleted ? 'bg-gray-300' : 'bg-blue-500'}
-                      />
-                      <span className="font-semibold text-gray-800 text-xs">
-                        {authorName}
-                      </span>
-                      <span className="text-[11px] text-gray-400">
-                        {item.CreatedAt ? formatDateTime(item.CreatedAt) : ''}
-                      </span>
-                    </div>
-
-                    {canDelete && (
-                      <Popconfirm
-                        title="Xác nhận xóa"
-                        description="Bạn có chắc muốn xóa bình luận này không?"
-                        onConfirm={() => handleDelete(item.id)}
-                        okText="Xóa"
-                        cancelText="Hủy"
-                        okButtonProps={{ danger: true, size: 'small' }}
-                        cancelButtonProps={{ size: 'small' }}
-                      >
-                        <Tooltip title="Xóa bình luận">
-                          <Button
-                            type="text"
-                            size="small"
-                            danger
-                            loading={deletingId === item.id}
-                            icon={<DeleteOutlined className="text-xs" />}
-                            className="h-6 w-6 min-w-0 p-0 flex items-center justify-center text-gray-400 hover:text-red-500"
-                          />
-                        </Tooltip>
-                      </Popconfirm>
-                    )}
-                  </div>
-
-                  <div
-                    className={`pl-7 whitespace-pre-wrap break-words leading-relaxed text-xs ${
-                      item.IsDeleted
-                        ? 'text-gray-400 italic'
-                        : 'text-gray-700 font-normal'
-                    }`}
-                  >
-                    {item.Content}
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-
-        {/* Input Box */}
-        <div className="border-t border-gray-100 pt-3">
-          <div className="flex flex-col gap-2">
-            <Mentions
-              rows={2}
-              placeholder="Nhập bình luận... (Gõ @ để gắn thẻ người theo dõi)"
-              value={text}
-              onChange={setText}
-              prefix="@"
-              options={mentionOptions}
-              className="rounded-md text-xs"
-              autoSize={{ minRows: 2, maxRows: 5 }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                  e.preventDefault();
-                  handleSend();
-                }
-              }}
-            />
-
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] text-gray-400 italic">
-                Mẹo: Nhấn Ctrl+Enter để gửi nhanh
-              </span>
-              <Button
-                type="primary"
-                size="small"
-                icon={<SendOutlined />}
-                loading={submitting}
-                disabled={!text.trim()}
-                onClick={handleSend}
-                className="bg-blue-600 hover:bg-blue-500"
-              >
-                Gửi
-              </Button>
-            </div>
-          </div>
-        </div>
-      </Spin>
+      {content}
     </Card>
   );
 }

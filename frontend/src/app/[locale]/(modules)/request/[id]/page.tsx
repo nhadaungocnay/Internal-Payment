@@ -647,7 +647,7 @@ export default function RequestDetailPage() {
                 icon={<MessageOutlined />}
                 className="mb-6"
               >
-                <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} />
+                <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} bordered={false} />
               </CollapsibleCard>
             )}
           </Form>
@@ -671,7 +671,7 @@ export default function RequestDetailPage() {
                   title="Tệp đính kèm" 
                   icon={<PaperClipOutlined />}
                 >
-                  <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} />
+                  <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} bordered={false} />
                 </CollapsibleCard>
               </div>
             </>

@@ -288,7 +288,7 @@ export default function AdvanceRefundDetailPage() {
                 icon={<MessageOutlined />}
                 className="mb-6"
               >
-                <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} />
+                <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} bordered={false} />
               </CollapsibleCard>
             )}
           </Form>
@@ -312,7 +312,7 @@ export default function AdvanceRefundDetailPage() {
                   title="Tệp đính kèm" 
                   icon={<PaperClipOutlined />}
                 >
-                  <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} />
+                  <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} bordered={false} />
                 </CollapsibleCard>
               </div>
             </>

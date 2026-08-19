@@ -26,6 +26,8 @@ export interface AttachmentManagerProps {
   maxFiles?: number;
   allowedExts?: string[];
   className?: string;
+  bordered?: boolean;
+  showTitle?: boolean;
 }
 
 const DEFAULT_ALLOWED_EXTS = ['PDF', 'DOCX', 'XLSX', 'PNG', 'JPG', 'JPEG', 'XML'];
@@ -58,6 +60,8 @@ export default function AttachmentManager({
   maxFiles = DEFAULT_MAX_FILES,
   allowedExts = DEFAULT_ALLOWED_EXTS,
   className = '',
+  bordered = true,
+  showTitle = true,
 }: AttachmentManagerProps) {
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -155,6 +159,126 @@ export default function AttachmentManager({
     }
   };
 
+  const content = (
+    <Spin spinning={loading}>
+      {/* Upload Dragger Zone if empty and can upload */}
+      {attachments.length === 0 && canUpload ? (
+        <div className="py-2">
+          <Upload.Dragger
+            beforeUpload={handleCustomUpload}
+            showUploadList={false}
+            multiple
+            disabled={uploading || isLimitReached}
+            className="bg-slate-50/50 hover:bg-blue-50/30 border-dashed border-gray-300 rounded-lg p-3 transition-colors"
+          >
+            <p className="ant-upload-drag-icon text-blue-500 mb-1">
+              <InboxOutlined className="text-2xl" />
+            </p>
+            <p className="text-xs font-medium text-gray-700 mb-0.5">
+              Kéo thả tệp vào đây hoặc nhấn để tải lên
+            </p>
+            <p className="text-[11px] text-gray-400">
+              Hỗ trợ {allowedExts.join(', ')} (tối đa {maxSizeMb}MB)
+            </p>
+          </Upload.Dragger>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2 max-h-80 overflow-y-auto pr-1">
+          {attachments.map((item) => {
+            const isDeleting = deletingId === item.id;
+            return (
+              <div
+                key={item.id}
+                className="flex items-center justify-between p-2 rounded-lg border border-gray-150 bg-slate-50/60 hover:bg-slate-50 transition-colors text-xs gap-2"
+              >
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <div className="flex-shrink-0">{getFileIcon(item.FileExtension)}</div>
+                  <div className="min-w-0 flex-1">
+                    <Tooltip title={item.FileName}>
+                      <div className="font-medium text-gray-800 truncate">
+                        {item.FileName}
+                      </div>
+                    </Tooltip>
+                    <div className="text-[10px] text-gray-400 flex items-center gap-1.5 mt-0.5">
+                      <span>{formatFileSize(item.FileSize)}</span>
+                      <span>•</span>
+                      <span>{item.CreatedAt ? formatDateTime(item.CreatedAt) : ''}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1 flex-shrink-0">
+                  <Tooltip title="Tải xuống">
+                    <Button
+                      type="text"
+                      size="small"
+                      icon={<DownloadOutlined className="text-xs" />}
+                      onClick={() => handleDownload(item)}
+                      className="h-6 w-6 min-w-0 p-0 flex items-center justify-center text-gray-500 hover:text-blue-600"
+                    />
+                  </Tooltip>
+
+                  {canDelete && (
+                    <Popconfirm
+                      title="Xác nhận xóa tệp"
+                      description={`Bạn có chắc muốn xóa tệp "${item.FileName}"?`}
+                      onConfirm={() => handleDelete(item)}
+                      okText="Xóa"
+                      cancelText="Hủy"
+                      okButtonProps={{ danger: true, size: 'small' }}
+                      cancelButtonProps={{ size: 'small' }}
+                    >
+                      <Tooltip title="Xóa tệp">
+                        <Button
+                          type="text"
+                          size="small"
+                          danger
+                          loading={isDeleting}
+                          icon={<DeleteOutlined className="text-xs" />}
+                          className="h-6 w-6 min-w-0 p-0 flex items-center justify-center text-gray-400 hover:text-red-500"
+                        />
+                      </Tooltip>
+                    </Popconfirm>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Upload button footer if not empty and can upload */}
+      {attachments.length > 0 && canUpload && (
+        <div className="mt-3 pt-2.5 border-t border-gray-100 flex items-center justify-between">
+          <span className="text-[11px] text-gray-400">
+            {attachments.length}/{maxFiles} tệp đã tải
+          </span>
+          <Upload
+            beforeUpload={handleCustomUpload}
+            showUploadList={false}
+            multiple
+            disabled={uploading || isLimitReached}
+          >
+            <Button
+              type="dashed"
+              size="small"
+              icon={<UploadOutlined />}
+              loading={uploading}
+              disabled={isLimitReached}
+              className="text-xs"
+            >
+              Thêm tệp
+            </Button>
+          </Upload>
+        </div>
+      )}
+    </Spin>
+  );
+
+  if (!bordered) {
+    return <div className={className}>{content}</div>;
+  }
+
   return (
     <Card
       title={
@@ -191,109 +315,7 @@ export default function AttachmentManager({
       size="small"
       className={`shadow-sm rounded-lg border border-gray-200 bg-white ${className}`}
     >
-      <Spin spinning={loading}>
-        {/* Upload Dragger Zone if empty and can upload */}
-        {attachments.length === 0 && canUpload ? (
-          <div className="py-2">
-            <Upload.Dragger
-              beforeUpload={handleCustomUpload}
-              showUploadList={false}
-              multiple
-              disabled={uploading || isLimitReached}
-              className="bg-slate-50/50 hover:bg-blue-50/30 border-dashed border-gray-300 rounded-lg p-3 transition-colors"
-            >
-              <p className="ant-upload-drag-icon text-blue-500 mb-1">
-                <InboxOutlined className="text-2xl" />
-              </p>
-              <p className="text-xs font-medium text-gray-700 mb-0.5">
-                Kéo thả tệp vào đây hoặc nhấn để tải lên
-              </p>
-              <p className="text-[11px] text-gray-400">
-                Hỗ trợ {allowedExts.join(', ')} (Tối đa {maxSizeMb} MB/tệp)
-              </p>
-            </Upload.Dragger>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2 max-h-72 overflow-y-auto pr-1">
-            {attachments.length === 0 ? (
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description={
-                  <span className="text-xs text-gray-400 italic">
-                    Chưa có tệp đính kèm nào.
-                  </span>
-                }
-                className="my-2"
-              />
-            ) : (
-              attachments.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between p-2.5 rounded-lg border border-slate-200/80 bg-slate-50/60 hover:bg-slate-100/80 transition-all text-xs group"
-                >
-                  <div
-                    className="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer"
-                    onClick={() => handleDownload(item)}
-                  >
-                    <div className="flex-shrink-0 flex items-center justify-center w-7 h-7 rounded bg-white border border-gray-100 shadow-2xs">
-                      {getFileIcon(item.FileExtension)}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div
-                        className="font-medium text-gray-800 truncate hover:text-blue-600 transition-colors"
-                        title={item.FileName}
-                      >
-                        {item.FileName}
-                      </div>
-                      <div className="text-[11px] text-gray-400 flex items-center gap-2 mt-0.5">
-                        <span>{formatFileSize(item.FileSize)}</span>
-                        <span>•</span>
-                        <span>{item.CreatedAt ? formatDateTime(item.CreatedAt) : ''}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1 pl-2">
-                    <Tooltip title="Tải xuống">
-                      <Button
-                        type="text"
-                        size="small"
-                        icon={<DownloadOutlined className="text-xs text-gray-500 hover:text-blue-600" />}
-                        loading={downloadingId === item.id}
-                        onClick={() => handleDownload(item)}
-                        className="h-6 w-6 min-w-0 p-0 flex items-center justify-center"
-                      />
-                    </Tooltip>
-
-                    {canDelete && (
-                      <Popconfirm
-                        title="Xóa tệp đính kèm"
-                        description={`Bạn có chắc muốn xóa "${item.FileName}"?`}
-                        onConfirm={() => handleDelete(item)}
-                        okText="Xóa"
-                        cancelText="Hủy"
-                        okButtonProps={{ danger: true, size: 'small' }}
-                        cancelButtonProps={{ size: 'small' }}
-                      >
-                        <Tooltip title="Xóa tệp">
-                          <Button
-                            type="text"
-                            size="small"
-                            danger
-                            icon={<DeleteOutlined className="text-xs" />}
-                            loading={deletingId === item.id}
-                            className="h-6 w-6 min-w-0 p-0 flex items-center justify-center text-gray-400 hover:text-red-500"
-                          />
-                        </Tooltip>
-                      </Popconfirm>
-                    )}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        )}
-      </Spin>
+      {content}
     </Card>
   );
 }
