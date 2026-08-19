@@ -101,7 +101,8 @@ export class TransactionTypeController {
   async getTypes(@Query('categoryCode') categoryCode?: string) {
     const query = this.typeRepo
       .createQueryBuilder('t')
-      .leftJoinAndSelect('t.Category', 'c');
+      .leftJoinAndSelect('t.Category', 'c')
+      .leftJoinAndSelect('t.NotificationScheme', 'ns');
 
     if (categoryCode) {
       query.where('c.CategoryCode = :code', { code: categoryCode });
