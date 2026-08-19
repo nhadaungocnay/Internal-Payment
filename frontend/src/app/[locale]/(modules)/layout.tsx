@@ -104,7 +104,13 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
 
   // Dynamically build the nested menu tree from database menus list
   const menuItems = useMemo(() => {
+    // 1. Deduplicate dbMenus by id
+    const uniqueMenus = Array.from(
+      new Map((dbMenus || []).map((m: any) => [m.id, m])).values(),
+    );
+
     const buildMenuTree = (list: any[], parentId: string | null = null): any[] => {
+      const seenKeys = new Set<string>();
       return list
         .filter(item => {
           if (parentId === null) {
@@ -113,6 +119,15 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
           return item.ParentID === parentId;
         })
         .sort((a, b) => (a.Sequence || 0) - (b.Sequence || 0))
+        .filter(item => {
+          const path = item.RoutePath;
+          const key = path?.startsWith('/') ? path : `/${path}`;
+          if (seenKeys.has(key)) {
+            return false;
+          }
+          seenKeys.add(key);
+          return true;
+        })
         .map(item => {
           const children = buildMenuTree(list, item.id);
           
@@ -130,7 +145,7 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
           };
         });
     };
-    return buildMenuTree(dbMenus, null);
+    return buildMenuTree(uniqueMenus, null);
   }, [dbMenus, router]);
 
   // Auto-expand menu based on current path

@@ -77,8 +77,8 @@ export class SystemSeedService implements OnApplicationBootstrap {
       const menus = [
         {
           id: 'b0000000-0000-0000-0000-000000000001',
-          Name: 'Dashboard',
-          RoutePath: '/',
+          Name: 'Không gian làm việc',
+          RoutePath: '/workspace/requester',
           RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
           Sequence: 1,
         },
