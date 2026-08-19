@@ -461,7 +461,7 @@ export class PaymentService {
       .leftJoinAndSelect('req.TransactionNode', 'reqtx')
       .leftJoinAndSelect('pmt.Details', 'details')
       .leftJoinAndSelect('details.Expense', 'expense')
-      .where('pmt.id = :id', { id });
+      .where('pmt.id = :id OR pmt.TransactionNodeID = :id', { id });
 
     this.applyRealtimeRls(qb, user);
 

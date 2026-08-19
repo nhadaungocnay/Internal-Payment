@@ -391,7 +391,7 @@ export class AdvanceService {
 
   async findOneRefund(id: string) {
     const data = await this.dataSource.getRepository(AdvanceRefund).findOne({
-      where: { id: id },
+      where: [{ id: id }, { TransactionNodeID: id }],
       relations: {
         Advance: {
           TransactionNode: true,
@@ -429,7 +429,7 @@ export class AdvanceService {
 
   async findOne(id: string) {
     const data = await this.advanceRepo.findOne({
-      where: { id: id },
+      where: [{ id: id }, { TransactionNodeID: id }],
       relations: {
         BudgetPeriod: {
           Budget: true,
