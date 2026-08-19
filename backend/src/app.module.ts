@@ -109,6 +109,11 @@ import { MenusModule } from './menus/menus.module';
 import { CommentModule } from './modules/comment/comment.module';
 import { AttachmentModule } from './modules/attachment/attachment.module';
 import { WorkspaceModule } from './modules/workspace/workspace.module';
+import { NotificationEvent } from './entities/notification/NotificationEvent.entity';
+import { NotificationScheme } from './entities/notification/NotificationScheme.entity';
+import { NotificationRule } from './entities/notification/NotificationRule.entity';
+import { NotificationTemplate } from './entities/notification/NotificationTemplate.entity';
+import { NotificationSchemeModule } from './modules/notification-scheme/notification-scheme.module';
 
 @Module({
   imports: [
@@ -195,6 +200,10 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
               AdvancePayment,
               AdvanceRefund,
               AccountingCategoryApprover,
+              NotificationEvent,
+              NotificationScheme,
+              NotificationRule,
+              NotificationTemplate,
             ],
             subscribers: [AuditLogSubscriber],
             logging: true,
@@ -280,6 +289,10 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
                 AdvancePayment,
                 AdvanceRefund,
                 AccountingCategoryApprover,
+                NotificationEvent,
+                NotificationScheme,
+                NotificationRule,
+                NotificationTemplate,
               ],
               subscribers: [AuditLogSubscriber],
               logging: true,
@@ -356,6 +369,10 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
                 AdvancePayment,
                 AdvanceRefund,
                 AccountingCategoryApprover,
+                NotificationEvent,
+                NotificationScheme,
+                NotificationRule,
+                NotificationTemplate,
               ],
               subscribers: [AuditLogSubscriber],
               synchronize:
@@ -385,6 +402,7 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
     CommentModule,
     AttachmentModule,
     WorkspaceModule,
+    NotificationSchemeModule,
   ],
   controllers: [AppController],
   providers: [

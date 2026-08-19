@@ -15,6 +15,10 @@ import { TransactionTypeCategory } from '../entities/transaction/TransactionType
 import { Workflow } from '../entities/workflow/Workflow.entity';
 import { WorkflowStatus } from '../entities/workflow/WorkflowStatus.entity';
 import { WorkflowStatusTransition } from '../entities/workflow/WorkflowStatusTransition.entity';
+import { NotificationEvent } from '../entities/notification/NotificationEvent.entity';
+import { NotificationTemplate } from '../entities/notification/NotificationTemplate.entity';
+import { NotificationScheme } from '../entities/notification/NotificationScheme.entity';
+import { NotificationRule } from '../entities/notification/NotificationRule.entity';
 @Injectable()
 export class SystemSeedService implements OnApplicationBootstrap {
   private readonly logger = new Logger(SystemSeedService.name);
@@ -512,6 +516,14 @@ export class SystemSeedService implements OnApplicationBootstrap {
           RoutePath: '/admin/test-data',
           RolesAllowed: 'ADMIN',
           Sequence: 5,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000806',
+          ParentID: 'b0000000-0000-0000-0000-000000000003',
+          Name: 'Quy tắc thông báo (Notification Scheme)',
+          RoutePath: '/admin/notification-schemes',
+          RolesAllowed: 'ADMIN',
+          Sequence: 6,
         },
       ];
       for (const menu of menus) {
@@ -1301,6 +1313,154 @@ export class SystemSeedService implements OnApplicationBootstrap {
         await manager.save(TransactionType, newRefundType);
         this.logger.log('Seeded TransactionType ADVANCE_REFUND');
       }
+
+      // 8. Seed Notification Events, Templates, and Default Scheme
+      const defaultEvents = [
+        {
+          id: 'e1000000-0000-0000-0000-000000000001',
+          EventCode: 'SYS_TX_CREATED',
+          EventName: 'Khi phiếu được tạo (Lưu nháp)',
+          Type: 'SYSTEM' as const,
+          Description: 'Sự kiện phát sinh khi tạo mới giao dịch.',
+        },
+        {
+          id: 'e1000000-0000-0000-0000-000000000002',
+          EventCode: 'SYS_TX_COMMENTED',
+          EventName: 'Khi có bình luận mới',
+          Type: 'SYSTEM' as const,
+          Description: 'Sự kiện phát sinh khi có người viết bình luận.',
+        },
+        {
+          id: 'e1000000-0000-0000-0000-000000000003',
+          EventCode: 'SYS_WATCHER_ADDED',
+          EventName: 'Khi được thêm vào theo dõi',
+          Type: 'SYSTEM' as const,
+          Description: 'Sự kiện phát sinh khi được gán quyền theo dõi.',
+        },
+        {
+          id: 'e1000000-0000-0000-0000-000000000004',
+          EventCode: 'WF_TX_APPROVED',
+          EventName: 'Phê duyệt chuyển bước',
+          Type: 'WORKFLOW' as const,
+          Description: 'Sự kiện chuyển trạng thái phê duyệt.',
+        },
+        {
+          id: 'e1000000-0000-0000-0000-000000000005',
+          EventCode: 'WF_TX_REJECTED',
+          EventName: 'Từ chối / Trả lại phiếu',
+          Type: 'WORKFLOW' as const,
+          Description: 'Sự kiện từ chối hoặc yêu cầu chỉnh sửa.',
+        },
+        {
+          id: 'e1000000-0000-0000-0000-000000000006',
+          EventCode: 'WF_TX_CANCELLED',
+          EventName: 'Hủy bỏ phiếu',
+          Type: 'WORKFLOW' as const,
+          Description: 'Sự kiện hủy giao dịch.',
+        },
+      ];
+
+      for (const ev of defaultEvents) {
+        const evExists = await manager.findOne(NotificationEvent, {
+          where: { EventCode: ev.EventCode },
+        });
+        if (!evExists) {
+          const newEv = manager.create(NotificationEvent, ev);
+          await manager.save(NotificationEvent, newEv);
+          this.logger.log(`Seeded NotificationEvent: ${ev.EventCode}`);
+        }
+      }
+
+      const defaultTemplates = [
+        {
+          TemplateCode: 'TPL_DEFAULT_INAPP',
+          TemplateName: 'Thông báo popup mặc định',
+          Channel: 'IN_APP' as const,
+          TitleTemplate: 'Giao dịch {{TransactionSEQ}} có cập nhật',
+          BodyTemplate: 'Giao dịch {{TransactionSEQ}} ({{Title}}) vừa có cập nhật mới.',
+        },
+        {
+          TemplateCode: 'TPL_DEFAULT_EMAIL',
+          TemplateName: 'Thông báo Email mặc định',
+          Channel: 'EMAIL' as const,
+          TitleTemplate: '[Thông báo] Giao dịch {{TransactionSEQ}} có cập nhật',
+          BodyTemplate: '<p>Xin chào <b>{{RecipientName}}</b>,</p><p>Giao dịch <b>{{TransactionSEQ}}</b> ({{Title}}) của bạn có cập nhật.</p>',
+        },
+        {
+          TemplateCode: 'TPL_COMMENT_INAPP',
+          TemplateName: 'Thông báo bình luận mới',
+          Channel: 'IN_APP' as const,
+          TitleTemplate: 'Bình luận mới trên {{TransactionSEQ}}',
+          BodyTemplate: '{{AuthorName}} đã bình luận trên giao dịch {{TransactionSEQ}}.',
+        },
+      ];
+
+      for (const tpl of defaultTemplates) {
+        const tplExists = await manager.findOne(NotificationTemplate, {
+          where: { TemplateCode: tpl.TemplateCode },
+        });
+        if (!tplExists) {
+          const newTpl = manager.create(NotificationTemplate, tpl);
+          await manager.save(NotificationTemplate, newTpl);
+          this.logger.log(`Seeded NotificationTemplate: ${tpl.TemplateCode}`);
+        }
+      }
+
+      const defaultSchemeId = 'e0000000-0000-0000-0000-000000000001';
+      let defaultScheme = await manager.findOne(NotificationScheme, {
+        where: { id: defaultSchemeId },
+      });
+      if (!defaultScheme) {
+        defaultScheme = manager.create(NotificationScheme, {
+          id: defaultSchemeId,
+          SchemeName: 'Bộ quy tắc thông báo chuẩn',
+          Description: 'Quy tắc thông báo mặc định cho toàn bộ phân hệ giao dịch.',
+        });
+        await manager.save(NotificationScheme, defaultScheme);
+        this.logger.log('Seeded default NotificationScheme');
+
+        // Seed default rules
+        const defaultRules = [
+          {
+            id: 'e2000000-0000-0000-0000-000000000001',
+            SchemeID: defaultSchemeId,
+            EventCode: 'SYS_TX_COMMENTED',
+            RecipientType: 'WATCHERS' as const,
+            Channel: 'IN_APP' as const,
+            TemplateCode: 'TPL_COMMENT_INAPP',
+          },
+          {
+            id: 'e2000000-0000-0000-0000-000000000002',
+            SchemeID: defaultSchemeId,
+            EventCode: 'WF_TX_APPROVED',
+            RecipientType: 'REQUESTER' as const,
+            Channel: 'IN_APP' as const,
+            TemplateCode: 'TPL_DEFAULT_INAPP',
+          },
+          {
+            id: 'e2000000-0000-0000-0000-000000000003',
+            SchemeID: defaultSchemeId,
+            EventCode: 'WF_TX_REJECTED',
+            RecipientType: 'REQUESTER' as const,
+            Channel: 'IN_APP' as const,
+            TemplateCode: 'TPL_DEFAULT_INAPP',
+          },
+        ];
+
+        for (const rule of defaultRules) {
+          const newRule = manager.create(NotificationRule, rule);
+          await manager.save(NotificationRule, newRule);
+        }
+        this.logger.log('Seeded default NotificationRules');
+      }
+
+      // Link any TransactionType without NotificationSchemeID to defaultScheme
+      await manager
+        .createQueryBuilder()
+        .update(TransactionType)
+        .set({ NotificationSchemeID: defaultSchemeId })
+        .where('NotificationSchemeID IS NULL')
+        .execute();
 
       await queryRunner.commitTransaction();
       this.logger.log('System seed check completed successfully.');
