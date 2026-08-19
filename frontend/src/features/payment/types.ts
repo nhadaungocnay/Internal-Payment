@@ -4,20 +4,20 @@
  */
 
 export enum PaymentType {
-  CONTRACT_INSTALLMENT = 'CONTRACT_INSTALLMENT',
+  CONTRACT_FROM_REQUEST = 'CONTRACT_FROM_REQUEST',
   ONE_OFF_PURCHASE = 'ONE_OFF_PURCHASE',
-  ADVANCE_CLEARING = 'ADVANCE_CLEARING',
   DIRECT_EXPENSE = 'DIRECT_EXPENSE',
+  CONTRACT_DIRECT = 'CONTRACT_DIRECT',
 }
 
 export const PAYMENT_TYPE_OPTIONS: { label: string; value: PaymentType }[] = [
   {
-    label: 'Thanh toán đợt (Hợp đồng)',
-    value: PaymentType.CONTRACT_INSTALLMENT,
+    label: 'Thanh toán đợt (Hợp đồng từ YC)',
+    value: PaymentType.CONTRACT_FROM_REQUEST,
   },
   { label: 'Thanh toán mua hàng 1 lần', value: PaymentType.ONE_OFF_PURCHASE },
-  { label: 'Hoàn ứng / Cấn trừ Tạm ứng', value: PaymentType.ADVANCE_CLEARING },
-  { label: 'Chi trực tiếp (Direct Expense)', value: PaymentType.DIRECT_EXPENSE },
+  { label: 'Chi trực tiếp', value: PaymentType.DIRECT_EXPENSE },
+  { label: 'Hợp đồng trực tiếp', value: PaymentType.CONTRACT_DIRECT },
 ];
 
 export interface PaymentDetailRow {
