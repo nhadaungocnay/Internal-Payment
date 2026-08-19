@@ -74,45 +74,59 @@ export class AttachmentService {
       );
     }
 
-    // 3. Validate max files per reference
-    if (dto.ReferenceID) {
-      const maxFilesStr = await this.getConfig('ATTACHMENT_MAX_FILES_PER_REF', '20');
-      const maxFiles = parseInt(maxFilesStr, 10) || 20;
-      const count = await this.attachmentRepo.count({
-        where: { ReferenceID: dto.ReferenceID },
-      });
-      if (count >= maxFiles) {
-        throw new BadRequestException(
-          `Số lượng tệp đính kèm đã đạt giới hạn tối đa (${maxFiles} tệp).`,
-        );
-      }
-    }
-
-    // 4. Save physical file with unique name
+    // 3. Save physical file with unique name
     const sanitizedOriginalName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
     const uniqueFileName = `${Date.now()}-${sanitizedOriginalName}`;
     const storagePath = path.join(this.uploadDir, uniqueFileName);
-
-    fs.writeFileSync(storagePath, file.buffer);
 
     const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const safeUserId = userId && UUID_REGEX.test(userId)
       ? userId
       : '00000000-0000-0000-0000-000000000000';
 
-    // 5. Save Attachment record in DB
-    const attachment = this.attachmentRepo.create({
-      FileName: file.originalname,
-      FileExtension: ext.toLowerCase(),
-      MimeType: file.mimetype,
-      FileSize: file.size,
-      StoragePath: storagePath,
-      ReferenceModel: dto.ReferenceModel || 'Transaction',
-      ReferenceID: dto.ReferenceID,
-      UploadedBy: safeUserId,
-    });
+    // 4. Validate max files per reference & save Attachment record within transaction
+    const saved = await this.attachmentRepo.manager.transaction(
+      async (transactionalEntityManager) => {
+        if (dto.ReferenceID) {
+          // Acquire advisory lock for this ReferenceID to prevent concurrent batch upload race conditions
+          try {
+            await transactionalEntityManager.query(
+              `SELECT pg_advisory_xact_lock(hashtext($1))`,
+              [dto.ReferenceID],
+            );
+          } catch {
+            // Graceful fallback for non-Postgres DBs (SQLite / MySQL)
+          }
 
-    const saved = await this.attachmentRepo.save(attachment);
+          const maxFilesStr = await this.getConfig('ATTACHMENT_MAX_FILES_PER_REF', '20');
+          const maxFiles = parseInt(maxFilesStr, 10) || 20;
+          const count = await transactionalEntityManager.count(Attachment, {
+            where: { ReferenceID: dto.ReferenceID },
+          });
+
+          if (count >= maxFiles) {
+            throw new BadRequestException(
+              `Số lượng tệp đính kèm đã đạt giới hạn tối đa (${maxFiles} tệp).`,
+            );
+          }
+        }
+
+        fs.writeFileSync(storagePath, file.buffer);
+
+        const attachment = transactionalEntityManager.create(Attachment, {
+          FileName: file.originalname,
+          FileExtension: ext.toLowerCase(),
+          MimeType: file.mimetype,
+          FileSize: file.size,
+          StoragePath: storagePath,
+          ReferenceModel: dto.ReferenceModel || 'Transaction',
+          ReferenceID: dto.ReferenceID,
+          UploadedBy: safeUserId,
+        });
+
+        return transactionalEntityManager.save(Attachment, attachment);
+      },
+    );
 
     // 6. Audit logging to TransactionAuditLog
     if (dto.ReferenceID) {

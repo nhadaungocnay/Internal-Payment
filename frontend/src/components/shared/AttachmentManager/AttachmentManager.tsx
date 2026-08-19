@@ -23,12 +23,14 @@ export interface AttachmentManagerProps {
   canUpload?: boolean;
   canDelete?: boolean;
   maxSizeMb?: number;
+  maxFiles?: number;
   allowedExts?: string[];
   className?: string;
 }
 
 const DEFAULT_ALLOWED_EXTS = ['PDF', 'DOCX', 'XLSX', 'PNG', 'JPG', 'JPEG', 'XML'];
 const DEFAULT_MAX_SIZE_MB = 10;
+const DEFAULT_MAX_FILES = 20;
 
 function formatFileSize(bytes: number): string {
   if (!bytes || bytes === 0) return '0 B';
@@ -53,6 +55,7 @@ export default function AttachmentManager({
   canUpload = true,
   canDelete = true,
   maxSizeMb = DEFAULT_MAX_SIZE_MB,
+  maxFiles = DEFAULT_MAX_FILES,
   allowedExts = DEFAULT_ALLOWED_EXTS,
   className = '',
 }: AttachmentManagerProps) {
@@ -82,6 +85,12 @@ export default function AttachmentManager({
   }, [fetchAttachments]);
 
   const handleCustomUpload = async (file: File) => {
+    // 0. Check max files limit
+    if (attachments.length >= maxFiles) {
+      message.error(`Số lượng tệp đính kèm đã đạt giới hạn tối đa (${maxFiles} tệp).`);
+      return Upload.LIST_IGNORE;
+    }
+
     // 1. Check size
     const maxSizeBytes = maxSizeMb * 1024 * 1024;
     if (file.size > maxSizeBytes) {
@@ -115,6 +124,8 @@ export default function AttachmentManager({
 
     return false; // Prevent Antd default upload
   };
+
+  const isLimitReached = attachments.length >= maxFiles;
 
   const handleDownload = async (item: AttachmentItem) => {
     setDownloadingId(item.id);
@@ -150,25 +161,30 @@ export default function AttachmentManager({
         <div className="flex items-center justify-between w-full">
           <div className="flex items-center gap-2 text-sm font-semibold text-gray-800">
             <PaperClipOutlined className="text-blue-500" />
-            <span>Tệp đính kèm ({attachments.length})</span>
+            <span>Tệp đính kèm ({attachments.length}/{maxFiles})</span>
           </div>
           {canUpload && (
-            <Upload
-              beforeUpload={handleCustomUpload}
-              showUploadList={false}
-              multiple
-              disabled={uploading}
-            >
-              <Button
-                type="primary"
-                size="small"
-                icon={<UploadOutlined />}
-                loading={uploading}
-                className="bg-blue-600 hover:bg-blue-500 text-xs"
-              >
-                Tải lên
-              </Button>
-            </Upload>
+            <Tooltip title={isLimitReached ? `Đã đạt giới hạn tối đa (${maxFiles} tệp)` : undefined}>
+              <div>
+                <Upload
+                  beforeUpload={handleCustomUpload}
+                  showUploadList={false}
+                  multiple
+                  disabled={uploading || isLimitReached}
+                >
+                  <Button
+                    type="primary"
+                    size="small"
+                    icon={<UploadOutlined />}
+                    loading={uploading}
+                    disabled={isLimitReached}
+                    className="bg-blue-600 hover:bg-blue-500 text-xs"
+                  >
+                    Tải lên
+                  </Button>
+                </Upload>
+              </div>
+            </Tooltip>
           )}
         </div>
       }
@@ -183,7 +199,7 @@ export default function AttachmentManager({
               beforeUpload={handleCustomUpload}
               showUploadList={false}
               multiple
-              disabled={uploading}
+              disabled={uploading || isLimitReached}
               className="bg-slate-50/50 hover:bg-blue-50/30 border-dashed border-gray-300 rounded-lg p-3 transition-colors"
             >
               <p className="ant-upload-drag-icon text-blue-500 mb-1">
