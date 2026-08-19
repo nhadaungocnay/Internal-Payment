@@ -56,6 +56,7 @@ export default function RequestDetailPage() {
   const [isWfOpen, setIsWfOpen] = useState(false);
   const [isChangeLogOpen, setIsChangeLogOpen] = useState(false);
   const [employees, setEmployees] = useState<any[]>([]);
+  const [watcherCount, setWatcherCount] = useState<number>(0);
 
   const [isEditing, setIsEditing] = useState(false);
   const [approvalTrees, setApprovalTrees] = useState<any[]>([]);
@@ -663,13 +664,18 @@ export default function RequestDetailPage() {
           />
           {transactionNodeId && (
             <>
-              <div className="mt-4">
+              <div className="mt-6">
                 <CollapsibleCard 
                   title="Người theo dõi" 
                   icon={<EyeOutlined />}
+                  badgeCount={watcherCount}
                   defaultOpen={false}
                 >
-                  <WatcherWidget transactionId={transactionNodeId} bordered={false} />
+                  <WatcherWidget 
+                    transactionId={transactionNodeId} 
+                    bordered={false} 
+                    onCountChange={setWatcherCount}
+                  />
                 </CollapsibleCard>
               </div>
               <div className="mt-4">

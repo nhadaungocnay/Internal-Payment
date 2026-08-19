@@ -50,6 +50,7 @@ export default function PaymentMasterDetailPage() {
   const [isChangeLogOpen, setIsChangeLogOpen] = useState(false);
   const [isChildModalOpen, setIsChildModalOpen] = useState(false);
   const [employees, setEmployees] = useState<any[]>([]);
+  const [watcherCount, setWatcherCount] = useState<number>(0);
 
   useEffect(() => {
     if (id) {
@@ -379,13 +380,18 @@ export default function PaymentMasterDetailPage() {
           />
           {transactionNodeId && (
             <>
-              <div className="mt-4">
+              <div className="mt-6">
                 <CollapsibleCard 
                   title="Người theo dõi" 
                   icon={<EyeOutlined />}
+                  badgeCount={watcherCount}
                   defaultOpen={false}
                 >
-                  <WatcherWidget transactionId={transactionNodeId} bordered={false} />
+                  <WatcherWidget 
+                    transactionId={transactionNodeId} 
+                    bordered={false} 
+                    onCountChange={setWatcherCount}
+                  />
                 </CollapsibleCard>
               </div>
               <div className="mt-4">

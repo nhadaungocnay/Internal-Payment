@@ -41,6 +41,7 @@ export default function AdvanceDetailPage() {
   const [history, setHistory] = useState<any[]>([]);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [employees, setEmployees] = useState<any[]>([]);
+  const [watcherCount, setWatcherCount] = useState<number>(0);
   
   const [transactionNodeId, setTransactionNodeId] = useState<string>('');
   const [isWfOpen, setIsWfOpen] = useState(false);
@@ -457,13 +458,18 @@ export default function AdvanceDetailPage() {
           />
           {transactionNodeId && (
             <>
-              <div className="mt-4">
+              <div className="mt-6">
                 <CollapsibleCard 
                   title="Người theo dõi" 
                   icon={<EyeOutlined />}
+                  badgeCount={watcherCount}
                   defaultOpen={false}
                 >
-                  <WatcherWidget transactionId={transactionNodeId} bordered={false} />
+                  <WatcherWidget 
+                    transactionId={transactionNodeId} 
+                    bordered={false} 
+                    onCountChange={setWatcherCount}
+                  />
                 </CollapsibleCard>
               </div>
               <div className="mt-4">

@@ -87,6 +87,7 @@ export default function AdvanceRefundDetailPage() {
   const [isWfOpen, setIsWfOpen] = useState(false);
   const [isChangeLogOpen, setIsChangeLogOpen] = useState(false);
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
+  const [watcherCount, setWatcherCount] = useState<number>(0);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -304,13 +305,18 @@ export default function AdvanceRefundDetailPage() {
           />
           {transactionNodeId && (
             <>
-              <div className="mt-4">
+              <div className="mt-6">
                 <CollapsibleCard 
                   title="Người theo dõi" 
                   icon={<EyeOutlined />}
+                  badgeCount={watcherCount}
                   defaultOpen={false}
                 >
-                  <WatcherWidget transactionId={transactionNodeId} bordered={false} />
+                  <WatcherWidget 
+                    transactionId={transactionNodeId} 
+                    bordered={false} 
+                    onCountChange={setWatcherCount}
+                  />
                 </CollapsibleCard>
               </div>
               <div className="mt-4">

@@ -33,6 +33,7 @@ export default function ViewBudgetChangePage() {
   const [transactionNodeId, setTransactionNodeId] = useState<string>('');
   const [isWfOpen, setIsWfOpen] = useState(false);
   const [isChangeLogOpen, setIsChangeLogOpen] = useState(false);
+  const [watcherCount, setWatcherCount] = useState<number>(0);
 
   const [actionLoading, setActionLoading] = useState(false);
   const [availableTransitions, setAvailableTransitions] = useState<any[]>([]);
@@ -241,13 +242,18 @@ export default function ViewBudgetChangePage() {
           {transactionNodeId && (
             <>
               <TransactionProgressCard transactionNode={txNode} status={statusName} />
-              <div className="mt-4">
+              <div className="mt-6">
                 <CollapsibleCard 
                   title="Người theo dõi" 
                   icon={<EyeOutlined />}
+                  badgeCount={watcherCount}
                   defaultOpen={false}
                 >
-                  <WatcherWidget transactionId={transactionNodeId} bordered={false} />
+                  <WatcherWidget 
+                    transactionId={transactionNodeId} 
+                    bordered={false} 
+                    onCountChange={setWatcherCount}
+                  />
                 </CollapsibleCard>
               </div>
               <div className="mt-4">

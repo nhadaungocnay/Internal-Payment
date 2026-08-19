@@ -28,6 +28,7 @@ interface WatcherWidgetProps {
   bordered?: boolean;
   className?: string;
   defaultOpen?: boolean;
+  onCountChange?: (count: number) => void;
 }
 
 export default function WatcherWidget({ 
@@ -35,6 +36,7 @@ export default function WatcherWidget({
   bordered = true,
   className = '',
   defaultOpen = false,
+  onCountChange,
 }: WatcherWidgetProps) {
   const [watchers, setWatchers] = useState<Watcher[]>([]);
   const [users, setUsers] = useState<UserDetail[]>([]);
@@ -59,7 +61,11 @@ export default function WatcherWidget({
     setLoading(true);
     try {
       const res = await api.get(`/v1/transactions/${transactionId}/watchers`);
-      setWatchers(res.data || []);
+      const list = res.data || [];
+      setWatchers(list);
+      if (onCountChange) {
+        onCountChange(list.length);
+      }
     } catch (err) {
       console.error('Failed to fetch watchers:', err);
       message.error('Không thể tải danh sách người theo dõi.');
