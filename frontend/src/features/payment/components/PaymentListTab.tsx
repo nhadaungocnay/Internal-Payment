@@ -98,9 +98,11 @@ export function PaymentListTab() {
   const data: PaymentRecord[] = res?.data || [];
   const total: number = res?.meta?.total ?? res?.total ?? 0;
 
-  if (error) {
-    message.error(error.response?.data?.message || 'Không thể tải danh sách thanh toán');
-  }
+  useEffect(() => {
+    if (error) {
+      message.error(error.response?.data?.message || 'Không thể tải danh sách thanh toán');
+    }
+  }, [error]);
 
   const typeLabel = (type: string) =>
     PAYMENT_TYPE_OPTIONS.find((o) => o.value === type)?.label || type;
