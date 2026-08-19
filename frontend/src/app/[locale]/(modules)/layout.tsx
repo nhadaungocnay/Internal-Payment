@@ -13,6 +13,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { useRouter, usePathname } from 'next/navigation';
 import GlobalSearchBar from '@/components/transaction/GlobalSearchBar';
 import LanguageSwitcher from '@/components/common/LanguageSwitcher';
+import NotificationBell from '@/components/shared/Notification/NotificationBell';
 import { apiClient } from '@/lib/axios';
 import { io, Socket } from 'socket.io-client';
 
@@ -280,8 +281,10 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
             {/* You can pass a dark prop or class to GlobalSearchBar if needed */}
             <GlobalSearchBar />
           </div>
-          <LanguageSwitcher />
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            <LanguageSwitcher />
+            <NotificationBell />
+            <div className="h-4 w-px bg-slate-700 mx-1" />
             <span className="font-medium text-slate-200">{user?.username || 'Admin'}</span>
             <Dropdown menu={userMenu} placement="bottomRight">
               <Avatar icon={<UserOutlined />} className="cursor-pointer bg-[#3b82f6]" />

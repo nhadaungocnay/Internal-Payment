@@ -14,6 +14,7 @@ import { UserRole } from '../../entities/core/UserRole.entity';
 import { NotificationSchemeService } from './services/notification-scheme.service';
 import { NotificationListenerService } from './services/notification-listener.service';
 import { NotificationSchemeController } from './controllers/notification-scheme.controller';
+import { NotificationController } from './controllers/notification.controller';
 
 @Module({
   imports: [
@@ -31,7 +32,7 @@ import { NotificationSchemeController } from './controllers/notification-scheme.
       UserRole,
     ]),
   ],
-  controllers: [NotificationSchemeController],
+  controllers: [NotificationSchemeController, NotificationController],
   providers: [NotificationSchemeService, NotificationListenerService],
   exports: [NotificationSchemeService, NotificationListenerService],
 })
