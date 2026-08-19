@@ -238,6 +238,7 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
   const [statusList, setStatusList] = useState<any[]>([]);
   const [scriptList, setScriptList] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
+  const [notificationEvents, setNotificationEvents] = useState<any[]>([]);
 
   useEffect(() => {
     fetchMetadata().then(({ categoriesObj, statusesObj }) => {
@@ -252,22 +253,26 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
       const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
       const headers: HeadersInit = token ? { 'Authorization': `Bearer ${token}` } : {};
 
-      const [resStatus, resScripts, resCategories] = await Promise.all([
+      const [resStatus, resScripts, resCategories, resEvents] = await Promise.all([
         fetch(`${API_BASE}/v1/workflows-crud/status`, { headers }),
         fetch(`${API_BASE}/v1/workflows-crud/scripts`, { headers }),
-        fetch(`${API_BASE}/v1/workflows-crud/categories`, { headers })
+        fetch(`${API_BASE}/v1/workflows-crud/categories`, { headers }),
+        fetch(`${API_BASE}/v1/notification-schemes/events`, { headers }).catch(() => null)
       ]);
       const jsonStatus = await resStatus.json();
       const jsonScripts = await resScripts.json();
       const jsonCategories = await resCategories.json();
+      const jsonEvents = resEvents ? await resEvents.json().catch(() => []) : [];
 
       const statusesObj = Array.isArray(jsonStatus) ? jsonStatus : [];
       const scriptsObj = Array.isArray(jsonScripts) ? jsonScripts : [];
       const categoriesObj = Array.isArray(jsonCategories) ? jsonCategories : [];
+      const eventsObj = Array.isArray(jsonEvents) ? jsonEvents : [];
 
       setStatusList(statusesObj);
       setScriptList(scriptsObj);
       setCategories(categoriesObj);
+      setNotificationEvents(eventsObj);
       return { statusesObj, categoriesObj };
     } catch (e) {
       console.error(e);
@@ -612,6 +617,8 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
         updatedScriptParams = { sourceEntity: values.sourceEntity, fieldName: values.fieldName };
       } else if (editingRule?.script?.ScriptCode === 'APPROVAL_TRANSITION') {
         updatedScriptParams = { ApprovalTreeTypeCode: values.ApprovalTreeTypeCode };
+      } else if (editingRule?.script?.ScriptCode === 'NOTIFICATION_EVENT' || editingRule?.script?.ScriptCode === 'FIRE_EVENT') {
+        updatedScriptParams = { EventCode: values.EventCode };
       } else {
         try {
           updatedScriptParams = JSON.parse(values.rawJson);
@@ -1156,6 +1163,8 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
                                               editRuleForm.setFieldsValue(
                                                 script.ScriptCode === 'ASSIGN_TO_FIELD' || script.ScriptCode === 'APPROVAL_TRANSITION' 
                                                   ? script.Params 
+                                                  : script.ScriptCode === 'NOTIFICATION_EVENT' || script.ScriptCode === 'FIRE_EVENT'
+                                                  ? { EventCode: script.Params?.EventCode || script.Params?.eventCode || script.Params?.eventName }
                                                   : { rawJson: JSON.stringify(script.Params || {}, null, 2) }
                                               );
                                               setIsEditRuleModalOpen(true); 
@@ -1434,6 +1443,25 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
                 { value: 'ACCOUNTING_COST', label: 'ACCOUNTING_COST (Kế toán chi phí)' },
                 { value: 'ACCOUNTING_PAYMENT', label: 'ACCOUNTING_PAYMENT (Kế toán thanh toán)' }
               ]} />
+            </Form.Item>
+          </Form>
+        ) : editingRule?.script?.ScriptCode === 'NOTIFICATION_EVENT' || editingRule?.script?.ScriptCode === 'FIRE_EVENT' ? (
+          <Form form={editRuleForm} layout="vertical">
+            <Form.Item 
+              name="EventCode" 
+              label="Sự kiện Thông báo (Notification Event)" 
+              rules={[{ required: true, message: 'Vui lòng chọn sự kiện cần kích hoạt' }]}
+              extra="Sự kiện này sẽ phát tín hiệu ra hệ thống để khớp với Bộ quy tắc thông báo (Notification Scheme)."
+            >
+              <Select 
+                showSearch 
+                placeholder="Chọn sự kiện thông báo"
+                optionFilterProp="label"
+                options={notificationEvents.map((ev: any) => ({
+                  value: ev.EventCode,
+                  label: `${ev.EventName} (${ev.EventCode}) - [${ev.EventType || 'CUSTOM'}]`,
+                }))}
+              />
             </Form.Item>
           </Form>
         ) : (

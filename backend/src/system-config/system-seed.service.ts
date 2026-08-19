@@ -996,6 +996,22 @@ export class SystemSeedService implements OnApplicationBootstrap {
           Description:
             'Đẩy trạng thái của quy trình nội bộ Approval Tree lên bước tiếp theo. Thường chạy ở nút Duyệt của các cấp trung gian.',
         },
+        {
+          id: 'd0000000-0000-0000-0000-00000000000b',
+          ScriptCode: 'NOTIFICATION_EVENT',
+          ScriptName: 'Kích hoạt Sự kiện Thông báo',
+          ScriptType: 'POST_FUNCTION',
+          Description:
+            'Bắn sự kiện thông báo (Notification Scheme) để gửi tin nhắn In-App / Email theo cấu hình quy tắc khi chuyển trạng thái.',
+        },
+        {
+          id: 'd0000000-0000-0000-0000-00000000000c',
+          ScriptCode: 'FIRE_EVENT',
+          ScriptName: 'Kích hoạt Sự kiện (FIRE_EVENT legacy)',
+          ScriptType: 'POST_FUNCTION',
+          Description:
+            'Bắn sự kiện hệ thống hoặc workflow qua Pub/Sub EventEmitter2.',
+        },
       ];
 
       for (const item of scriptRegistryItems) {

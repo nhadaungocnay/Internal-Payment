@@ -51,6 +51,7 @@ export class WorkflowExecutorFactory {
     ['PAYMENT_ADVANCE_CLEARING', PaymentAdvanceClearingExecutor],
     ['ADVANCE_REFUND_APPROVE', AdvanceRefundApproveExecutor],
     ['FIRE_EVENT', FireEventExecutor],
+    ['NOTIFICATION_EVENT', FireEventExecutor],
   ]);
 
   constructor(private readonly moduleRef: ModuleRef) {}
