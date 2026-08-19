@@ -36,6 +36,7 @@ import { BudgetChange } from './entities/budget/BudgetChange.entity';
 import { BudgetChangeDetail } from './entities/budget/BudgetChangeDetail.entity';
 import { BudgetDepartment } from './entities/budget/BudgetDepartment.entity';
 import { Attachment } from './entities/core/Attachment.entity';
+import { Comment } from './entities/core/Comment.entity';
 import { Notification } from './entities/core/Notification.entity';
 import { AuditLog } from './entities/core/AuditLog.entity';
 import { JobSchedule } from './entities/core/JobSchedule.entity';
@@ -105,6 +106,7 @@ import { AdvanceModule } from './modules/advance/advance.module';
 import { PaymentModule } from './modules/payment/payment.module';
 import { RolesModule } from './roles/roles.module';
 import { MenusModule } from './menus/menus.module';
+import { CommentModule } from './modules/comment/comment.module';
 
 @Module({
   imports: [
@@ -135,6 +137,7 @@ import { MenusModule } from './menus/menus.module';
               TranslationValue,
               IdempotencyKey,
               Attachment,
+              Comment,
               Notification,
               AuditLog,
               JobSchedule,
@@ -219,6 +222,7 @@ import { MenusModule } from './menus/menus.module';
                 TranslationValue,
                 IdempotencyKey,
                 Attachment,
+                Comment,
                 Notification,
                 AuditLog,
                 JobSchedule,
@@ -294,6 +298,7 @@ import { MenusModule } from './menus/menus.module';
                 TranslationValue,
                 IdempotencyKey,
                 Attachment,
+                Comment,
                 Notification,
                 AuditLog,
                 JobSchedule,
@@ -375,6 +380,7 @@ import { MenusModule } from './menus/menus.module';
     RolesModule,
     MenusModule,
     TranslationModule,
+    CommentModule,
   ],
   controllers: [AppController],
   providers: [
