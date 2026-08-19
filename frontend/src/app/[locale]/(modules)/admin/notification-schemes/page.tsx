@@ -1,0 +1,767 @@
+"use client";
+
+import React, { useEffect, useState } from 'react';
+import {
+  Tabs,
+  Table,
+  Button,
+  Input,
+  Select,
+  Modal,
+  Form,
+  message,
+  Popconfirm,
+  Tag,
+  Space,
+  Card,
+  Typography,
+  Divider,
+  Drawer,
+} from 'antd';
+import {
+  PlusOutlined,
+  EditOutlined,
+  DeleteOutlined,
+  SettingOutlined,
+  BellOutlined,
+  MailOutlined,
+  FileTextOutlined,
+  AppstoreOutlined,
+} from '@ant-design/icons';
+import { apiClient } from '@/lib/axios';
+
+const { Title, Text, Paragraph } = Typography;
+const { Option } = Select;
+const { TextArea } = Input;
+
+export default function NotificationSchemesPage() {
+  const [activeTab, setActiveTab] = useState('schemes');
+
+  // ---------------- STATE: SCHEMES ----------------
+  const [schemes, setSchemes] = useState<any[]>([]);
+  const [loadingSchemes, setLoadingSchemes] = useState(false);
+  const [isSchemeModalOpen, setIsSchemeModalOpen] = useState(false);
+  const [editingScheme, setEditingScheme] = useState<any>(null);
+  const [schemeForm] = Form.useForm();
+
+  // ---------------- STATE: RULES DRAWER ----------------
+  const [selectedScheme, setSelectedScheme] = useState<any>(null);
+  const [isRuleDrawerOpen, setIsRuleDrawerOpen] = useState(false);
+  const [schemeRules, setSchemeRules] = useState<any[]>([]);
+  const [loadingRules, setLoadingRules] = useState(false);
+  const [ruleForm] = Form.useForm();
+
+  // ---------------- STATE: EVENTS ----------------
+  const [events, setEvents] = useState<any[]>([]);
+  const [loadingEvents, setLoadingEvents] = useState(false);
+  const [isEventModalOpen, setIsEventModalOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<any>(null);
+  const [eventForm] = Form.useForm();
+
+  // ---------------- STATE: TEMPLATES ----------------
+  const [templates, setTemplates] = useState<any[]>([]);
+  const [loadingTemplates, setLoadingTemplates] = useState(false);
+  const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
+  const [editingTemplate, setEditingTemplate] = useState<any>(null);
+  const [templateForm] = Form.useForm();
+
+  // ---------------- FETCH APIS ----------------
+  const fetchSchemes = async () => {
+    setLoadingSchemes(true);
+    try {
+      const res = await apiClient.get('/v1/notification-schemes');
+      setSchemes(res.data || []);
+    } catch (err: any) {
+      message.error('Không thể tải danh sách Bộ quy tắc thông báo');
+    } finally {
+      setLoadingSchemes(false);
+    }
+  };
+
+  const fetchEvents = async () => {
+    setLoadingEvents(true);
+    try {
+      const res = await apiClient.get('/v1/notification-schemes/events');
+      setEvents(res.data || []);
+    } catch (err: any) {
+      message.error('Không thể tải danh mục Sự kiện');
+    } finally {
+      setLoadingEvents(false);
+    }
+  };
+
+  const fetchTemplates = async () => {
+    setLoadingTemplates(true);
+    try {
+      const res = await apiClient.get('/v1/notification-schemes/templates');
+      setTemplates(res.data || []);
+    } catch (err: any) {
+      message.error('Không thể tải danh sách Mẫu tin nhắn');
+    } finally {
+      setLoadingTemplates(false);
+    }
+  };
+
+  const fetchSchemeRules = async (schemeId: string) => {
+    setLoadingRules(true);
+    try {
+      const res = await apiClient.get(`/v1/notification-schemes/${schemeId}/rules`);
+      setSchemeRules(res.data || []);
+    } catch (err: any) {
+      message.error('Không thể tải danh sách quy tắc');
+    } finally {
+      setLoadingRules(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchSchemes();
+    fetchEvents();
+    fetchTemplates();
+  }, []);
+
+  // ---------------- SCHEME ACTIONS ----------------
+  const handleSaveScheme = async (values: any) => {
+    try {
+      if (editingScheme) {
+        await apiClient.put(`/v1/notification-schemes/${editingScheme.id}`, values);
+        message.success('Cập nhật Bộ quy tắc thành công');
+      } else {
+        await apiClient.post('/v1/notification-schemes', values);
+        message.success('Tạo mới Bộ quy tắc thành công');
+      }
+      setIsSchemeModalOpen(false);
+      schemeForm.resetFields();
+      setEditingScheme(null);
+      fetchSchemes();
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Thao tác thất bại');
+    }
+  };
+
+  const handleDeleteScheme = async (id: string) => {
+    try {
+      await apiClient.delete(`/v1/notification-schemes/${id}`);
+      message.success('Xóa Bộ quy tắc thành công');
+      fetchSchemes();
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Xóa thất bại');
+    }
+  };
+
+  const openRulesDrawer = (scheme: any) => {
+    setSelectedScheme(scheme);
+    setIsRuleDrawerOpen(true);
+    fetchSchemeRules(scheme.id);
+  };
+
+  // ---------------- RULE ACTIONS ----------------
+  const handleAddRule = async (values: any) => {
+    if (!selectedScheme) return;
+    try {
+      await apiClient.post(`/v1/notification-schemes/${selectedScheme.id}/rules`, values);
+      message.success('Thêm quy tắc mới thành công');
+      ruleForm.resetFields();
+      fetchSchemeRules(selectedScheme.id);
+      fetchSchemes();
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Thêm quy tắc thất bại');
+    }
+  };
+
+  const handleDeleteRule = async (ruleId: string) => {
+    try {
+      await apiClient.delete(`/v1/notification-schemes/rules/${ruleId}`);
+      message.success('Đã xóa quy tắc');
+      if (selectedScheme) {
+        fetchSchemeRules(selectedScheme.id);
+        fetchSchemes();
+      }
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Xóa quy tắc thất bại');
+    }
+  };
+
+  // ---------------- EVENT ACTIONS ----------------
+  const handleSaveEvent = async (values: any) => {
+    try {
+      if (editingEvent) {
+        await apiClient.put(`/v1/notification-schemes/events/${editingEvent.id}`, values);
+        message.success('Cập nhật sự kiện thành công');
+      } else {
+        await apiClient.post('/v1/notification-schemes/events', values);
+        message.success('Thêm sự kiện thành công');
+      }
+      setIsEventModalOpen(false);
+      eventForm.resetFields();
+      setEditingEvent(null);
+      fetchEvents();
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Thao tác thất bại');
+    }
+  };
+
+  const handleDeleteEvent = async (id: string) => {
+    try {
+      await apiClient.delete(`/v1/notification-schemes/events/${id}`);
+      message.success('Đã xóa sự kiện');
+      fetchEvents();
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Xóa sự kiện thất bại');
+    }
+  };
+
+  // ---------------- TEMPLATE ACTIONS ----------------
+  const handleSaveTemplate = async (values: any) => {
+    try {
+      if (editingTemplate) {
+        await apiClient.put(`/v1/notification-schemes/templates/${editingTemplate.TemplateCode}`, values);
+        message.success('Cập nhật mẫu tin nhắn thành công');
+      } else {
+        await apiClient.post('/v1/notification-schemes/templates', values);
+        message.success('Tạo mẫu tin nhắn thành công');
+      }
+      setIsTemplateModalOpen(false);
+      templateForm.resetFields();
+      setEditingTemplate(null);
+      fetchTemplates();
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Thao tác thất bại');
+    }
+  };
+
+  const handleDeleteTemplate = async (code: string) => {
+    try {
+      await apiClient.delete(`/v1/notification-schemes/templates/${code}`);
+      message.success('Đã xóa mẫu tin nhắn');
+      fetchTemplates();
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Xóa mẫu thất bại');
+    }
+  };
+
+  // ---------------- TABLE COLUMNS ----------------
+  const schemeColumns = [
+    {
+      title: 'Tên Bộ Quy Tắc',
+      dataIndex: 'SchemeName',
+      key: 'SchemeName',
+      render: (text: string, record: any) => (
+        <div>
+          <Text strong style={{ fontSize: 15 }}>{text}</Text>
+          {record.Description && (
+            <div style={{ color: '#8c8c8c', fontSize: 13 }}>{record.Description}</div>
+          )}
+        </div>
+      ),
+    },
+    {
+      title: 'Số lượng Quy tắc',
+      key: 'rulesCount',
+      render: (_: any, record: any) => (
+        <Tag color="blue">{record.Rules?.length || 0} quy tắc</Tag>
+      ),
+    },
+    {
+      title: 'Thao tác',
+      key: 'actions',
+      render: (_: any, record: any) => (
+        <Space>
+          <Button
+            type="primary"
+            icon={<SettingOutlined />}
+            size="small"
+            onClick={() => openRulesDrawer(record)}
+          >
+            Cấu hình Rules
+          </Button>
+          <Button
+            icon={<EditOutlined />}
+            size="small"
+            onClick={() => {
+              setEditingScheme(record);
+              schemeForm.setFieldsValue(record);
+              setIsSchemeModalOpen(true);
+            }}
+          />
+          <Popconfirm
+            title="Xóa Bộ quy tắc này?"
+            onConfirm={() => handleDeleteScheme(record.id)}
+          >
+            <Button icon={<DeleteOutlined />} size="small" danger />
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ];
+
+  const eventColumns = [
+    {
+      title: 'Mã Sự Kiện',
+      dataIndex: 'EventCode',
+      key: 'EventCode',
+      render: (text: string) => <Tag color="purple">{text}</Tag>,
+    },
+    {
+      title: 'Tên Hiển Thị',
+      dataIndex: 'EventName',
+      key: 'EventName',
+    },
+    {
+      title: 'Loại Sự Kiện',
+      dataIndex: 'Type',
+      key: 'Type',
+      render: (type: string) => (
+        <Tag color={type === 'SYSTEM' ? 'volcano' : 'green'}>{type}</Tag>
+      ),
+    },
+    {
+      title: 'Mô tả',
+      dataIndex: 'Description',
+      key: 'Description',
+    },
+    {
+      title: 'Thao tác',
+      key: 'actions',
+      render: (_: any, record: any) => (
+        <Space>
+          <Button
+            icon={<EditOutlined />}
+            size="small"
+            onClick={() => {
+              setEditingEvent(record);
+              eventForm.setFieldsValue(record);
+              setIsEventModalOpen(true);
+            }}
+          />
+          {record.Type !== 'SYSTEM' && (
+            <Popconfirm
+              title="Xóa sự kiện này?"
+              onConfirm={() => handleDeleteEvent(record.id)}
+            >
+              <Button icon={<DeleteOutlined />} size="small" danger />
+            </Popconfirm>
+          )}
+        </Space>
+      ),
+    },
+  ];
+
+  const templateColumns = [
+    {
+      title: 'Mã Mẫu',
+      dataIndex: 'TemplateCode',
+      key: 'TemplateCode',
+      render: (text: string) => <Tag color="cyan">{text}</Tag>,
+    },
+    {
+      title: 'Tên Mẫu',
+      dataIndex: 'TemplateName',
+      key: 'TemplateName',
+    },
+    {
+      title: 'Kênh',
+      dataIndex: 'Channel',
+      key: 'Channel',
+      render: (ch: string) => (
+        <Tag color={ch === 'EMAIL' ? 'gold' : 'blue'} icon={ch === 'EMAIL' ? <MailOutlined /> : <BellOutlined />}>
+          {ch}
+        </Tag>
+      ),
+    },
+    {
+      title: 'Tiêu đề Template',
+      dataIndex: 'TitleTemplate',
+      key: 'TitleTemplate',
+      ellipsis: true,
+    },
+    {
+      title: 'Thao tác',
+      key: 'actions',
+      render: (_: any, record: any) => (
+        <Space>
+          <Button
+            icon={<EditOutlined />}
+            size="small"
+            onClick={() => {
+              setEditingTemplate(record);
+              templateForm.setFieldsValue(record);
+              setIsTemplateModalOpen(true);
+            }}
+          />
+          <Popconfirm
+            title="Xóa Mẫu tin nhắn này?"
+            onConfirm={() => handleDeleteTemplate(record.TemplateCode)}
+          >
+            <Button icon={<DeleteOutlined />} size="small" danger />
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ];
+
+  const drawerRuleColumns = [
+    {
+      title: 'Sự kiện (Event)',
+      dataIndex: 'EventCode',
+      key: 'EventCode',
+      render: (code: string) => <Tag color="purple">{code}</Tag>,
+    },
+    {
+      title: 'Đối tượng nhận',
+      dataIndex: 'RecipientType',
+      key: 'RecipientType',
+      render: (type: string, record: any) => (
+        <span>
+          <Tag color="geekblue">{type}</Tag>
+          {record.RecipientValue && <Text type="secondary">({record.RecipientValue})</Text>}
+        </span>
+      ),
+    },
+    {
+      title: 'Kênh',
+      dataIndex: 'Channel',
+      key: 'Channel',
+      render: (ch: string) => (
+        <Tag color={ch === 'EMAIL' ? 'gold' : 'blue'}>{ch}</Tag>
+      ),
+    },
+    {
+      title: 'Mã Template',
+      dataIndex: 'TemplateCode',
+      key: 'TemplateCode',
+      render: (tpl: string) => <Tag color="cyan">{tpl}</Tag>,
+    },
+    {
+      title: '',
+      key: 'action',
+      render: (_: any, record: any) => (
+        <Popconfirm title="Xóa quy tắc này?" onConfirm={() => handleDeleteRule(record.id)}>
+          <Button icon={<DeleteOutlined />} size="small" danger />
+        </Popconfirm>
+      ),
+    },
+  ];
+
+  return (
+    <div style={{ padding: 24 }}>
+      <Card style={{ marginBottom: 20 }}>
+        <Title level={4}>
+          <BellOutlined style={{ marginRight: 8, color: '#1677ff' }} />
+          Cấu hình Quy tắc Thông báo (Notification Schemes)
+        </Title>
+        <Paragraph type="secondary">
+          Quản lý cơ chế gửi thông báo động theo mô hình Jira: Sự kiện (Event) ➡️ Bộ quy tắc (Scheme & Rules) ➡️ Mẫu tin nhắn (Templates).
+        </Paragraph>
+      </Card>
+
+      <Tabs
+        activeKey={activeTab}
+        onChange={setActiveTab}
+        type="card"
+        items={[
+          {
+            key: 'schemes',
+            label: (
+              <span>
+                <AppstoreOutlined /> Bộ quy tắc (Schemes)
+              </span>
+            ),
+            children: (
+              <Card>
+                <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+                  <Title level={5}>Danh sách Bộ quy tắc</Title>
+                  <Button
+                    type="primary"
+                    icon={<PlusOutlined />}
+                    onClick={() => {
+                      setEditingScheme(null);
+                      schemeForm.resetFields();
+                      setIsSchemeModalOpen(true);
+                    }}
+                  >
+                    Tạo Bộ quy tắc mới
+                  </Button>
+                </div>
+                <Table
+                  dataSource={schemes}
+                  columns={schemeColumns}
+                  rowKey="id"
+                  loading={loadingSchemes}
+                  pagination={{ pageSize: 10 }}
+                />
+              </Card>
+            ),
+          },
+          {
+            key: 'events',
+            label: (
+              <span>
+                <BellOutlined /> Từ điển Sự kiện (Events)
+              </span>
+            ),
+            children: (
+              <Card>
+                <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+                  <Title level={5}>Danh mục Sự kiện hệ thống & Workflow</Title>
+                  <Button
+                    type="primary"
+                    icon={<PlusOutlined />}
+                    onClick={() => {
+                      setEditingEvent(null);
+                      eventForm.resetFields();
+                      setIsEventModalOpen(true);
+                    }}
+                  >
+                    Thêm Sự kiện Custom
+                  </Button>
+                </div>
+                <Table
+                  dataSource={events}
+                  columns={eventColumns}
+                  rowKey="id"
+                  loading={loadingEvents}
+                  pagination={{ pageSize: 10 }}
+                />
+              </Card>
+            ),
+          },
+          {
+            key: 'templates',
+            label: (
+              <span>
+                <FileTextOutlined /> Mẫu tin nhắn (Templates)
+              </span>
+            ),
+            children: (
+              <Card>
+                <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+                  <Title level={5}>Thư viện Mẫu tin nhắn (Handlebars)</Title>
+                  <Button
+                    type="primary"
+                    icon={<PlusOutlined />}
+                    onClick={() => {
+                      setEditingTemplate(null);
+                      templateForm.resetFields();
+                      setIsTemplateModalOpen(true);
+                    }}
+                  >
+                    Tạo Mẫu tin nhắn mới
+                  </Button>
+                </div>
+                <Table
+                  dataSource={templates}
+                  columns={templateColumns}
+                  rowKey="TemplateCode"
+                  loading={loadingTemplates}
+                  pagination={{ pageSize: 10 }}
+                />
+              </Card>
+            ),
+          },
+        ]}
+      />
+
+      {/* MODAL: CREATE/EDIT SCHEME */}
+      <Modal
+        title={editingScheme ? 'Cập nhật Bộ quy tắc' : 'Tạo mới Bộ quy tắc'}
+        open={isSchemeModalOpen}
+        onCancel={() => {
+          setIsSchemeModalOpen(false);
+          setEditingScheme(null);
+        }}
+        onOk={() => schemeForm.submit()}
+      >
+        <Form form={schemeForm} layout="vertical" onFinish={handleSaveScheme}>
+          <Form.Item
+            name="SchemeName"
+            label="Tên Bộ quy tắc"
+            rules={[{ required: true, message: 'Vui lòng nhập tên Bộ quy tắc' }]}
+          >
+            <Input placeholder="Ví dụ: Quy tắc thông báo cho Tạm ứng" />
+          </Form.Item>
+          <Form.Item name="Description" label="Mô tả">
+            <TextArea rows={3} placeholder="Mô tả chi tiết áp dụng cho những phân hệ nào..." />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* MODAL: CREATE/EDIT EVENT */}
+      <Modal
+        title={editingEvent ? 'Cập nhật Sự kiện' : 'Thêm mới Sự kiện Workflow'}
+        open={isEventModalOpen}
+        onCancel={() => {
+          setIsEventModalOpen(false);
+          setEditingEvent(null);
+        }}
+        onOk={() => eventForm.submit()}
+      >
+        <Form form={eventForm} layout="vertical" onFinish={handleSaveEvent}>
+          <Form.Item
+            name="EventCode"
+            label="Mã Sự kiện (Event Code)"
+            rules={[{ required: true, message: 'Vui lòng nhập mã sự kiện' }]}
+          >
+            <Input placeholder="Ví dụ: WF_CFO_APPROVED" disabled={!!editingEvent} />
+          </Form.Item>
+          <Form.Item
+            name="EventName"
+            label="Tên Sự kiện"
+            rules={[{ required: true, message: 'Vui lòng nhập tên sự kiện' }]}
+          >
+            <Input placeholder="Ví dụ: CFO Duyệt phiếu" />
+          </Form.Item>
+          <Form.Item name="Description" label="Mô tả">
+            <TextArea rows={3} placeholder="Mô tả mục đích của sự kiện này..." />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* MODAL: CREATE/EDIT TEMPLATE */}
+      <Modal
+        title={editingTemplate ? 'Cập nhật Mẫu tin nhắn' : 'Tạo mới Mẫu tin nhắn'}
+        open={isTemplateModalOpen}
+        onCancel={() => {
+          setIsTemplateModalOpen(false);
+          setEditingTemplate(null);
+        }}
+        onOk={() => templateForm.submit()}
+        width={650}
+      >
+        <Form form={templateForm} layout="vertical" onFinish={handleSaveTemplate}>
+          <Form.Item
+            name="TemplateCode"
+            label="Mã Mẫu (Template Code)"
+            rules={[{ required: true, message: 'Vui lòng nhập mã mẫu' }]}
+          >
+            <Input placeholder="Ví dụ: TPL_TX_APPROVED_EMAIL" disabled={!!editingTemplate} />
+          </Form.Item>
+          <Form.Item
+            name="TemplateName"
+            label="Tên Mẫu"
+            rules={[{ required: true, message: 'Vui lòng nhập tên mẫu' }]}
+          >
+            <Input placeholder="Ví dụ: Thông báo duyệt qua email" />
+          </Form.Item>
+          <Form.Item
+            name="Channel"
+            label="Kênh phát hành"
+            rules={[{ required: true, message: 'Vui lòng chọn kênh' }]}
+          >
+            <Select placeholder="Chọn kênh">
+              <Option value="IN_APP">IN_APP (Thông báo popup chuông)</Option>
+              <Option value="EMAIL">EMAIL (Thư điện tử)</Option>
+            </Select>
+          </Form.Item>
+          <Form.Item name="TitleTemplate" label="Tiêu đề mẫu (Hỗ trợ {{TransactionSEQ}}, {{Title}}...)">
+            <Input placeholder="Ví dụ: Giao dịch {{TransactionSEQ}} đã được duyệt" />
+          </Form.Item>
+          <Form.Item
+            name="BodyTemplate"
+            label="Nội dung mẫu (Handlebars)"
+            rules={[{ required: true, message: 'Vui lòng nhập nội dung mẫu' }]}
+          >
+            <TextArea
+              rows={5}
+              placeholder="Ví dụ: Xin chào {{RecipientName}}, giao dịch {{TransactionSEQ}} đã chuyển sang trạng thái {{StatusName}}."
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* DRAWER: MANAGE SCHEME RULES */}
+      <Drawer
+        title={
+          <div>
+            <span>Cấu hình Rules cho: </span>
+            <Text strong style={{ color: '#1677ff' }}>{selectedScheme?.SchemeName}</Text>
+          </div>
+        }
+        width={750}
+        open={isRuleDrawerOpen}
+        onClose={() => {
+          setIsRuleDrawerOpen(false);
+          setSelectedScheme(null);
+        }}
+      >
+        <Card title="Thêm Quy tắc mới vào Scheme" size="small" style={{ marginBottom: 20 }}>
+          <Form form={ruleForm} layout="vertical" onFinish={handleAddRule}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <Form.Item
+                name="EventCode"
+                label="Sự kiện kích hoạt (Event)"
+                rules={[{ required: true, message: 'Chọn sự kiện' }]}
+              >
+                <Select placeholder="Chọn sự kiện">
+                  {events.map((e) => (
+                    <Option key={e.EventCode} value={e.EventCode}>
+                      [{e.Type}] {e.EventName} ({e.EventCode})
+                    </Option>
+                  ))}
+                </Select>
+              </Form.Item>
+
+              <Form.Item
+                name="Channel"
+                label="Kênh gửi"
+                rules={[{ required: true, message: 'Chọn kênh' }]}
+              >
+                <Select placeholder="Chọn kênh">
+                  <Option value="IN_APP">IN_APP</Option>
+                  <Option value="EMAIL">EMAIL</Option>
+                </Select>
+              </Form.Item>
+
+              <Form.Item
+                name="RecipientType"
+                label="Đối tượng nhận"
+                rules={[{ required: true, message: 'Chọn đối tượng' }]}
+              >
+                <Select placeholder="Chọn đối tượng">
+                  <Option value="REQUESTER">REQUESTER (Người tạo phiếu)</Option>
+                  <Option value="CURRENT_ASSIGNEES">CURRENT_ASSIGNEES (Người đang chờ duyệt)</Option>
+                  <Option value="WATCHERS">WATCHERS (Toàn bộ người theo dõi)</Option>
+                  <Option value="SPECIFIC_ROLE">SPECIFIC_ROLE (Theo Vai trò)</Option>
+                  <Option value="SPECIFIC_USER">SPECIFIC_USER (Người dùng cụ thể)</Option>
+                </Select>
+              </Form.Item>
+
+              <Form.Item name="RecipientValue" label="Giá trị đối tượng (Nếu là Role / User)">
+                <Input placeholder="RoleCode (VD: CFO) hoặc UserID" />
+              </Form.Item>
+            </div>
+
+            <Form.Item
+              name="TemplateCode"
+              label="Mẫu tin nhắn áp dụng (Template)"
+              rules={[{ required: true, message: 'Chọn mẫu tin nhắn' }]}
+            >
+              <Select placeholder="Chọn mẫu tin nhắn">
+                {templates.map((t) => (
+                  <Option key={t.TemplateCode} value={t.TemplateCode}>
+                    [{t.Channel}] {t.TemplateName} ({t.TemplateCode})
+                  </Option>
+                ))}
+              </Select>
+            </Form.Item>
+
+            <Button type="primary" htmlType="submit" icon={<PlusOutlined />} block>
+              Thêm Quy tắc vào Scheme
+            </Button>
+          </Form>
+        </Card>
+
+        <Divider>Danh sách Quy tắc hiện hành</Divider>
+
+        <Table
+          dataSource={schemeRules}
+          columns={drawerRuleColumns}
+          rowKey="id"
+          loading={loadingRules}
+          pagination={false}
+          size="small"
+        />
+      </Drawer>
+    </div>
+  );
+}
