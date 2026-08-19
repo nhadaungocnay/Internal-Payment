@@ -114,9 +114,11 @@ import { NotificationScheme } from './entities/notification/NotificationScheme.e
 import { NotificationRule } from './entities/notification/NotificationRule.entity';
 import { NotificationTemplate } from './entities/notification/NotificationTemplate.entity';
 import { NotificationSchemeModule } from './modules/notification-scheme/notification-scheme.module';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 
 @Module({
   imports: [
+    EventEmitterModule.forRoot({ wildcard: true }),
     ThrottlerModule.forRoot([
       {
         ttl: 60000,

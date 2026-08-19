@@ -4,7 +4,15 @@ import { NotificationEvent } from '../../entities/notification/NotificationEvent
 import { NotificationTemplate } from '../../entities/notification/NotificationTemplate.entity';
 import { NotificationScheme } from '../../entities/notification/NotificationScheme.entity';
 import { NotificationRule } from '../../entities/notification/NotificationRule.entity';
+import { Transaction } from '../../entities/transaction/Transaction.entity';
+import { TransactionType } from '../../entities/transaction/TransactionType.entity';
+import { TransactionWatcher } from '../../entities/transaction/TransactionWatcher.entity';
+import { Notification } from '../../entities/core/Notification.entity';
+import { User } from '../../entities/core/User.entity';
+import { Role } from '../../entities/core/Role.entity';
+import { UserRole } from '../../entities/core/UserRole.entity';
 import { NotificationSchemeService } from './services/notification-scheme.service';
+import { NotificationListenerService } from './services/notification-listener.service';
 import { NotificationSchemeController } from './controllers/notification-scheme.controller';
 
 @Module({
@@ -14,10 +22,17 @@ import { NotificationSchemeController } from './controllers/notification-scheme.
       NotificationTemplate,
       NotificationScheme,
       NotificationRule,
+      Transaction,
+      TransactionType,
+      TransactionWatcher,
+      Notification,
+      User,
+      Role,
+      UserRole,
     ]),
   ],
   controllers: [NotificationSchemeController],
-  providers: [NotificationSchemeService],
-  exports: [NotificationSchemeService],
+  providers: [NotificationSchemeService, NotificationListenerService],
+  exports: [NotificationSchemeService, NotificationListenerService],
 })
 export class NotificationSchemeModule {}

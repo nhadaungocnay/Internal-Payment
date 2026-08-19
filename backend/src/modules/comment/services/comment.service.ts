@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Comment } from '../../../entities/core/Comment.entity';
 import { CreateCommentDto } from '../dto/create-comment.dto';
 
@@ -9,6 +10,7 @@ export class CommentService {
   constructor(
     @InjectRepository(Comment)
     private readonly commentRepo: Repository<Comment>,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async create(dto: CreateCommentDto, authorId: string): Promise<Comment> {
@@ -20,7 +22,21 @@ export class CommentService {
       Mentions: dto.Mentions || [],
       IsDeleted: false,
     });
-    return this.commentRepo.save(comment);
+    const saved = await this.commentRepo.save(comment);
+
+    // Emit system event
+    if (dto.ReferenceID) {
+      this.eventEmitter.emit('notify.SYS_TX_COMMENTED', {
+        eventCode: 'SYS_TX_COMMENTED',
+        transactionId: dto.ReferenceID,
+        context: {
+          CommentContent: dto.Content,
+          AuthorID: authorId,
+        },
+      });
+    }
+
+    return saved;
   }
 
   async findByReference(
