@@ -108,7 +108,7 @@ describe('ApprovalRouterService', () => {
       await service.findNextApprover(txn, mockManager);
 
       // It should realize no more details
-      expect(txn.CurrentApproverID).toEqual('');
+      expect(txn.CurrentApproverID).toEqual(null);
       expect(mockManager.save).toHaveBeenCalledWith(Transaction, txn);
     });
   });

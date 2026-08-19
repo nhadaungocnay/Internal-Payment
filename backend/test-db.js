@@ -1,0 +1,15 @@
+const { DataSource } = require('typeorm');
+const ds = new DataSource({
+  type: 'postgres',
+  host: 'localhost',
+  port: 5432,
+  username: 'postgres',
+  password: 'secretpassword',
+  database: 'internal_payment',
+  synchronize: false,
+});
+ds.initialize().then(async () => {
+  const res = await ds.query('SELECT "TransitionName", "PropertiesJSON" FROM "WorkflowStatusTransition"');
+  console.log(JSON.stringify(res, null, 2));
+  process.exit();
+}).catch(console.error);

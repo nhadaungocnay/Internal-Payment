@@ -1,41 +1,52 @@
+import createMiddleware from 'next-intl/middleware';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { routing } from './routing';
+
+// Create the next-intl middleware for locale handling
+const intlMiddleware = createMiddleware(routing);
+
+function isSetupPath(pathname: string): boolean {
+  return pathname === '/setup' || /^\/[a-z]{2}\/setup$/.test(pathname);
+}
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Paths to exclude from checking
-  const excludedPaths = ['/_next', '/favicon.ico', '/api', '/setup'];
+  // Paths to exclude from ALL middleware processing
+  const excludedPaths = ['/_next', '/favicon.ico', '/api'];
   const isExcluded = excludedPaths.some(p => pathname.startsWith(p));
 
   if (isExcluded) {
     return NextResponse.next();
   }
 
-  try {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
-    // Use fetch to check setup status from Backend
-    const res = await fetch(`${apiUrl}/system-setup/status`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      // Important: prevent caching so it always gets the latest status
-      cache: 'no-store',
-    });
+  // --- Setup status check (runs before locale handling) ---
+  if (!isSetupPath(pathname)) {
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+      const res = await fetch(`${apiUrl}/system-setup/status`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        cache: 'no-store',
+      });
 
-    if (res.ok) {
-      const data = await res.json();
-      if (data.needsSetup) {
-        // If system needs setup and we are not on /setup, redirect to /setup
-        return NextResponse.redirect(new URL('/setup', request.url));
+      if (res.ok) {
+        const data = await res.json();
+        if (data.needsSetup) {
+          // If system needs setup, redirect to /vi/setup so next-intl works
+          return NextResponse.redirect(new URL('/vi/setup', request.url));
+        }
       }
+    } catch (error) {
+      console.error('Middleware: Failed to fetch setup status', error);
     }
-  } catch (error) {
-    console.error('Middleware: Failed to fetch setup status', error);
   }
 
-  return NextResponse.next();
+  // --- Locale handling via next-intl ---
+  return intlMiddleware(request);
 }
 
 export const config = {

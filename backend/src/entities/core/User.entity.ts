@@ -20,11 +20,17 @@ export class User {
   @Column({ type: 'boolean', default: true })
   Active: boolean;
 
-  @Column({ type: 'datetime', nullable: true })
+  @Column({ nullable: true })
   LastLogin: Date;
 
-  @Column({ type: 'uuid', nullable: true })
+  @Column({ type: 'uuid', nullable: true, unique: true })
   EmployeeID: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  Email: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  PhoneNumber: string;
 
   @CreateDateColumn()
   CreatedAt: Date;

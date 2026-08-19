@@ -6,12 +6,15 @@ import {
   Get,
   Param,
   Res,
+  UseGuards,
 } from '@nestjs/common';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { FileService } from './file.service';
 import { ApiTags, ApiConsumes, ApiBody } from '@nestjs/swagger';
 
 @ApiTags('Files')
+@UseGuards(JwtAuthGuard)
 @Controller('files')
 export class FileController {
   constructor(private readonly fileService: FileService) {}

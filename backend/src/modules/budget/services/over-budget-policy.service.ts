@@ -19,11 +19,12 @@ export class OverBudgetPolicyService {
         });
 
       case 'REQUIRE_MANAGER_APPROVAL':
-        // Placeholder for Workflow redirection
-        console.warn(
-          `[Budget] Rerouting to Manager ${bp.BudgetManagerID} due to over budget`,
-        );
-        break;
+        if (!bp.BudgetManagerID) {
+          throw new BadRequestException(
+            'Budget Manager not found for REROUTE policy',
+          );
+        }
+        return { action: 'REROUTE', approverId: bp.BudgetManagerID };
 
       case 'ALLOW_ALL':
         // Placeholder for Email/Notification

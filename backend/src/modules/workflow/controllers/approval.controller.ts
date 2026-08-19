@@ -1,8 +1,10 @@
-import { Controller, Get, Post, Req } from '@nestjs/common';
+import { Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { ApprovalInboxService } from '../services/approval-inbox.service';
 
 @ApiTags('Approval Inbox')
+@UseGuards(JwtAuthGuard)
 @Controller('v1/approval')
 export class ApprovalController {
   constructor(private readonly approvalInboxService: ApprovalInboxService) {}

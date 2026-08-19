@@ -1,6 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 
 import { Workflow } from '../../../entities/workflow/Workflow.entity';
 import { Status } from '../../../entities/workflow/Status.entity';
@@ -42,6 +47,20 @@ export class WorkflowCrudService {
     return this.statusRepo.find();
   }
   async createStatus(data: Partial<Status>) {
+    // Check for duplicate by name (case insensitive)
+    if (data.StatusName) {
+      const existing = await this.statusRepo
+        .createQueryBuilder('status')
+        .where('LOWER(status.StatusName) = LOWER(:name)', {
+          name: data.StatusName,
+        })
+        .getOne();
+
+      if (existing) {
+        return existing; // Return existing instead of creating duplicate
+      }
+    }
+
     const s = this.statusRepo.create(data);
     return this.statusRepo.save(s);
   }
@@ -50,6 +69,16 @@ export class WorkflowCrudService {
     return this.statusRepo.findOne({ where: { id: id } });
   }
   async deleteStatus(id: string) {
+    // Prevent deletion if used in WorkflowStatus
+    const usedCount = await this.statusRepo.manager.count(WorkflowStatus, {
+      where: { StatusID: id },
+    });
+    if (usedCount > 0) {
+      throw new BadRequestException(
+        'Không thể xoá vì trạng thái này đang được sử dụng trong bản vẽ Workflow.',
+      );
+    }
+
     await this.statusRepo.delete(id);
     return { success: true };
   }

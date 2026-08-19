@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
-import { Payment as PaymentEntity } from '../../../entities/advance-payment/Payment.entity';
+import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.entity';
+import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 
@@ -20,17 +21,31 @@ export class BudgetCommitExecutor implements WorkflowElementExecutor {
     const request = await manager.findOne(RequestEntity, {
       where: { TransactionNodeID: txn.id },
     });
+    const advance = await manager.findOne(AdvanceEntity, {
+      where: { TransactionNodeID: txn.id },
+      relations: {},
+    });
     const payment = await manager.findOne(PaymentEntity, {
       where: { TransactionNodeID: txn.id },
       relations: { Request: true },
     });
 
     if (payment) {
-      if (payment.Request?.BudgetPeriodID) {
+      const periodId = payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
+      if (periodId) {
         await this.budgetReconcileService.commitFund(
           manager,
-          payment.Request.BudgetPeriodID,
-          Number(payment.AccountantTotalAmount),
+          periodId,
+          Number(payment.AccountantTotalAmount || payment.TotalAmount || 0),
+          txn.id,
+        );
+      }
+    } else if (advance) {
+      if (advance.BudgetPeriodID) {
+        await this.budgetReconcileService.payAdvanceFund(
+          manager,
+          advance.BudgetPeriodID,
+          Number(advance.AdvanceAmount),
           txn.id,
         );
       }

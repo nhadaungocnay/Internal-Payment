@@ -37,9 +37,27 @@ import { BudgetCommitExecutor } from './executors/budget-commit.executor';
 import { BudgetCancelExecutor } from './executors/budget-cancel.executor';
 import { BudgetAdjustExecutor } from './executors/budget-adjust.executor';
 import { BudgetTransferExecutor } from './executors/budget-transfer.executor';
+import { BudgetCancelAdjustExecutor } from './executors/budget-cancel-adjust.executor';
 
 import { WorkflowValidatorFactory } from './validators/workflow-validator.factory';
 import { BudgetRemainingValidator } from './validators/budget-remaining.validator';
+import { AssignToFieldExecutor } from './executors/assign-to-field.executor';
+import { ApprovalTransitionExecutor } from './executors/approval-transition.executor';
+
+import { MasterType1LockExecutor } from './executors/master-type1-lock.executor';
+import { MasterType4LockExecutor } from './executors/master-type4-lock.executor';
+import { ChildPaymentHoldExecutor } from './executors/child-payment-hold.executor';
+import { PaymentType2HoldExecutor } from './executors/payment-type2-hold.executor';
+import { PaymentType3HoldExecutor } from './executors/payment-type3-hold.executor';
+import { PaymentBudgetCommitExecutor } from './executors/payment-budget-commit.executor';
+import { ChildPaymentCancelExecutor } from './executors/child-payment-cancel.executor';
+import { PaymentType2CancelExecutor } from './executors/payment-type2-cancel.executor';
+import { PaymentStandardCancelExecutor } from './executors/payment-standard-cancel.executor';
+
+import { PaymentProfileUpdateExecutor } from './executors/payment-profile-update.executor';
+import { PaymentRequestStatusUpdateExecutor } from './executors/payment-request-status-update.executor';
+import { PaymentAdvanceClearingExecutor } from './executors/payment-advance-clearing.executor';
+import { AdvanceRefundApproveExecutor } from './executors/advance-refund-approve.executor';
 
 @Module({
   imports: [
@@ -78,11 +96,27 @@ import { BudgetRemainingValidator } from './validators/budget-remaining.validato
     BudgetHoldExecutor,
     BudgetCommitExecutor,
     BudgetCancelExecutor,
+    BudgetCancelAdjustExecutor,
     BudgetAdjustExecutor,
     BudgetTransferExecutor,
     WorkflowValidatorFactory,
     BudgetRemainingValidator,
     ApprovalTreeResolverService,
+    AssignToFieldExecutor,
+    ApprovalTransitionExecutor,
+    MasterType1LockExecutor,
+    MasterType4LockExecutor,
+    ChildPaymentHoldExecutor,
+    PaymentType2HoldExecutor,
+    PaymentType3HoldExecutor,
+    PaymentBudgetCommitExecutor,
+    ChildPaymentCancelExecutor,
+    PaymentType2CancelExecutor,
+    PaymentStandardCancelExecutor,
+    PaymentProfileUpdateExecutor,
+    PaymentRequestStatusUpdateExecutor,
+    PaymentAdvanceClearingExecutor,
+    AdvanceRefundApproveExecutor,
   ],
   exports: [
     WorkflowEngineService,
@@ -103,6 +137,21 @@ import { BudgetRemainingValidator } from './validators/budget-remaining.validato
     WorkflowValidatorFactory,
     BudgetRemainingValidator,
     ApprovalTreeResolverService,
+    AssignToFieldExecutor,
+    ApprovalTransitionExecutor,
+    MasterType1LockExecutor,
+    MasterType4LockExecutor,
+    ChildPaymentHoldExecutor,
+    PaymentType2HoldExecutor,
+    PaymentType3HoldExecutor,
+    PaymentBudgetCommitExecutor,
+    ChildPaymentCancelExecutor,
+    PaymentType2CancelExecutor,
+    PaymentStandardCancelExecutor,
+    PaymentProfileUpdateExecutor,
+    PaymentRequestStatusUpdateExecutor,
+    PaymentAdvanceClearingExecutor,
+    AdvanceRefundApproveExecutor,
   ],
 })
 export class WorkflowModule {}

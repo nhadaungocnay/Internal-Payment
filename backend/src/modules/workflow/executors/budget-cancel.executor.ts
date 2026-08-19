@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
-import { Advance as AdvanceEntity } from '../../../entities/advance-payment/Advance.entity';
+import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.entity';
+import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 
@@ -22,24 +23,38 @@ export class BudgetCancelExecutor implements WorkflowElementExecutor {
     });
     const advance = await manager.findOne(AdvanceEntity, {
       where: { TransactionNodeID: txn.id },
+      relations: {},
+    });
+    const payment = await manager.findOne(PaymentEntity, {
+      where: { TransactionNodeID: txn.id },
       relations: { Request: true },
     });
 
-    if (request) {
+    if (payment) {
+      const periodId = payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
+      if (periodId) {
+        await this.budgetReconcileService.cancelFund(
+          manager,
+          periodId,
+          Number(payment.AccountantTotalAmount || payment.TotalAmount || 0),
+          txn.id,
+        );
+      }
+    } else if (advance) {
+      if (advance.BudgetPeriodID) {
+        await this.budgetReconcileService.cancelFund(
+          manager,
+          advance.BudgetPeriodID,
+          Number(advance.AdvanceAmount),
+          txn.id,
+        );
+      }
+    } else if (request) {
       if (request.BudgetPeriodID) {
         await this.budgetReconcileService.cancelFund(
           manager,
           request.BudgetPeriodID,
           Number(request.TotalAmount),
-          txn.id,
-        );
-      }
-    } else if (advance) {
-      if (advance.Request?.BudgetPeriodID) {
-        await this.budgetReconcileService.cancelFund(
-          manager,
-          advance.Request.BudgetPeriodID,
-          Number(advance.AdvanceAmount),
           txn.id,
         );
       }

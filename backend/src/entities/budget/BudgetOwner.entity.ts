@@ -11,10 +11,10 @@ export class BudgetOwner {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ length: 36 })
+  @Column({ type: 'uuid' })
   BudgetID: string;
 
-  @Column({ length: 36 })
+  @Column({ type: 'uuid' })
   DepartmentID: string;
 
   @Column({ type: 'date', nullable: true })

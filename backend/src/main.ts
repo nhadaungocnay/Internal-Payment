@@ -2,18 +2,54 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import helmet from 'helmet';
 import { winstonLogger } from './logger/winston.logger';
+import { GlobalExceptionFilter } from './utils/filters/global-exception.filter';
+import { EmptyStringToNullPipe } from './utils/pipes/empty-string.pipe';
+
+// Force Node.js to use UTC globally so the pg driver interprets
+// `timestamp without time zone` columns as UTC on both read and write.
+// Fixes timezone offset bug where GMT+7 was wrongly subtracted on read.
+process.env.TZ = 'UTC';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     logger: winstonLogger,
   });
 
-  // Enable CORS
-  app.enableCors();
+  // Security Headers
+  app.use(helmet());
 
-  // Validation Pipe
-  app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
+  // Enable CORS
+  app.enableCors({
+    origin: (
+      origin: string,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => {
+      if (!origin || process.env.NODE_ENV !== 'production') {
+        // Trong môi trường dev, cho phép mọi origin để tránh lỗi CORS khó chịu
+        return callback(null, true);
+      }
+      const allowedOrigins = process.env.CORS_ORIGIN
+        ? process.env.CORS_ORIGIN.split(',')
+        : ['http://localhost:3001', 'http://127.0.0.1:3001'];
+      if (allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
+    credentials: true,
+  });
+
+  // Validation Pipe & Empty String Sanitization
+  app.useGlobalPipes(
+    new EmptyStringToNullPipe(),
+    new ValidationPipe({ transform: true, whitelist: true }),
+  );
+
+  // Global Exception Filter
+  app.useGlobalFilters(new GlobalExceptionFilter());
 
   // Swagger Configuration
   const config = new DocumentBuilder()

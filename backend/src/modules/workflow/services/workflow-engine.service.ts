@@ -13,9 +13,11 @@ import { WorkflowStatusTransition } from '../../../entities/workflow/WorkflowSta
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 import { WorkflowHistory } from '../../../entities/workflow/WorkflowHistory.entity';
 import { User } from '../../../entities/core/User.entity';
+import { Employee } from '../../../entities/master-data/Employee.entity';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
-import { Advance as AdvanceEntity } from '../../../entities/advance-payment/Advance.entity';
-import { Payment as PaymentEntity } from '../../../entities/advance-payment/Payment.entity';
+import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.entity';
+import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
+import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { ConditionEvaluatorService } from './condition-evaluator.service';
 import { ScriptExecutorService } from './script-executor.service';
 import { ApprovalRouterService } from './approval-router.service';
@@ -53,6 +55,22 @@ export class WorkflowEngineService {
       let activeTransitionId: string | null = transitionId;
       let finalStatusCode: string | undefined = undefined;
 
+      let createdByName = 'System';
+      const user = await manager.findOne(User, {
+        where: { id: currentUser.id || (currentUser as any)['id'] },
+      });
+      if (user) {
+        createdByName = user.Username;
+        if (user.EmployeeID) {
+          const emp = await manager.findOne(Employee, {
+            where: { id: user.EmployeeID },
+          });
+          if (emp) {
+            createdByName = emp.EmployeeName;
+          }
+        }
+      }
+
       while (activeTransitionId) {
         let needsFollowUp = false;
 
@@ -60,7 +78,25 @@ export class WorkflowEngineService {
           where: { id: transactionId },
         });
         if (!txn) {
-          throw new NotFoundException('Transaction not found');
+          throw new BadRequestException(
+            `Transaction ${transactionId} not found`,
+          );
+        }
+
+        // C-02 Fix: Protect all transitions if an approver is currently assigned
+        if (
+          (txn.CurrentApproverID && txn.CurrentApproverID !== '') ||
+          (txn.AdditionalApprovers && txn.AdditionalApprovers.length > 0)
+        ) {
+          const approvers = [
+            txn.CurrentApproverID,
+            ...(txn.AdditionalApprovers || []),
+          ].filter((id) => id && id !== '');
+          if (!user || !approvers.includes(user.EmployeeID)) {
+            throw new ForbiddenException(
+              'Bạn không phải là người duyệt hiện tại của tờ trình này',
+            );
+          }
         }
 
         let currentStatusId = txn.StatusID;
@@ -83,15 +119,6 @@ export class WorkflowEngineService {
           activeTransitionId === 'TREE_APPROVE' ||
           activeTransitionId === 'TREE_REJECT'
         ) {
-          const user = await manager.findOne(User, {
-            where: { id: currentUser.id || (currentUser as any)['id'] },
-          });
-          if (!user || user.EmployeeID !== txn.CurrentApproverID) {
-            throw new ForbiddenException(
-              'Bạn không phải là người duyệt hiện tại',
-            );
-          }
-
           const history = manager.create(WorkflowHistory, {
             TransactionID: transactionId,
             TransitionID: undefined,
@@ -104,23 +131,73 @@ export class WorkflowEngineService {
             FromStatusName: txn.StatusName,
             ToStatusName: txn.StatusName,
             Comment: payload?.comment || '',
-            CreatedBy: currentUser.Username || 'System',
+            CreatedBy: createdByName,
           });
           await manager.save(WorkflowHistory, history);
 
           if (activeTransitionId === 'TREE_REJECT') {
-            txn.CurrentApproverID = '';
+            txn.CurrentApproverID = null as any;
+            txn.AdditionalApprovers = null as any;
+            txn.AssigneeChangedAt = new Date();
             txn.CurrentPriority = 0;
             txn.ApprovalResult = 'REJECTED';
           } else {
             // Approve
-            await this.approvalRouter.findNextApprover(txn, manager);
-            if (!txn.CurrentApproverID || txn.CurrentApproverID === '') {
+            const tree = await manager.findOne(ApprovalTree, {
+              where: { id: txn.ApprovalTreeID },
+            });
+            const approvalType =
+              txn.ApprovalType || tree?.ApprovalType || 'ORG';
+
+            if (approvalType === 'ANY') {
+              txn.CurrentApproverID = null as any;
+              txn.AdditionalApprovers = null as any;
               txn.ApprovalResult = 'APPROVED';
+            } else if (approvalType === 'VOTE') {
+              const threshold = tree?.VoteThreshold || 0;
+              const histories = await manager.find(WorkflowHistory, {
+                where: {
+                  TransactionID: transactionId,
+                  FromStatusID: currentStatusId,
+                },
+              });
+              const approves = histories.filter(
+                (h) => h.TransitionName === 'TREE_VOTE_APPROVE',
+              ).length;
+              const totalVoters =
+                1 +
+                (txn.AdditionalApprovers ? txn.AdditionalApprovers.length : 0) +
+                histories.length -
+                1;
+              const quorum =
+                threshold > 0 ? threshold : Math.floor(totalVoters / 2) + 1;
+
+              const activeApprs = [
+                txn.CurrentApproverID,
+                ...(txn.AdditionalApprovers || []),
+              ].filter((id) => id && id !== '' && id !== user?.EmployeeID);
+              txn.CurrentApproverID =
+                activeApprs.length > 0 ? activeApprs[0] : (null as any);
+              txn.AdditionalApprovers =
+                activeApprs.length > 1 ? activeApprs.slice(1) : (null as any);
+
+              if (approves >= quorum) {
+                txn.CurrentApproverID = null as any;
+                txn.AdditionalApprovers = null as any;
+                txn.ApprovalResult = 'APPROVED';
+              } else {
+                await manager.save(Transaction, txn);
+                return { success: true, nextStatus: txn.StatusCode };
+              }
             } else {
-              // Still in Tree, return directly
-              await manager.save(Transaction, txn);
-              return { success: true, nextStatus: txn.StatusCode };
+              // ORG or ALL
+              await this.approvalRouter.findNextApprover(txn, manager);
+              if (!txn.CurrentApproverID || txn.CurrentApproverID === '') {
+                txn.ApprovalResult = 'APPROVED';
+              } else {
+                await manager.save(Transaction, txn);
+                return { success: true, nextStatus: txn.StatusCode };
+              }
             }
           }
 
@@ -138,7 +215,10 @@ export class WorkflowEngineService {
                 tProps = {};
               }
             }
-            if (tProps?.conditions && tProps.conditions.length > 0) {
+            if (
+              tProps?.conditions &&
+              Object.keys(tProps.conditions).length > 0
+            ) {
               const met = await this.conditionEvaluator.evaluate(
                 tProps.conditions,
                 txn,
@@ -241,6 +321,7 @@ export class WorkflowEngineService {
           WorkflowStatus,
           {
             where: { id: transition.ToStatusID },
+            relations: { Status: true },
           },
         );
         if (!nextStatus) {
@@ -248,8 +329,8 @@ export class WorkflowEngineService {
         }
 
         txn.StatusID = nextStatus.id;
-        txn.StatusCode = nextStatus.StatusCode;
-        txn.StatusName = nextStatus.StatusName;
+        txn.StatusCode = nextStatus.Status?.StatusCode || nextStatus.StatusCode;
+        txn.StatusName = nextStatus.Status?.StatusName || nextStatus.StatusName;
         await manager.save(Transaction, txn);
 
         if (
@@ -269,42 +350,17 @@ export class WorkflowEngineService {
               });
             }
             const pfType = pf.type || pf.code || pf.ScriptCode;
-            if (
-              [
-                'BUDGET_HOLD',
-                'BUDGET_COMMIT',
-                'BUDGET_CANCEL',
-                'BUDGET_ADJUST',
-                'BUDGET_TRANSFER',
-              ].includes(pfType)
-            ) {
-              await this.executeBudgetPostFunction(pfType, txn, manager);
-            } else if (pfType === 'APPROVAL_TRANSITION') {
-              const treeTypeCode =
-                pf.ApprovalTreeTypeCode ||
-                pf.Params?.ApprovalTreeTypeCode ||
-                'DEPARTMENT';
-              const tree = await this.approvalTreeResolver.resolveTree(
-                txn,
-                treeTypeCode,
-                manager,
-              );
-              if (tree) {
-                txn.ApprovalTreeID = tree.id;
-                txn.ApprovalTreeVersion = tree.Version || 1;
-                txn.ApprovalType = tree.ApprovalType || 'ORG';
-                txn.ApprovalResult = '';
-                txn.CurrentPriority = 0;
-                await this.approvalRouter.findNextApprover(txn, manager);
-                if (!txn.CurrentApproverID || txn.CurrentApproverID === '') {
-                  txn.ApprovalResult = 'APPROVED';
-                  needsFollowUp = true;
-                }
-              } else {
-                this.logger.warn(
-                  `APPROVAL_TRANSITION: Could not resolve tree type ${treeTypeCode}`,
-                );
+            const executor = this.executorFactory.getExecutor(pfType);
+            if (executor) {
+              const context = { needsFollowUp: false, currentUser };
+              await executor.execute(manager, txn, pf, context);
+              if (context.needsFollowUp) {
+                needsFollowUp = true;
               }
+            } else {
+              this.logger.warn(
+                `No built-in executor found for post-function type: ${pfType}`,
+              );
             }
           }
         }
@@ -318,7 +374,7 @@ export class WorkflowEngineService {
           FromStatusName: transition.FromStatus?.StatusName || 'Start',
           ToStatusName: nextStatus.StatusName,
           Comment: payload?.comment || '',
-          CreatedBy: currentUser.Username || 'System',
+          CreatedBy: createdByName,
         });
         await manager.save(WorkflowHistory, history);
 
@@ -367,7 +423,10 @@ export class WorkflowEngineService {
                 tProps = {};
               }
             }
-            if (tProps?.conditions && tProps.conditions.length > 0) {
+            if (
+              tProps?.conditions &&
+              Object.keys(tProps.conditions).length > 0
+            ) {
               const met = await this.conditionEvaluator.evaluate(
                 tProps.conditions,
                 txn,
@@ -490,21 +549,5 @@ export class WorkflowEngineService {
     }
 
     return available;
-  }
-
-  private async executeBudgetPostFunction(
-    type: string,
-    txn: Transaction,
-    manager: EntityManager,
-  ) {
-    this.logger.log(
-      `Executing budget post-function: ${type} for txn ${txn.TransactionSEQ}`,
-    );
-    const executor = this.executorFactory.getExecutor(type);
-    if (executor) {
-      await executor.execute(manager, txn, null);
-    } else {
-      this.logger.warn(`No built-in executor found for script code: ${type}`);
-    }
   }
 }

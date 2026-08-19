@@ -8,16 +8,26 @@ import {
   ParseIntPipe,
   Query,
   UseGuards,
+  Delete,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { DataSource } from 'typeorm';
 import { TransactionLinkService } from '../services/transaction-link.service';
 import { TransactionService } from '../services/transaction.service';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
+import { PermissionsInterceptor } from '../../../auth/interceptors/permissions.interceptor';
+import { Permissions } from '../../../auth/decorators/permissions.decorator';
 
 @ApiTags('Transaction Graph')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
+@UseInterceptors(PermissionsInterceptor)
 @Controller('v1/transactions')
 export class TransactionController {
   constructor(
@@ -27,6 +37,7 @@ export class TransactionController {
   ) {}
 
   @Get()
+  @Permissions({ model: '/transaction/list', action: 'read' })
   @ApiOperation({ summary: 'Lấy danh sách giao dịch' })
   async getTransactions(@Query() query: any) {
     const [data, total] = await this.transactionService.findAll(query);
@@ -34,6 +45,7 @@ export class TransactionController {
   }
 
   @Get(':id')
+  @Permissions({ model: '/transaction/list', action: 'read' })
   @ApiOperation({ summary: 'Lấy chi tiết một giao dịch' })
   @ApiParam({ name: 'id', description: 'Transaction ID' })
   async getTransaction(@Param('id') id: string) {
@@ -41,6 +53,7 @@ export class TransactionController {
   }
 
   @Get(':id/history')
+  @Permissions({ model: '/transaction/list', action: 'read' })
   @ApiOperation({ summary: 'Lấy lịch sử giao dịch' })
   @ApiParam({ name: 'id', description: 'Transaction ID' })
   async getHistory(@Param('id') id: string) {
@@ -48,6 +61,7 @@ export class TransactionController {
   }
 
   @Get(':id/related')
+  @Permissions({ model: '/transaction/list', action: 'read' })
   @ApiOperation({ summary: 'Lấy đồ thị liên kết giao dịch (DAG)' })
   @ApiParam({ name: 'id', description: 'Transaction ID' })
   async getRelatedTransactions(
@@ -59,6 +73,7 @@ export class TransactionController {
   }
 
   @Post()
+  @Permissions({ model: '/transaction/list', action: 'create' })
   @ApiOperation({ summary: 'Tạo mới một giao dịch' })
   async createTransaction(
     @Body()
@@ -92,5 +107,37 @@ export class TransactionController {
     } finally {
       await queryRunner.release();
     }
+  }
+
+  @Get('code/:code')
+  @Permissions({ model: '/transaction/list', action: 'read' })
+  @ApiOperation({ summary: 'Lấy chi tiết giao dịch bằng mã TransactionSEQ' })
+  async getTransactionByCode(@Param('code') code: string, @Req() req: any) {
+    return this.transactionService.findOneByCode(code, req.user);
+  }
+
+  @Get(':id/watchers')
+  @Permissions({ model: '/transaction/list', action: 'read' })
+  @ApiOperation({ summary: 'Lấy danh sách người theo dõi của giao dịch' })
+  async getWatchers(@Param('id') id: string) {
+    return this.transactionService.getWatchers(id);
+  }
+
+  @Post(':id/watchers')
+  @Permissions({ model: '/transaction/list', action: 'update' })
+  @ApiOperation({ summary: 'Thêm người theo dõi vào giao dịch' })
+  async addWatcher(@Param('id') id: string, @Body() body: { UserID: string }) {
+    return this.transactionService.addWatcher(id, body.UserID);
+  }
+
+  @Delete(':id/watchers/:userId')
+  @Permissions({ model: '/transaction/list', action: 'update' })
+  @ApiOperation({ summary: 'Xóa người theo dõi khỏi giao dịch' })
+  async removeWatcher(
+    @Param('id') id: string,
+    @Param('userId') userId: string,
+  ) {
+    await this.transactionService.removeWatcher(id, userId);
+    return { success: true };
   }
 }

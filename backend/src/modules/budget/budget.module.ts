@@ -15,7 +15,7 @@ import { BudgetDepartment } from '../../entities/budget/BudgetDepartment.entity'
 import { ApprovalTree } from '../../entities/master-data/ApprovalTree.entity';
 
 import { BudgetService } from './services/budget.service';
-import { BudgetTransactionService } from './services/budget-transaction.service';
+
 import { OverBudgetPolicyService } from './services/over-budget-policy.service';
 import { BudgetReconcileService } from './services/budget-reconcile.service';
 import { BudgetOwnerService } from './services/budget-owner.service';
@@ -32,6 +32,7 @@ import { BudgetTransactionController } from './controllers/budget-transaction.co
 import { BudgetDepartmentController } from './controllers/budget-department.controller';
 import { BudgetApprovalTreeController } from './controllers/budget-approval-tree.controller';
 import { TransactionModule } from '../transaction/transaction.module';
+import { WorkflowModule } from '../workflow/workflow.module';
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { TransactionModule } from '../transaction/transaction.module';
       ApprovalTree,
     ]),
     forwardRef(() => TransactionModule),
+    forwardRef(() => WorkflowModule),
   ],
   controllers: [
     BudgetController,
@@ -63,7 +65,7 @@ import { TransactionModule } from '../transaction/transaction.module';
   ],
   providers: [
     BudgetService,
-    BudgetTransactionService,
+
     OverBudgetPolicyService,
     BudgetReconcileService,
     BudgetOwnerService,
@@ -74,7 +76,7 @@ import { TransactionModule } from '../transaction/transaction.module';
   ],
   exports: [
     BudgetService,
-    BudgetTransactionService,
+
     BudgetOwnerService,
     BudgetReconcileService,
     BudgetDepartmentService,

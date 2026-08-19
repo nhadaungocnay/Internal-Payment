@@ -147,13 +147,51 @@ export class ApprovalRouterService {
 
     const currentIndex = txn.CurrentPriority || 0;
 
-    if (
-      approvalType === 'ANY' ||
-      approvalType === 'ALL' ||
-      approvalType === 'VOTE'
-    ) {
+    if (currentIndex === -1) {
+      txn.CurrentPriority = 0;
+      await manager.save(Transaction, txn);
+      return;
+    }
+
+    if (approvalType === 'ANY' || approvalType === 'VOTE') {
+      if (currentIndex >= 1) {
+        txn.CurrentApproverID = null as any;
+        txn.AdditionalApprovers = null as any;
+        txn.AssigneeChangedAt = new Date();
+        await manager.save(Transaction, txn);
+        return;
+      }
+
+      const targetIds: string[] = [];
+      for (const currentDetail of details) {
+        const targetId = await this.resolveTargetId(
+          currentDetail,
+          txn,
+          manager,
+        );
+        if (targetId && !targetIds.includes(targetId)) targetIds.push(targetId);
+      }
+
+      if (targetIds.length > 0) {
+        txn.CurrentApproverID = targetIds[0];
+        txn.AdditionalApprovers = targetIds.slice(1);
+        txn.CurrentPriority = 1;
+        txn.AssigneeChangedAt = new Date();
+        await manager.save(Transaction, txn);
+        for (const targetId of targetIds) {
+          await this.sendNotification(targetId, txn, manager);
+        }
+      } else {
+        txn.CurrentApproverID = null as any;
+        txn.AdditionalApprovers = null as any;
+        txn.AssigneeChangedAt = new Date();
+        await manager.save(Transaction, txn);
+      }
+    } else if (approvalType === 'ALL') {
       if (currentIndex >= details.length) {
-        txn.CurrentApproverID = '';
+        txn.CurrentApproverID = null as any;
+        txn.AdditionalApprovers = null as any;
+        txn.AssigneeChangedAt = new Date();
         await manager.save(Transaction, txn);
         return;
       }
@@ -161,13 +199,17 @@ export class ApprovalRouterService {
       txn.CurrentPriority = currentIndex + 1;
       const targetId = await this.resolveTargetId(currentDetail, txn, manager);
       txn.CurrentApproverID = targetId;
+      txn.AdditionalApprovers = null as any;
+      txn.AssigneeChangedAt = new Date();
       await manager.save(Transaction, txn);
       if (targetId) await this.sendNotification(targetId, txn, manager);
     } else {
       // ORG mode
       if (currentIndex >= details.length) {
         this.logger.log(`No more approvers for ORG. Flow ended.`);
-        txn.CurrentApproverID = '';
+        txn.CurrentApproverID = null as any;
+        txn.AdditionalApprovers = null as any;
+        txn.AssigneeChangedAt = new Date();
         await manager.save(Transaction, txn);
         return;
       }
@@ -185,6 +227,8 @@ export class ApprovalRouterService {
           manager,
         );
         txn.CurrentApproverID = targetId;
+        txn.AdditionalApprovers = null as any;
+        txn.AssigneeChangedAt = new Date();
         await manager.save(Transaction, txn);
         if (targetId) await this.sendNotification(targetId, txn, manager);
       } else {
@@ -199,7 +243,9 @@ export class ApprovalRouterService {
             this.logger.log(
               `Amount ${amount} was fully covered by last priority ${lastDetail.Priority} limit ${lastDetail.Limit}. Flow ended.`,
             );
-            txn.CurrentApproverID = '';
+            txn.CurrentApproverID = null as any;
+            txn.AdditionalApprovers = null as any;
+            txn.AssigneeChangedAt = new Date();
             await manager.save(Transaction, txn);
             return;
           }
@@ -214,6 +260,8 @@ export class ApprovalRouterService {
           manager,
         );
         txn.CurrentApproverID = targetId;
+        txn.AdditionalApprovers = null as any;
+        txn.AssigneeChangedAt = new Date();
         await manager.save(Transaction, txn);
         if (targetId) await this.sendNotification(targetId, txn, manager);
       }
@@ -225,7 +273,7 @@ export class ApprovalRouterService {
     txn: Transaction,
     manager: EntityManager,
   ): Promise<string> {
-    let targetApproverId = '';
+    let targetApproverId: string | null = null;
     if (detail.ApproverType === 'EMPLOYEE') {
       targetApproverId = detail.ApproverID;
     } else if (detail.ApproverType === 'POSITION') {
@@ -238,7 +286,7 @@ export class ApprovalRouterService {
     }
 
     if (!targetApproverId) {
-      return '';
+      return null as any;
     }
 
     const today = new Date().toISOString().split('T')[0];
@@ -249,7 +297,7 @@ export class ApprovalRouterService {
       })
       .andWhere('del.StartDate <= :today', { today })
       .andWhere('del.EndDate >= :today', { today })
-      .andWhere('del.Active = 1')
+      .andWhere('del.Active = :active', { active: true })
       .getOne();
 
     if (delegation) {

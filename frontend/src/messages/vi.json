@@ -1,0 +1,42 @@
+{
+  "app": {
+    "title": "Hệ thống Thanh toán Nội bộ",
+    "description": "Hệ thống Quản lý Thanh toán Nội bộ Doanh nghiệp",
+    "shortTitle": "IPS"
+  },
+  "auth": {
+    "welcomeBack": "Chào mừng trở lại",
+    "signInPrompt": "Vui lòng đăng nhập vào tài khoản của bạn",
+    "signIn": "Đăng nhập",
+    "username": "Tên đăng nhập",
+    "password": "Mật khẩu",
+    "usernameRequired": "Vui lòng nhập tên đăng nhập!",
+    "passwordRequired": "Vui lòng nhập mật khẩu!",
+    "loginSuccess": "Đăng nhập thành công",
+    "loginFailed": "Tên đăng nhập hoặc mật khẩu không đúng",
+    "logout": "Đăng xuất",
+    "profile": "Hồ sơ"
+  },
+  "common": {
+    "loading": "Đang tải...",
+    "save": "Lưu",
+    "cancel": "Hủy",
+    "confirm": "Xác nhận",
+    "delete": "Xóa",
+    "edit": "Sửa",
+    "create": "Tạo mới",
+    "search": "Tìm kiếm",
+    "noData": "Không có dữ liệu",
+    "back": "Quay lại",
+    "next": "Tiếp theo",
+    "submit": "Gửi"
+  },
+  "nav": {
+    "dashboard": "Bảng điều khiển",
+    "approval": "Phê duyệt",
+    "budget": "Ngân sách",
+    "transaction": "Giao dịch",
+    "workflow": "Luồng công việc",
+    "admin": "Quản trị"
+  }
+}

@@ -5,8 +5,15 @@ import {
   ManyToOne,
   JoinColumn,
   CreateDateColumn,
+  UpdateDateColumn,
+  Index,
+  OneToMany,
 } from 'typeorm';
+import { TransactionWatcher } from './TransactionWatcher.entity';
 import { TransactionType } from './TransactionType.entity';
+import { Status } from '../workflow/Status.entity';
+import { WorkflowStatus } from '../workflow/WorkflowStatus.entity';
+import { Employee } from '../master-data/Employee.entity';
 
 @Entity('Transaction')
 export class Transaction {
@@ -16,6 +23,7 @@ export class Transaction {
   @Column({ name: 'SEQ', type: 'int', nullable: true })
   SEQ: number;
 
+  @Index({ unique: true })
   @Column({
     name: 'TransactionSEQ',
     type: 'varchar',
@@ -44,22 +52,26 @@ export class Transaction {
 
   @Column({
     name: 'TransactionTypeName',
-    type: 'nvarchar',
+    type: 'varchar',
     length: 500,
     nullable: true,
   })
   TransactionTypeName: string;
 
-  @Column({ name: 'Title', type: 'nvarchar', length: 500, nullable: true })
+  @Column({ name: 'Title', type: 'varchar', length: 500, nullable: true })
   Title: string;
 
   @Column({ name: 'StatusID', type: 'uuid', nullable: true })
   StatusID: string;
 
+  @ManyToOne(() => Status, { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'StatusID' })
+  Status: Status;
+
   @Column({ name: 'StatusCode', type: 'varchar', length: 255, nullable: true })
   StatusCode: string;
 
-  @Column({ name: 'StatusName', type: 'nvarchar', length: 500, nullable: true })
+  @Column({ name: 'StatusName', type: 'varchar', length: 500, nullable: true })
   StatusName: string;
 
   @Column({ name: 'WorkflowID', type: 'uuid', nullable: true })
@@ -75,7 +87,7 @@ export class Transaction {
 
   @Column({
     name: 'WorkflowName',
-    type: 'nvarchar',
+    type: 'varchar',
     length: 500,
     nullable: true,
   })
@@ -84,14 +96,46 @@ export class Transaction {
   @CreateDateColumn({ name: 'CreatedAt' })
   CreatedAt: Date;
 
+  @UpdateDateColumn({ name: 'UpdatedAt', nullable: true })
+  UpdatedAt: Date;
+
   @Column({ name: 'CreatedBy', type: 'varchar', length: 255, nullable: true })
   CreatedBy: string;
 
   @Column({ name: 'CurrentApproverID', type: 'uuid', nullable: true })
   CurrentApproverID: string;
 
+  @Column({ name: 'AdditionalApprovers', type: 'simple-json', nullable: true })
+  AdditionalApprovers: string[];
+
+  @Column({
+    name: 'CurrentAssigneeID',
+    type: 'uuid',
+    nullable: true,
+  })
+  CurrentAssigneeID: string;
+
+  @ManyToOne(() => Employee, { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'CurrentAssigneeID' })
+  CurrentAssignee: Employee;
+
+  @ManyToOne(() => Employee, { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'CurrentApproverID' })
+  CurrentApprover: Employee;
+
+  @ManyToOne(() => WorkflowStatus, { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'StatusID' })
+  WorkflowStatusNode: WorkflowStatus;
+
+  @Column({ name: 'AssigneeChangedAt', type: 'timestamp', nullable: true })
+  AssigneeChangedAt: Date;
+
   @Column({ name: 'ApprovalTreeID', type: 'uuid', nullable: true })
   ApprovalTreeID: string;
+
+  @ManyToOne('ApprovalTree', { createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'ApprovalTreeID' })
+  ApprovalTree: any;
 
   @Column({ name: 'CurrentPriority', type: 'int', default: 0 })
   CurrentPriority: number;
@@ -112,4 +156,10 @@ export class Transaction {
 
   @Column({ name: 'CostApprovalTreeID', type: 'uuid', nullable: true })
   CostApprovalTreeID: string;
+
+  @OneToMany(() => TransactionWatcher, (watcher) => watcher.TransactionNode)
+  Watchers: TransactionWatcher[];
+
+  @Column({ name: 'CompanyID', type: 'uuid', nullable: true })
+  CompanyID: string;
 }

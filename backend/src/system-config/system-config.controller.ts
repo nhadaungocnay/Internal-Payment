@@ -6,12 +6,15 @@ import {
   Param,
   Delete,
   Put,
+  UseGuards,
 } from '@nestjs/common';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { SystemConfigService } from './system-config.service';
 import { ApiTags } from '@nestjs/swagger';
 
 @ApiTags('SystemConfig')
-@Controller('system-config')
+@UseGuards(JwtAuthGuard)
+@Controller('v1/system-config')
 export class SystemConfigController {
   constructor(private readonly configService: SystemConfigService) {}
 

@@ -8,16 +8,22 @@ import {
   Body,
   Query,
   BadRequestException,
+  UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Not } from 'typeorm';
 import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
 import { TransactionTypeCategory } from '../../../entities/transaction/TransactionTypeCategory.entity';
-
 import { Workflow } from '../../../entities/workflow/Workflow.entity';
+import { PermissionsInterceptor } from '../../../auth/interceptors/permissions.interceptor';
+import { Permissions } from '../../../auth/decorators/permissions.decorator';
 
 @ApiTags('Transaction Types')
+@UseGuards(JwtAuthGuard)
+@UseInterceptors(PermissionsInterceptor)
 @Controller('v1/transaction-types')
 export class TransactionTypeController {
   constructor(
@@ -42,12 +48,14 @@ export class TransactionTypeController {
   }
 
   @Get('categories')
+  @Permissions({ model: '/transaction/categories', action: 'read' })
   @ApiOperation({ summary: 'Lấy danh sách nhóm giao dịch' })
   async getCategories() {
     return this.categoryRepo.find();
   }
 
   @Post('categories')
+  @Permissions({ model: '/transaction/categories', action: 'create' })
   @ApiOperation({ summary: 'Tạo nhóm giao dịch mới' })
   async createCategory(@Body() data: any) {
     const existing = await this.categoryRepo.findOne({
@@ -63,6 +71,7 @@ export class TransactionTypeController {
   }
 
   @Patch('categories/:id')
+  @Permissions({ model: '/transaction/categories', action: 'update' })
   @ApiOperation({ summary: 'Cập nhật nhóm giao dịch' })
   async updateCategory(@Param('id') id: string, @Body() data: any) {
     if (data.CategoryCode) {
@@ -80,12 +89,14 @@ export class TransactionTypeController {
   }
 
   @Delete('categories/:id')
+  @Permissions({ model: '/transaction/categories', action: 'delete' })
   @ApiOperation({ summary: 'Xóa nhóm giao dịch' })
   async deleteCategory(@Param('id') id: string) {
     return this.categoryRepo.delete(id);
   }
 
   @Get()
+  @Permissions({ model: '/transaction/types', action: 'read' })
   @ApiOperation({ summary: 'Lấy danh sách loại giao dịch' })
   async getTypes(@Query('categoryCode') categoryCode?: string) {
     const query = this.typeRepo
@@ -100,6 +111,7 @@ export class TransactionTypeController {
   }
 
   @Post()
+  @Permissions({ model: '/transaction/types', action: 'create' })
   @ApiOperation({ summary: 'Tạo loại giao dịch mới' })
   async createType(@Body() data: any) {
     const existing = await this.typeRepo.findOne({
@@ -116,6 +128,7 @@ export class TransactionTypeController {
   }
 
   @Patch(':id')
+  @Permissions({ model: '/transaction/types', action: 'update' })
   @ApiOperation({ summary: 'Cập nhật loại giao dịch' })
   async updateType(@Param('id') id: string, @Body() data: any) {
     if (data.TransactionTypeCode) {
@@ -134,6 +147,7 @@ export class TransactionTypeController {
   }
 
   @Delete(':id')
+  @Permissions({ model: '/transaction/types', action: 'delete' })
   @ApiOperation({ summary: 'Xóa loại giao dịch' })
   async deleteType(@Param('id') id: string) {
     return this.typeRepo.delete(id);

@@ -1,10 +1,21 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { EntityManager, Repository, FindOptionsWhere, ILike } from 'typeorm';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
+import { EntityManager, Repository, FindOptionsWhere, In } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
 import { WorkflowHistory } from '../../../entities/workflow/WorkflowHistory.entity';
+import { Workflow } from '../../../entities/workflow/Workflow.entity';
+import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
+import { User } from '../../../entities/core/User.entity';
+import { Employee } from '../../../entities/master-data/Employee.entity';
 import { SeqGeneratorService } from './seq-generator.service';
+import { sanitizeUuid } from '../../../utils/uuid.util';
+import { caseInsensitiveLike } from '../../../utils/db.util';
+import { TransactionWatcher } from '../../../entities/transaction/TransactionWatcher.entity';
 
 @Injectable()
 export class TransactionService {
@@ -47,7 +58,7 @@ export class TransactionService {
       // Fallback: If WorkflowName is missing but WorkflowID exists, try to fetch it
       if (!wfName) {
         try {
-          const wfRepo = manager.getRepository('workflow');
+          const wfRepo = manager.getRepository(Workflow);
           const wf = await wfRepo.findOne({ where: { id: txType.WorkflowID } });
           if (wf) {
             wfName = (wf as any).WorkflowName;
@@ -60,7 +71,7 @@ export class TransactionService {
 
       // Try to find the Start Node (IsInitial = true) or fallback to first status
       try {
-        const wfStatusRepo = manager.getRepository('workflow_status');
+        const wfStatusRepo = manager.getRepository(WorkflowStatus);
         const startStatus =
           (await wfStatusRepo.findOne({
             where: { WorkflowID: txType.WorkflowID, IsInitial: true },
@@ -85,16 +96,16 @@ export class TransactionService {
       TransactionTypeID: transactionTypeId,
       TransactionTypeCode: txType.TransactionTypeCode,
       TransactionTypeName: txType.TransactionTypeName,
-      ReferenceID: referenceId,
+      ReferenceID: sanitizeUuid(referenceId) as any,
       Title: title,
-      StatusID: initialStatusId,
+      StatusID: sanitizeUuid(initialStatusId) as any,
       StatusCode: initialStatusCode,
       StatusName: initialStatusName,
-      WorkflowID: txType.WorkflowID,
+      WorkflowID: sanitizeUuid(txType.WorkflowID) as any,
       WorkflowCode: wfCode,
       WorkflowName: wfName,
-      CreatedBy: createdBy,
-      ApprovalTreeID: payload?.ApprovalTreeID || null,
+      CreatedBy: (createdBy || null) as any,
+      ApprovalTreeID: sanitizeUuid(payload?.ApprovalTreeID) as any,
     });
 
     const savedNode = await manager.save(Transaction, node);
@@ -104,10 +115,10 @@ export class TransactionService {
       try {
         const wfHistory = manager.create(WorkflowHistory, {
           TransactionID: savedNode.id,
-          FromStatusID: undefined,
+          FromStatusID: null as any,
           ToStatusID: initialStatusId,
-          CreatedBy: createdBy,
-          Comment: 'Giao dịch được khởi tạo',
+          CreatedBy: (createdBy || null) as any,
+          Comment: 'Khởi tạo giao dịch',
         });
         await manager.save(WorkflowHistory, wfHistory);
       } catch (err) {
@@ -116,20 +127,13 @@ export class TransactionService {
     }
 
     if (txType.TargetEntity && !payload?.skipTargetEntity) {
-      try {
-        const targetRepo = manager.getRepository(txType.TargetEntity);
-        const targetRecord = targetRepo.create({
-          TransactionNodeID: savedNode.id,
-          Title: title,
-          ...payload,
-        });
-        await targetRepo.save(targetRecord);
-      } catch (err) {
-        console.warn(
-          `Could not save to TargetEntity ${txType.TargetEntity}:`,
-          err.message,
-        );
-      }
+      const targetRepo = manager.getRepository(txType.TargetEntity);
+      const targetRecord = targetRepo.create({
+        TransactionNodeID: savedNode.id,
+        Title: title,
+        ...payload,
+      });
+      await targetRepo.save(targetRecord);
     }
 
     return savedNode;
@@ -159,7 +163,7 @@ export class TransactionService {
   async findAll(query?: any): Promise<[Transaction[], number]> {
     const where: FindOptionsWhere<Transaction> = {};
     if (query?.search) {
-      where.Title = ILike(`%${query.search}%`);
+      where.Title = caseInsensitiveLike(`%${query.search}%`);
     }
     if (query?.transactionTypeId) {
       where.TransactionTypeID = query.transactionTypeId;
@@ -186,17 +190,261 @@ export class TransactionService {
       relations: { FromStatus: true, ToStatus: true, Transition: true },
     });
 
-    return historyList.map((h) => ({
-      ...h,
-      ActionName:
-        h.TransitionName || h.Transition?.TransitionName || 'Chuyển trạng thái',
-      ActionDate: h.CreatedAt,
-      ActionBy: h.CreatedBy,
-      FromStatus:
-        h.FromStatus ||
-        (h.FromStatusName ? { StatusName: h.FromStatusName } : null),
-      ToStatus:
-        h.ToStatus || (h.ToStatusName ? { StatusName: h.ToStatusName } : null),
-    }));
+    // 1. Gather all UUIDs for CreatedBy
+    const uuidRegex =
+      /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+    const userIds = Array.from(
+      new Set(
+        historyList
+          .map((h) => h.CreatedBy)
+          .filter((cb) => cb && uuidRegex.test(cb)),
+      ),
+    );
+
+    // 2. Fetch Users in Batch
+    let userMap = new Map<string, any>();
+    let empMap = new Map<string, any>();
+
+    if (userIds.length > 0) {
+      const users = await this.txRepo.manager.find(User, {
+        where: { id: In(userIds) },
+      });
+      userMap = new Map(users.map((u) => [u.id, u]));
+
+      // 3. Gather EmployeeIDs and Fetch Employees in Batch
+      const employeeIds = Array.from(
+        new Set(users.map((u) => u.EmployeeID).filter(Boolean)),
+      );
+      if (employeeIds.length > 0) {
+        const emps = await this.txRepo.manager.find(Employee, {
+          where: { id: In(employeeIds) },
+        });
+        empMap = new Map(emps.map((e) => [e.id, e]));
+      }
+    }
+
+    const result = [];
+    for (const h of historyList) {
+      let actionBy = h.CreatedBy;
+      if (actionBy && uuidRegex.test(actionBy)) {
+        const user = userMap.get(actionBy);
+        if (user) {
+          actionBy = user.Username;
+          if (user.EmployeeID) {
+            const emp = empMap.get(user.EmployeeID);
+            if (emp) actionBy = emp.EmployeeName;
+          }
+        }
+      }
+
+      result.push({
+        ...h,
+        ActionName:
+          h.TransitionName ||
+          h.Transition?.TransitionName ||
+          'Chuyển trạng thái',
+        ActionDate: h.CreatedAt,
+        ActionBy: actionBy,
+        FromStatus:
+          h.FromStatus ||
+          (h.FromStatusName ? { StatusName: h.FromStatusName } : null),
+        ToStatus:
+          h.ToStatus ||
+          (h.ToStatusName ? { StatusName: h.ToStatusName } : null),
+      });
+    }
+    return result;
+  }
+
+  async findOneByCode(code: string, currentUser: any): Promise<any> {
+    const tx = await this.txRepo.findOne({ where: { TransactionSEQ: code } });
+    if (!tx) {
+      throw new NotFoundException(`Transaction with code ${code} not found`);
+    }
+
+    const roles = currentUser.roles || [];
+    const isGlobalRole = roles.some((role: string) =>
+      ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(role.toUpperCase()),
+    );
+
+    if (!isGlobalRole) {
+      const txType = await this.txRepo.manager.findOne(TransactionType, {
+        where: { id: tx.TransactionTypeID },
+      });
+
+      let requesterId = null;
+      let buyerId = null;
+      let targetPayload = null;
+
+      if (txType && txType.TargetEntity) {
+        const targetRepo = this.txRepo.manager.getRepository(
+          txType.TargetEntity,
+        );
+        targetPayload = await targetRepo.findOne({
+          where: { TransactionNodeID: tx.id },
+        });
+
+        if (targetPayload) {
+          requesterId = targetPayload.RequesterID || targetPayload.CreatedBy;
+          buyerId = targetPayload.BuyerID;
+        }
+      }
+
+      const isCreator =
+        tx.CreatedBy === currentUser.id ||
+        (requesterId &&
+          (requesterId === currentUser.id ||
+            requesterId === currentUser.employeeId));
+
+      const isBuyer =
+        buyerId &&
+        (buyerId === currentUser.id || buyerId === currentUser.employeeId);
+
+      const isApprover = await this.checkIfUserIsInApprovalFlow(
+        tx.id,
+        currentUser,
+      );
+      const isWatcher = await this.checkIfUserIsWatcher(tx.id, currentUser.id);
+
+      const hasGlobalAccess = currentUser.roles?.some((r: string) =>
+        ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r),
+      );
+
+      if (
+        !hasGlobalAccess &&
+        !isCreator &&
+        !isBuyer &&
+        !isApprover &&
+        !isWatcher
+      ) {
+        throw new ForbiddenException(
+          'Bạn không có quyền truy cập tờ trình này.',
+        );
+      }
+    }
+
+    const txType = await this.txRepo.manager.findOne(TransactionType, {
+      where: { id: tx.TransactionTypeID },
+    });
+
+    let payload = null;
+    if (txType && txType.TargetEntity) {
+      const targetRepo = this.txRepo.manager.getRepository(txType.TargetEntity);
+      payload = await targetRepo.findOne({
+        where: { TransactionNodeID: tx.id },
+        relations: this.getRelationsForTargetEntity(txType.TargetEntity),
+      });
+    }
+
+    const history = await this.getHistory(tx.id);
+
+    return {
+      id: tx.id,
+      TransactionSEQ: tx.TransactionSEQ,
+      TransactionTypeCode: tx.TransactionTypeCode,
+      Title: tx.Title,
+      StatusName: tx.StatusName,
+      StatusCode: tx.StatusCode,
+      TotalAmount: payload?.TotalAmount || tx.SEQ,
+      Payload: payload,
+      WorkflowDetails: {
+        CurrentApproverID: tx.CurrentApproverID,
+        History: history,
+      },
+    };
+  }
+
+  async checkIfUserIsInApprovalFlow(
+    transactionId: string,
+    currentUser: any,
+  ): Promise<boolean> {
+    const tx = await this.txRepo.findOne({ where: { id: transactionId } });
+    if (tx) {
+      if (
+        tx.CurrentApproverID &&
+        (tx.CurrentApproverID === currentUser.employeeId ||
+          tx.CurrentApproverID === currentUser.id)
+      ) {
+        return true;
+      }
+    }
+
+    const historyCount = await this.txRepo.manager.count(WorkflowHistory, {
+      where: { TransactionID: transactionId, CreatedBy: currentUser.id },
+    });
+    return historyCount > 0;
+  }
+
+  async checkIfUserIsWatcher(
+    transactionId: string,
+    userId: string,
+  ): Promise<boolean> {
+    const watcherCount = await this.txRepo.manager.count(TransactionWatcher, {
+      where: { TransactionID: transactionId, UserID: userId },
+    });
+    return watcherCount > 0;
+  }
+
+  async getWatchers(transactionId: string): Promise<any[]> {
+    const watchers = await this.txRepo.manager.find(TransactionWatcher, {
+      where: { TransactionID: transactionId },
+      relations: { UserNode: true },
+    });
+
+    const result = [];
+    for (const w of watchers) {
+      let employeeName = '';
+      let employeeCode = '';
+      if (w.UserNode?.EmployeeID) {
+        const emp = await this.txRepo.manager.findOne(Employee, {
+          where: { id: w.UserNode.EmployeeID },
+        });
+        if (emp) {
+          employeeName = emp.EmployeeName;
+          employeeCode = emp.EmployeeCode || '';
+        }
+      }
+      result.push({
+        id: w.id,
+        UserID: w.UserID,
+        Username: w.UserNode?.Username,
+        EmployeeCode: employeeCode,
+        EmployeeName: employeeName || w.UserNode?.Username,
+      });
+    }
+    return result;
+  }
+
+  async addWatcher(transactionId: string, userId: string): Promise<any> {
+    const existing = await this.txRepo.manager.findOne(TransactionWatcher, {
+      where: { TransactionID: transactionId, UserID: userId },
+    });
+    if (existing) return existing;
+
+    const watcher = this.txRepo.manager.create(TransactionWatcher, {
+      TransactionID: transactionId,
+      UserID: userId,
+    });
+    return this.txRepo.manager.save(TransactionWatcher, watcher);
+  }
+
+  async removeWatcher(transactionId: string, userId: string): Promise<void> {
+    await this.txRepo.manager.delete(TransactionWatcher, {
+      TransactionID: transactionId,
+      UserID: userId,
+    });
+  }
+
+  private getRelationsForTargetEntity(entityName: string): any {
+    if (entityName === 'Request') {
+      return { Department: true, BudgetPeriod: true, Details: true };
+    }
+    if (entityName === 'Advance') {
+      return { Department: true, BudgetPeriod: true, Details: true };
+    }
+    if (entityName === 'Payment') {
+      return { Department: true, BudgetPeriod: true, Details: true };
+    }
+    return {};
   }
 }

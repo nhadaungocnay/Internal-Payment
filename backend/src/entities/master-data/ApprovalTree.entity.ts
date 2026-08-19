@@ -6,7 +6,7 @@ export class ApprovalTree extends BaseEntity {
   @Column()
   TreeName: string;
 
-  @Column({ type: 'json' })
+  @Column({ type: 'simple-json', default: '{}', nullable: true })
   Nodes: string; // JSON string for drag and drop nodes
 
   @Column({ length: 20, default: 'ORG' })

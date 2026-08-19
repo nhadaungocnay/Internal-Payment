@@ -4,14 +4,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import {
-  Repository,
-  ILike,
-  Equal,
-  Between,
-  FindOptionsWhere,
-  Not,
-} from 'typeorm';
+import { Repository, Equal, Between, FindOptionsWhere, Not } from 'typeorm';
 import { Budget } from '../../../entities/budget/Budget.entity';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { Period } from '../../../entities/budget/Period.entity';
@@ -33,7 +26,7 @@ export class BudgetService {
       .orderBy('b.CreatedAt', 'DESC');
 
     if (query?.search) {
-      qb.andWhere('b.BudgetName ILIKE :search', {
+      qb.andWhere('LOWER(b.BudgetName) LIKE LOWER(:search)', {
         search: `%${query.search}%`,
       });
     }
@@ -68,7 +61,9 @@ export class BudgetService {
       .orderBy('p.BeginDate', 'ASC');
 
     if (query?.search) {
-      qb.andWhere('p.PeriodName LIKE :search', { search: `%${query.search}%` });
+      qb.andWhere('LOWER(p.PeriodName) LIKE LOWER(:search)', {
+        search: `%${query.search}%`,
+      });
     }
 
     if (query?.beginStartDate && query?.beginEndDate) {
@@ -220,12 +215,21 @@ export class BudgetService {
       throw new BadRequestException('BudgetID is required');
     }
     // Kế thừa policy từ Budget gốc nếu ko truyền vào
+    const budget = await this.findBudgetById(payload.BudgetID);
     if (!payload.OverBudgetPolicy || !payload.BudgetManagerID) {
-      const budget = await this.findBudgetById(payload.BudgetID);
       if (!payload.OverBudgetPolicy)
         payload.OverBudgetPolicy = budget.DefaultOverBudgetPolicy;
       if (!payload.BudgetManagerID)
         payload.BudgetManagerID = budget.DefaultBudgetManagerID;
+    }
+
+    if (payload.PeriodID) {
+      const period = await this.periodRepo.findOne({
+        where: { id: payload.PeriodID },
+      });
+      if (period) {
+        payload.BudgetPeriodName = `${period.PeriodName} - ${budget.BudgetName}`;
+      }
     }
     const bp = this.budgetPeriodRepo.create(payload);
     return this.budgetPeriodRepo.save(bp);
@@ -259,7 +263,14 @@ export class BudgetService {
     }
     const b = await this.budgetRepo.findOne({ where: { id: id } });
     if (!b) throw new NotFoundException('Budget not found');
-    Object.assign(b, payload);
+    if (payload.BudgetCode !== undefined) b.BudgetCode = payload.BudgetCode;
+    if (payload.BudgetName !== undefined) b.BudgetName = payload.BudgetName;
+    if (payload.Description !== undefined) b.Description = payload.Description;
+    if (payload.DefaultBudgetManagerID !== undefined)
+      b.DefaultBudgetManagerID = payload.DefaultBudgetManagerID;
+    if (payload.DefaultOverBudgetPolicy !== undefined)
+      b.DefaultOverBudgetPolicy = payload.DefaultOverBudgetPolicy;
+    if (payload.Active !== undefined) b.Active = payload.Active;
     return this.budgetRepo.save(b);
   }
 
@@ -278,7 +289,19 @@ export class BudgetService {
     }
     const bp = await this.budgetPeriodRepo.findOne({ where: { id: id } });
     if (!bp) throw new NotFoundException('BudgetPeriod not found');
-    Object.assign(bp, payload);
+    if (payload.BudgetPeriodCode !== undefined)
+      bp.BudgetPeriodCode = payload.BudgetPeriodCode;
+    if (payload.BudgetPeriodName !== undefined)
+      bp.BudgetPeriodName = payload.BudgetPeriodName;
+    if (payload.PeriodID !== undefined) bp.PeriodID = payload.PeriodID;
+    if (payload.BeginDate !== undefined) bp.BeginDate = payload.BeginDate;
+    if (payload.EndDate !== undefined) bp.EndDate = payload.EndDate;
+    if (payload.BudgetID !== undefined) bp.BudgetID = payload.BudgetID;
+    if (payload.BudgetManagerID !== undefined)
+      bp.BudgetManagerID = payload.BudgetManagerID;
+    if (payload.OverBudgetPolicy !== undefined)
+      bp.OverBudgetPolicy = payload.OverBudgetPolicy;
+    if (payload.Active !== undefined) bp.Active = payload.Active;
     return this.budgetPeriodRepo.save(bp);
   }
 

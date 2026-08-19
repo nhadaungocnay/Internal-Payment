@@ -19,7 +19,10 @@ export class SearchService {
 
     return this.transactionRepo
       .createQueryBuilder('t')
-      .where('t.Title LIKE :q OR t.TransactionSEQ LIKE :q', { q: `%${query}%` })
+      .where(
+        'LOWER(t.Title) LIKE LOWER(:q) OR LOWER(t.TransactionSEQ) LIKE LOWER(:q)',
+        { q: `%${query}%` },
+      )
       .orderBy('t.CreationTimestamp', 'DESC')
       .limit(limit)
       .select([

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React from 'react';
 import {
   HomeOutlined,
@@ -14,7 +15,7 @@ import {
 
 export const getMenuItems = (router: any) => [
   {
-    key: '/org/department',
+    key: 'org',
     icon: <HomeOutlined />,
     label: 'Organization',
     children: [
@@ -84,6 +85,11 @@ export const getMenuItems = (router: any) => [
         key: '/approval/tree',
         label: 'Approval Trees',
         onClick: () => router.push('/approval/tree'),
+      },
+      {
+        key: '/approval/accounting-tree',
+        label: 'Accounting Cost Trees',
+        onClick: () => router.push('/approval/accounting-tree'),
       },
 
       {
@@ -164,16 +170,16 @@ export const getMenuItems = (router: any) => [
     onClick: () => router.push('/request'),
   },
   {
-    key: '/advance-payment/advance',
+    key: '/advance',
     icon: <WalletOutlined />,
     label: 'Tạm ứng (Advance)',
-    onClick: () => router.push('/advance-payment/advance'),
+    onClick: () => router.push('/advance'),
   },
   {
-    key: '/advance-payment/payment',
+    key: '/payment',
     icon: <MoneyCollectOutlined />,
     label: 'Thanh toán (Payment)',
-    onClick: () => router.push('/advance-payment/payment'),
+    onClick: () => router.push('/payment'),
   },
   {
     key: 'accountant',
@@ -249,6 +255,16 @@ export const getMenuItems = (router: any) => [
         key: '/admin/users',
         label: 'Quản lý Tài khoản (User)',
         onClick: () => router.push('/admin/users'),
+      },
+      {
+        key: '/admin/roles',
+        label: 'Quản lý Phân quyền (Role)',
+        onClick: () => router.push('/admin/roles'),
+      },
+      {
+        key: '/admin/menus',
+        label: 'Quản lý Menu Động',
+        onClick: () => router.push('/admin/menus'),
       },
       {
         key: '/admin/test-data',

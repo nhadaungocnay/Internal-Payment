@@ -30,7 +30,7 @@ export class WorkflowStatus {
   @Column({ name: 'StatusCode', type: 'varchar', length: 255, nullable: true })
   StatusCode: string;
 
-  @Column({ name: 'StatusName', type: 'nvarchar', length: 500, nullable: true })
+  @Column({ name: 'StatusName', type: 'varchar', length: 500, nullable: true })
   StatusName: string;
 
   @Column({ name: 'IsInitial', type: 'boolean', nullable: true })

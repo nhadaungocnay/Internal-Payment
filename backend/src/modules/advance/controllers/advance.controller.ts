@@ -1,0 +1,69 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
+import { AdvanceService } from '../services/advance.service';
+import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
+import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
+
+@Controller('v1/advance')
+@UseGuards(JwtAuthGuard)
+export class AdvanceController {
+  constructor(private readonly advanceService: AdvanceService) {}
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post()
+  async createAdvance(@Body() payload: any, @Req() req: any) {
+    const userId = req.user?.id || 'system';
+    return this.advanceService.create(payload, userId);
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post(':id/submit')
+  async submitAdvance(
+    @Param('id') id: string,
+    @Body() payload: any,
+    @Req() req: any,
+  ) {
+    const userId = req.user?.id || 'system';
+    return this.advanceService.submit(id, userId, payload);
+  }
+
+  @Get()
+  async findAllAdvances(@Query() query: any) {
+    return this.advanceService.findAll(query);
+  }
+
+  @Get('my-debt')
+  async getMyDebt(@Req() req: any, @Query('employeeId') employeeId?: string) {
+    const targetId =
+      employeeId || req.user?.employeeId || req.user?.id || 'system';
+    return this.advanceService.getDebtByEmployee(targetId);
+  }
+
+  @Get(':id')
+  async findOneAdvance(@Param('id') id: string) {
+    return this.advanceService.findOne(id);
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Put(':id')
+  async updateAdvance(
+    @Param('id') id: string,
+    @Body() payload: any,
+    @Req() req: any,
+  ) {
+    const userId = req.user?.id || 'system';
+    return this.advanceService.update(id, payload, userId);
+  }
+}

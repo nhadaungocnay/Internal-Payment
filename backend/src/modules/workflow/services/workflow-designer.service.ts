@@ -44,6 +44,8 @@ export class WorkflowDesignerService {
         category: status.PropertiesJSON?.ui?.category || 'IN_PROGRESS',
         allowGlobal: status.PropertiesJSON?.ui?.allowGlobal || false,
         properties: status.PropertiesJSON?.properties || [],
+        IsFinal: status.IsFinal || false,
+        PropertiesJSON: status.PropertiesJSON,
         ...status.PropertiesJSON,
       },
     }));
@@ -76,135 +78,153 @@ export class WorkflowDesignerService {
       throw new NotFoundException('Workflow not found');
     }
 
-    // UPSERT Statuses (Nodes)
-    // Frontend sends nodes with `id` field (ReactFlow identifier).
-    // For existing nodes saved from DB, `id` is a UUID or a custom string.
-    // For newly created nodes on canvas, `id` is a temp string like "node-1234567890".
-    const currentStatuses = await this.statusRepo.find({
-      where: { WorkflowID: workflowId },
+    return this.workflowRepo.manager.transaction(async (manager) => {
+      // UPSERT Statuses (Nodes)
+      const currentStatuses = await manager.find(WorkflowStatus, {
+        where: { WorkflowID: workflowId },
+      });
+
+      const incomingExistingIds = payload.nodes
+        .map((n) => n.id)
+        .filter((id) => id && !id.startsWith('node-'));
+
+      const statusesToDelete = currentStatuses.filter(
+        (s) => !incomingExistingIds.includes(s.id),
+      );
+
+      const currentTransitions = await manager.find(WorkflowStatusTransition, {
+        where: { WorkflowID: workflowId },
+      });
+
+      const incomingExistingEdgeIds = payload.edges
+        .map((e) => e.id)
+        .filter((id) => id && !id.startsWith('e') && !id.startsWith('xy-'));
+
+      const transitionsToDelete = currentTransitions.filter(
+        (t) => !incomingExistingEdgeIds.includes(t.id),
+      );
+
+      try {
+        if (transitionsToDelete.length > 0) {
+          await manager.remove(transitionsToDelete);
+        }
+
+        if (statusesToDelete.length > 0) {
+          await manager.remove(statusesToDelete);
+        }
+      } catch (e: any) {
+        if (
+          e.message?.includes('FOREIGN KEY constraint failed') ||
+          e.message?.includes('REFERENCE constraint')
+        ) {
+          throw new BadRequestException(
+            'Không thể xóa Trạng thái hoặc Bước chuyển vì đã có giao dịch sử dụng (dính lịch sử hệ thống). Vui lòng tải lại trang và không xóa các thành phần cũ.',
+          );
+        }
+        throw e;
+      }
+
+      const idMap: Record<string, string> = {};
+
+      for (const node of payload.nodes) {
+        const isNew = !node.id || node.id.startsWith('node-');
+
+        let status = isNew
+          ? new WorkflowStatus()
+          : await manager.findOne(WorkflowStatus, { where: { id: node.id } });
+        if (!status) status = new WorkflowStatus();
+
+        status.WorkflowID = workflowId;
+        status.StatusName = node.data?.label || 'New Status';
+        status.StatusCode = (node.data?.label || 'STATUS')
+          .toUpperCase()
+          .replace(/\s+/g, '_');
+
+        let customProps = {};
+        if (node.data?.PropertiesJSON) {
+          try {
+            customProps =
+              typeof node.data.PropertiesJSON === 'string'
+                ? JSON.parse(node.data.PropertiesJSON)
+                : node.data.PropertiesJSON;
+          } catch (err) {
+            console.error(
+              'Workflow designer JSON parse error for PropertiesJSON:',
+              err,
+            );
+          }
+        }
+
+        status.PropertiesJSON = {
+          ...(status.PropertiesJSON || {}),
+          ...customProps,
+          ui: {
+            position: node.position,
+            category: node.data?.category,
+            allowGlobal: node.data?.allowGlobal,
+          },
+          editable: node.data?.editable ?? true,
+        };
+
+        status.IsFinal = node.data?.IsFinal || false;
+
+        const savedStatus = await manager.save(status);
+        idMap[node.id] = savedStatus.id;
+      }
+
+      for (const edge of payload.edges) {
+        const isNew =
+          !edge.id || edge.id.startsWith('e') || edge.id.startsWith('xy-');
+
+        let transition = isNew
+          ? new WorkflowStatusTransition()
+          : await manager.findOne(WorkflowStatusTransition, {
+              where: { id: edge.id },
+            });
+        if (!transition) transition = new WorkflowStatusTransition();
+
+        const resolvedSource = idMap[edge.source] || edge.source;
+        const resolvedTarget = idMap[edge.target] || edge.target;
+
+        transition.WorkflowID = workflowId;
+        transition.FromStatusID = resolvedSource;
+        transition.ToStatusID = resolvedTarget;
+        transition.TransitionName = edge.label || 'Action';
+        transition.ScreenCode = edge.data?.screenCode || null;
+
+        transition.PropertiesJSON = {
+          ...(transition.PropertiesJSON || {}),
+          conditions: edge.data?.conditions,
+          validators: edge.data?.validators,
+          postFunctions: edge.data?.postFunctions,
+          ui: {
+            ...(transition.PropertiesJSON?.ui || {}),
+            sourceHandle: edge.sourceHandle || null,
+            targetHandle: edge.targetHandle || null,
+          },
+        };
+
+        await manager.save(transition);
+      }
+
+      const targetNodeIds = new Set(payload.edges.map((e: any) => e.target));
+      const startNode = payload.nodes.find(
+        (n: any) => !targetNodeIds.has(n.id),
+      );
+
+      if (startNode) {
+        const startPK = idMap[startNode.id];
+        if (startPK) {
+          await manager.update(
+            WorkflowStatus,
+            { WorkflowID: workflowId },
+            { IsInitial: false },
+          );
+          await manager.update(WorkflowStatus, startPK, { IsInitial: true });
+        }
+      }
+
+      return { success: true };
     });
-
-    // Collect existing IDs from incoming nodes (those that don't start with 'node-')
-    const incomingExistingIds = payload.nodes
-      .map((n) => n.id)
-      .filter((id) => id && !id.startsWith('node-'));
-
-    const statusesToDelete = currentStatuses.filter(
-      (s) => !incomingExistingIds.includes(s.id),
-    );
-
-    const currentTransitions = await this.transitionRepo.find({
-      where: { WorkflowID: workflowId },
-    });
-
-    // Collect existing transition IDs from incoming edges (those that don't start with 'e')
-    const incomingExistingEdgeIds = payload.edges
-      .map((e) => e.id)
-      .filter((id) => id && !id.startsWith('e'));
-
-    const transitionsToDelete = currentTransitions.filter(
-      (t) => !incomingExistingEdgeIds.includes(t.id),
-    );
-
-    try {
-      if (transitionsToDelete.length > 0) {
-        await this.transitionRepo.remove(transitionsToDelete);
-      }
-
-      if (statusesToDelete.length > 0) {
-        await this.statusRepo.remove(statusesToDelete);
-      }
-    } catch (e: any) {
-      if (
-        e.message?.includes('FOREIGN KEY constraint failed') ||
-        e.message?.includes('REFERENCE constraint')
-      ) {
-        throw new BadRequestException(
-          'Không thể xóa Trạng thái hoặc Bước chuyển vì đã có giao dịch sử dụng (dính lịch sử hệ thống). Vui lòng tải lại trang và không xóa các thành phần cũ.',
-        );
-      }
-      throw e;
-    }
-
-    // Build a map: frontend node.id -> saved DB id
-    // This is critical for mapping edge source/target references
-    const idMap: Record<string, string> = {};
-
-    for (const node of payload.nodes) {
-      const isNew = !node.id || node.id.startsWith('node-');
-
-      let status = isNew
-        ? new WorkflowStatus()
-        : await this.statusRepo.findOne({ where: { id: node.id } });
-      if (!status) status = new WorkflowStatus();
-
-      status.WorkflowID = workflowId;
-      status.StatusName = node.data?.label || 'New Status';
-      status.StatusCode = (node.data?.label || 'STATUS')
-        .toUpperCase()
-        .replace(/\s+/g, '_');
-
-      status.PropertiesJSON = {
-        ...(status.PropertiesJSON || {}),
-        ui: {
-          position: node.position,
-          category: node.data?.category,
-          allowGlobal: node.data?.allowGlobal,
-        },
-        properties: node.data?.properties,
-        editable: node.data?.editable,
-        propertiesJSON: node.data?.propertiesJSON,
-      };
-
-      const savedStatus = await this.statusRepo.save(status);
-      // Map the original frontend id to the saved id
-      idMap[node.id] = savedStatus.id;
-    }
-
-    for (const edge of payload.edges) {
-      const isNew = !edge.id || edge.id.startsWith('e');
-
-      let transition = isNew
-        ? new WorkflowStatusTransition()
-        : await this.transitionRepo.findOne({ where: { id: edge.id } });
-      if (!transition) transition = new WorkflowStatusTransition();
-
-      // Map source and target from frontend node.id to real DB id
-      const resolvedSource = idMap[edge.source] || edge.source;
-      const resolvedTarget = idMap[edge.target] || edge.target;
-
-      transition.WorkflowID = workflowId;
-      transition.FromStatusID = resolvedSource;
-      transition.ToStatusID = resolvedTarget;
-      transition.TransitionName = edge.label || 'Action';
-      transition.ScreenCode = edge.data?.screenCode || null;
-
-      transition.PropertiesJSON = {
-        ...(transition.PropertiesJSON || {}),
-        conditions: edge.data?.conditions,
-        validators: edge.data?.validators,
-        postFunctions: edge.data?.postFunctions,
-      };
-
-      await this.transitionRepo.save(transition);
-    }
-
-    // Determine Initial Status (Node with no incoming edges)
-    const targetNodeIds = new Set(payload.edges.map((e: any) => e.target));
-    const startNode = payload.nodes.find((n: any) => !targetNodeIds.has(n.id));
-
-    if (startNode) {
-      const startPK = idMap[startNode.id];
-      if (startPK) {
-        // Mark this node as initial and reset others
-        await this.statusRepo.update(
-          { WorkflowID: workflowId },
-          { IsInitial: false },
-        );
-        await this.statusRepo.update(startPK, { IsInitial: true });
-      }
-    }
-
-    return { success: true };
   }
 }

@@ -1,14 +1,8 @@
-import type { Metadata } from "next";
+// Root layout - provides HTML structure required by Next.js.
+// Providers are in [locale]/layout.tsx to maintain locale-awareness.
 import { Inter } from "next/font/google";
-import "./globals.css";
-import { AntdRegistry } from '@ant-design/nextjs-registry';
 
 const inter = Inter({ subsets: ["latin"] });
-
-export const metadata: Metadata = {
-  title: "Internal Payment System",
-  description: "Enterprise Internal Payment ERP",
-};
 
 export default function RootLayout({
   children,
@@ -16,10 +10,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={inter.className}>
-        <AntdRegistry>{children}</AntdRegistry>
-      </body>
+    <html>
+      <body className={inter.className}>{children}</body>
     </html>
   );
 }

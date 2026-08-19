@@ -7,16 +7,18 @@ import {
   OneToMany,
   ManyToOne,
   JoinColumn,
+  AfterLoad,
 } from 'typeorm';
 import { BudgetTransferDetail } from './BudgetTransferDetail.entity';
 import { Transaction } from '../transaction/Transaction.entity';
+import { readNumberToWords } from '../../utils/number-to-words.util';
 
 @Entity('BudgetTransfer')
 export class BudgetTransfer {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ length: 36, nullable: true })
+  @Column({ type: 'uuid', nullable: true })
   TransactionNodeID: string;
 
   @ManyToOne(() => Transaction, { createForeignKeyConstraints: false })
@@ -26,13 +28,13 @@ export class BudgetTransfer {
   @Column({ length: 500, nullable: true })
   Title: string;
 
-  @Column({ length: 36 })
+  @Column({ type: 'uuid' })
   SourceBudgetPeriodID: string;
 
   @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })
   SourceAmount: number;
 
-  @Column({ length: 36 })
+  @Column({ type: 'uuid' })
   DestinationBudgetPeriodID: string;
 
   @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })
@@ -42,6 +44,19 @@ export class BudgetTransfer {
     cascade: true,
   })
   details: BudgetTransferDetail[];
+
+  TotalAmountText?: string;
+
+  @AfterLoad()
+  addTotalAmountText() {
+    if (this.details && this.details.length > 0) {
+      const total = this.details.reduce(
+        (sum, d) => sum + Number(d.Amount || 0),
+        0,
+      );
+      this.TotalAmountText = readNumberToWords(total);
+    }
+  }
 
   @CreateDateColumn()
   CreatedAt: Date;

@@ -1,8 +1,10 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { SearchService } from '../services/search.service';
 
 @ApiTags('Unified Search')
+@UseGuards(JwtAuthGuard)
 @Controller('v1/search')
 export class SearchController {
   constructor(private readonly searchService: SearchService) {}

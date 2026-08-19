@@ -11,7 +11,7 @@ export class RequestTemplate extends BaseEntity {
 
   @Column({
     name: 'TemplateName',
-    type: 'nvarchar',
+    type: 'varchar',
     length: 500,
     nullable: true,
   })

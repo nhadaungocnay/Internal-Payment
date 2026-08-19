@@ -9,7 +9,9 @@ import { BudgetTransfer } from '../../../entities/budget/BudgetTransfer.entity';
 import { BudgetTransferDetail } from '../../../entities/budget/BudgetTransferDetail.entity';
 import { BudgetReconcileService } from './budget-reconcile.service';
 import { TransactionService } from '../../transaction/services/transaction.service';
+import { sanitizeUuid } from '../../../utils/uuid.util';
 import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
+import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
 
 @Injectable()
 export class BudgetTransferService {
@@ -18,6 +20,7 @@ export class BudgetTransferService {
     private readonly repo: Repository<BudgetTransfer>,
     private readonly reconcileService: BudgetReconcileService,
     private readonly transactionService: TransactionService,
+    private readonly workflowEngineService: WorkflowEngineService,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -73,9 +76,11 @@ export class BudgetTransferService {
       const transfer = manager.create(BudgetTransfer, {
         TransactionNodeID: txNode.id,
         Title: data.Title,
-        SourceBudgetPeriodID: data.SourceBudgetPeriodID,
+        SourceBudgetPeriodID: sanitizeUuid(data.SourceBudgetPeriodID) as any,
         SourceAmount: totalAmount,
-        DestinationBudgetPeriodID: data.DestinationBudgetPeriodID,
+        DestinationBudgetPeriodID: sanitizeUuid(
+          data.DestinationBudgetPeriodID,
+        ) as any,
         DestinationAmount: totalAmount,
       });
 
@@ -85,19 +90,46 @@ export class BudgetTransferService {
         for (const d of data.details) {
           const detail = manager.create(BudgetTransferDetail, {
             BudgetTransferID: savedTransfer.id,
-            SourceExpenseID: d.SourceExpenseID,
-            DestinationExpenseID: d.DestinationExpenseID,
+            SourceExpenseID: sanitizeUuid(d.SourceExpenseID) as any,
+            DestinationExpenseID: sanitizeUuid(d.DestinationExpenseID) as any,
             Amount: Number(d.Amount || 0),
           });
           await manager.save(BudgetTransferDetail, detail);
         }
       }
 
-      return this.findOne(savedTransfer.id);
+      return (await manager.findOne(BudgetTransfer, {
+        where: { id: savedTransfer.id },
+        relations: { details: true, transactionNode: true },
+      })) as any;
     });
   }
 
   async remove(id: string): Promise<void> {
     await this.repo.delete(id);
+  }
+
+  async submit(id: string, userId: string, payload: any = {}) {
+    return this.dataSource.transaction(async (manager) => {
+      const transfer = await manager.findOne(BudgetTransfer, {
+        where: { id: id },
+      });
+      if (!transfer)
+        throw new NotFoundException(`BudgetTransfer ${id} not found`);
+
+      const transitionId = payload.transitionId;
+      if (!transitionId) {
+        throw new BadRequestException('Transition ID is required for submit');
+      }
+
+      await this.workflowEngineService.executeTransition(
+        transfer.TransactionNodeID,
+        transitionId,
+        { comment: payload.comment },
+        { id: userId },
+      );
+
+      return { success: true, message: 'Trình duyệt điều chuyển thành công' };
+    });
   }
 }

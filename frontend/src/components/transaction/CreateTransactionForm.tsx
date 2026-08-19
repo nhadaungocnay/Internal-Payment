@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Form, Input, Select, Button, Card, message } from 'antd';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/axios';
@@ -10,6 +10,7 @@ export default function CreateTransactionForm() {
   const [types, setTypes] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const idempotencyKey = useRef(crypto.randomUUID());
 
   useEffect(() => {
     fetchTypes();
@@ -40,7 +41,11 @@ export default function CreateTransactionForm() {
         referenceId,
         payload
       };
-      await api.post('/v1/transactions', dataToPost);
+      await api.post('/v1/transactions', dataToPost, {
+        headers: {
+          'Idempotency-Key': idempotencyKey.current,
+        },
+      });
       message.success('Tạo giao dịch thành công');
       router.push('/transaction');
     } catch (err) {

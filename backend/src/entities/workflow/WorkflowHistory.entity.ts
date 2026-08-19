@@ -47,7 +47,7 @@ export class WorkflowHistory {
 
   @Column({
     name: 'TransitionName',
-    type: 'nvarchar',
+    type: 'varchar',
     length: 500,
     nullable: true,
   })
@@ -55,7 +55,7 @@ export class WorkflowHistory {
 
   @Column({
     name: 'FromStatusName',
-    type: 'nvarchar',
+    type: 'varchar',
     length: 500,
     nullable: true,
   })
@@ -63,13 +63,13 @@ export class WorkflowHistory {
 
   @Column({
     name: 'ToStatusName',
-    type: 'nvarchar',
+    type: 'varchar',
     length: 500,
     nullable: true,
   })
   ToStatusName: string;
 
-  @Column({ name: 'Comment', type: 'nvarchar', length: 2000, nullable: true })
+  @Column({ name: 'Comment', type: 'varchar', length: 2000, nullable: true })
   Comment: string;
 
   @Column({ name: 'CreatedBy', type: 'varchar', length: 255, nullable: true })

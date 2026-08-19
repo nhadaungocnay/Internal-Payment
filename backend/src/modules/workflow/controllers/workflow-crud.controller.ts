@@ -6,9 +6,12 @@ import {
   Delete,
   Body,
   Param,
+  UseGuards,
 } from '@nestjs/common';
+import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { WorkflowCrudService } from '../services/workflow-crud.service';
 
+@UseGuards(JwtAuthGuard)
 @Controller('v1/workflows-crud')
 export class WorkflowCrudController {
   constructor(private readonly workflowCrudService: WorkflowCrudService) {}

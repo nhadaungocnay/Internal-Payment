@@ -9,7 +9,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: process.env.JWT_SECRET || 'super_secret_jwt_key',
+      secretOrKey: (() => {
+        const secret = process.env.JWT_SECRET;
+        if (!secret) throw new Error('JWT_SECRET env variable is required');
+        return secret;
+      })(),
     });
   }
 
@@ -18,6 +22,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (!user || !user.Active) {
       throw new UnauthorizedException();
     }
-    return { id: payload.sub, userId: payload.sub, username: payload.username };
+    const { roles, permissions } =
+      await this.usersService.getCachedUserRolesAndPermissions(payload.sub);
+    return {
+      id: payload.sub,
+      userId: payload.sub,
+      username: payload.username,
+      employeeId: user.EmployeeID,
+      roles,
+      permissions,
+    };
   }
 }

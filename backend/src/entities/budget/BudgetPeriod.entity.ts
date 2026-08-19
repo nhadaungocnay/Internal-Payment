@@ -8,6 +8,7 @@ import {
   JoinColumn,
 } from 'typeorm';
 import { Budget } from './Budget.entity';
+import { Period } from './Period.entity';
 
 @Entity('BudgetPeriod')
 export class BudgetPeriod {
@@ -20,8 +21,12 @@ export class BudgetPeriod {
   @Column({ length: 500, nullable: true })
   BudgetPeriodName: string;
 
-  @Column({ length: 36, nullable: true })
+  @Column({ type: 'uuid', nullable: true })
   PeriodID: string;
+
+  @ManyToOne(() => Period)
+  @JoinColumn({ name: 'PeriodID', referencedColumnName: 'id' })
+  Period: Period;
 
   @Column({ type: 'date', nullable: true })
   BeginDate: Date;
@@ -29,7 +34,7 @@ export class BudgetPeriod {
   @Column({ type: 'date', nullable: true })
   EndDate: Date;
 
-  @Column({ length: 36 })
+  @Column({ type: 'uuid' })
   BudgetID: string;
 
   @ManyToOne(() => Budget)
@@ -43,12 +48,18 @@ export class BudgetPeriod {
   AdjustmentAmount: number;
 
   @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })
-  EncumberedAmount: number;
+  ReservedAmount: number;
 
   @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })
-  ExpendedAmount: number;
+  PayableAmount: number;
 
-  @Column({ length: 36, nullable: true })
+  @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })
+  AdvancedAmount: number;
+
+  @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })
+  CommittedAmount: number;
+
+  @Column({ type: 'uuid', nullable: true })
   BudgetManagerID: string;
 
   @Column({ length: 50, nullable: true })

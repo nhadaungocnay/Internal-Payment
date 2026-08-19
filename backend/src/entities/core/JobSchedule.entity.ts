@@ -23,7 +23,7 @@ export class JobSchedule {
   @Column({ type: 'boolean', default: true })
   Active: boolean;
 
-  @Column({ type: 'datetime', nullable: true })
+  @Column({ nullable: true })
   LastRun: Date;
 
   @Column({ type: 'varchar', length: 50, nullable: true })

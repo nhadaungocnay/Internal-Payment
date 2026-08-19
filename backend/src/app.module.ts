@@ -3,9 +3,14 @@ dotenv.config();
 
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { SystemSeedService } from './system-config/system-seed.service';
+import { GlobalPermissionsGuard } from './auth/guards/global-permissions.guard';
+import { IdempotencyInterceptor } from './common/interceptors/idempotency.interceptor';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 
 import { User } from './entities/core/User.entity';
 import { Role } from './entities/core/Role.entity';
@@ -13,6 +18,10 @@ import { UserRole } from './entities/core/UserRole.entity';
 import { ModelAccess } from './entities/core/ModelAccess.entity';
 import { AppMenu } from './entities/core/AppMenu.entity';
 import { SystemConfig } from './entities/core/SystemConfig.entity';
+import { Language } from './entities/core/Language.entity';
+import { TranslationKey } from './entities/core/TranslationKey.entity';
+import { TranslationValue } from './entities/core/TranslationValue.entity';
+import { IdempotencyKey } from './entities/core/IdempotencyKey.entity';
 
 import { Budget } from './entities/budget/Budget.entity';
 import { Period } from './entities/budget/Period.entity';
@@ -60,11 +69,14 @@ import { ExcelModule } from './modules/excel/excel.module';
 import { BudgetModule } from './modules/budget/budget.module';
 import { TransactionModule } from './modules/transaction/transaction.module';
 import { WorkflowModule } from './modules/workflow/workflow.module';
+import { TranslationModule } from './modules/translation/translation.module';
 
 import { TransactionTypeCategory } from './entities/transaction/TransactionTypeCategory.entity';
 import { TransactionType } from './entities/transaction/TransactionType.entity';
 import { Transaction } from './entities/transaction/Transaction.entity';
 import { TransactionLink } from './entities/transaction/TransactionLink.entity';
+import { TransactionAuditLog } from './entities/transaction/TransactionAuditLog.entity';
+import { TransactionWatcher } from './entities/transaction/TransactionWatcher.entity';
 
 import { Status } from './entities/workflow/Status.entity';
 import { StatusCategory } from './entities/workflow/StatusCategory.entity';
@@ -81,16 +93,28 @@ import { RequestTemplate } from './entities/request/RequestTemplate.entity';
 import { RequestTemplateDetail } from './entities/request/RequestTemplateDetail.entity';
 import { RequestModule } from './modules/request/request.module';
 
-import { Advance } from './entities/advance-payment/Advance.entity';
-import { AdvanceDetail } from './entities/advance-payment/AdvanceDetail.entity';
-import { Payment } from './entities/advance-payment/Payment.entity';
-import { PaymentDetail } from './entities/advance-payment/PaymentDetail.entity';
-import { AdvancePayment } from './entities/advance-payment/AdvancePayment.entity';
-import { AccountingCategoryApprover } from './entities/advance-payment/AccountingCategoryApprover.entity';
-import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.module';
+import { Advance } from './entities/advance/Advance.entity';
+import { Payment } from './entities/payment/Payment.entity';
+import { PaymentDetail } from './entities/payment/PaymentDetail.entity';
+import { PaymentProfile } from './entities/payment/PaymentProfile.entity';
+import { PaymentRequest } from './entities/payment/PaymentRequest.entity';
+import { AdvancePayment } from './entities/advance/AdvancePayment.entity';
+import { AdvanceRefund } from './entities/advance/AdvanceRefund.entity';
+import { AccountingCategoryApprover } from './entities/advance/AccountingCategoryApprover.entity';
+import { AdvanceModule } from './modules/advance/advance.module';
+import { PaymentModule } from './modules/payment/payment.module';
+import { RolesModule } from './roles/roles.module';
+import { MenusModule } from './menus/menus.module';
+import { WorkspaceModule } from './modules/workspace/workspace.module';
 
 @Module({
   imports: [
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: 100,
+      },
+    ]),
     TypeOrmModule.forRoot(
       (process.env.DB_TYPE || 'better-sqlite3') === 'mssql'
         ? {
@@ -107,6 +131,10 @@ import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.
               ModelAccess,
               AppMenu,
               SystemConfig,
+              Language,
+              TranslationKey,
+              TranslationValue,
+              IdempotencyKey,
               Attachment,
               Notification,
               AuditLog,
@@ -141,6 +169,8 @@ import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.
               TransactionType,
               Transaction,
               TransactionLink,
+              TransactionAuditLog,
+              TransactionWatcher,
               Status,
               StatusCategory,
               Workflow,
@@ -154,88 +184,178 @@ import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.
               RequestTemplate,
               RequestTemplateDetail,
               Advance,
-              AdvanceDetail,
               Payment,
               PaymentDetail,
+              PaymentProfile,
+              PaymentRequest,
               AdvancePayment,
+              AdvanceRefund,
               AccountingCategoryApprover,
             ],
             subscribers: [AuditLogSubscriber],
+            logging: true,
             synchronize: process.env.DB_SYNCHRONIZE === 'true',
             options: {
               encrypt: false,
               trustServerCertificate: true,
             },
           }
-        : {
-            type: 'better-sqlite3',
-            database: process.env.DB_DATABASE || 'dev.sqlite',
-            entities: [
-              User,
-              Role,
-              UserRole,
-              ModelAccess,
-              AppMenu,
-              SystemConfig,
-              Attachment,
-              Notification,
-              AuditLog,
-              JobSchedule,
-              Department,
-              Employee,
-              ApprovalPosition,
-              ExpenseCategory,
-              ExpenseSubCategory,
-              Expense,
-              ProductCategory,
-              ProductSubCategory,
-              Product,
-              Unit,
-              ProductUnit,
-              ApprovalTree,
-              ApprovalDetail,
-              ApprovalDelegation,
+        : process.env.DB_TYPE === 'postgres'
+          ? {
+              type: 'postgres',
+              host: process.env.DB_HOST || 'localhost',
+              port: parseInt(process.env.DB_PORT || '5432', 10),
+              username: process.env.DB_USERNAME || 'postgres',
+              password: process.env.DB_PASSWORD || 'secretpassword',
+              database: process.env.DB_DATABASE || 'internal_payment',
+              entities: [
+                User,
+                Role,
+                UserRole,
+                ModelAccess,
+                AppMenu,
+                SystemConfig,
+                Language,
+                TranslationKey,
+                TranslationValue,
+                IdempotencyKey,
+                Attachment,
+                Notification,
+                AuditLog,
+                JobSchedule,
+                Department,
+                Employee,
+                ApprovalPosition,
+                ExpenseCategory,
+                ExpenseSubCategory,
+                Expense,
+                ProductCategory,
+                ProductSubCategory,
+                Product,
+                Unit,
+                ProductUnit,
+                ApprovalTree,
+                ApprovalDetail,
+                ApprovalDelegation,
+                Period,
+                Budget,
+                BudgetPeriod,
+                BudgetTransaction,
+                ExpenseTransaction,
+                BudgetOwner,
+                BudgetApprovalTree,
+                BudgetTransfer,
+                BudgetTransferDetail,
+                BudgetChange,
+                BudgetChangeDetail,
+                BudgetDepartment,
+                TransactionTypeCategory,
+                TransactionType,
+                Transaction,
+                TransactionLink,
+                TransactionAuditLog,
+                TransactionWatcher,
+                Status,
+                StatusCategory,
+                Workflow,
+                WorkflowStatus,
+                WorkflowStatusTransition,
+                WorkflowHistory,
+                WorkflowScriptRegistry,
+                WorkflowPropertyDictionary,
+                Request,
+                RequestDetail,
+                RequestTemplate,
+                RequestTemplateDetail,
+                Advance,
+                Payment,
+                PaymentDetail,
+                PaymentProfile,
+                PaymentRequest,
+                AdvancePayment,
+                AdvanceRefund,
+                AccountingCategoryApprover,
+              ],
+              subscribers: [AuditLogSubscriber],
+              logging: true,
+              synchronize: process.env.DB_SYNCHRONIZE === 'true',
+            }
+          : {
+              type: 'better-sqlite3',
+              database: process.env.DB_DATABASE || 'dev.sqlite',
+              entities: [
+                User,
+                Role,
+                UserRole,
+                ModelAccess,
+                AppMenu,
+                SystemConfig,
+                Language,
+                TranslationKey,
+                TranslationValue,
+                IdempotencyKey,
+                Attachment,
+                Notification,
+                AuditLog,
+                JobSchedule,
+                Department,
+                Employee,
+                ApprovalPosition,
+                ExpenseCategory,
+                ExpenseSubCategory,
+                Expense,
+                ProductCategory,
+                ProductSubCategory,
+                Product,
+                Unit,
+                ProductUnit,
+                ApprovalTree,
+                ApprovalDetail,
+                ApprovalDelegation,
 
-              Period,
-              Budget,
-              BudgetPeriod,
-              BudgetTransaction,
-              ExpenseTransaction,
-              BudgetOwner,
-              BudgetApprovalTree,
-              BudgetTransfer,
-              BudgetTransferDetail,
-              BudgetChange,
-              BudgetChangeDetail,
-              BudgetDepartment,
-              TransactionTypeCategory,
-              TransactionType,
-              Transaction,
-              TransactionLink,
-              Status,
-              StatusCategory,
-              Workflow,
-              WorkflowStatus,
-              WorkflowStatusTransition,
-              WorkflowHistory,
-              WorkflowScriptRegistry,
-              WorkflowPropertyDictionary,
-              Request,
-              RequestDetail,
-              RequestTemplate,
-              RequestTemplateDetail,
-              Advance,
-              AdvanceDetail,
-              Payment,
-              PaymentDetail,
-              AdvancePayment,
-              AccountingCategoryApprover,
-            ],
-            subscribers: [AuditLogSubscriber],
-            synchronize:
-              process.env.DB_SYNCHRONIZE === 'true' ||
-              process.env.DB_SYNCHRONIZE === undefined,
-          },
+                Period,
+                Budget,
+                BudgetPeriod,
+                BudgetTransaction,
+                ExpenseTransaction,
+                BudgetOwner,
+                BudgetApprovalTree,
+                BudgetTransfer,
+                BudgetTransferDetail,
+                BudgetChange,
+                BudgetChangeDetail,
+                BudgetDepartment,
+                TransactionTypeCategory,
+                TransactionType,
+                Transaction,
+                TransactionLink,
+                TransactionAuditLog,
+                Status,
+                StatusCategory,
+                Workflow,
+                WorkflowStatus,
+                WorkflowStatusTransition,
+                WorkflowHistory,
+                WorkflowScriptRegistry,
+                WorkflowPropertyDictionary,
+                Request,
+                RequestDetail,
+                RequestTemplate,
+                RequestTemplateDetail,
+                Advance,
+                Payment,
+                PaymentDetail,
+                PaymentProfile,
+                PaymentRequest,
+                AdvancePayment,
+                AdvanceRefund,
+                AccountingCategoryApprover,
+              ],
+              subscribers: [AuditLogSubscriber],
+              synchronize:
+                process.env.DB_SYNCHRONIZE === 'true' ||
+                process.env.DB_SYNCHRONIZE === undefined,
+            },
     ),
     AuthModule,
     UsersModule,
@@ -251,9 +371,29 @@ import { AdvancePaymentModule } from './modules/advance-payment/advance-payment.
     TransactionModule,
     WorkflowModule,
     RequestModule,
-    AdvancePaymentModule,
+    AdvanceModule,
+    PaymentModule,
+    RolesModule,
+    MenusModule,
+    TranslationModule,
+    WorkspaceModule,
   ],
   controllers: [AppController],
-  providers: [AppService, SystemSeedService],
+  providers: [
+    AppService,
+    SystemSeedService,
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: GlobalPermissionsGuard,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: IdempotencyInterceptor,
+    },
+  ],
 })
 export class AppModule {}

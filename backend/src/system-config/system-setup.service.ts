@@ -25,12 +25,11 @@ export class SystemSetupService {
       return { needsSetup: true };
     }
 
-    const count = await this.dataSource.query(
-      `SELECT COUNT(*) as count FROM UserRole ur WHERE ur.RoleID = ?`,
-      [adminRole.id],
-    );
+    const count = await this.dataSource
+      .getRepository(UserRole)
+      .count({ where: { RoleID: adminRole.id } });
 
-    const hasAdmin = Number(count[0].count) > 0;
+    const hasAdmin = count > 0;
     return { needsSetup: !hasAdmin };
   }
 
@@ -58,7 +57,7 @@ export class SystemSetupService {
       // 2. Create User
       const hashedPassword = await bcrypt.hash(dto.adminPassword, 10);
       const adminUser = manager.create(User, {
-        Username: dto.adminUsername,
+        Username: dto.adminUsername?.toLowerCase(),
         PasswordHash: hashedPassword,
         Email: dto.adminEmail,
         DisplayName: dto.adminDisplayName || dto.adminUsername,
@@ -81,10 +80,35 @@ export class SystemSetupService {
           value: dto.defaultCurrency || 'VND',
           type: 'string',
         },
+        { key: 'TIMEZONE_OFFSET', value: '7', type: 'string' },
         { key: 'SMTP_HOST', value: dto.smtpHost || '', type: 'string' },
         { key: 'SMTP_PORT', value: dto.smtpPort || '', type: 'string' },
         { key: 'SMTP_USER', value: dto.smtpUser || '', type: 'string' },
         { key: 'SMTP_PASS', value: dto.smtpPass || '', type: 'string' },
+        {
+          key: 'REQUEST_FILTER',
+          value:
+            '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"req.BuyerID","label":"Người mua hàng","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"req.BudgetPeriodID","label":"Nguồn ngân sách","type":"api-select","apiUrl":"/v1/budgets/periods","labelField":"BudgetPeriodName","valueField":"id","defaultOp":"in"},{"key":"req.ApprovalTreeID","label":"Cây phê duyệt","type":"api-select","apiUrl":"/approval/trees?isTemplate=false&ApprovalTreeType=DEPARTMENT","labelField":"TreeName","valueField":"id","defaultOp":"in"},{"key":"req.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
+          type: 'JSON',
+        },
+        {
+          key: 'PAYMENT_FILTER',
+          value:
+            '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"pmt.PaymentType","label":"Loại thanh toán","type":"select","options":[{"label":"Hợp đồng từ Tờ trình","value":"CONTRACT_FROM_REQUEST"},{"label":"Mua hàng đơn lẻ","value":"ONE_OFF_PURCHASE"},{"label":"Chi trực tiếp","value":"DIRECT_EXPENSE"},{"label":"Hợp đồng trực tiếp","value":"CONTRACT_DIRECT"}],"defaultOp":"in"},{"key":"pmt.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"pmt.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
+          type: 'JSON',
+        },
+        {
+          key: 'ADVANCE_FILTER',
+          value:
+            '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"adv.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"adv.AdvanceAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
+          type: 'JSON',
+        },
+        {
+          key: 'ADVANCE_REFUND_FILTER',
+          value:
+            '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"refund.AdvanceID","label":"Phiếu tạm ứng","type":"api-select","apiUrl":"/v1/advance","labelField":"Title","valueField":"id","defaultOp":"in"},{"key":"refund.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"refund.Amount","label":"Số tiền (>=)","type":"number","defaultOp":"gte"}]',
+          type: 'JSON',
+        },
       ];
 
       for (const conf of configs) {

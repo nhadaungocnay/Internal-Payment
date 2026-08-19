@@ -17,7 +17,7 @@ export class TransactionType {
 
   @Column({
     name: 'TransactionTypeName',
-    type: 'nvarchar',
+    type: 'varchar',
     length: 500,
     nullable: true,
   })
@@ -49,7 +49,7 @@ export class TransactionType {
 
   @Column({
     name: 'WorkflowName',
-    type: 'nvarchar',
+    type: 'varchar',
     length: 500,
     nullable: true,
   })
@@ -65,4 +65,15 @@ export class TransactionType {
 
   @Column({ name: 'PayloadSchema', type: 'text', nullable: true })
   PayloadSchema: string;
+
+  @Column({
+    name: 'PaymentBehavior',
+    type: 'varchar',
+    length: 50,
+    nullable: true,
+  })
+  PaymentBehavior: string;
+
+  @Column({ name: 'AllowAdvanceClearing', type: 'boolean', default: false })
+  AllowAdvanceClearing: boolean;
 }
