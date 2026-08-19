@@ -84,11 +84,9 @@ export default function CollapsibleCard({
       </div>
 
       {/* Body Content */}
-      {isExpanded && (
-        <div className={bodyClassName}>
-          {children}
-        </div>
-      )}
+      <div className={`${bodyClassName} ${!isExpanded ? 'hidden' : ''}`}>
+        {children}
+      </div>
     </div>
   );
 }
