@@ -8,6 +8,7 @@ import {
   Body,
   Req,
   Res,
+  UseGuards,
   UseInterceptors,
   UploadedFile,
   BadRequestException,
@@ -17,9 +18,11 @@ import { ApiTags, ApiOperation, ApiConsumes, ApiBearerAuth } from '@nestjs/swagg
 import type { Response } from 'express';
 import { AttachmentService } from '../services/attachment.service';
 import { UploadAttachmentDto } from '../dto/upload-attachment.dto';
+import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 
 @ApiTags('Attachments')
 @ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
 @Controller('v1/attachments')
 export class AttachmentController {
   constructor(private readonly attachmentService: AttachmentService) {}
@@ -63,7 +66,7 @@ export class AttachmentController {
   @Delete(':id')
   @ApiOperation({ summary: 'Delete attachment file' })
   async deleteAttachment(@Param('id') id: string, @Req() req: any) {
-    const userId = req.user?.userId || req.user?.id || 'system';
+    const userId = req.user?.id || req.user?.userId;
     const userRoles = req.user?.roles || [];
     return this.attachmentService.deleteAttachment(id, userId, userRoles);
   }
