@@ -183,7 +183,13 @@ export default function AttachmentManager({
           </Upload.Dragger>
         </div>
       ) : (
-        <div className="flex flex-col gap-2 max-h-80 overflow-y-auto pr-1">
+        <div 
+          className="flex flex-col gap-2 max-h-[360px] overflow-y-auto pr-1.5 scrollbar-thin"
+          style={{
+            scrollbarWidth: 'thin',
+            scrollbarColor: '#cbd5e1 #f1f5f9',
+          }}
+        >
           {attachments.map((item) => {
             const isDeleting = deletingId === item.id;
             return (
