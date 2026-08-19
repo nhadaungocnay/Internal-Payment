@@ -28,6 +28,7 @@ import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogD
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import { DeleteOutlined, PlusOutlined, ClockCircleOutlined, UserOutlined, NotificationOutlined, EditOutlined } from '@ant-design/icons';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
+import { AttachmentManager } from '@/components/shared/AttachmentManager';
 import { CommentBox } from '@/components/shared/CommentBox';
 
 export default function RequestDetailPage() {
@@ -624,6 +625,9 @@ export default function RequestDetailPage() {
             <>
               <div className="mt-4">
                 <WatcherWidget transactionId={transactionNodeId} />
+              </div>
+              <div className="mt-4">
+                <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} />
               </div>
               <div className="mt-4">
                 <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} />
