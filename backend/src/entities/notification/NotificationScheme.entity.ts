@@ -19,6 +19,9 @@ export class NotificationScheme {
   @Column({ type: 'text', nullable: true })
   Description: string;
 
+  @Column({ type: 'boolean', default: false })
+  IsDefault: boolean;
+
   @OneToMany(() => NotificationRule, (rule) => rule.Scheme, { cascade: true })
   Rules: NotificationRule[];
 

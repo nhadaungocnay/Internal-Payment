@@ -322,6 +322,22 @@ export class PaymentService {
         }
         const fromReserved = Number(item.AmountFromReserved || 0);
         const fromAvailable = Number(item.AmountFromAvailable || 0);
+        const reqTotal = Number(req.TotalAmount || 0);
+        const reqPaid = Number(req.TotalAmountPaid || 0);
+        const reqRemaining = req.TotalAmountRemaining !== undefined && req.TotalAmountRemaining !== null
+          ? Number(req.TotalAmountRemaining)
+          : Math.max(0, reqTotal - reqPaid);
+
+        if (fromReserved < 0 || fromAvailable < 0) {
+          throw new BadRequestException('Số tiền thanh toán từ nguồn ngân sách không được âm');
+        }
+
+        if (fromReserved > reqRemaining && reqRemaining > 0) {
+          throw new BadRequestException(
+            `Số tiền thanh toán từ nguồn Reserved (${fromReserved.toLocaleString()} VNĐ) vượt quá số dư còn lại của Tờ trình (${reqRemaining.toLocaleString()} VNĐ)`,
+          );
+        }
+
         links.push(
           manager.create(PaymentRequest, {
             PaymentID: payment.id,

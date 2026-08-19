@@ -75,7 +75,9 @@ export class NotificationListenerService {
 
       if (!schemeId) {
         // Fallback to default scheme
-        const defaultScheme = await this.schemeRepo.findOne({ where: { id: 'e0000000-0000-0000-0000-000000000001' } });
+        const defaultScheme = await this.schemeRepo.findOne({
+          where: [{ IsDefault: true }, { id: 'e0000000-0000-0000-0000-000000000001' }],
+        });
         schemeId = defaultScheme?.id;
       }
 

@@ -1415,6 +1415,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           id: defaultSchemeId,
           SchemeName: 'Bộ quy tắc thông báo chuẩn',
           Description: 'Quy tắc thông báo mặc định cho toàn bộ phân hệ giao dịch.',
+          IsDefault: true,
         });
         await manager.save(NotificationScheme, defaultScheme);
         this.logger.log('Seeded default NotificationScheme');
