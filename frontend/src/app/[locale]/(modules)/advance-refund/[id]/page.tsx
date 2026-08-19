@@ -15,6 +15,8 @@ import api from '@/lib/axios';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
+import { CollapsibleCard } from '@/components/shared/CollapsibleCard';
+import { FileTextOutlined, InfoCircleOutlined, MessageOutlined, PaperClipOutlined } from '@ant-design/icons';
 import { AttachmentManager } from '@/components/shared/AttachmentManager';
 import { CommentBox } from '@/components/shared/CommentBox';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
@@ -204,7 +206,11 @@ export default function AdvanceRefundDetailPage() {
       <Row gutter={24}>
         <Col span={16}>
           <Form layout="vertical" disabled={true}>
-            <Card title="Thông tin chung" className="mb-6 shadow-sm">
+            <CollapsibleCard 
+              title="Thông tin chung" 
+              icon={<FileTextOutlined />}
+              className="mb-6"
+            >
               <Row gutter={16}>
                 <Col span={24}>
                   <Form.Item label="Tiêu đề / Lý do">
@@ -266,11 +272,25 @@ export default function AdvanceRefundDetailPage() {
                   </div>
                 )}
               </div>
-            </Card>
+            </CollapsibleCard>
 
-            <Card title="Lý do thu hồi" className="shadow-sm">
+            <CollapsibleCard 
+              title="Lý do thu hồi" 
+              icon={<InfoCircleOutlined />}
+              className="mb-6"
+            >
               <p className="text-gray-700 whitespace-pre-wrap">{refund?.Reason || 'Không có lý do'}</p>
-            </Card>
+            </CollapsibleCard>
+
+            {transactionNodeId && (
+              <CollapsibleCard 
+                title="Bình luận & Thảo luận" 
+                icon={<MessageOutlined />}
+                className="mb-6"
+              >
+                <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} />
+              </CollapsibleCard>
+            )}
           </Form>
         </Col>
 
@@ -288,10 +308,12 @@ export default function AdvanceRefundDetailPage() {
                 <WatcherWidget transactionId={transactionNodeId} />
               </div>
               <div className="mt-4">
-                <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} />
-              </div>
-              <div className="mt-4">
-                <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} />
+                <CollapsibleCard 
+                  title="Tệp đính kèm" 
+                  icon={<PaperClipOutlined />}
+                >
+                  <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} />
+                </CollapsibleCard>
               </div>
             </>
           )}
