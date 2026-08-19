@@ -28,6 +28,7 @@ import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogD
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import { DeleteOutlined, PlusOutlined, ClockCircleOutlined, UserOutlined, NotificationOutlined, EditOutlined } from '@ant-design/icons';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
+import { CommentBox } from '@/components/shared/CommentBox';
 
 export default function RequestDetailPage() {
   const { Option } = Select;
@@ -620,9 +621,14 @@ export default function RequestDetailPage() {
             isFinal={request?.IsFinal || request?.StatusPropertiesJSON?.stopTimer}
           />
           {transactionNodeId && (
-            <div className="mt-4">
-              <WatcherWidget transactionId={transactionNodeId} />
-            </div>
+            <>
+              <div className="mt-4">
+                <WatcherWidget transactionId={transactionNodeId} />
+              </div>
+              <div className="mt-4">
+                <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} />
+              </div>
+            </>
           )}
         </Col>
       </Row>
