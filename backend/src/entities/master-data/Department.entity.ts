@@ -12,7 +12,7 @@ export class Department extends BaseEntity {
   @Column({ default: true })
   Active: boolean;
 
-  @Column({ nullable: true })
+  @Column({ name: 'ParentDepartmentID', type: 'uuid', nullable: true })
   ParentDepartmentID: string;
 
   @ManyToOne(() => Department, { createForeignKeyConstraints: false })

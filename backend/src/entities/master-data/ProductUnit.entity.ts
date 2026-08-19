@@ -5,14 +5,14 @@ import { Unit } from './Unit.entity';
 
 @Entity('ProductUnit')
 export class ProductUnit extends BaseEntity {
-  @Column()
+  @Column({ name: 'ProductID', type: 'uuid' })
   ProductID: string;
 
   @ManyToOne(() => Product)
   @JoinColumn({ name: 'ProductID' })
   Product: Product;
 
-  @Column()
+  @Column({ name: 'UnitID', type: 'uuid' })
   UnitID: string;
 
   @ManyToOne(() => Unit)
