@@ -17,6 +17,8 @@ import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
+import { AttachmentManager } from '@/components/shared/AttachmentManager';
+import { CommentBox } from '@/components/shared/CommentBox';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import { HistoryOutlined } from '@ant-design/icons';
 
@@ -216,7 +218,15 @@ export default function ViewBudgetChangePage() {
         </Col>
         <Col span={8}>
           {transactionNodeId && (
-            <TransactionProgressCard transactionNode={txNode} status={statusName} />
+            <>
+              <TransactionProgressCard transactionNode={txNode} status={statusName} />
+              <div className="mt-4">
+                <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} />
+              </div>
+              <div className="mt-4">
+                <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} />
+              </div>
+            </>
           )}
         </Col>
       </Row>

@@ -18,6 +18,8 @@ import api from '@/lib/axios';
 import { PlusOutlined } from '@ant-design/icons';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
+import { AttachmentManager } from '@/components/shared/AttachmentManager';
+import { CommentBox } from '@/components/shared/CommentBox';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import ChildPaymentModal from './ChildPaymentModal';
 
@@ -355,9 +357,17 @@ export default function PaymentMasterDetailPage() {
             isFinal={profile?.IsFinal}
           />
           {transactionNodeId && (
-            <div className="mt-4">
-              <WatcherWidget transactionId={transactionNodeId} />
-            </div>
+            <>
+              <div className="mt-4">
+                <WatcherWidget transactionId={transactionNodeId} />
+              </div>
+              <div className="mt-4">
+                <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} />
+              </div>
+              <div className="mt-4">
+                <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} />
+              </div>
+            </>
           )}
         </Col>
       </Row>

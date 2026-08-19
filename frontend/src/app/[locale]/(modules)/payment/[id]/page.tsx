@@ -18,6 +18,8 @@ import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal
 import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
+import { AttachmentManager } from '@/components/shared/AttachmentManager';
+import { CommentBox } from '@/components/shared/CommentBox';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 
 export default function PaymentDetailPage() {
@@ -309,9 +311,17 @@ export default function PaymentDetailPage() {
             isFinal={payment?.IsFinal || payment?.StatusPropertiesJSON?.stopTimer}
           />
           {transactionNodeId && (
-            <div className="mt-4">
-              <WatcherWidget transactionId={transactionNodeId} />
-            </div>
+            <>
+              <div className="mt-4">
+                <WatcherWidget transactionId={transactionNodeId} />
+              </div>
+              <div className="mt-4">
+                <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} />
+              </div>
+              <div className="mt-4">
+                <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} />
+              </div>
+            </>
           )}
         </Col>
       </Row>

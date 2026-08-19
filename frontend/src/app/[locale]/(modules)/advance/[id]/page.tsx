@@ -18,6 +18,8 @@ import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogD
 import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
+import { AttachmentManager } from '@/components/shared/AttachmentManager';
+import { CommentBox } from '@/components/shared/CommentBox';
 import { numberToWords } from '@/utils/numberToWords';
 import dayjs from 'dayjs';
 
@@ -445,9 +447,17 @@ export default function AdvanceDetailPage() {
             employees={employees}
           />
           {transactionNodeId && (
-            <div className="mt-4">
-              <WatcherWidget transactionId={transactionNodeId} />
-            </div>
+            <>
+              <div className="mt-4">
+                <WatcherWidget transactionId={transactionNodeId} />
+              </div>
+              <div className="mt-4">
+                <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} />
+              </div>
+              <div className="mt-4">
+                <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} />
+              </div>
+            </>
           )}
         </Col>
       </Row>
