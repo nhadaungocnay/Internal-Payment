@@ -14,6 +14,8 @@ import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/axios';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
+import { CollapsibleCard } from '@/components/shared/CollapsibleCard';
+import { FileTextOutlined, AppstoreOutlined, MessageOutlined, PaperClipOutlined } from '@ant-design/icons';
 import { AttachmentManager } from '@/components/shared/AttachmentManager';
 import { CommentBox } from '@/components/shared/CommentBox';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
@@ -190,7 +192,11 @@ export default function PaymentDetailPage() {
       <Row gutter={24}>
         <Col span={16}>
           <Form form={form} layout="vertical" disabled={true}>
-            <Card title="Thông tin chung" className="mb-6 shadow-sm">
+            <CollapsibleCard 
+              title="Thông tin chung" 
+              icon={<FileTextOutlined />}
+              className="mb-6"
+            >
               <Row gutter={16}>
                 <Col span={24}>
                   <Form.Item name="Title" label="Tiêu đề / Lý do">
@@ -253,9 +259,14 @@ export default function PaymentDetailPage() {
                   </div>
                 )}
               </div>
-            </Card>
+            </CollapsibleCard>
 
-            <Card title="Chi tiết khoản mục chi phí" className="shadow-sm">
+            <CollapsibleCard 
+              title="Chi tiết khoản mục chi phí" 
+              icon={<AppstoreOutlined />}
+              badgeCount={payment?.Details?.length || 0}
+              className="mb-6"
+            >
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
@@ -287,7 +298,17 @@ export default function PaymentDetailPage() {
                   </tbody>
                 </table>
               </div>
-            </Card>
+            </CollapsibleCard>
+
+            {transactionNodeId && (
+              <CollapsibleCard 
+                title="Bình luận & Thảo luận" 
+                icon={<MessageOutlined />}
+                className="mb-6"
+              >
+                <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} />
+              </CollapsibleCard>
+            )}
           </Form>
         </Col>
 
@@ -305,10 +326,12 @@ export default function PaymentDetailPage() {
                 <WatcherWidget transactionId={transactionNodeId} />
               </div>
               <div className="mt-4">
-                <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} />
-              </div>
-              <div className="mt-4">
-                <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} />
+                <CollapsibleCard 
+                  title="Tệp đính kèm" 
+                  icon={<PaperClipOutlined />}
+                >
+                  <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} />
+                </CollapsibleCard>
               </div>
             </>
           )}

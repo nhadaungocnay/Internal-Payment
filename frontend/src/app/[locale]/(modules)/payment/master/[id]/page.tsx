@@ -15,8 +15,9 @@ import message from 'antd/es/message';
 import { useRouter, useParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import api from '@/lib/axios';
-import { PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined, FileTextOutlined, AppstoreOutlined, MessageOutlined, PaperClipOutlined } from '@ant-design/icons';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
+import { CollapsibleCard } from '@/components/shared/CollapsibleCard';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 import { AttachmentManager } from '@/components/shared/AttachmentManager';
 import { CommentBox } from '@/components/shared/CommentBox';
@@ -276,7 +277,11 @@ export default function PaymentMasterDetailPage() {
           </Card>
 
           {/* Card 2: General Form Info */}
-          <Card title="Thông tin Hợp đồng" className="mb-6 shadow-sm">
+          <CollapsibleCard 
+            title="Thông tin Hợp đồng" 
+            icon={<FileTextOutlined />}
+            className="mb-6"
+          >
             <Form form={form} layout="vertical" disabled={true}>
               <Row gutter={16}>
                 <Col span={24}>
@@ -284,26 +289,7 @@ export default function PaymentMasterDetailPage() {
                     <Input />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
-                  <Form.Item label="Cây phê duyệt">
-                    <Input
-                      value={profile?.TransactionNode?.ApprovalTree?.TreeName || 'N/A'}
-                      disabled
-                    />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item label="Nguồn ngân sách">
-                    <Input
-                      value={
-                        profile?.BudgetPeriod?.BudgetPeriodName ||
-                        profile?.BudgetPeriod?.Budget?.BudgetName ||
-                        'N/A'
-                      }
-                      disabled
-                    />
-                  </Form.Item>
-                </Col>
+
                 <Col span={12}>
                   <Form.Item label="Người đề nghị">
                     <Input
@@ -320,14 +306,39 @@ export default function PaymentMasterDetailPage() {
                     />
                   </Form.Item>
                 </Col>
+
+                <Col span={12}>
+                  <Form.Item label="Cây phê duyệt">
+                    <Input
+                      value={
+                        profile?.TransactionNode?.ApprovalTree?.TreeName ||
+                        'N/A'
+                      }
+                      disabled
+                    />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item label="Loại chứng từ">
+                    <Input
+                      value={
+                        profile?.TransactionNode?.TransactionType
+                          ?.TransactionTypeName || 'Hồ sơ thanh toán (Master)'
+                      }
+                      disabled
+                    />
+                  </Form.Item>
+                </Col>
               </Row>
             </Form>
-          </Card>
+          </CollapsibleCard>
 
           {/* Card 3: Child Payments Table */}
-          <Card
+          <CollapsibleCard
             title="Danh sách các đợt thanh toán (Child)"
-            className="shadow-sm"
+            icon={<AppstoreOutlined />}
+            badgeCount={profile?.PaymentProfile?.Payments?.length || 0}
+            className="mb-6"
             extra={
               <Button
                 type="primary"
@@ -344,7 +355,17 @@ export default function PaymentMasterDetailPage() {
               rowKey="id"
               pagination={{ pageSize: 5 }}
             />
-          </Card>
+          </CollapsibleCard>
+
+          {transactionNodeId && (
+            <CollapsibleCard 
+              title="Bình luận & Thảo luận" 
+              icon={<MessageOutlined />}
+              className="mb-6"
+            >
+              <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} />
+            </CollapsibleCard>
+          )}
         </Col>
 
         {/* Right Column (8) */}
@@ -362,10 +383,12 @@ export default function PaymentMasterDetailPage() {
                 <WatcherWidget transactionId={transactionNodeId} />
               </div>
               <div className="mt-4">
-                <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} />
-              </div>
-              <div className="mt-4">
-                <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} />
+                <CollapsibleCard 
+                  title="Tệp đính kèm" 
+                  icon={<PaperClipOutlined />}
+                >
+                  <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} />
+                </CollapsibleCard>
               </div>
             </>
           )}
