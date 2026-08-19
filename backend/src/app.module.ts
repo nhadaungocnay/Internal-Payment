@@ -105,6 +105,7 @@ import { AccountingCategoryApprover } from './entities/advance/AccountingCategor
 import { AdvanceModule } from './modules/advance/advance.module';
 import { PaymentModule } from './modules/payment/payment.module';
 import { RolesModule } from './roles/roles.module';
+import { MenusModule } from './menus/menus.module';
 import { CommentModule } from './modules/comment/comment.module';
 import { AttachmentModule } from './modules/attachment/attachment.module';
 import { WorkspaceModule } from './modules/workspace/workspace.module';
