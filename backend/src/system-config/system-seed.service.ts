@@ -926,6 +926,27 @@ export class SystemSeedService implements OnApplicationBootstrap {
           type: 'json',
           description: 'Filter config for Advance list page',
         },
+        {
+          id: 'e0000000-0000-0000-0000-000000000008',
+          key: 'ATTACHMENT_MAX_SIZE_MB',
+          value: '10',
+          type: 'number',
+          description: 'Maximum attachment file size in MB',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000009',
+          key: 'ATTACHMENT_ALLOWED_EXTS',
+          value: 'PDF,DOCX,XLSX,PNG,JPG,JPEG,XML',
+          type: 'string',
+          description: 'Comma-separated allowed attachment extensions',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000010',
+          key: 'ATTACHMENT_MAX_FILES_PER_REF',
+          value: '20',
+          type: 'number',
+          description: 'Maximum number of attachment files per transaction',
+        },
       ];
 
       for (const conf of configs) {

@@ -107,6 +107,7 @@ import { PaymentModule } from './modules/payment/payment.module';
 import { RolesModule } from './roles/roles.module';
 import { MenusModule } from './menus/menus.module';
 import { CommentModule } from './modules/comment/comment.module';
+import { AttachmentModule } from './modules/attachment/attachment.module';
 
 @Module({
   imports: [
@@ -381,6 +382,7 @@ import { CommentModule } from './modules/comment/comment.module';
     MenusModule,
     TranslationModule,
     CommentModule,
+    AttachmentModule,
   ],
   controllers: [AppController],
   providers: [

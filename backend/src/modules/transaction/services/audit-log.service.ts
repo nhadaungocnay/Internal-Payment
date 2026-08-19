@@ -145,4 +145,40 @@ export class AuditLogService {
       await this.manager.save(TransactionAuditLog, auditLog);
     }
   }
+
+  async logAction(
+    transactionId: string,
+    actionByUserId: string | null,
+    actionType: string,
+    changes: any[],
+    entityType: string = 'Attachment',
+  ) {
+    let actionByName = 'Unknown';
+    if (actionByUserId) {
+      try {
+        const result = await this.manager
+          .createQueryBuilder(User, 'u')
+          .leftJoin(Employee, 'e', 'e.id = u.EmployeeID')
+          .where('u.id = :id', { id: actionByUserId })
+          .select('e.EmployeeName', 'EmployeeName')
+          .getRawOne<{ EmployeeName: string }>();
+        if (result?.EmployeeName) {
+          actionByName = result.EmployeeName;
+        }
+      } catch (e) {
+        // ignore error
+      }
+    }
+
+    const auditLog = this.manager.create(TransactionAuditLog, {
+      TransactionID: transactionId,
+      EntityType: entityType,
+      ActionType: actionType,
+      ActionByID: actionByUserId || undefined,
+      ActionByName: actionByName,
+      ChangesJSON: JSON.stringify(changes),
+    });
+
+    return this.manager.save(TransactionAuditLog, auditLog);
+  }
 }
