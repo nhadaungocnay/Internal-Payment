@@ -664,7 +664,7 @@ export default function RequestDetailPage() {
           />
           {transactionNodeId && (
             <>
-              <div className="mt-6">
+              <div className="mt-4">
                 <CollapsibleCard 
                   title="Người theo dõi" 
                   icon={<EyeOutlined />}
