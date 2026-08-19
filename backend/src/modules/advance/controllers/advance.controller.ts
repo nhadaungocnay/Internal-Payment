@@ -20,7 +20,7 @@ export class AdvanceController {
 
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @Post('advances')
+  @Post()
   async createAdvance(@Body() payload: any, @Req() req: any) {
     const userId = req.user?.id || 'system';
     return this.advanceService.create(payload, userId);
@@ -28,7 +28,7 @@ export class AdvanceController {
 
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @Post('advances/:id/submit')
+  @Post(':id/submit')
   async submitAdvance(
     @Param('id') id: string,
     @Body() payload: any,
@@ -38,38 +38,26 @@ export class AdvanceController {
     return this.advanceService.submit(id, userId, payload);
   }
 
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @Post('advances/:id/refund')
-  async refundAdvance(
-    @Param('id') id: string,
-    @Body() payload: any,
-    @Req() req: any,
-  ) {
-    const userId = req.user?.id || 'system';
-    return this.advanceService.refund(id, payload, userId);
-  }
-
-  @Get('advances')
+  @Get()
   async findAllAdvances(@Query() query: any) {
     return this.advanceService.findAll(query);
   }
 
-  @Get('advances/my-debt')
+  @Get('my-debt')
   async getMyDebt(@Req() req: any, @Query('employeeId') employeeId?: string) {
     const targetId =
       employeeId || req.user?.employeeId || req.user?.id || 'system';
     return this.advanceService.getDebtByEmployee(targetId);
   }
 
-  @Get('advances/:id')
+  @Get(':id')
   async findOneAdvance(@Param('id') id: string) {
     return this.advanceService.findOne(id);
   }
 
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @Put('advances/:id')
+  @Put(':id')
   async updateAdvance(
     @Param('id') id: string,
     @Body() payload: any,

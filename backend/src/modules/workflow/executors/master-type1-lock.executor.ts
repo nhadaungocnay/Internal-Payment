@@ -1,4 +1,8 @@
-import { Injectable, ConflictException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  ConflictException,
+  BadRequestException,
+} from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Payment } from '../../../entities/payment/Payment.entity';
@@ -15,17 +19,14 @@ export class MasterType1LockExecutor implements WorkflowElementExecutor {
     txn: Transaction,
     payload: any,
   ): Promise<void> {
-    const isSqlite =
-      (manager.connection.options.type as any) === 'sqlite' ||
-      manager.connection.options.type === 'better-sqlite3';
-
-    if (!isSqlite) {
-      try {
-        await manager.query("SET lock_timeout = '2s'");
-      } catch (e) {
-        // ignore if not supported
-      }
+    const dbType = manager.connection.options.type as string;
+    if (dbType === 'postgres') {
+      await manager.query("SET lock_timeout = '2s'");
+    } else if (dbType === 'mysql' || dbType === 'mariadb') {
+      await manager.query('SET innodb_lock_wait_timeout = 2');
     }
+    // MSSQL & SQLite: ignore (use connection-string default)
+    const isSqlite = dbType === 'better-sqlite3' || dbType === 'sqlite';
 
     const payment = await manager.findOne(Payment, {
       where: { TransactionNodeID: txn.id },
@@ -33,17 +34,24 @@ export class MasterType1LockExecutor implements WorkflowElementExecutor {
     });
 
     if (!payment) {
-      throw new BadRequestException('Payment/Profile not found for transaction');
+      throw new BadRequestException(
+        'Payment/Profile not found for transaction',
+      );
     }
 
-    let periodId: string | undefined = payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
+    let periodId: string | undefined =
+      payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
     if (!periodId && payment.RequestID) {
-      const req = await manager.findOne(Request, { where: { id: payment.RequestID } });
+      const req = await manager.findOne(Request, {
+        where: { id: payment.RequestID },
+      });
       periodId = req?.BudgetPeriodID;
     }
 
     if (!periodId) {
-      throw new BadRequestException('BudgetPeriod not found for Master Profile');
+      throw new BadRequestException(
+        'BudgetPeriod not found for Master Profile',
+      );
     }
 
     try {
@@ -57,7 +65,10 @@ export class MasterType1LockExecutor implements WorkflowElementExecutor {
       }
 
       const totalAmount = Number(payment.TotalAmount);
-      const reservedToConsume = Math.min(Number(bp.ReservedAmount), totalAmount);
+      const reservedToConsume = Math.min(
+        Number(bp.ReservedAmount),
+        totalAmount,
+      );
 
       bp.ReservedAmount = Number(bp.ReservedAmount) - reservedToConsume;
       if (bp.ReservedAmount < 0) bp.ReservedAmount = 0;

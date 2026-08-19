@@ -4,8 +4,8 @@ import { Payment } from './Payment.entity';
 import { Request } from '../request/Request.entity';
 import { Advance } from '../advance/Advance.entity';
 
-@Entity('PaymentRequests')
-export class PaymentRequests extends BaseEntity {
+@Entity('PaymentRequest')
+export class PaymentRequest extends BaseEntity {
   @Column({ name: 'PaymentID', type: 'uuid' })
   PaymentID: string;
 
@@ -19,13 +19,6 @@ export class PaymentRequests extends BaseEntity {
   @ManyToOne(() => Request, { nullable: true })
   @JoinColumn({ name: 'RequestID', referencedColumnName: 'id' })
   Request: Request;
-
-  @Column({ name: 'AdvanceID', type: 'uuid', nullable: true })
-  AdvanceID: string;
-
-  @ManyToOne(() => Advance, { nullable: true })
-  @JoinColumn({ name: 'AdvanceID', referencedColumnName: 'id' })
-  Advance: Advance;
 
   @Column({
     name: 'AmountFromReserved',

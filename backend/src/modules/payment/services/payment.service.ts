@@ -13,7 +13,7 @@ import {
 } from '../../../entities/payment/Payment.entity';
 import { PaymentDetail } from '../../../entities/payment/PaymentDetail.entity';
 import { PaymentProfile } from '../../../entities/payment/PaymentProfile.entity';
-import { PaymentRequests } from '../../../entities/payment/PaymentRequests.entity';
+import { PaymentRequest } from '../../../entities/payment/PaymentRequest.entity';
 import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.entity';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
 import { TransactionWatcher } from '../../../entities/transaction/TransactionWatcher.entity';
@@ -22,7 +22,9 @@ import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
+import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
+import { UpdatePaymentDto } from '../dto/update-payment.dto';
 
 @Injectable()
 export class PaymentService {
@@ -153,7 +155,7 @@ export class PaymentService {
         await manager.save(PaymentDetail, d);
       }
 
-      // 6. Persist junction links (Payment_Requests) for multi-request / advance flows
+      // 6. Persist junction links (PaymentRequest) for multi-request / advance flows
       await this.saveLinks(manager, savedPayment, payload, totalAmount);
 
       // 7. Audit log
@@ -189,14 +191,111 @@ export class PaymentService {
     });
   }
 
+  async update(id: string, payload: UpdatePaymentDto, user: any) {
+    const userId = user?.id || user?.userId || 'system';
+
+    return this.dataSource.transaction(async (manager) => {
+      // Find the payment
+      const pmt = await manager.findOne(PaymentEntity, {
+        where: { id },
+        relations: { TransactionNode: { WorkflowStatusNode: { Status: { Category: true } } } },
+      });
+      if (!pmt) throw new NotFoundException(`Payment ${id} không tồn tại`);
+
+      // Check edit permissions (usually DRAFT or REJECTED)
+      const txNode: any = pmt.TransactionNode;
+      const categoryCode = txNode?.WorkflowStatusNode?.Status?.Category?.Code;
+      if (categoryCode !== 'DRAFT' && categoryCode !== 'REJECTED') {
+        const editable = txNode?.WorkflowStatusNode?.Status?.PropertiesJSON?.editable;
+        if (editable !== true && editable !== 'true') {
+           throw new ForbiddenException('Phiếu thanh toán không ở trạng thái cho phép chỉnh sửa');
+        }
+      }
+
+      let totalAmount = Number(pmt.TotalAmount);
+
+      // Update details if provided
+      if (payload.Details && payload.Details.length > 0) {
+        totalAmount = 0;
+        await manager.delete(PaymentDetail, { PaymentID: pmt.id });
+
+        for (const d of payload.Details) {
+          const empAmt = Number(d.EmployeeAmount) || 0;
+          const accAmt = d.AccountantAmount !== undefined ? Number(d.AccountantAmount) || empAmt : empAmt;
+          if (empAmt <= 0) {
+            throw new BadRequestException('Chi tiết thanh toán phải có số tiền lớn hơn 0');
+          }
+          totalAmount += empAmt;
+          await manager.save(PaymentDetail, manager.create(PaymentDetail, {
+            PaymentID: pmt.id,
+            ExpenseID: d.ExpenseID ? d.ExpenseID : undefined,
+            Description: d.Description ? d.Description : undefined,
+            EmployeeAmount: empAmt,
+            AccountantAmount: accAmt,
+          }));
+        }
+        pmt.TotalAmount = totalAmount;
+        pmt.AccountantTotalAmount = totalAmount;
+      }
+
+      // Update PaymentRequest if Requests or Advances provided
+      if (payload.Requests || payload.Advances) {
+         await manager.delete(PaymentRequest, { PaymentID: pmt.id });
+         const dummyPayload = {
+           PaymentType: payload.PaymentType || pmt.PaymentType,
+           Requests: payload.Requests || [],
+           Advances: payload.Advances || []
+         } as CreatePaymentDto;
+         await this.saveLinks(manager, pmt, dummyPayload, totalAmount);
+      }
+
+      // Update base fields
+      if (payload.Title !== undefined) pmt.Title = payload.Title;
+      if (payload.AccountantID !== undefined) pmt.AccountantID = (payload.AccountantID ? sanitizeUuid(payload.AccountantID) : null) as any;
+      if (payload.RequesterID !== undefined) pmt.RequesterID = (payload.RequesterID ? sanitizeUuid(payload.RequesterID) : null) as any;
+      if (payload.BudgetPeriodID !== undefined) pmt.BudgetPeriodID = (payload.BudgetPeriodID ? sanitizeUuid(payload.BudgetPeriodID) : null) as any;
+      if (payload.PaymentType !== undefined) pmt.PaymentType = payload.PaymentType;
+
+      // Re-save Payment
+      const savedPmt = await manager.save(PaymentEntity, pmt);
+      
+      // Update Title in TransactionNode
+      if (payload.Title !== undefined) {
+         await manager.update('Transaction', { id: txNode.id }, { Title: payload.Title });
+      }
+
+      // Audit Log
+      try {
+        await this.auditLogService.compareAndLog(
+          txNode.id,
+          userId,
+          null,
+          savedPmt,
+          {
+            entityType: 'Payment',
+            fieldLabels: {
+              Title: 'Tiêu đề / Lý do',
+              TotalAmount: 'Tổng tiền',
+            },
+          },
+          [{ field: 'Hành động', oldValue: null, newValue: 'Cập nhật Phiếu thanh toán' }]
+        );
+      } catch (e) {
+        this.logger.warn(`AuditLog compareAndLog failed: ${(e as Error).message}`);
+      }
+
+      return savedPmt;
+    });
+  }
+
   /**
-   * Persists Payment_Requests junction rows so the budget rollback logic knows
-   * exactly which Request/Advance funded which slice (Reserved vs Available).
+   * Persists PaymentRequest junction rows so the budget rollback logic knows
+   * exactly which Request funded which slice (Reserved vs Available).
    *
    * The amount split is taken from the client (Requests[].AmountFromReserved /
    * AmountFromAvailable), NOT fabricated server-side: only the payer knows which
    * Request the money actually came from, and the budget rollback must refund the
-   * correct bucket. Throws on a missing Request/Advance instead of silently
+   * correct bucket. Throws on a missing Request instead of silently
    * dropping the link, so budget traceability can never be silently broken.
    */
   private async saveLinks(
@@ -205,7 +304,7 @@ export class PaymentService {
     payload: CreatePaymentDto,
     totalAmount: number,
   ): Promise<void> {
-    const links: PaymentRequests[] = [];
+    const links: PaymentRequest[] = [];
 
     if (
       payload.PaymentType === PaymentType.ONE_OFF_PURCHASE &&
@@ -224,7 +323,7 @@ export class PaymentService {
         const fromReserved = Number(item.AmountFromReserved || 0);
         const fromAvailable = Number(item.AmountFromAvailable || 0);
         links.push(
-          manager.create(PaymentRequests, {
+          manager.create(PaymentRequest, {
             PaymentID: payment.id,
             RequestID: req.id,
             AmountFromReserved: fromReserved,
@@ -252,7 +351,7 @@ export class PaymentService {
         // not a department Available slice. Recorded as Reserved==0 so rollback does
         // not refund the wrong pool; the AdvancedAmount release is handled separately.
         links.push(
-          manager.create(PaymentRequests, {
+          manager.create(PaymentRequest, {
             PaymentID: payment.id,
             AdvanceID: adv.id,
             AmountFromReserved: 0,
@@ -263,7 +362,7 @@ export class PaymentService {
     }
 
     for (const link of links) {
-      await manager.save(PaymentRequests, link);
+      await manager.save(PaymentRequest, link);
     }
   }
 
@@ -289,6 +388,10 @@ export class PaymentService {
 
     if (query.PaymentType) {
       qb.andWhere('pmt.PaymentType = :pt', { pt: query.PaymentType });
+    }
+
+    if (query.filters) {
+      applyDynamicFilters(qb, query.filters, 'pmt');
     }
 
     const page = query.page ? parseInt(query.page, 10) : 1;
@@ -370,46 +473,6 @@ export class PaymentService {
     );
   }
 
-  async update(id: string, payload: any, userId: string) {
-    return this.dataSource.transaction(async (manager) => {
-      const pmt = await manager.findOne(PaymentEntity, {
-        where: { id },
-        relations: { TransactionNode: true },
-      });
-      if (!pmt) throw new NotFoundException(`Payment ${id} not found`);
-
-      if (pmt.TransactionNode?.WorkflowID && pmt.TransactionNode?.StatusID) {
-        const wfs = await manager.findOne(WorkflowStatus, {
-          where: { id: pmt.TransactionNode.StatusID },
-        });
-        const editable = wfs?.PropertiesJSON?.editable;
-        if (editable !== true && editable !== 'true') {
-          throw new BadRequestException('Phiếu thanh toán không ở trạng thái cho phép chỉnh sửa');
-        }
-      }
-
-      const oldCopy = { ...pmt };
-      
-      if (payload.Title !== undefined) pmt.Title = payload.Title;
-      
-      const savedPmt = await manager.save(PaymentEntity, pmt);
-
-      await this.auditLogService.compareAndLog(
-        pmt.TransactionNodeID,
-        userId,
-        oldCopy,
-        pmt,
-        {
-          entityType: 'Payment',
-          fieldLabels: {
-            Title: 'Tiêu đề / Lý do',
-          },
-        }
-      );
-      
-      return savedPmt;
-    });
-  }
 
   async submit(id: string, user: any, payload: any = {}) {
     return this.dataSource.transaction(async (manager) => {

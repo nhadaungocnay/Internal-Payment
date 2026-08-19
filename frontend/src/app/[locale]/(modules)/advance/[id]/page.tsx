@@ -92,7 +92,7 @@ export default function AdvanceDetailPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const dataRes = await api.get(`/v1/advance/advances/${id}`);
+      const dataRes = await api.get(`/v1/advance/${id}`);
       const advData = dataRes.data;
       setAdvance(advData);
       
@@ -120,7 +120,7 @@ export default function AdvanceDetailPage() {
     try {
       const values = await form.validateFields();
       setActionLoading(true);
-      await api.put(`/v1/advance/advances/${id}`, values);
+      await api.put(`/v1/advance/${id}`, values);
       message.success('Đã lưu thay đổi Tạm ứng');
       setIsEditing(false);
       fetchData();
@@ -146,7 +146,7 @@ export default function AdvanceDetailPage() {
   const handleRefundSubmit = async (values: any) => {
     setRefundLoading(true);
     try {
-      await api.post(`/v1/advance/advances/${id}/refund`, values);
+      await api.post(`/v1/advance/${id}/refund`, values);
       message.success('Thu hồi tạm ứng thành công');
       setIsRefundModalOpen(false);
       refundForm.resetFields();
@@ -162,8 +162,8 @@ export default function AdvanceDetailPage() {
   const handleTransition = async (transitionId: string) => {
     setActionLoading(true);
     try {
-      await api.post(`/v1/advance/advances/${id}/submit`, { transitionId, comment: 'Đã xử lý' });
-      message.success('Thực hiện hành động thành công');
+      await api.post(`/v1/advance/${id}/submit`, { transitionId, comment: 'Đã xử lý' });
+      message.success('Chuyển trạng thái thành công!');
       fetchData();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {

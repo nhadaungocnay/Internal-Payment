@@ -2,7 +2,7 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Payment } from '../../../entities/payment/Payment.entity';
-import { PaymentRequests } from '../../../entities/payment/PaymentRequests.entity';
+import { PaymentRequest } from '../../../entities/payment/PaymentRequest.entity';
 import { Request } from '../../../entities/request/Request.entity';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 
@@ -21,7 +21,7 @@ export class PaymentRequestStatusUpdateExecutor implements WorkflowElementExecut
       throw new BadRequestException('Payment not found for transaction');
     }
 
-    const links = await manager.find(PaymentRequests, {
+    const links = await manager.find(PaymentRequest, {
       where: { PaymentID: payment.id },
     });
 

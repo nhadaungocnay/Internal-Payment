@@ -11,7 +11,7 @@ export default function Home() {
     if (!token) {
       router.replace('/login');
     } else {
-      router.replace('/org/department'); // Or dashboard if you have one
+      router.replace('/workspace/requester'); // Redirect to workspace default
     }
   }, [router]);
 

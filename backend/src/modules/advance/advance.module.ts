@@ -10,6 +10,7 @@ import { AccountingCategoryApprover } from '../../entities/advance/AccountingCat
 
 import { AdvanceService } from './services/advance.service';
 import { AdvanceController } from './controllers/advance.controller';
+import { AdvanceRefundController } from './controllers/advance-refund.controller';
 
 import { TransactionModule } from '../transaction/transaction.module';
 import { BudgetModule } from '../budget/budget.module';
@@ -29,7 +30,7 @@ import { WorkflowModule } from '../workflow/workflow.module';
     BudgetModule,
     WorkflowModule,
   ],
-  controllers: [AdvanceController],
+  controllers: [AdvanceController, AdvanceRefundController],
   providers: [AdvanceService],
   exports: [AdvanceService],
 })

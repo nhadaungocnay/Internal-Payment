@@ -9,7 +9,7 @@ import {
   Payment,
   PaymentType,
 } from '../../../entities/payment/Payment.entity';
-import { PaymentRequests } from '../../../entities/payment/PaymentRequests.entity';
+import { PaymentRequest } from '../../../entities/payment/PaymentRequest.entity';
 import { Request } from '../../../entities/request/Request.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { OverBudgetPolicyService } from './over-budget-policy.service';
@@ -624,7 +624,7 @@ export class BudgetReconcileService {
       payment.PaymentType === PaymentType.ONE_OFF_PURCHASE ||
       (payment.PaymentType === PaymentType.DIRECT_EXPENSE && payment.AdvanceClearingTransaction)
     ) {
-      const links = await manager.find(PaymentRequests, {
+      const links = await manager.find(PaymentRequest, {
         where: { PaymentID: paymentId },
       });
 
@@ -740,7 +740,7 @@ export class BudgetReconcileService {
         }
       }
     } else {
-      const links = await manager.find(PaymentRequests, {
+      const links = await manager.find(PaymentRequest, {
         where: { PaymentID: paymentId },
       });
 

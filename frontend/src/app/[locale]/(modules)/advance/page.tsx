@@ -14,12 +14,48 @@ import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 import { useRouter } from 'next/navigation';
 import { useSystemFormatter } from '@/hooks/useSystemFormatter';
+import DynamicFilter, { FilterFieldConfig } from '@/components/shared/DynamicFilter/DynamicFilter';
 
 export default function AdvanceListPage() {
   const router = useRouter();
   const { formatDateTime } = useSystemFormatter();
   
-  const [filterParams, setFilterParams] = useState({ search: '', page: 1, limit: 10 });
+  const [filterParams, setFilterParams] = useState({ search: '', page: 1, limit: 10, filters: '' });
+  const [advanceFilterConfig, setAdvanceFilterConfig] = useState<FilterFieldConfig[]>([]);
+
+  useEffect(() => {
+    const fetchFilterConfig = async () => {
+      try {
+        let res;
+        try {
+          res = await api.get('/v1/system-config/ADVANCE_FILTER');
+        } catch (err) {
+          const e = err as { response?: { status?: number } };
+          if (e.response?.status === 404) {
+            // Fallback for un-restarted backend
+            res = await api.get('/system-config/ADVANCE_FILTER');
+          } else {
+            throw err;
+          }
+        }
+
+        let configStr = null;
+        if (res?.data?.ConfigValue) configStr = res.data.ConfigValue;
+        else if (res?.data?.data?.ConfigValue) configStr = res.data.data.ConfigValue;
+        else if (res?.data && typeof res.data === 'string') configStr = res.data;
+        else if (res?.data?.value) configStr = res.data.value;
+
+        if (configStr) {
+          setAdvanceFilterConfig(JSON.parse(configStr));
+        } else {
+          console.error('ConfigValue not found in response:', res?.data);
+        }
+      } catch (err) {
+        console.error('Failed to load filter config', err);
+      }
+    };
+    fetchFilterConfig();
+  }, []);
 
   const qs = new URLSearchParams(
     Object.entries(filterParams || {}).reduce((acc: Record<string, string>, [key, value]) => {
@@ -29,7 +65,7 @@ export default function AdvanceListPage() {
   ).toString();
 
   const { data: res, error, isLoading: loading, mutate: fetchAdvances } = useSWR<any>(
-    `/v1/advance/advances?${qs}`,
+    `/v1/advance?${qs}`,
     fetcher
   );
 
@@ -102,6 +138,15 @@ export default function AdvanceListPage() {
       <div className="flex justify-between items-center mb-4">
         <h1 className="text-2xl font-semibold">Danh sách Tạm ứng</h1>
         <Space>
+          <DynamicFilter 
+            config={advanceFilterConfig} 
+            onChange={(filters) => {
+              setFilterParams(prev => {
+                if (prev.filters === filters) return prev;
+                return { ...prev, filters, page: 1 };
+              });
+            }}
+          />
           <Input.Search 
             placeholder="Tìm kiếm phiếu tạm ứng..." 
             onSearch={val => setFilterParams({ ...filterParams, search: val, page: 1 })} 

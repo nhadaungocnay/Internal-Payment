@@ -16,6 +16,7 @@ import { WorkflowEngineService } from '../../workflow/services/workflow-engine.s
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
+import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
 
 @Injectable()
 export class AdvanceService {
@@ -173,7 +174,13 @@ export class AdvanceService {
     }
 
     if (query.requesterId) {
-      qb.andWhere('adv.RequesterID = :requesterId', { requesterId: query.requesterId });
+      qb.andWhere('adv.RequesterID = :requesterId', {
+        requesterId: query.requesterId,
+      });
+    }
+
+    if (query.filters) {
+      applyDynamicFilters(qb, query.filters, 'adv');
     }
 
     const page = query.page ? parseInt(query.page) : 1;
@@ -194,64 +201,193 @@ export class AdvanceService {
     return { debtAmount: Number(result?.debtAmount) || 0 };
   }
 
-  async refund(id: string, payload: any, userId: string) {
+  async createRefund(payload: any, userId: string) {
     return this.dataSource.transaction(async (manager) => {
+      const {
+        TransactionTypeID,
+        AdvanceID,
+        Title,
+        Amount,
+        Method,
+        Reason,
+        RefundDate,
+        RequesterID,
+      } = payload;
+
       const adv = await manager.findOne(AdvanceEntity, {
-        where: { id: id },
-        relations: {},
+        where: { id: AdvanceID },
       });
-      if (!adv) throw new NotFoundException(`Advance ${id} not found`);
+      if (!adv) throw new NotFoundException(`Advance ${AdvanceID} not found`);
 
-      const amount = Number(payload.amount);
-      if (amount <= 0 || amount > Number(adv.RemainingClearingAmount)) {
-        throw new BadRequestException('Số tiền thu hồi không hợp lệ');
+      const amount = Number(Amount) || 0;
+      if (amount <= 0) {
+        throw new BadRequestException('Số tiền hoàn ứng phải lớn hơn 0');
       }
-
-      const refund = manager.create(AdvanceRefund, {
-        AdvanceID: adv.id,
-        Amount: amount,
-        Method: payload.method,
-        Reason: payload.reason,
-        RefundDate: new Date(),
-        CreatedByID: userId,
-      });
-      await manager.save(AdvanceRefund, refund);
-
-      adv.ClearingAmount = Number(adv.ClearingAmount) + amount;
-      adv.RemainingClearingAmount =
-        Number(adv.RemainingClearingAmount) - amount;
-      await manager.save(AdvanceEntity, adv);
-
-      if (adv.BudgetPeriodID) {
-        await this.budgetReconcileService.refundAdvanceFund(
-          manager,
-          adv.BudgetPeriodID,
-          amount,
-          adv.TransactionNodeID,
+      if (amount > Number(adv.RemainingClearingAmount)) {
+        throw new BadRequestException(
+          'Số tiền hoàn ứng không được vượt quá số tiền tạm ứng còn lại',
         );
       }
 
-      // Log transaction
+      let creatorEmployeeId = null;
+      const user = await manager.findOne('User', { where: { id: userId } });
+      if (user) {
+        creatorEmployeeId = (user as any).EmployeeID;
+      }
+
+      const txNode = await this.transactionService.createNode(
+        TransactionTypeID,
+        Title || `Hoàn tạm ứng ${adv.Title}`,
+        '',
+        manager,
+        userId,
+        { skipTargetEntity: true },
+      );
+
+      const refund = manager.create(AdvanceRefund, {
+        TransactionNodeID: txNode.id,
+        AdvanceID: sanitizeUuid(adv.id) as any,
+        Title: Title || `Hoàn tạm ứng ${adv.Title}`,
+        Amount: amount,
+        Method,
+        Reason,
+        RefundDate: RefundDate ? new Date(RefundDate) : new Date(),
+        CreatedByID: userId,
+        RequesterID: (sanitizeUuid(RequesterID) ||
+          sanitizeUuid(creatorEmployeeId) ||
+          adv.RequesterID ||
+          undefined) as any,
+      });
+      const savedRefund = await manager.save(AdvanceRefund, refund);
+
       await this.auditLogService.compareAndLog(
-        adv.TransactionNodeID,
+        txNode.id,
         userId,
         null,
-        adv,
+        savedRefund,
         {
           entityType: 'AdvanceRefund',
-          fieldLabels: {},
+          fieldLabels: {
+            Title: 'Tiêu đề / Lý do',
+            AdvanceID: 'Phiếu tạm ứng',
+            Amount: 'Số tiền hoàn ứng',
+            Method: 'Phương thức hoàn ứng',
+          },
         },
         [
           {
             field: 'Hành động',
             oldValue: null,
-            newValue: `Thu hồi tạm ứng: ${amount} (${payload.method})`,
+            newValue: 'Khởi tạo Phiếu Hoàn tạm ứng',
           },
         ],
       );
 
-      return { success: true, message: 'Thu hồi tạm ứng thành công' };
+      return savedRefund;
     });
+  }
+
+  async submitRefund(id: string, userId: string, payload: any = {}) {
+    return this.dataSource.transaction(async (manager) => {
+      const refund = await manager.findOne(AdvanceRefund, {
+        where: { id: id },
+        relations: { TransactionNode: true },
+      });
+      if (!refund) throw new NotFoundException(`AdvanceRefund ${id} not found`);
+
+      const transitionId = payload.transitionId;
+      if (!transitionId) {
+        throw new BadRequestException('Transition ID is required for submit');
+      }
+
+      await this.workflowEngineService.executeTransition(
+        refund.TransactionNodeID,
+        transitionId,
+        { comment: payload.comment },
+        { id: userId },
+      );
+
+      return {
+        success: true,
+        message: 'Trình duyệt Phiếu Hoàn tạm ứng thành công',
+      };
+    });
+  }
+
+  async findAllRefunds(query: any) {
+    const qb = this.dataSource
+      .getRepository(AdvanceRefund)
+      .createQueryBuilder('refund')
+      .leftJoinAndSelect('refund.TransactionNode', 'tx')
+      .leftJoinAndSelect('refund.Advance', 'adv')
+      .leftJoinAndSelect('refund.Requester', 'req')
+      .leftJoinAndSelect('tx.WorkflowStatusNode', 'status')
+      .leftJoinAndSelect('tx.CurrentAssignee', 'assignee')
+      .leftJoinAndSelect('tx.CurrentApprover', 'approver')
+      .leftJoinAndSelect('tx.TransactionType', 'tt')
+      .orderBy('refund.CreatedAt', 'DESC');
+
+    if (query.search) {
+      qb.andWhere(
+        'refund.Title LIKE :search OR tx.TransactionSEQ LIKE :search OR adv.Title LIKE :search',
+        { search: `%${query.search}%` },
+      );
+    }
+
+    if (query.advanceId) {
+      qb.andWhere('refund.AdvanceID = :advanceId', {
+        advanceId: query.advanceId,
+      });
+    }
+
+    if (query.statusName) {
+      qb.andWhere('tx.StatusName = :statusName', {
+        statusName: query.statusName,
+      });
+    }
+
+    if (query.filters) {
+      applyDynamicFilters(qb, query.filters, 'refund');
+    }
+
+    const page = query.page ? parseInt(query.page) : 1;
+    const limit = query.limit ? parseInt(query.limit) : 10;
+    qb.skip((page - 1) * limit).take(limit);
+
+    const [data, total] = await qb.getManyAndCount();
+    return { data, total };
+  }
+
+  async findOneRefund(id: string) {
+    const data = await this.dataSource.getRepository(AdvanceRefund).findOne({
+      where: { id: id },
+      relations: {
+        Advance: true,
+        Requester: true,
+        TransactionNode: {
+          TransactionType: true,
+          ApprovalTree: true,
+          CurrentAssignee: true,
+        },
+      },
+    });
+    if (!data) throw new NotFoundException(`AdvanceRefund ${id} not found`);
+
+    let statusProperties = null;
+    let isFinal = false;
+    if (data.TransactionNode?.WorkflowID && data.TransactionNode?.StatusID) {
+      const wfs = await this.dataSource.manager.findOne(WorkflowStatus, {
+        where: { id: data.TransactionNode.StatusID },
+      });
+      statusProperties = wfs?.PropertiesJSON;
+      isFinal = wfs?.IsFinal || false;
+    }
+
+    return {
+      ...data,
+      StatusPropertiesJSON: statusProperties,
+      IsFinal: isFinal,
+    };
   }
 
   async findOne(id: string) {
@@ -344,15 +480,22 @@ export class AdvanceService {
 
       const cleanBudgetPeriodID = sanitizeUuid(BudgetPeriodID);
       if (cleanBudgetPeriodID) {
-        const bp = await manager.findOne(BudgetPeriod, { where: { id: cleanBudgetPeriodID } });
-        if (!bp) throw new NotFoundException(`BudgetPeriod ${cleanBudgetPeriodID} not found`);
+        const bp = await manager.findOne(BudgetPeriod, {
+          where: { id: cleanBudgetPeriodID },
+        });
+        if (!bp)
+          throw new NotFoundException(
+            `BudgetPeriod ${cleanBudgetPeriodID} not found`,
+          );
         adv.BudgetPeriodID = cleanBudgetPeriodID;
         adv.BudgetPeriod = bp;
       }
 
       const cleanAccountantID = sanitizeUuid(AccountantID);
       if (cleanAccountantID) {
-        const acc = await manager.findOne('Employee', { where: { id: cleanAccountantID } });
+        const acc = await manager.findOne('Employee', {
+          where: { id: cleanAccountantID },
+        });
         if (acc) {
           adv.AccountantID = cleanAccountantID;
           adv.Accountant = acc;
@@ -361,7 +504,9 @@ export class AdvanceService {
 
       const cleanRequesterID = sanitizeUuid(RequesterID);
       if (cleanRequesterID) {
-        const req = await manager.findOne('Employee', { where: { id: cleanRequesterID } });
+        const req = await manager.findOne('Employee', {
+          where: { id: cleanRequesterID },
+        });
         if (req) {
           adv.RequesterID = cleanRequesterID;
           adv.Requester = req;

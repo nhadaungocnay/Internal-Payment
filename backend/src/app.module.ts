@@ -98,16 +98,16 @@ import { Advance } from './entities/advance/Advance.entity';
 import { Payment } from './entities/payment/Payment.entity';
 import { PaymentDetail } from './entities/payment/PaymentDetail.entity';
 import { PaymentProfile } from './entities/payment/PaymentProfile.entity';
-import { PaymentRequests } from './entities/payment/PaymentRequests.entity';
+import { PaymentRequest } from './entities/payment/PaymentRequest.entity';
 import { AdvancePayment } from './entities/advance/AdvancePayment.entity';
 import { AdvanceRefund } from './entities/advance/AdvanceRefund.entity';
 import { AccountingCategoryApprover } from './entities/advance/AccountingCategoryApprover.entity';
 import { AdvanceModule } from './modules/advance/advance.module';
 import { PaymentModule } from './modules/payment/payment.module';
 import { RolesModule } from './roles/roles.module';
-import { MenusModule } from './menus/menus.module';
 import { CommentModule } from './modules/comment/comment.module';
 import { AttachmentModule } from './modules/attachment/attachment.module';
+import { WorkspaceModule } from './modules/workspace/workspace.module';
 
 @Module({
   imports: [
@@ -190,7 +190,7 @@ import { AttachmentModule } from './modules/attachment/attachment.module';
               Payment,
               PaymentDetail,
               PaymentProfile,
-              PaymentRequests,
+              PaymentRequest,
               AdvancePayment,
               AdvanceRefund,
               AccountingCategoryApprover,
@@ -275,7 +275,7 @@ import { AttachmentModule } from './modules/attachment/attachment.module';
                 Payment,
                 PaymentDetail,
                 PaymentProfile,
-                PaymentRequests,
+                PaymentRequest,
                 AdvancePayment,
                 AdvanceRefund,
                 AccountingCategoryApprover,
@@ -351,7 +351,7 @@ import { AttachmentModule } from './modules/attachment/attachment.module';
                 Payment,
                 PaymentDetail,
                 PaymentProfile,
-                PaymentRequests,
+                PaymentRequest,
                 AdvancePayment,
                 AdvanceRefund,
                 AccountingCategoryApprover,
@@ -383,6 +383,7 @@ import { AttachmentModule } from './modules/attachment/attachment.module';
     TranslationModule,
     CommentModule,
     AttachmentModule,
+    WorkspaceModule,
   ],
   controllers: [AppController],
   providers: [

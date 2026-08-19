@@ -15,7 +15,7 @@ export class TestDataService {
         'AdvancePayment',
         'AdvanceRefund',
         'Advance',
-        'PaymentRequests',
+        'PaymentRequest',
         'PaymentDetail',
         'PaymentProfile',
         'Payment',
@@ -688,91 +688,7 @@ export class TestDataService {
         },
       ]);
 
-      // 5.5. Cấu hình sẵn các Post-Functions & Validators ngân sách vào Registry để hiển thị trên UI designer
-      await queryRunner.manager.save('WorkflowScriptRegistry', [
-        {
-          id: 'fcf00000-0000-0000-0000-000000000001',
-          ScriptCode: 'BUDGET_HOLD',
-          ScriptName: 'Tạm giữ ngân sách (BUDGET_HOLD)',
-          ScriptType: 'POST_FUNCTION',
-          ScriptContent: '/* Built-in Budget Hold */',
-          Active: true,
-          IsSystem: true,
-        },
-        {
-          id: 'fcf00000-0000-0000-0000-000000000002',
-          ScriptCode: 'BUDGET_COMMIT',
-          ScriptName: 'Ghi nhận chi phí thực tế (BUDGET_COMMIT)',
-          ScriptType: 'POST_FUNCTION',
-          ScriptContent: '/* Built-in Budget Commit */',
-          Active: true,
-          IsSystem: true,
-        },
-        {
-          id: 'fcf00000-0000-0000-0000-000000000003',
-          ScriptCode: 'BUDGET_CANCEL',
-          ScriptName: 'Hủy giữ ngân sách (BUDGET_CANCEL)',
-          ScriptType: 'POST_FUNCTION',
-          ScriptContent: '/* Built-in Budget Cancel */',
-          Active: true,
-          IsSystem: true,
-        },
-        {
-          id: 'fcf00000-0000-0000-0000-000000000004',
-          ScriptCode: 'BUDGET_ADJUST',
-          ScriptName: 'Điều chỉnh hạn mức dự toán (BUDGET_ADJUST)',
-          ScriptType: 'POST_FUNCTION',
-          ScriptContent: '/* Built-in Budget Adjust */',
-          Active: true,
-          IsSystem: true,
-        },
-        {
-          id: 'fcf00000-0000-0000-0000-000000000005',
-          ScriptCode: 'BUDGET_REMAINING_VALIDATOR',
-          ScriptName:
-            'Kiểm tra ngân sách khả dụng (BUDGET_REMAINING_VALIDATOR)',
-          ScriptType: 'VALIDATOR',
-          ScriptContent: '/* Built-in Budget Remaining Validator */',
-          Active: true,
-          IsSystem: true,
-        },
-        {
-          id: 'fcf00000-0000-0000-0000-000000000006',
-          ScriptCode: 'BUDGET_TRANSFER',
-          ScriptName: 'Điều chuyển ngân sách (BUDGET_TRANSFER)',
-          ScriptType: 'POST_FUNCTION',
-          ScriptContent: '/* Built-in Budget Transfer */',
-          Active: true,
-          IsSystem: true,
-        },
-        {
-          id: 'fcf00000-0000-0000-0000-000000000007',
-          ScriptCode: 'APPROVAL_TRANSITION',
-          ScriptName: 'Định tuyến duyệt (APPROVAL_TRANSITION)',
-          ScriptType: 'POST_FUNCTION',
-          ScriptContent: '/* Built-in Approval Routing */',
-          Active: true,
-          IsSystem: true,
-        },
-        {
-          id: 'fcf00000-0000-0000-0000-000000000008',
-          ScriptCode: 'CONDITION_APPROVAL_APPROVE',
-          ScriptName: 'Điều kiện: Cây phê duyệt thông qua',
-          ScriptType: 'CONDITION',
-          ScriptContent: '/* Built-in condition: APPROVED */',
-          Active: true,
-          IsSystem: true,
-        },
-        {
-          id: 'fcf00000-0000-0000-0000-000000000009',
-          ScriptCode: 'CONDITION_APPROVAL_REJECT',
-          ScriptName: 'Điều kiện: Cây phê duyệt từ chối',
-          ScriptType: 'CONDITION',
-          ScriptContent: '/* Built-in condition: REJECTED */',
-          Active: true,
-          IsSystem: true,
-        },
-      ]);
+      // 5.5. Cấu hình sẵn các Post-Functions & Validators (Bỏ qua vì đã seed trong SystemSeedService để tránh trùng lặp)
 
       // 6. Nhiều Quy trình & Nhiều Trạng thái (Statuses & Workflows)
       const statusIdStart = 'f0000000-0000-0000-0000-000000000001';

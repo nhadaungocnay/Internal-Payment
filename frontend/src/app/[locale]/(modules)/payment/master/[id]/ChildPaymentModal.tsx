@@ -87,7 +87,7 @@ export default function ChildPaymentModal({
       onOk={() => form.submit()}
       confirmLoading={submitting}
       width={650}
-      destroyOnClose
+      destroyOnHidden
     >
       <Form
         form={form}

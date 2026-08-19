@@ -4,7 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Payment } from '../../entities/payment/Payment.entity';
 import { PaymentDetail } from '../../entities/payment/PaymentDetail.entity';
 import { PaymentProfile } from '../../entities/payment/PaymentProfile.entity';
-import { PaymentRequests } from '../../entities/payment/PaymentRequests.entity';
+import { PaymentRequest } from '../../entities/payment/PaymentRequest.entity';
 
 import { PaymentController } from './controllers/payment.controller';
 import { PaymentService } from './services/payment.service';
@@ -18,7 +18,7 @@ import { WorkflowModule } from '../workflow/workflow.module';
       Payment,
       PaymentDetail,
       PaymentProfile,
-      PaymentRequests,
+      PaymentRequest,
     ]),
     TransactionModule,
     WorkflowModule,

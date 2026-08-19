@@ -11,6 +11,9 @@ export class WorkflowScriptRegistry {
   @Column({ name: 'ScriptName', type: 'varchar', length: 500, nullable: true })
   ScriptName: string;
 
+  @Column({ name: 'Description', type: 'text', nullable: true })
+  Description: string;
+
   @Column({ name: 'ScriptType', type: 'varchar', length: 50, nullable: true })
   ScriptType: string; // CONDITION / VALIDATOR / POST_FUNCTION
 

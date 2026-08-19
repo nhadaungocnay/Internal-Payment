@@ -1,253 +1,243 @@
 'use client';
 
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Card from 'antd/es/card';
-import Typography from 'antd/es/typography';
-import Button from 'antd/es/button';
-import Tag from 'antd/es/tag';
-import Space from 'antd/es/space';
-import List from 'antd/es/list';
-import Steps from 'antd/es/steps';
-import Progress from 'antd/es/progress';
-import Statistic from 'antd/es/statistic';
 import Table from 'antd/es/table';
+import Tag from 'antd/es/tag';
+import Button from 'antd/es/button';
+import Dropdown from 'antd/es/dropdown';
+import Typography from 'antd/es/typography';
+import message from 'antd/es/message';
 import {
+  PlusOutlined,
   WarningOutlined,
-  PlusCircleOutlined,
-  ArrowRightOutlined,
+  ExclamationCircleOutlined,
   FileTextOutlined,
-  DollarCircleOutlined,
-  HistoryOutlined,
-  ClockCircleOutlined
+  ClockCircleOutlined,
 } from '@ant-design/icons';
+import api from '@/lib/axios';
 import { useRouter } from 'next/navigation';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 
 const { Title, Text } = Typography;
 
+interface PendingTransaction {
+  id: string;
+  code: string;
+  type: string;
+  amount: number;
+  statusCode: string;
+  status: string;
+  nextApprover: string | null;
+  updatedAt: string | null;
+  waitingHours: number;
+}
+
+interface SummaryData {
+  widgets: {
+    overdueAdvances: { count: number; totalAmount: number };
+    rejected: { count: number };
+    drafts: { count: number };
+  };
+  pendingTransactions: PendingTransaction[];
+}
+
+const CREATE_MENU_ITEMS = [
+  { key: 'request', label: 'Tạo Tờ trình', icon: <FileTextOutlined />, path: '/request/create' },
+  { key: 'advance', label: 'Tạo Tạm ứng', icon: <FileTextOutlined />, path: '/advance/create' },
+  { key: 'payment', label: 'Tạo Thanh toán', icon: <FileTextOutlined />, path: '/payment/create' },
+];
+
+function humanizeWaiting(hours: number): string {
+  if (!hours || hours < 1) return '< 1h';
+  const days = Math.floor(hours / 24);
+  const rem = hours % 24;
+  return days > 0 ? `${days}d ${rem}h` : `${rem}h`;
+}
+
+function statusTagColor(statusCode?: string): string {
+  if (!statusCode) return 'default';
+  if (statusCode.toUpperCase().includes('REJECT') || statusCode.includes('TỪ_CHỐI')) return 'error';
+  if (statusCode.includes('CHỜ') || statusCode.includes('WAIT') || statusCode.includes('AWAIT')) return 'processing';
+  return 'default';
+}
+
 export default function RequesterWorkspacePage() {
   const router = useRouter();
+  const { formatCurrency, formatDateTime } = useSystemFormatter();
+  const [summary, setSummary] = useState<SummaryData | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  // MOCK DATA
-  const needAttentionItems = [
-    { 
-      key: 'REQ-2026-002',
-      id: 'fec00000-0000-0000-0000-000000000001', 
-      code: 'REQ-2026-002',
-      title: 'Thanh toán tiền khách sạn công tác HN', 
-      status: 'Từ chối', 
-      amount: 10000000,
-      pendingTime: '2 Ngày 3h' 
-    },
-  ];
+  const fetchSummary = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.get('/v1/workspace/requester/summary');
+      setSummary(res.data?.data || null);
+    } catch (err) {
+      const e = err as { response?: { data?: { message?: string } } };
+      message.error(e.response?.data?.message || 'Không thể tải tổng quan không gian làm việc');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  const pendingItems = [
-    {
-      key: 'REQ-2026-004',
-      id: 'fec00000-0000-0000-0000-000000000001',
-      code: 'REQ-2026-004',
-      title: 'Tạm ứng mua thiết bị văn phòng',
-      status: 'Chờ phê duyệt',
-      amount: 50000000,
-      currentHolder: 'Nguyễn Văn A',
-      pendingTime: '5 ngày 20h',
-    },
-    {
-      key: 'REQ-2026-005',
-      id: 'fec00000-0000-0000-0000-000000000001',
-      code: 'REQ-2026-005',
-      title: 'Thanh toán cước Internet tháng 7',
-      status: 'Chờ chi tiền',
-      amount: 1200000,
-      currentHolder: 'Phòng Kế Toán',
-      pendingTime: '1 ngày 2h',
-    },
-  ];
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void fetchSummary();
+  }, [fetchSummary]);
 
-  // COLUMNS DEFINITION
-  const attentionColumns = [
-    {
-      title: 'Giao dịch',
-      dataIndex: 'transaction',
-      key: 'transaction',
-      render: (_: any, record: any) => (
-        <div className="flex flex-col">
-          <Text strong className="text-blue-600">{record.code || record.id}</Text>
-          <Text type="secondary" className="text-xs">{record.title}</Text>
-        </div>
-      ),
-    },
-    {
-      title: 'Trạng thái',
-      dataIndex: 'status',
-      key: 'status',
-      render: (status: string) => <Tag color="error">{status}</Tag>,
-    },
-    {
-      title: 'Tổng cộng',
-      dataIndex: 'amount',
-      key: 'amount',
-      render: (amount: number) => <Text strong className="text-red-600">{amount.toLocaleString()} đ</Text>,
-    },
-    {
-      title: 'Chờ xử lý',
-      dataIndex: 'pendingTime',
-      key: 'pendingTime',
-      render: (time: string) => (
-        <div className="flex items-center gap-1 text-red-500 font-medium">
-          <ClockCircleOutlined /> {time}
-        </div>
-      ),
-    },
-  ];
+  if (loading && !summary) {
+    return (
+      <div className="p-6">
+        <Card className="shadow-sm border-gray-200" loading />
+      </div>
+    );
+  }
+
+  const widgets = summary?.widgets;
+  const pending = summary?.pendingTransactions || [];
 
   const pendingColumns = [
     {
-      title: 'Giao dịch',
-      dataIndex: 'transaction',
-      key: 'transaction',
-      render: (_: any, record: any) => (
-        <div className="flex flex-col">
-          <Text strong className="text-blue-600">{record.code || record.id}</Text>
-          <Text type="secondary" className="text-xs">{record.title}</Text>
-        </div>
+      title: 'Mã Phiếu',
+      dataIndex: 'code',
+      key: 'code',
+      render: (val: string) => <Text strong className="text-blue-600">{val || '—'}</Text>,
+    },
+    {
+      title: 'Loại',
+      dataIndex: 'type',
+      key: 'type',
+      render: (val: string) => val || '—',
+    },
+    {
+      title: 'Số tiền',
+      dataIndex: 'amount',
+      key: 'amount',
+      align: 'right' as const,
+      render: (val: number) => (
+        <span className="tabular-nums">{formatCurrency(Number(val || 0))}</span>
       ),
     },
     {
       title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
-      render: (status: string) => <Tag color="processing">{status}</Tag>,
-    },
-    {
-      title: 'Tổng cộng',
-      dataIndex: 'amount',
-      key: 'amount',
-      render: (amount: number) => <Text strong>{amount.toLocaleString()} đ</Text>,
-    },
-    {
-      title: 'Chờ xử lý bởi',
-      dataIndex: 'currentHolder',
-      key: 'currentHolder',
-      render: (holder: string) => (
-        <div className="flex items-center gap-1">
-          <span className="text-gray-400"><i className="anticon anticon-user"></i></span>
-          {holder}
-        </div>
+      render: (val: string, record: PendingTransaction) => (
+        <Tag color={statusTagColor(record.statusCode)}>{val || '—'}</Tag>
       ),
     },
     {
-      title: 'Chờ xử lý',
-      dataIndex: 'pendingTime',
-      key: 'pendingTime',
-      render: (time: string) => (
+      title: 'Chờ xử lý bởi',
+      dataIndex: 'nextApprover',
+      key: 'nextApprover',
+      render: (val: string | null) => val || '—',
+    },
+    {
+      title: 'Thời gian chờ xử lý',
+      dataIndex: 'waitingHours',
+      key: 'waitingHours',
+      render: (val: number, record: PendingTransaction) => (
         <div className="flex items-center gap-1 text-orange-500 font-medium">
-          <ClockCircleOutlined /> {time}
+          <ClockCircleOutlined />
+          <span>{humanizeWaiting(val)}</span>
+          {record.updatedAt ? (
+            <Text type="secondary" className="text-xs">{formatDateTime(record.updatedAt)}</Text>
+          ) : null}
         </div>
       ),
     },
   ];
 
+  const createDropdownItems = CREATE_MENU_ITEMS.map((item) => ({
+    key: item.key,
+    icon: item.icon,
+    label: item.label,
+    onClick: () => router.push(item.path),
+  }));
+
   return (
-    <div className="p-6 h-[calc(100vh-64px)] overflow-y-auto bg-gray-50">
+    <div className="p-6">
+      {/* Top Section */}
       <div className="flex justify-between items-center mb-6">
         <div>
           <Title level={2} style={{ margin: 0 }}>Không gian làm việc của tôi</Title>
-          <Text type="secondary">Xin chào, đây là tổng hợp các yêu cầu của bạn.</Text>
+          <Text type="secondary">Tổng hợp các phiếu và công việc cần xử lý của bạn.</Text>
         </div>
-        <Space size="middle">
-          <Button type="primary" size="large" icon={<PlusCircleOutlined />} onClick={() => router.push('/request/create')}>
-            Tạo Đề Nghị Mới
+        <Dropdown menu={{ items: createDropdownItems }} placement="bottomRight">
+          <Button type="primary" size="large" icon={<PlusOutlined />}>
+            Tạo mới...
           </Button>
-        </Space>
+        </Dropdown>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        
-        {/* LỚP TRÁI: DANH SÁCH CÔNG VIỆC CHÍNH */}
-        <div className="xl:col-span-2 space-y-6">
-          
-          {/* CẢNH BÁO ĐỎ */}
-          {needAttentionItems.length > 0 && (
-            <Card 
-              className="border-red-300 shadow-sm overflow-hidden" 
-              bodyStyle={{ padding: 0 }}
-              title={
-                <div className="flex items-center gap-2 text-red-600">
-                  <WarningOutlined className="text-xl" />
-                  <span className="font-bold text-lg">Cần bạn xử lý ngay</span>
-                </div>
-              }
-            >
-              <Table 
-                dataSource={needAttentionItems} 
-                columns={attentionColumns} 
-                pagination={false}
-                onRow={(record) => ({
-                  onClick: () => router.push(`/request/${record.id}`),
-                  className: 'cursor-pointer hover:bg-red-50 transition-colors'
-                })}
-              />
-            </Card>
-          )}
-
-          {/* ĐANG CHỜ DUYỆT */}
-          <Card 
-            title={<span className="font-bold text-lg text-gray-800">Phiếu đang chờ xử lý</span>} 
-            className="shadow-sm overflow-hidden border-gray-200"
-            bodyStyle={{ padding: 0 }}
-          >
-            <Table 
-              dataSource={pendingItems} 
-              columns={pendingColumns} 
-              pagination={false}
-              onRow={(record) => ({
-                onClick: () => router.push(`/request/${record.id}`),
-                className: 'cursor-pointer hover:bg-blue-50 transition-colors'
-              })}
-            />
-          </Card>
-        </div>
-
-        {/* LỚP PHẢI: THÔNG TIN PHỤ & TẠO NHANH */}
-        <div className="space-y-6">
-          
-          {/* QUICK ACTIONS */}
-          <Card title={<span className="font-bold">Tạo nhanh</span>} className="shadow-sm border-gray-200">
-            <div className="flex flex-col gap-3">
-              <Button block size="large" icon={<FileTextOutlined />} className="text-left flex items-center justify-start h-12 hover:border-blue-500 hover:text-blue-500 transition-colors">
-                Tạo Đề nghị Thanh toán
-              </Button>
-              <Button block size="large" icon={<DollarCircleOutlined />} className="text-left flex items-center justify-start h-12 hover:border-blue-500 hover:text-blue-500 transition-colors">
-                Tạo Tạm ứng công tác
-              </Button>
-              <Button block size="large" icon={<HistoryOutlined />} className="text-left flex items-center justify-start h-12 hover:border-blue-500 hover:text-blue-500 transition-colors">
-                Tạo Đề nghị Hoàn ứng
-              </Button>
-            </div>
-          </Card>
-
-          {/* THỐNG KÊ CÁ NHÂN */}
-          <Card title={<span className="font-bold">Tổng quan cá nhân</span>} className="shadow-sm border-gray-200">
-            <div className="flex flex-col gap-6">
-              <Statistic 
-                title="Dư nợ tạm ứng chưa hoàn" 
-                value={5000000} 
-                suffix="VNĐ"
-                valueStyle={{ color: '#cf1322', fontWeight: 'bold' }} 
-              />
-              
-              <div>
-                <div className="flex justify-between mb-1">
-                  <Text type="secondary">Hạn mức công tác (Tháng)</Text>
-                  <Text strong>70%</Text>
-                </div>
-                <Progress percent={70} status="active" strokeColor="#1890ff" />
-                <Text className="text-xs text-gray-400 mt-1">Đã tiêu 7.000.000 / 10.000.000 VNĐ</Text>
+      {/* Focus Section — 3 Widgets */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <Card
+          className="shadow-sm border-red-300 cursor-pointer hover:shadow-md transition-shadow"
+          onClick={() => router.push('/advance')}
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <Text type="secondary">Tạm ứng quá hạn</Text>
+              <div className="text-2xl font-semibold text-red-600 tabular-nums">
+                {widgets?.overdueAdvances.count ?? 0}
               </div>
+              <Text className="text-red-500 tabular-nums">
+                {formatCurrency(widgets?.overdueAdvances.totalAmount ?? 0)}
+              </Text>
             </div>
-          </Card>
-        </div>
+            <WarningOutlined className="text-2xl text-red-500" />
+          </div>
+        </Card>
+
+        <Card
+          className="shadow-sm border-orange-300 cursor-pointer hover:shadow-md transition-shadow"
+          onClick={() => router.push('/request')}
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <Text type="secondary">Bị từ chối</Text>
+              <div className="text-2xl font-semibold text-orange-500 tabular-nums">
+                {widgets?.rejected.count ?? 0}
+              </div>
+              <Text type="secondary">phiếu bị từ chối</Text>
+            </div>
+            <ExclamationCircleOutlined className="text-2xl text-orange-500" />
+          </div>
+        </Card>
+
+        <Card
+          className="shadow-sm border-blue-300 cursor-pointer hover:shadow-md transition-shadow"
+          onClick={() => router.push('/request')}
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <Text type="secondary">Bản nháp</Text>
+              <div className="text-2xl font-semibold text-blue-600 tabular-nums">
+                {widgets?.drafts.count ?? 0}
+              </div>
+              <Text type="secondary">phiếu nháp chưa gửi</Text>
+            </div>
+            <FileTextOutlined className="text-2xl text-blue-500" />
+          </div>
+        </Card>
       </div>
+
+      {/* Bottom Section — Pending Transactions Table */}
+      <Card
+        title={<span className="font-bold text-gray-800">Phiếu đang chờ xử lý</span>}
+        className="shadow-sm border-gray-200"
+      >
+        <Table
+          columns={pendingColumns}
+          dataSource={pending}
+          rowKey="id"
+          loading={loading}
+          pagination={false}
+          locale={{ emptyText: 'Không có phiếu nào đang chờ xử lý' }}
+        />
+      </Card>
     </div>
   );
 }
