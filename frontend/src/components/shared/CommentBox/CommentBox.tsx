@@ -166,7 +166,13 @@ export default function CommentBox({
   const content = (
     <Spin spinning={loading}>
       {/* Comment List */}
-      <div className="flex flex-col gap-3 max-h-96 overflow-y-auto pr-1 mb-4">
+      <div 
+        className="flex flex-col gap-3 max-h-[420px] overflow-y-auto pr-1.5 mb-4 scrollbar-thin"
+        style={{
+          scrollbarWidth: 'thin',
+          scrollbarColor: '#cbd5e1 #f1f5f9',
+        }}
+      >
         {comments.length === 0 ? (
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
