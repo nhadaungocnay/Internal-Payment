@@ -16,10 +16,11 @@ import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
+import { CollapsibleCard } from '@/components/shared/CollapsibleCard';
 import { AttachmentManager } from '@/components/shared/AttachmentManager';
 import { CommentBox } from '@/components/shared/CommentBox';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
-import { HistoryOutlined } from '@ant-design/icons';
+import { HistoryOutlined, FileTextOutlined, AppstoreOutlined, MessageOutlined, PaperClipOutlined } from '@ant-design/icons';
 
 export default function ViewBudgetTransferPage() {
   const [form] = Form.useForm();
@@ -122,88 +123,104 @@ export default function ViewBudgetTransferPage() {
       <Row gutter={24}>
         <Col span={16}>
           <Form form={form} layout="vertical" disabled={true}>
-        <Card title="Thông tin chung" className="mb-6 shadow-sm">
-          <Row gutter={16}>
-            <Col span={24}>
-              <Form.Item name="Title" label="Tiêu đề / Lý do điều chuyển">
-                <Input />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="SourceBudgetPeriodID" label="Quỹ nguồn (Từ Quỹ)">
-                <Select
-                  showSearch
-                  optionFilterProp="label"
-                  options={periods.map(p => ({ value: p.id, label: p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}` }))}
-                />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="DestinationBudgetPeriodID" label="Quỹ đích (Đến Quỹ)">
-                <Select
-                  showSearch
-                  optionFilterProp="label"
-                  options={periods.map(p => ({ value: p.id, label: p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}` }))}
-                />
-              </Form.Item>
-            </Col>
-            <Col span={24}>
-              <Form.Item label="Tổng tiền">
-                <div className="text-xl font-bold text-blue-600 tabular-nums">
-                  {Number(transferData?.details?.reduce((sum: number, item: any) => sum + (Number(item?.Amount) || 0), 0) || 0).toLocaleString()} VNĐ
-                </div>
-                {transferData?.TotalAmountText && (
-                  <div className="text-sm italic text-gray-500 mt-1">
-                    (Bằng chữ: {transferData.TotalAmountText} đồng)
-                  </div>
-                )}
-              </Form.Item>
-            </Col>
-          </Row>
-        </Card>
+            <CollapsibleCard 
+              title="Thông tin phiếu điều chuyển" 
+              icon={<FileTextOutlined />}
+              className="mb-6"
+            >
+              <Row gutter={16}>
+                <Col span={24}>
+                  <Form.Item name="Title" label="Tiêu đề">
+                    <Input />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="FromBudgetPeriodID" label="Kỳ ngân sách nguồn">
+                    <Select placeholder="Chọn kỳ ngân sách">
+                      {periods.map(p => (
+                        <Select.Option key={p.id} value={p.id}>
+                          {p.PeriodName || p.id}
+                        </Select.Option>
+                      ))}
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="ToBudgetPeriodID" label="Kỳ ngân sách đích">
+                    <Select placeholder="Chọn kỳ ngân sách">
+                      {periods.map(p => (
+                        <Select.Option key={p.id} value={p.id}>
+                          {p.PeriodName || p.id}
+                        </Select.Option>
+                      ))}
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col span={24}>
+                  <Form.Item name="Reason" label="Lý do điều chuyển">
+                    <Input.TextArea rows={3} />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </CollapsibleCard>
 
-        <Card title="Chi tiết luồng tiền (Detail Lines)" className="shadow-sm">
-          {transferData?.details?.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-gray-50 text-gray-700">
-                    <th className="p-3 border-b text-center w-12">#</th>
-                    <th className="p-3 border-b">Chi phí Nguồn</th>
-                    <th className="p-3 border-b">Chi phí Đích</th>
-                    <th className="p-3 border-b text-right">Số tiền</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {transferData?.details?.map((d: any, idx: number) => {
-                    const srcExp = expenses.find(e => (e.id || e.id) === d.SourceExpenseID);
-                    const dstExp = expenses.find(e => (e.id || e.id) === d.DestinationExpenseID);
-                    return (
-                      <tr key={idx} className="border-b hover:bg-gray-50">
-                        <td className="p-3 text-center text-gray-500">{idx + 1}</td>
-                        <td className="p-3">{srcExp?.ExpenseName || srcExp?.ItemName || d.SourceExpenseID || 'N/A'}</td>
-                        <td className="p-3">{dstExp?.ExpenseName || dstExp?.ItemName || d.DestinationExpenseID || 'N/A'}</td>
-                        <td className="p-3 text-right font-medium tabular-nums">
-                          {Number(d.Amount || 0).toLocaleString()}
+            <CollapsibleCard 
+              title="Chi tiết dòng điều chuyển ngân sách" 
+              icon={<AppstoreOutlined />}
+              badgeCount={transferData?.details?.length || 0}
+              className="mb-6"
+            >
+              {transferData?.details && transferData.details.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-gray-50 text-gray-700 text-sm">
+                        <th className="p-3 border-b">Hạng mục nguồn</th>
+                        <th className="p-3 border-b">Hạng mục đích</th>
+                        <th className="p-3 border-b">Diễn giải</th>
+                        <th className="p-3 border-b text-right">Số tiền (VNĐ)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                      {transferData.details.map((d: any, idx: number) => {
+                        const fromExpense = expenses.find(e => (e.id || e.id) === d.FromExpenseID);
+                        const toExpense = expenses.find(e => (e.id || e.id) === d.ToExpenseID);
+                        return (
+                          <tr key={idx} className="hover:bg-gray-50">
+                            <td className="p-3">{fromExpense?.ExpenseName || d.FromExpenseID || 'N/A'}</td>
+                            <td className="p-3">{toExpense?.ExpenseName || d.ToExpenseID || 'N/A'}</td>
+                            <td className="p-3 text-gray-600">{d.Description || '-'}</td>
+                            <td className="p-3 text-right font-medium tabular-nums">
+                              {Number(d.Amount || 0).toLocaleString()}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                    <tfoot>
+                      <tr className="bg-gray-50 font-semibold">
+                        <td colSpan={3} className="p-3 text-right">Tổng cộng:</td>
+                        <td className="p-3 text-right text-blue-600 tabular-nums">
+                          {transferData?.details?.reduce((sum: number, item: any) => sum + (Number(item?.Amount) || 0), 0).toLocaleString()}
                         </td>
                       </tr>
-                    );
-                  })}
-                </tbody>
-                <tfoot>
-                  <tr className="bg-gray-50 font-semibold">
-                    <td colSpan={3} className="p-3 text-right">Tổng cộng:</td>
-                    <td className="p-3 text-right text-blue-600 tabular-nums">
-                      {transferData?.details?.reduce((sum: number, item: any) => sum + (Number(item?.Amount) || 0), 0).toLocaleString()}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          ) : (
-            <div className="p-8 text-center text-gray-400">Chưa có chi tiết điều chuyển</div>
-          )}
-        </Card>
+                    </tfoot>
+                  </table>
+                </div>
+              ) : (
+                <div className="p-8 text-center text-gray-400">Chưa có chi tiết điều chuyển</div>
+              )}
+            </CollapsibleCard>
+
+            {transactionNodeId && (
+              <CollapsibleCard 
+                title="Bình luận & Thảo luận" 
+                icon={<MessageOutlined />}
+                className="mb-6"
+              >
+                <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} />
+              </CollapsibleCard>
+            )}
           </Form>
         </Col>
         <Col span={8}>
@@ -211,10 +228,12 @@ export default function ViewBudgetTransferPage() {
             <>
               <TransactionProgressCard transactionNode={txNode} status={statusName} />
               <div className="mt-4">
-                <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} />
-              </div>
-              <div className="mt-4">
-                <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} />
+                <CollapsibleCard 
+                  title="Tệp đính kèm" 
+                  icon={<PaperClipOutlined />}
+                >
+                  <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} />
+                </CollapsibleCard>
               </div>
             </>
           )}
