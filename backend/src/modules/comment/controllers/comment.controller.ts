@@ -7,6 +7,7 @@ import {
   Param,
   Query,
   Req,
+  UseGuards,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -16,9 +17,13 @@ import { CreateCommentDto } from '../dto/create-comment.dto';
 import { TransactionWatcher } from '../../../entities/transaction/TransactionWatcher.entity';
 import { EntityManager } from 'typeorm';
 import { InjectEntityManager } from '@nestjs/typeorm';
+import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 @ApiTags('Comments')
 @ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
 @Controller('v1/comments')
 export class CommentController {
   constructor(
@@ -30,18 +35,27 @@ export class CommentController {
   @Post()
   @ApiOperation({ summary: 'Create a new comment' })
   async create(@Body() dto: CreateCommentDto, @Req() req: any) {
-    const userId = req.user?.userId || 'system';
+    const rawUserId = req.user?.id || req.user?.userId;
+    const userId =
+      rawUserId && UUID_REGEX.test(rawUserId)
+        ? rawUserId
+        : '00000000-0000-0000-0000-000000000000';
     const userRoles: string[] = req.user?.roles || [];
 
-    // Check if user is a watcher of the transaction (or ADMIN)
-    if (!userRoles.includes('ADMIN')) {
-      const isWatcher = await this.manager.findOne(TransactionWatcher, {
-        where: { TransactionID: dto.ReferenceID, UserID: userId },
+    // Check if user is a watcher of the transaction (or ADMIN, or if no watchers configured yet)
+    if (!userRoles.includes('ADMIN') && dto.ReferenceID && UUID_REGEX.test(dto.ReferenceID)) {
+      const watcherCount = await this.manager.count(TransactionWatcher, {
+        where: { TransactionID: dto.ReferenceID },
       });
-      if (!isWatcher) {
-        throw new ForbiddenException(
-          'Bạn không có quyền bình luận trên giao dịch này.',
-        );
+      if (watcherCount > 0) {
+        const isWatcher = await this.manager.findOne(TransactionWatcher, {
+          where: { TransactionID: dto.ReferenceID, UserID: userId },
+        });
+        if (!isWatcher) {
+          throw new ForbiddenException(
+            'Bạn không có quyền bình luận trên giao dịch này.',
+          );
+        }
       }
     }
 
@@ -60,7 +74,11 @@ export class CommentController {
   @Delete(':id')
   @ApiOperation({ summary: 'Soft-delete a comment' })
   async softDelete(@Param('id') id: string, @Req() req: any) {
-    const userId = req.user?.userId || 'system';
+    const rawUserId = req.user?.id || req.user?.userId;
+    const userId =
+      rawUserId && UUID_REGEX.test(rawUserId)
+        ? rawUserId
+        : '00000000-0000-0000-0000-000000000000';
     const userRoles: string[] = req.user?.roles || [];
 
     const comment = await this.commentService.findById(id);

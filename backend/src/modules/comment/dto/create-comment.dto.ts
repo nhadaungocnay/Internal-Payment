@@ -2,10 +2,12 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsNotEmpty,
   IsString,
-  IsUUID,
+  Matches,
   IsArray,
   IsOptional,
 } from 'class-validator';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export class CreateCommentDto {
   @ApiProperty({ description: 'Comment content text' })
@@ -20,7 +22,7 @@ export class CreateCommentDto {
 
   @ApiProperty({ description: 'UUID of the referenced record' })
   @IsNotEmpty()
-  @IsUUID()
+  @Matches(UUID_REGEX, { message: 'ReferenceID must be a valid UUID' })
   ReferenceID: string;
 
   @ApiPropertyOptional({
@@ -29,6 +31,6 @@ export class CreateCommentDto {
   })
   @IsOptional()
   @IsArray()
-  @IsUUID('all', { each: true })
+  @Matches(UUID_REGEX, { each: true, message: 'Each mention must be a valid UUID' })
   Mentions?: string[];
 }

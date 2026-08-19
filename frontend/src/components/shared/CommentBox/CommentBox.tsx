@@ -81,7 +81,7 @@ export default function CommentBox({
     if (!watchers || watchers.length === 0) {
       fetchWatchers();
     }
-  }, [watchers, fetchWatchers]);
+  }, [referenceId, fetchWatchers]);
 
   const fetchComments = useCallback(async () => {
     if (!referenceModel || !referenceId) return;
