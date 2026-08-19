@@ -8,6 +8,7 @@ import { sanitizeUuid } from '../../../utils/uuid.util';
 import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
 import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
 import { BadRequestException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 @Injectable()
 export class BudgetChangeService {
@@ -16,6 +17,7 @@ export class BudgetChangeService {
     private readonly repo: Repository<BudgetChange>,
     private readonly transactionService: TransactionService,
     private readonly workflowEngineService: WorkflowEngineService,
+    private readonly eventEmitter: EventEmitter2,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -49,7 +51,7 @@ export class BudgetChangeService {
   }
 
   async create(data: any): Promise<BudgetChange> {
-    return this.dataSource.transaction(async (manager) => {
+    const result = await this.dataSource.transaction(async (manager) => {
       const txType = await manager.findOne(TransactionType, {
         where: { TransactionTypeCode: 'BUDGET_CHANGE' },
       });
@@ -97,11 +99,23 @@ export class BudgetChangeService {
         }
       }
 
-      return (await manager.findOne(BudgetChange, {
+      const fullChange = await manager.findOne(BudgetChange, {
         where: { id: savedChange.id },
         relations: { details: true, transactionNode: true },
-      })) as any;
+      });
+
+      return { fullChange, txNode };
     });
+
+    // Emit system event for notifications
+    this.eventEmitter.emit('notify.SYS_TX_CREATED', {
+      eventCode: 'SYS_TX_CREATED',
+      transactionId: result.txNode.id,
+      transaction: result.txNode,
+      context: { Title: data.Title },
+    });
+
+    return result.fullChange as any;
   }
 
   async remove(id: string): Promise<void> {

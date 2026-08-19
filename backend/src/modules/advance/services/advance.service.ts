@@ -17,6 +17,7 @@ import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 @Injectable()
 export class AdvanceService {
@@ -28,11 +29,12 @@ export class AdvanceService {
     private readonly budgetReconcileService: BudgetReconcileService,
     private readonly workflowEngineService: WorkflowEngineService,
     private readonly auditLogService: AuditLogService,
+    private readonly eventEmitter: EventEmitter2,
     private readonly dataSource: DataSource,
   ) {}
 
   async create(payload: any, userId: string) {
-    return this.dataSource.transaction(async (manager) => {
+    const result = await this.dataSource.transaction(async (manager) => {
       const {
         TransactionTypeID,
         Title,
@@ -58,7 +60,7 @@ export class AdvanceService {
 
       let creatorEmployeeId = null;
       const user = await manager.findOne('User', { where: { id: userId } });
-      if (user) {
+      if (user && (user as any).EmployeeID) {
         creatorEmployeeId = (user as any).EmployeeID;
       }
 
@@ -121,8 +123,18 @@ export class AdvanceService {
         ],
       );
 
-      return savedAdv;
+      return { savedAdv, txNode };
     });
+
+    // Emit system event for notifications
+    this.eventEmitter.emit('notify.SYS_TX_CREATED', {
+      eventCode: 'SYS_TX_CREATED',
+      transactionId: result.txNode.id,
+      transaction: result.txNode,
+      context: { RequesterID: payload.RequesterID, Title: payload.Title },
+    });
+
+    return result.savedAdv;
   }
 
   async submit(id: string, userId: string, payload: any = {}) {
@@ -202,7 +214,7 @@ export class AdvanceService {
   }
 
   async createRefund(payload: any, userId: string) {
-    return this.dataSource.transaction(async (manager) => {
+    const result = await this.dataSource.transaction(async (manager) => {
       const {
         TransactionTypeID,
         AdvanceID,
@@ -292,8 +304,18 @@ export class AdvanceService {
         ],
       );
 
-      return savedRefund;
+      return { savedRefund, txNode };
     });
+
+    // Emit system event for notifications
+    this.eventEmitter.emit('notify.SYS_TX_CREATED', {
+      eventCode: 'SYS_TX_CREATED',
+      transactionId: result.txNode.id,
+      transaction: result.txNode,
+      context: { RequesterID: payload.RequesterID, Title: payload.Title },
+    });
+
+    return result.savedRefund;
   }
 
   async submitRefund(id: string, userId: string, payload: any = {}) {

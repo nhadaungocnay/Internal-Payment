@@ -25,6 +25,7 @@ import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity
 import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
 import { UpdatePaymentDto } from '../dto/update-payment.dto';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 @Injectable()
 export class PaymentService {
@@ -38,6 +39,7 @@ export class PaymentService {
     private readonly transactionService: TransactionService,
     private readonly auditLogService: AuditLogService,
     private readonly workflowEngineService: WorkflowEngineService,
+    private readonly eventEmitter: EventEmitter2,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -45,7 +47,7 @@ export class PaymentService {
     const userId = user?.id || user?.userId || 'system';
     const employeeId = user?.employeeId || userId;
 
-    return this.dataSource.transaction(async (manager) => {
+    const result = await this.dataSource.transaction(async (manager) => {
       // 1. Validate details && totals (server-side re-calc — client amount NEVER trusted)
       const details = payload.Details || [];
       if (details.length === 0) {
@@ -187,8 +189,18 @@ export class PaymentService {
         );
       }
 
-      return savedPayment;
+      return { savedPayment, txNode };
     });
+
+    // Emit system event for notifications
+    this.eventEmitter.emit('notify.SYS_TX_CREATED', {
+      eventCode: 'SYS_TX_CREATED',
+      transactionId: result.txNode.id,
+      transaction: result.txNode,
+      context: { RequesterID: payload.RequesterID, Title: payload.Title },
+    });
+
+    return result.savedPayment;
   }
 
   async update(id: string, payload: UpdatePaymentDto, user: any) {

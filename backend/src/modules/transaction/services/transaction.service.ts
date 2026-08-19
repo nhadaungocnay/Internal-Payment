@@ -16,6 +16,7 @@ import { SeqGeneratorService } from './seq-generator.service';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { caseInsensitiveLike } from '../../../utils/db.util';
 import { TransactionWatcher } from '../../../entities/transaction/TransactionWatcher.entity';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 @Injectable()
 export class TransactionService {
@@ -23,6 +24,7 @@ export class TransactionService {
     private readonly seqGenerator: SeqGeneratorService,
     @InjectRepository(Transaction)
     private readonly txRepo: Repository<Transaction>,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   /**
@@ -425,7 +427,16 @@ export class TransactionService {
       TransactionID: transactionId,
       UserID: userId,
     });
-    return this.txRepo.manager.save(TransactionWatcher, watcher);
+    const saved = await this.txRepo.manager.save(TransactionWatcher, watcher);
+
+    // Emit system event for watcher added
+    this.eventEmitter.emit('notify.SYS_WATCHER_ADDED', {
+      eventCode: 'SYS_WATCHER_ADDED',
+      transactionId: transactionId,
+      context: { WatcherUserID: userId },
+    });
+
+    return saved;
   }
 
   async removeWatcher(transactionId: string, userId: string): Promise<void> {
