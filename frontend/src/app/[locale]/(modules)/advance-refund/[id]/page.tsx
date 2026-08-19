@@ -16,7 +16,7 @@ import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 import { CollapsibleCard } from '@/components/shared/CollapsibleCard';
-import { FileTextOutlined, InfoCircleOutlined, MessageOutlined, PaperClipOutlined } from '@ant-design/icons';
+import { FileTextOutlined, InfoCircleOutlined, MessageOutlined, PaperClipOutlined, EyeOutlined } from '@ant-design/icons';
 import { AttachmentManager } from '@/components/shared/AttachmentManager';
 import { CommentBox } from '@/components/shared/CommentBox';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
@@ -305,7 +305,13 @@ export default function AdvanceRefundDetailPage() {
           {transactionNodeId && (
             <>
               <div className="mt-4">
-                <WatcherWidget transactionId={transactionNodeId} />
+                <CollapsibleCard 
+                  title="Người theo dõi" 
+                  icon={<EyeOutlined />}
+                  defaultOpen={false}
+                >
+                  <WatcherWidget transactionId={transactionNodeId} bordered={false} />
+                </CollapsibleCard>
               </div>
               <div className="mt-4">
                 <CollapsibleCard 

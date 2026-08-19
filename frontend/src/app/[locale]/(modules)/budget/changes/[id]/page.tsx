@@ -21,7 +21,8 @@ import { CollapsibleCard } from '@/components/shared/CollapsibleCard';
 import { AttachmentManager } from '@/components/shared/AttachmentManager';
 import { CommentBox } from '@/components/shared/CommentBox';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
-import { HistoryOutlined, FileTextOutlined, AppstoreOutlined, MessageOutlined, PaperClipOutlined } from '@ant-design/icons';
+import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
+import { HistoryOutlined, FileTextOutlined, AppstoreOutlined, MessageOutlined, PaperClipOutlined, EyeOutlined } from '@ant-design/icons';
 
 export default function ViewBudgetChangePage() {
   const [form] = Form.useForm();
@@ -240,6 +241,15 @@ export default function ViewBudgetChangePage() {
           {transactionNodeId && (
             <>
               <TransactionProgressCard transactionNode={txNode} status={statusName} />
+              <div className="mt-4">
+                <CollapsibleCard 
+                  title="Người theo dõi" 
+                  icon={<EyeOutlined />}
+                  defaultOpen={false}
+                >
+                  <WatcherWidget transactionId={transactionNodeId} bordered={false} />
+                </CollapsibleCard>
+              </div>
               <div className="mt-4">
                 <CollapsibleCard 
                   title="Tệp đính kèm" 

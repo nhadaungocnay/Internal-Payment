@@ -25,9 +25,17 @@ interface UserDetail {
 
 interface WatcherWidgetProps {
   transactionId: string;
+  bordered?: boolean;
+  className?: string;
+  defaultOpen?: boolean;
 }
 
-export default function WatcherWidget({ transactionId }: WatcherWidgetProps) {
+export default function WatcherWidget({ 
+  transactionId,
+  bordered = true,
+  className = '',
+  defaultOpen = false,
+}: WatcherWidgetProps) {
   const [watchers, setWatchers] = useState<Watcher[]>([]);
   const [users, setUsers] = useState<UserDetail[]>([]);
   const [loading, setLoading] = useState(false);
@@ -176,127 +184,102 @@ export default function WatcherWidget({ transactionId }: WatcherWidgetProps) {
     },
   ];
 
-  return (
-    <Card
-      title={
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-          <Space>
-            <EyeOutlined style={{ color: '#1890ff' }} />
-            <span>Người theo dõi ({watchers.length})</span>
-          </Space>
-          <Button
-            type="text"
-            size="small"
-            icon={<UnorderedListOutlined style={{ color: '#1890ff' }} />}
-            onClick={() => setIsModalOpen(true)}
-            title="Tìm kiếm nâng cao"
-          />
-        </div>
-      }
-      size="small"
-      style={{
-        borderRadius: 8,
-        boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-        border: '1px solid #f0f0f0',
-        background: '#ffffff',
-      }}
-    >
-      <Spin spinning={loading}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-          {watchers.length === 0 ? (
-            <div style={{ color: '#999', fontSize: 13, fontStyle: 'italic', padding: '4px 0' }}>
-              Chưa có người theo dõi giao dịch này.
-            </div>
-          ) : (
-            watchers.map((w) => (
-              <Tooltip
-                key={w.id}
-                title={`${w.EmployeeName} (${w.Username})`}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    background: '#f5f5f5',
-                    padding: '2px 4px 2px 8px',
-                    borderRadius: 16,
-                    border: '1px solid #e8e8e8',
-                    gap: 6,
-                  }}
-                >
-                  <span style={{ fontSize: 13, color: '#333' }}>{w.EmployeeName || w.Username}</span>
-                  <Popconfirm
-                    title="Xóa người theo dõi này?"
-                    onConfirm={() => handleRemoveWatcher(w.UserID)}
-                    okText="Xóa"
-                    cancelText="Hủy"
-                  >
-                    <Button
-                      type="text"
-                      size="small"
-                      shape="circle"
-                      icon={<DeleteOutlined style={{ fontSize: 11, color: '#ff4d4f' }} />}
-                      style={{ width: 18, height: 18, minWidth: 18, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                    />
-                  </Popconfirm>
-                </div>
-              </Tooltip>
-            ))
-          )}
-        </div>
-
-        <div style={{ borderTop: '1px solid #f0f0f0', paddingTop: 12 }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <Select
-              mode="multiple"
-              placeholder="Chọn người theo dõi..."
-              style={{ width: '100%' }}
-              value={selectedUserIds}
-              onChange={(values) => setSelectedUserIds(values)}
-              showSearch
-              filterOption={(input, option) =>
-                ((option?.label ?? '') as string)
-                  .toLowerCase()
-                  .includes(input.toLowerCase())
-              }
-              popupMatchSelectWidth={false}
-              options={availableUsers.map((u) => ({
-                value: u.id,
-                label: `${u.EmployeeName} - ${u.DepartmentName || 'Không có bộ phận'}`,
-                EmployeeName: u.EmployeeName,
-                DepartmentName: u.DepartmentName,
-              }))}
-              optionRender={(option) => (
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '4px 0',
-                  }}
-                >
-                  <span style={{ fontWeight: 500, color: '#262626' }}>
-                    {option.data.EmployeeName}
-                  </span>
-                  <span style={{ color: '#8c8c8c', fontSize: 12, marginLeft: 12, whiteSpace: 'nowrap' }}>
-                    {option.data.DepartmentName || 'Không có bộ phận'}
-                  </span>
-                </div>
-              )}
-            />
-            <Button
-              type="primary"
-              icon={<UserAddOutlined />}
-              onClick={handleAddWatcher}
-              disabled={selectedUserIds.length === 0}
-              loading={adding}
-              style={{ alignSelf: 'flex-end' }}
-            >
-              Thêm ({selectedUserIds.length})
-            </Button>
+  const content = (
+    <Spin spinning={loading}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+        {watchers.length === 0 ? (
+          <div style={{ color: '#999', fontSize: 13, fontStyle: 'italic', padding: '4px 0' }}>
+            Chưa có người theo dõi giao dịch này.
           </div>
+        ) : (
+          watchers.map((w) => (
+            <Tooltip
+              key={w.id}
+              title={`${w.EmployeeName} (${w.Username})`}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  background: '#f5f5f5',
+                  padding: '2px 4px 2px 8px',
+                  borderRadius: 16,
+                  border: '1px solid #e8e8e8',
+                  gap: 6,
+                }}
+              >
+                <span style={{ fontSize: 13, color: '#333' }}>{w.EmployeeName || w.Username}</span>
+                <Popconfirm
+                  title="Xóa người theo dõi này?"
+                  onConfirm={() => handleRemoveWatcher(w.UserID)}
+                  okText="Xóa"
+                  cancelText="Hủy"
+                >
+                  <Button
+                    type="text"
+                    size="small"
+                    shape="circle"
+                    icon={<DeleteOutlined style={{ fontSize: 11, color: '#ff4d4f' }} />}
+                    style={{ width: 18, height: 18, minWidth: 18, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                  />
+                </Popconfirm>
+              </div>
+            </Tooltip>
+          ))
+        )}
+      </div>
+
+      <div style={{ borderTop: '1px solid #f0f0f0', paddingTop: 12 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <Select
+            mode="multiple"
+            placeholder="Chọn người theo dõi..."
+            style={{ width: '100%' }}
+            value={selectedUserIds}
+            onChange={(values) => setSelectedUserIds(values)}
+            showSearch
+            filterOption={(input, option) =>
+              ((option?.label ?? '') as string)
+                .toLowerCase()
+                .includes(input.toLowerCase())
+            }
+            popupMatchSelectWidth={false}
+            options={availableUsers.map((u) => ({
+              value: u.id,
+              label: `${u.EmployeeName} - ${u.DepartmentName || 'Không có bộ phận'}`,
+              EmployeeName: u.EmployeeName,
+              DepartmentName: u.DepartmentName,
+            }))}
+            optionRender={(option) => (
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '4px 0',
+                }}
+              >
+                <span style={{ fontWeight: 500, color: '#262626' }}>
+                  {option.data.EmployeeName}
+                </span>
+                <span style={{ color: '#8c8c8c', fontSize: 12, marginLeft: 12, whiteSpace: 'nowrap' }}>
+                  {option.data.DepartmentName || 'Không có bộ phận'}
+                </span>
+              </div>
+            )}
+          />
+          <Button
+            type="primary"
+            icon={<UserAddOutlined />}
+            onClick={handleAddWatcher}
+            disabled={selectedUserIds.length === 0}
+            loading={adding}
+            style={{ alignSelf: 'flex-end' }}
+          >
+            Thêm ({selectedUserIds.length})
+          </Button>
         </div>
-      </Spin>
+      </div>
 
       {/* Advanced search modal */}
       <Modal
@@ -344,6 +327,40 @@ export default function WatcherWidget({ transactionId }: WatcherWidgetProps) {
           scroll={{ y: 280 }}
         />
       </Modal>
+    </Spin>
+  );
+
+  if (!bordered) {
+    return <div className={className}>{content}</div>;
+  }
+
+  return (
+    <Card
+      title={
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+          <Space>
+            <EyeOutlined style={{ color: '#1890ff' }} />
+            <span>Người theo dõi ({watchers.length})</span>
+          </Space>
+          <Button
+            type="text"
+            size="small"
+            icon={<UnorderedListOutlined style={{ color: '#1890ff' }} />}
+            onClick={() => setIsModalOpen(true)}
+            title="Tìm kiếm nâng cao"
+          />
+        </div>
+      }
+      size="small"
+      className={className}
+      style={{
+        borderRadius: 8,
+        boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+        border: '1px solid #f0f0f0',
+        background: '#ffffff',
+      }}
+    >
+      {content}
     </Card>
   );
 }

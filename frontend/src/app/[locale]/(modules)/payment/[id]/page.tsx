@@ -15,7 +15,7 @@ import api from '@/lib/axios';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import { CollapsibleCard } from '@/components/shared/CollapsibleCard';
-import { FileTextOutlined, AppstoreOutlined, MessageOutlined, PaperClipOutlined } from '@ant-design/icons';
+import { FileTextOutlined, AppstoreOutlined, MessageOutlined, PaperClipOutlined, EyeOutlined } from '@ant-design/icons';
 import { AttachmentManager } from '@/components/shared/AttachmentManager';
 import { CommentBox } from '@/components/shared/CommentBox';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
@@ -323,7 +323,13 @@ export default function PaymentDetailPage() {
           {transactionNodeId && (
             <>
               <div className="mt-4">
-                <WatcherWidget transactionId={transactionNodeId} />
+                <CollapsibleCard 
+                  title="Người theo dõi" 
+                  icon={<EyeOutlined />}
+                  defaultOpen={false}
+                >
+                  <WatcherWidget transactionId={transactionNodeId} bordered={false} />
+                </CollapsibleCard>
               </div>
               <div className="mt-4">
                 <CollapsibleCard 

@@ -26,7 +26,7 @@ const WorkflowProcessModal = dynamic(
 );
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
-import { DeleteOutlined, PlusOutlined, ClockCircleOutlined, UserOutlined, NotificationOutlined, EditOutlined, FileTextOutlined, AppstoreOutlined, MessageOutlined, PaperClipOutlined } from '@ant-design/icons';
+import { DeleteOutlined, PlusOutlined, ClockCircleOutlined, UserOutlined, NotificationOutlined, EditOutlined, FileTextOutlined, AppstoreOutlined, MessageOutlined, PaperClipOutlined, EyeOutlined } from '@ant-design/icons';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 import { AttachmentManager } from '@/components/shared/AttachmentManager';
 import { CommentBox } from '@/components/shared/CommentBox';
@@ -664,7 +664,13 @@ export default function RequestDetailPage() {
           {transactionNodeId && (
             <>
               <div className="mt-4">
-                <WatcherWidget transactionId={transactionNodeId} />
+                <CollapsibleCard 
+                  title="Người theo dõi" 
+                  icon={<EyeOutlined />}
+                  defaultOpen={false}
+                >
+                  <WatcherWidget transactionId={transactionNodeId} bordered={false} />
+                </CollapsibleCard>
               </div>
               <div className="mt-4">
                 <CollapsibleCard 

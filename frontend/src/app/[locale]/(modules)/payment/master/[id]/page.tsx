@@ -15,7 +15,7 @@ import message from 'antd/es/message';
 import { useRouter, useParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import api from '@/lib/axios';
-import { PlusOutlined, FileTextOutlined, AppstoreOutlined, MessageOutlined, PaperClipOutlined } from '@ant-design/icons';
+import { PlusOutlined, FileTextOutlined, AppstoreOutlined, MessageOutlined, PaperClipOutlined, EyeOutlined } from '@ant-design/icons';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import { CollapsibleCard } from '@/components/shared/CollapsibleCard';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
@@ -380,7 +380,13 @@ export default function PaymentMasterDetailPage() {
           {transactionNodeId && (
             <>
               <div className="mt-4">
-                <WatcherWidget transactionId={transactionNodeId} />
+                <CollapsibleCard 
+                  title="Người theo dõi" 
+                  icon={<EyeOutlined />}
+                  defaultOpen={false}
+                >
+                  <WatcherWidget transactionId={transactionNodeId} bordered={false} />
+                </CollapsibleCard>
               </div>
               <div className="mt-4">
                 <CollapsibleCard 

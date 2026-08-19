@@ -19,7 +19,7 @@ import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import { CollapsibleCard } from '@/components/shared/CollapsibleCard';
-import { FileTextOutlined, HistoryOutlined, MessageOutlined, PaperClipOutlined } from '@ant-design/icons';
+import { FileTextOutlined, HistoryOutlined, MessageOutlined, PaperClipOutlined, EyeOutlined } from '@ant-design/icons';
 import { AttachmentManager } from '@/components/shared/AttachmentManager';
 import { CommentBox } from '@/components/shared/CommentBox';
 import { numberToWords } from '@/utils/numberToWords';
@@ -458,7 +458,13 @@ export default function AdvanceDetailPage() {
           {transactionNodeId && (
             <>
               <div className="mt-4">
-                <WatcherWidget transactionId={transactionNodeId} />
+                <CollapsibleCard 
+                  title="Người theo dõi" 
+                  icon={<EyeOutlined />}
+                  defaultOpen={false}
+                >
+                  <WatcherWidget transactionId={transactionNodeId} bordered={false} />
+                </CollapsibleCard>
               </div>
               <div className="mt-4">
                 <CollapsibleCard 
