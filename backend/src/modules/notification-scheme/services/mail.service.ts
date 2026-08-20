@@ -91,13 +91,13 @@ export class MailService {
   async updateSettings(partial: Partial<SmtpSettings>): Promise<SmtpSettings> {
     const updates: Array<[string, string]> = [];
     if (partial.SMTP_HOST !== undefined)
-      updates.push(['SMTP_HOST', partial.SMTP_HOST]);
+      updates.push(['SMTP_HOST', partial.SMTP_HOST ?? '']);
     if (partial.SMTP_PORT !== undefined)
-      updates.push(['SMTP_PORT', String(partial.SMTP_PORT)]);
+      updates.push(['SMTP_PORT', String(partial.SMTP_PORT ?? 587)]);
     if (partial.SMTP_SECURE !== undefined)
-      updates.push(['SMTP_SECURE', String(partial.SMTP_SECURE)]);
+      updates.push(['SMTP_SECURE', String(partial.SMTP_SECURE ?? false)]);
     if (partial.SMTP_USER !== undefined)
-      updates.push(['SMTP_USER', partial.SMTP_USER]);
+      updates.push(['SMTP_USER', partial.SMTP_USER ?? '']);
     if (
       partial.SMTP_PASS !== undefined &&
       partial.SMTP_PASS !== '' &&
@@ -106,7 +106,7 @@ export class MailService {
       updates.push(['SMTP_PASS', partial.SMTP_PASS]);
     }
     if (partial.SMTP_FROM_NAME !== undefined)
-      updates.push(['SMTP_FROM_NAME', partial.SMTP_FROM_NAME]);
+      updates.push(['SMTP_FROM_NAME', partial.SMTP_FROM_NAME ?? '']);
 
     for (const [key, value] of updates) {
       await this.updateConfig(key, value);
