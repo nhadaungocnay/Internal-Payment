@@ -15,6 +15,7 @@ import api from '@/lib/axios';
 import { useRouter } from 'next/navigation';
 import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import DynamicFilter, { FilterFieldConfig } from '@/components/shared/DynamicFilter/DynamicFilter';
+import { safeJsonParse } from '@/lib/json';
 import { PAYMENT_TYPE_OPTIONS, PaymentType } from '../types';
 
 interface PaymentRecord {
@@ -72,7 +73,7 @@ export function PaymentListTab() {
         else if (res?.data?.value) configStr = res.data.value;
 
         if (configStr) {
-          setPaymentFilterConfig(JSON.parse(configStr));
+          setPaymentFilterConfig(safeJsonParse<FilterFieldConfig[]>(configStr, []));
         } else {
           console.error('ConfigValue not found in response:', res?.data);
         }
@@ -98,9 +99,11 @@ export function PaymentListTab() {
   const data: PaymentRecord[] = res?.data || [];
   const total: number = res?.meta?.total ?? res?.total ?? 0;
 
-  if (error) {
-    message.error(error.response?.data?.message || 'Không thể tải danh sách thanh toán');
-  }
+  useEffect(() => {
+    if (error) {
+      message.error(error.response?.data?.message || 'Không thể tải danh sách thanh toán');
+    }
+  }, [error]);
 
   const typeLabel = (type: string) =>
     PAYMENT_TYPE_OPTIONS.find((o) => o.value === type)?.label || type;

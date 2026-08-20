@@ -4,7 +4,7 @@ import { ExpenseSubCategory } from './ExpenseSubCategory.entity';
 
 @Entity('Expense')
 export class Expense extends BaseEntity {
-  @Column({ nullable: true })
+  @Column({ name: 'SubCategoryID', type: 'uuid', nullable: true })
   SubCategoryID: string;
 
   @ManyToOne(() => ExpenseSubCategory, { nullable: true })

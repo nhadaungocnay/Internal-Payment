@@ -57,7 +57,7 @@ export default function TransactionProgressCard({
   );
 
   return (
-    <Card title="TIẾN TRÌNH HIỆN TẠI" className="shadow-sm sticky top-6 bg-white border-gray-200">
+    <Card title="TIẾN TRÌNH HIỆN TẠI" className="shadow-sm bg-white border-gray-200">
       <div className="flex flex-col space-y-4">
         <div>
           <div className="text-xs text-slate-500 mb-1 uppercase font-semibold">Trạng thái</div>

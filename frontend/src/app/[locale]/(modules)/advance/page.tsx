@@ -15,6 +15,7 @@ import { fetcher } from '@/lib/swr-fetcher';
 import { useRouter } from 'next/navigation';
 import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import DynamicFilter, { FilterFieldConfig } from '@/components/shared/DynamicFilter/DynamicFilter';
+import { safeJsonParse } from '@/lib/json';
 
 export default function AdvanceListPage() {
   const router = useRouter();
@@ -46,7 +47,7 @@ export default function AdvanceListPage() {
         else if (res?.data?.value) configStr = res.data.value;
 
         if (configStr) {
-          setAdvanceFilterConfig(JSON.parse(configStr));
+          setAdvanceFilterConfig(safeJsonParse<FilterFieldConfig[]>(configStr, []));
         } else {
           console.error('ConfigValue not found in response:', res?.data);
         }

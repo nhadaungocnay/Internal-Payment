@@ -76,4 +76,11 @@ export class TransactionType {
 
   @Column({ name: 'AllowAdvanceClearing', type: 'boolean', default: false })
   AllowAdvanceClearing: boolean;
+
+  @Column({ name: 'NotificationSchemeID', type: 'uuid', nullable: true })
+  NotificationSchemeID: string;
+
+  @ManyToOne('NotificationScheme', { createForeignKeyConstraints: false, nullable: true })
+  @JoinColumn({ name: 'NotificationSchemeID' })
+  NotificationScheme: any;
 }

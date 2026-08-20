@@ -215,15 +215,11 @@ export function PaymentCreateForm({
       return;
     }
 
-    let computedType = selectedTxType.PaymentBehavior as PaymentType;
-    if (selectedTxType.AllowAdvanceClearing && isAdvanceClearing) {
-      computedType = PaymentType.ADVANCE_CLEARING;
-    }
-
+    const computedType = selectedTxType.PaymentBehavior as PaymentType;
     setPaymentType(computedType);
     form.setFieldsValue({ PaymentType: computedType });
 
-    if (computedType === PaymentType.ADVANCE_CLEARING) {
+    if (selectedTxType.AllowAdvanceClearing && isAdvanceClearing) {
       void fetchUnclearedAdvances(requesterId);
     } else {
       setOpenAdvances([]);
@@ -261,7 +257,6 @@ export function PaymentCreateForm({
       if (advanceId) {
         form.setFieldsValue({ Advances: [advanceId] });
       }
-      if (type === PaymentType.ADVANCE_CLEARING) void fetchUnclearedAdvances();
     }, 0);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -322,12 +317,11 @@ export function PaymentCreateForm({
 
   const TypeFields = useMemo(() => {
     switch (paymentType) {
-      case PaymentType.CONTRACT_INSTALLMENT:
+      case PaymentType.CONTRACT_FROM_REQUEST:
         return <ContractInstallmentFields requests={requests} />;
       case PaymentType.ONE_OFF_PURCHASE:
         return <OneOffPurchaseFields requests={requests} />;
-      case PaymentType.ADVANCE_CLEARING:
-        return <AdvanceClearingFields advances={openAdvances} />;
+      case PaymentType.CONTRACT_DIRECT:
       case PaymentType.DIRECT_EXPENSE:
         return <DirectExpenseFields />;
       default:

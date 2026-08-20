@@ -18,6 +18,10 @@ import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogD
 import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
+import { CollapsibleCard } from '@/components/shared/CollapsibleCard';
+import { FileTextOutlined, HistoryOutlined, MessageOutlined, PaperClipOutlined, EyeOutlined } from '@ant-design/icons';
+import { AttachmentManager } from '@/components/shared/AttachmentManager';
+import { CommentBox } from '@/components/shared/CommentBox';
 import { numberToWords } from '@/utils/numberToWords';
 import dayjs from 'dayjs';
 
@@ -37,6 +41,7 @@ export default function AdvanceDetailPage() {
   const [history, setHistory] = useState<any[]>([]);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [employees, setEmployees] = useState<any[]>([]);
+  const [watcherCount, setWatcherCount] = useState<number>(0);
   
   const [transactionNodeId, setTransactionNodeId] = useState<string>('');
   const [isWfOpen, setIsWfOpen] = useState(false);
@@ -245,159 +250,156 @@ export default function AdvanceDetailPage() {
       <Row gutter={24}>
         <Col span={16}>
           <Form form={form} layout="vertical" disabled={!isEditing}>
-          <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden mb-6">
-            <div className="px-5 py-3 border-b border-gray-200 font-semibold text-gray-800 bg-gray-50/50 text-sm">
-              Thông tin chung
-            </div>
-            <div className="p-5 flex flex-col gap-4">
-              <div className="flex flex-col gap-1">
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tiêu đề / Lý do</span>
-                {isEditing ? (
-                  <Form.Item name="Title" rules={[{ required: true, message: 'Nhập tiêu đề / lý do' }]} className="mb-0">
-                    <Input />
-                  </Form.Item>
-                ) : (
-                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                    {advance?.Title || ''}
-                  </div>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
+            <CollapsibleCard 
+              title="Thông tin chung" 
+              icon={<FileTextOutlined />}
+              className="mb-6"
+            >
+              <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1">
-                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Loại Tạm ứng</span>
-                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                    {advance?.TransactionNode?.TransactionType?.TransactionTypeName || 'N/A'}
-                  </div>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Người đề nghị</span>
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tiêu đề / Lý do</span>
                   {isEditing ? (
-                    <Form.Item name="RequesterID" rules={[{ required: true }]} className="mb-0">
-                      <Select showSearch optionFilterProp="label" placeholder="Chọn người đề nghị">
-                        {employees.map(e => (
-                          <Select.Option key={e.id} value={e.id} label={e.EmployeeName || e.Name}>
-                            {e.EmployeeName || e.Name}
-                          </Select.Option>
-                        ))}
-                      </Select>
+                    <Form.Item name="Title" rules={[{ required: true, message: 'Nhập tiêu đề / lý do' }]} className="mb-0">
+                      <Input />
                     </Form.Item>
                   ) : (
                     <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                      {advance?.Requester?.EmployeeName || advance?.TransactionNode?.CreatedBy?.FullName || 'N/A'}
+                      {advance?.Title || ''}
                     </div>
                   )}
                 </div>
-              </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Cây phê duyệt</span>
-                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                    {advance?.TransactionNode?.ApprovalTree?.TreeName || 'N/A'}
-                  </div>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Kỳ ngân sách</span>
-                  {isEditing ? (
-                    <Form.Item name="BudgetPeriodID" rules={[{ required: true }]} className="mb-0">
-                      <Select showSearch optionFilterProp="label" placeholder="Chọn Kỳ ngân sách">
-                        {budgetPeriods.map(p => (
-                          <Select.Option key={p.id} value={p.id} label={p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}>
-                            {p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}
-                          </Select.Option>
-                        ))}
-                      </Select>
-                    </Form.Item>
-                  ) : (
-                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                      {advance?.BudgetPeriod?.BudgetPeriodName || (advance?.BudgetPeriod?.Period?.PeriodName ? `${advance.BudgetPeriod.Period.PeriodName} - ${advance.BudgetPeriod.Budget?.BudgetName || ''}` : advance?.BudgetPeriod?.Budget?.BudgetName) || 'Không có'}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Kế toán</span>
-                  {isEditing ? (
-                    <Form.Item name="AccountantID" rules={[{ required: true }]} className="mb-0">
-                      <Select showSearch optionFilterProp="label" placeholder="Chọn kế toán">
-                        {employees.map(e => (
-                          <Select.Option key={e.id} value={e.id} label={e.EmployeeName || e.Name}>
-                            {e.EmployeeName || e.Name}
-                          </Select.Option>
-                        ))}
-                      </Select>
-                    </Form.Item>
-                  ) : (
-                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                      {advance?.Accountant?.EmployeeName || 'N/A'}
-                    </div>
-                  )}
-                </div>
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Ngày hoàn ứng</span>
-                  {isEditing ? (
-                    <Form.Item name="ExpectedClearingDate" rules={[{ required: true }]} className="mb-0">
-                      <Input type="date" />
-                    </Form.Item>
-                  ) : (
-                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
-                      {advance?.ExpectedClearingDate ? dayjs(advance.ExpectedClearingDate).format('DD/MM/YYYY') : 'N/A'}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-1">
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Diễn giải</span>
-                {isEditing ? (
-                  <Form.Item name="Description" className="mb-0">
-                    <Input.TextArea rows={3} />
-                  </Form.Item>
-                ) : (
-                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[60px] flex items-start whitespace-pre-wrap">
-                    {advance?.Description || 'Không có'}
-                  </div>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-4 pt-2 border-t border-gray-100">
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tổng Tạm ứng</span>
-                  {isEditing ? (
-                    <Form.Item name="AdvanceAmount" rules={[{ required: true }]} className="mb-0">
-                      <Input type="number" />
-                    </Form.Item>
-                  ) : (
-                    <div>
-                      <div className="text-2xl font-bold text-blue-600 tabular-nums">
-                        {Number(advance?.AdvanceAmount || 0).toLocaleString()} VNĐ
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Người đề nghị</span>
+                    {isEditing ? (
+                      <Form.Item name="RequesterID" rules={[{ required: true }]} className="mb-0">
+                        <Select showSearch optionFilterProp="label" placeholder="Chọn người đề nghị">
+                          {employees.map(e => (
+                            <Select.Option key={e.id} value={e.id} label={e.EmployeeName || e.Name}>
+                              {e.EmployeeName || e.Name}
+                            </Select.Option>
+                          ))}
+                        </Select>
+                      </Form.Item>
+                    ) : (
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                        {advance?.Requester?.EmployeeName || advance?.TransactionNode?.CreatedBy?.FullName || 'N/A'}
                       </div>
-                      {Number(advance?.AdvanceAmount || 0) > 0 && (
-                        <div className="text-xs text-gray-500 italic mt-1">
-                          (Bằng chữ: {numberToWords(Number(advance?.AdvanceAmount || 0))} đồng)
-                        </div>
-                      )}
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Cây phê duyệt</span>
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                      {advance?.TransactionNode?.ApprovalTree?.TreeName || 'N/A'}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Kỳ ngân sách</span>
+                    {isEditing ? (
+                      <Form.Item name="BudgetPeriodID" rules={[{ required: true }]} className="mb-0">
+                        <Select showSearch optionFilterProp="label" placeholder="Chọn Kỳ ngân sách">
+                          {budgetPeriods.map(p => (
+                            <Select.Option key={p.id} value={p.id} label={p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}>
+                              {p.BudgetPeriodName || `${p.Budget?.BudgetName || 'N/A'} - ${p.Period?.PeriodName || 'N/A'}`}
+                            </Select.Option>
+                          ))}
+                        </Select>
+                      </Form.Item>
+                    ) : (
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                        {advance?.BudgetPeriod?.BudgetPeriodName || (advance?.BudgetPeriod?.Period?.PeriodName ? `${advance.BudgetPeriod.Period.PeriodName} - ${advance.BudgetPeriod.Budget?.BudgetName || ''}` : advance?.BudgetPeriod?.Budget?.BudgetName) || 'Không có'}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Kế toán</span>
+                    {isEditing ? (
+                      <Form.Item name="AccountantID" rules={[{ required: true }]} className="mb-0">
+                        <Select showSearch optionFilterProp="label" placeholder="Chọn kế toán">
+                          {employees.map(e => (
+                            <Select.Option key={e.id} value={e.id} label={e.EmployeeName || e.Name}>
+                              {e.EmployeeName || e.Name}
+                            </Select.Option>
+                          ))}
+                        </Select>
+                      </Form.Item>
+                    ) : (
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                        {advance?.Accountant?.EmployeeName || 'N/A'}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Ngày hoàn ứng</span>
+                    {isEditing ? (
+                      <Form.Item name="ExpectedClearingDate" rules={[{ required: true }]} className="mb-0">
+                        <Input type="date" />
+                      </Form.Item>
+                    ) : (
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                        {advance?.ExpectedClearingDate ? dayjs(advance.ExpectedClearingDate).format('DD/MM/YYYY') : 'N/A'}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Diễn giải</span>
+                  {isEditing ? (
+                    <Form.Item name="Description" className="mb-0">
+                      <Input.TextArea rows={3} />
+                    </Form.Item>
+                  ) : (
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[60px] flex items-start whitespace-pre-wrap">
+                      {advance?.Description || 'Không có'}
                     </div>
                   )}
                 </div>
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Dư nợ hiện tại</span>
-                  <div className={`text-2xl font-bold tabular-nums ${advance?.RemainingClearingAmount > 0 ? 'text-red-500' : 'text-green-500'}`}>
-                    {Number(advance?.RemainingClearingAmount || 0).toLocaleString()} VNĐ
+
+                <div className="grid grid-cols-2 gap-4 pt-2 border-t border-gray-100">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tổng Tạm ứng</span>
+                    {isEditing ? (
+                      <Form.Item name="AdvanceAmount" rules={[{ required: true }]} className="mb-0">
+                        <Input type="number" />
+                      </Form.Item>
+                    ) : (
+                      <div>
+                        <div className="text-2xl font-bold text-blue-600 tabular-nums">
+                          {Number(advance?.AdvanceAmount || 0).toLocaleString()} VNĐ
+                        </div>
+                        {Number(advance?.AdvanceAmount || 0) > 0 && (
+                          <div className="text-xs text-gray-500 italic mt-1">
+                            (Bằng chữ: {numberToWords(Number(advance?.AdvanceAmount || 0))} đồng)
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Dư nợ hiện tại</span>
+                    <div className={`text-2xl font-bold tabular-nums ${advance?.RemainingClearingAmount > 0 ? 'text-red-500' : 'text-green-500'}`}>
+                      {Number(advance?.RemainingClearingAmount || 0).toLocaleString()} VNĐ
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
+            </CollapsibleCard>
           </Form>
 
-          <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden mb-6">
-            <div className="px-5 py-3 border-b border-gray-200 font-semibold text-gray-800 bg-gray-50/50 text-sm">
-              Lịch sử cấn trừ & hoàn ứng
-            </div>
+          <CollapsibleCard 
+            title="Lịch sử cấn trừ & hoàn ứng" 
+            icon={<HistoryOutlined />}
+            badgeCount={combinedHistory?.length || 0}
+            className="mb-6"
+          >
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -434,7 +436,17 @@ export default function AdvanceDetailPage() {
                 </tbody>
               </table>
             </div>
-          </div>
+          </CollapsibleCard>
+
+          {transactionNodeId && (
+            <CollapsibleCard 
+              title="Bình luận & Thảo luận" 
+              icon={<MessageOutlined />}
+              className="mb-6"
+            >
+              <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} bordered={false} />
+            </CollapsibleCard>
+          )}
         </Col>
         
         <Col span={8}>
@@ -445,9 +457,30 @@ export default function AdvanceDetailPage() {
             employees={employees}
           />
           {transactionNodeId && (
-            <div className="mt-4">
-              <WatcherWidget transactionId={transactionNodeId} />
-            </div>
+            <>
+              <div className="mt-4">
+                <CollapsibleCard 
+                  title="Người theo dõi" 
+                  icon={<EyeOutlined />}
+                  badgeCount={watcherCount}
+                  defaultOpen={false}
+                >
+                  <WatcherWidget 
+                    transactionId={transactionNodeId} 
+                    bordered={false} 
+                    onCountChange={setWatcherCount}
+                  />
+                </CollapsibleCard>
+              </div>
+              <div className="mt-4">
+                <CollapsibleCard 
+                  title="Tệp đính kèm" 
+                  icon={<PaperClipOutlined />}
+                >
+                  <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} bordered={false} />
+                </CollapsibleCard>
+              </div>
+            </>
           )}
         </Col>
       </Row>

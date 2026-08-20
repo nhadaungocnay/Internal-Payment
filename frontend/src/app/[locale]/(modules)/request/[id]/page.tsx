@@ -26,8 +26,11 @@ const WorkflowProcessModal = dynamic(
 );
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
-import { DeleteOutlined, PlusOutlined, ClockCircleOutlined, UserOutlined, NotificationOutlined, EditOutlined } from '@ant-design/icons';
+import { DeleteOutlined, PlusOutlined, ClockCircleOutlined, UserOutlined, NotificationOutlined, EditOutlined, FileTextOutlined, AppstoreOutlined, MessageOutlined, PaperClipOutlined, EyeOutlined } from '@ant-design/icons';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
+import { AttachmentManager } from '@/components/shared/AttachmentManager';
+import { CommentBox } from '@/components/shared/CommentBox';
+import { CollapsibleCard } from '@/components/shared/CollapsibleCard';
 
 export default function RequestDetailPage() {
   const { Option } = Select;
@@ -53,6 +56,7 @@ export default function RequestDetailPage() {
   const [isWfOpen, setIsWfOpen] = useState(false);
   const [isChangeLogOpen, setIsChangeLogOpen] = useState(false);
   const [employees, setEmployees] = useState<any[]>([]);
+  const [watcherCount, setWatcherCount] = useState<number>(0);
 
   const [isEditing, setIsEditing] = useState(false);
   const [approvalTrees, setApprovalTrees] = useState<any[]>([]);
@@ -336,29 +340,44 @@ export default function RequestDetailPage() {
       <Row gutter={24}>
         <Col span={16}>
           <Form form={form} layout="vertical" disabled={!isEditing}>
-            <Card title="Thông tin chung" className="mb-6 shadow-sm">
+            <CollapsibleCard 
+              title="Thông tin chung" 
+              icon={<FileTextOutlined />}
+              className="mb-6"
+            >
               <Row gutter={16}>
                 <Col span={24}>
-                  <Form.Item name="Title" label="Tiêu đề / Lý do" rules={[{ required: true }]}>
-                    <Input />
+                  {isEditing ? (
+                    <Form.Item name="Title" label="Tiêu đề / Lý do" rules={[{ required: true }]}>
+                      <Input />
+                    </Form.Item>
+                  ) : (
+                    <Form.Item label="Tiêu đề / Lý do">
+                      <Input value={request?.Title} disabled />
+                    </Form.Item>
+                  )}
+                </Col>
+                <Col span={12}>
+                  <Form.Item label="Phòng ban">
+                    <Input value={request?.DepartmentName || request?.Department?.DepartmentName || 'N/A'} disabled />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
                   {isEditing ? (
-                    <Form.Item name="ApprovalTreeID" label="Cây phê duyệt">
+                    <Form.Item name="ApprovalTreeID" label="Cây phê duyệt" rules={[{ required: true }]}>
                       <Select showSearch optionFilterProp="children" placeholder="Chọn quy trình">
                         {approvalTrees.map(t => <Select.Option key={t.id} value={t.id}>{t.TreeName}</Select.Option>)}
                       </Select>
                     </Form.Item>
                   ) : (
                     <Form.Item label="Cây phê duyệt">
-                      <Input value={request?.ApprovalTree?.TreeName || 'N/A'} disabled />
+                      <Input value={request?.ApprovalTreeName || request?.ApprovalTree?.TreeName || approvalTrees.find(t => (t.id || t.id) === request?.ApprovalTreeID)?.TreeName || 'N/A'} disabled />
                     </Form.Item>
                   )}
                 </Col>
                 <Col span={12}>
                   {isEditing ? (
-                    <Form.Item name="BudgetPeriodID" label="Nguồn ngân sách">
+                    <Form.Item name="BudgetPeriodID" label="Nguồn ngân sách" rules={[{ required: true }]}>
                       <Select showSearch optionFilterProp="children" placeholder="Chọn nguồn ngân sách">
                         {budgetPeriods.map(b => <Select.Option key={b.id || b.id} value={b.id || b.id}>{b.BudgetPeriodName || (b.Period?.PeriodName ? `${b.Period.PeriodName} - ${b.Budget?.BudgetName || ''}` : b.Budget?.BudgetName)}</Select.Option>)}
                       </Select>
@@ -379,6 +398,7 @@ export default function RequestDetailPage() {
                     </Form.Item>
                   )}
                 </Col>
+
                 <Col span={12}>
                   {isEditing ? (
                     <Form.Item name="RequesterID" label="Người đề nghị">
@@ -429,9 +449,14 @@ export default function RequestDetailPage() {
                   </Col>
                 )}
               </Row>
-            </Card>
+            </CollapsibleCard>
 
-            <Card title="Chi tiết Hàng hóa / Dịch vụ" className="shadow-sm">
+            <CollapsibleCard 
+              title="Chi tiết Hàng hóa / Dịch vụ" 
+              icon={<AppstoreOutlined />}
+              badgeCount={details?.length || 0}
+              className="mb-6"
+            >
               {!isEditing ? (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
@@ -448,170 +473,188 @@ export default function RequestDetailPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {request?.Details?.map((d: any, idx: number) => (
-                        <tr key={idx} className="border-b">
-                          <td className="p-3 text-center">{d.SEQ || (idx + 1)}</td>
-                          <td className="p-3">{d.Product?.ProductName || 'N/A'}</td>
-                          <td className="p-3">{d.Expense?.ExpenseName || 'N/A'}</td>
-                          <td className="p-3 text-gray-600 italic">{d.Description || ''}</td>
-                          <td className="p-3">{d.Unit?.UnitName || 'N/A'}</td>
-                          <td className="p-3 text-right">{Number(d.Price || 0).toLocaleString()}</td>
-                          <td className="p-3 text-right">{Number(d.Quantity || 0).toLocaleString()}</td>
-                          <td className="p-3 text-right font-medium text-blue-600">
-                            {Number(d.Amount || 0).toLocaleString()}
+                      {details.map((d, index) => {
+                        const product = products.find(p => (p.id || p.id) === d.ProductID);
+                        const expense = expenses.find(e => (e.id || e.id) === d.ExpenseID);
+                        const unit = units.find(u => (u.id || u.id) === d.UnitID);
+                        const total = (Number(d.Price) || 0) * (Number(d.Quantity) || 0);
+
+                        return (
+                          <tr key={index} className="hover:bg-gray-50 border-b">
+                            <td className="p-3 text-center">{index + 1}</td>
+                            <td className="p-3">{d.ProductName || product?.ProductName || 'N/A'}</td>
+                            <td className="p-3">{d.ExpenseName || expense?.ExpenseName || 'N/A'}</td>
+                            <td className="p-3 text-gray-500 italic">{d.Description || '-'}</td>
+                            <td className="p-3">{d.UnitName || unit?.UnitName || 'N/A'}</td>
+                            <td className="p-3 text-right">{Number(d.Price || 0).toLocaleString()}</td>
+                            <td className="p-3 text-right">{d.Quantity}</td>
+                            <td className="p-3 text-right font-semibold text-blue-600">
+                              {total.toLocaleString()}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {details.length === 0 && (
+                        <tr>
+                          <td colSpan={8} className="p-4 text-center text-gray-500">
+                            Chưa có dữ liệu chi tiết
                           </td>
                         </tr>
-                      ))}
+                      )}
                     </tbody>
                   </table>
                 </div>
               ) : (
-                
-            <>
-              
-              
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-sm">
-                  <thead>
-                    <tr className="bg-gray-50 text-gray-700">
-                      <th className="p-3 border-b text-center w-24">Hành động</th>
-                      <th className="p-3 border-b text-center w-12">#</th>
-                      <th className="p-3 border-b">Sản phẩm</th>
-                      <th className="p-3 border-b">Hạng mục chi phí</th>
-                      <th className="p-3 border-b min-w-[150px]">Diễn giải</th>
-                      <th className="p-3 border-b">ĐVT</th>
-                      <th className="p-3 border-b text-right">Đơn giá</th>
-                      <th className="p-3 border-b text-right">SL</th>
-                      <th className="p-3 border-b text-right">Thành tiền</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {details.length === 0 && (
-                      <tr>
-                        <td colSpan={9} className="p-8 text-center text-gray-400 border-b">
-                          Chưa có chi tiết nào
-                        </td>
-                      </tr>
-                    )}
-                    {details.map((d: any, idx: number) => (
-                      <tr key={idx} className="border-b">
-                        <td className="p-3 text-center">
-                          <Space>
-                            <Button type="text" icon={<EditOutlined />} onClick={() => openDetailModal(idx)} />
-                            <Button type="text" danger icon={<DeleteOutlined />} onClick={() => removeDetail(idx)} />
-                          </Space>
-                        </td>
-                        <td className="p-3 text-center">{idx + 1}</td>
-                        <td className="p-3">{products.find(p => p.id === d.ProductID)?.ProductName || d.ProductID || 'N/A'}</td>
-                        <td className="p-3">{expenses.find(e => e.id === d.ExpenseID)?.ExpenseName || d.ExpenseID || 'N/A'}</td>
-                        <td className="p-3 text-gray-600 italic">{d.Description || ''}</td>
-                        <td className="p-3">{units.find(u => u.id === d.UnitID)?.UnitName || d.UnitID || 'N/A'}</td>
-                        <td className="p-3 text-right">{Number(d.Price || 0).toLocaleString()}</td>
-                        <td className="p-3 text-right">{Number(d.Quantity || 0).toLocaleString()}</td>
-                        <td className="p-3 text-right font-medium text-blue-600">
-                          {(Number(d.Price || 0) * Number(d.Quantity || 0)).toLocaleString()}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="bg-gray-50">
-                      <td colSpan={7} className="p-3 text-right font-bold text-lg">Tổng cộng:</td>
-                      <td colSpan={2} className="p-3 text-right font-bold text-lg text-blue-600">
-                        {details.reduce((acc, item) => acc + (Number(item?.Price || 0) * Number(item?.Quantity || 0)), 0).toLocaleString()} VNĐ
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-              
-              <div className="mt-4 flex justify-between">
-                <Button type="dashed" onClick={() => openDetailModal()} icon={<PlusOutlined />}>
-                  Thêm dòng chi tiết
-                </Button>
-              </div>
-
-              <Modal
-                title={editingDetailIndex !== null ? "Sửa Chi tiết Hàng hóa / Dịch vụ" : "Thêm Chi tiết Hàng hóa / Dịch vụ"}
-                open={isDetailModalOpen}
-                onOk={onSaveDetail}
-                onCancel={() => setIsDetailModalOpen(false)}
-                width={500}
-                destroyOnHidden
-              >
-                <Form form={detailForm} layout="vertical" className="mt-4">
-                  <Row gutter={16}>
-                    <Col span={24}>
-                      <Form.Item name="ProductID" label="Sản phẩm / Mặt hàng" rules={[{ required: true, message: 'Vui lòng chọn sản phẩm' }]}>
-                        <Select 
-                          showSearch
-                          placeholder="Chọn SP..."
-                          optionFilterProp="children"
-                          onChange={handleDetailProductChange}
-                          style={{ width: '100%' }}
-                        >
-                          {products.map(p => <Option key={p.id || p.id} value={p.id || p.id}>{p.ProductName || p.ItemName}</Option>)}
-                        </Select>
-                      </Form.Item>
-                    </Col>
-                    <Col span={24}>
-                      <Form.Item name="ExpenseID" label="Hạng mục chi phí" rules={[{ required: true, message: 'Vui lòng chọn hạng mục' }]}>
-                        <Select showSearch placeholder="Hạng mục..." optionFilterProp="children" style={{ width: '100%' }}>
-                          {expenses.map(e => <Option key={e.id || e.id} value={e.id || e.id}>{e.ExpenseName || e.ItemName}</Option>)}
-                        </Select>
-                      </Form.Item>
-                    </Col>
-                    <Col span={24}>
-                      <Form.Item name="Description" label="Diễn giải">
-                        <Input placeholder="Diễn giải chi tiết..." />
-                      </Form.Item>
-                    </Col>
-                    <Col span={24}>
-                      <Form.Item name="UnitID" label="ĐVT" rules={[{ required: true }]}>
-                        <Select showSearch optionFilterProp="children" placeholder="ĐVT" style={{ width: '100%' }}>
-                          {units.map(u => <Select.Option key={u.id || u.id} value={u.id || u.id}>{u.UnitName}</Select.Option>)}
-                        </Select>
-                      </Form.Item>
-                    </Col>
-                    <Col span={24}>
-                      <Form.Item name="Price" label="Đơn giá" rules={[{ required: true }]}>
-                        <InputNumber 
-                          style={{ width: '100%' }}
-                          formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                          parser={value => value?.replace(/\$\s?|(,*)/g, '') as any}
-                          placeholder="Đơn giá"
-                        />
-                      </Form.Item>
-                    </Col>
-                    <Col span={24}>
-                      <Form.Item name="Quantity" label="Số lượng" rules={[{ required: true }]}>
-                        <InputNumber style={{ width: '100%' }} placeholder="SL" min={1} />
-                      </Form.Item>
-                    </Col>
-                  </Row>
+                <>
+                  <div className="flex justify-between items-center mb-4">
+                    <span className="font-semibold text-gray-700">Danh sách sản phẩm</span>
+                    <Button type="dashed" icon={<PlusOutlined />} onClick={() => openDetailModal()}>
+                      Thêm sản phẩm
+                    </Button>
+                  </div>
                   
-                  <Form.Item shouldUpdate={(prev, curr) => prev.Price !== curr.Price || prev.Quantity !== curr.Quantity} noStyle>
-                    {({ getFieldValue }) => {
-                      const price = getFieldValue('Price') || 0;
-                      const qty = getFieldValue('Quantity') || 0;
-                      return (
-                        <div className="mt-4 p-4 bg-red-50 rounded-lg text-right">
-                          <span className="text-gray-500 mr-2">Thành tiền:</span>
-                          <span className="text-red-600 font-bold text-xl">{(price * qty).toLocaleString()} VNĐ</span>
-                        </div>
-                      );
-                    }}
-                  </Form.Item>
-                </Form>
-              </Modal>
-            </>
+                  <Table 
+                    dataSource={details}
+                    rowKey={(record, idx) => (record as any).ProductID + '_' + idx}
+                    pagination={false}
+                    columns={[
+                      { title: '#', render: (_, __, idx) => idx + 1, width: 50 },
+                      { 
+                        title: 'Sản phẩm', 
+                        dataIndex: 'ProductID',
+                        render: (id, record) => (record as any).ProductName || products.find(p => (p.id || p.id) === id)?.ProductName || id
+                      },
+                      { 
+                        title: 'Hạng mục chi phí', 
+                        dataIndex: 'ExpenseID',
+                        render: (id, record) => (record as any).ExpenseName || expenses.find(e => (e.id || e.id) === id)?.ExpenseName || id
+                      },
+                      { title: 'Diễn giải', dataIndex: 'Description' },
+                      { 
+                        title: 'ĐVT', 
+                        dataIndex: 'UnitID',
+                        render: (id, record) => (record as any).UnitName || units.find(u => (u.id || u.id) === id)?.UnitName || id
+                      },
+                      { 
+                        title: 'Đơn giá', 
+                        dataIndex: 'Price',
+                        render: val => Number(val || 0).toLocaleString()
+                      },
+                      { title: 'SL', dataIndex: 'Quantity' },
+                      { 
+                        title: 'Thành tiền', 
+                        render: (_, record) => ((Number((record as any).Price) || 0) * (Number((record as any).Quantity) || 0)).toLocaleString()
+                      },
+                      {
+                        title: 'Hành động',
+                        render: (_, record, idx) => (
+                          <div className="flex gap-2">
+                            <Button 
+                              type="text" 
+                              icon={<EditOutlined />} 
+                              onClick={() => openDetailModal(idx)}
+                            />
+                            <Button 
+                              type="text" 
+                              danger 
+                              icon={<DeleteOutlined />} 
+                              onClick={() => removeDetail(idx)}
+                            />
+                          </div>
+                        )
+                      }
+                    ]}
+                  />
 
+                  <Modal
+                    title={editingDetailIndex !== null ? "Chỉnh sửa sản phẩm" : "Thêm sản phẩm mới"}
+                    open={isDetailModalOpen}
+                    onOk={onSaveDetail}
+                    onCancel={() => setIsDetailModalOpen(false)}
+                    destroyOnClose
+                  >
+                    <Form form={detailForm} layout="vertical">
+                      <Row gutter={16}>
+                        <Col span={24}>
+                          <Form.Item name="ProductID" label="Sản phẩm" rules={[{ required: true }]}>
+                            <Select 
+                              showSearch 
+                              optionFilterProp="children"
+                              placeholder="Chọn sản phẩm" 
+                              style={{ width: '100%' }}
+                              onChange={handleDetailProductChange}
+                            >
+                              {products.map(p => <Select.Option key={p.id || p.id} value={p.id || p.id}>{p.ProductName}</Select.Option>)}
+                            </Select>
+                          </Form.Item>
+                        </Col>
+                        <Col span={24}>
+                          <Form.Item name="ExpenseID" label="Hạng mục chi phí" rules={[{ required: true }]}>
+                            <Select showSearch optionFilterProp="children" placeholder="Chọn chi phí" style={{ width: '100%' }}>
+                              {expenses.map(e => <Select.Option key={e.id || e.id} value={e.id || e.id}>{e.ExpenseName}</Select.Option>)}
+                            </Select>
+                          </Form.Item>
+                        </Col>
+                        <Col span={24}>
+                          <Form.Item name="Description" label="Diễn giải chi tiết">
+                            <Input.TextArea placeholder="Mục đích sử dụng, quy cách..." rows={2} />
+                          </Form.Item>
+                        </Col>
+                        <Col span={24}>
+                          <Form.Item name="UnitID" label="ĐVT" rules={[{ required: true }]}>
+                            <Select showSearch optionFilterProp="children" placeholder="ĐVT" style={{ width: '100%' }}>
+                              {units.map(u => <Select.Option key={u.id || u.id} value={u.id || u.id}>{u.UnitName}</Select.Option>)}
+                            </Select>
+                          </Form.Item>
+                        </Col>
+                        <Col span={24}>
+                          <Form.Item name="Price" label="Đơn giá" rules={[{ required: true }]}>
+                            <InputNumber 
+                              style={{ width: '100%' }}
+                              formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                              parser={value => value?.replace(/\$\s?|(,*)/g, '') as any}
+                              placeholder="Đơn giá"
+                            />
+                          </Form.Item>
+                        </Col>
+                        <Col span={24}>
+                          <Form.Item name="Quantity" label="Số lượng" rules={[{ required: true }]}>
+                            <InputNumber style={{ width: '100%' }} placeholder="SL" min={1} />
+                          </Form.Item>
+                        </Col>
+                      </Row>
+                      
+                      <Form.Item shouldUpdate={(prev, curr) => prev.Price !== curr.Price || prev.Quantity !== curr.Quantity} noStyle>
+                        {({ getFieldValue }) => {
+                          const price = getFieldValue('Price') || 0;
+                          const qty = getFieldValue('Quantity') || 0;
+                          return (
+                            <div className="mt-4 p-4 bg-red-50 rounded-lg text-right">
+                              <span className="text-gray-500 mr-2">Thành tiền:</span>
+                              <span className="text-red-600 font-bold text-xl">{(price * qty).toLocaleString()} VNĐ</span>
+                            </div>
+                          );
+                        }}
+                      </Form.Item>
+                    </Form>
+                  </Modal>
+                </>
               )}
-            </Card>
+            </CollapsibleCard>
           </Form>
+
+          {transactionNodeId && (
+            <CollapsibleCard 
+              title="Bình luận & Thảo luận" 
+              icon={<MessageOutlined />}
+              className="mb-6"
+            >
+              <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} bordered={false} />
+            </CollapsibleCard>
+          )}
         </Col>
         
-                <Col span={8}>
+        <Col span={8}>
           <TransactionProgressCard 
             transactionNode={request?.TransactionNode} 
             history={history} 
@@ -620,9 +663,30 @@ export default function RequestDetailPage() {
             isFinal={request?.IsFinal || request?.StatusPropertiesJSON?.stopTimer}
           />
           {transactionNodeId && (
-            <div className="mt-4">
-              <WatcherWidget transactionId={transactionNodeId} />
-            </div>
+            <>
+              <div className="mt-4">
+                <CollapsibleCard 
+                  title="Người theo dõi" 
+                  icon={<EyeOutlined />}
+                  badgeCount={watcherCount}
+                  defaultOpen={false}
+                >
+                  <WatcherWidget 
+                    transactionId={transactionNodeId} 
+                    bordered={false} 
+                    onCountChange={setWatcherCount}
+                  />
+                </CollapsibleCard>
+              </div>
+              <div className="mt-4">
+                <CollapsibleCard 
+                  title="Tệp đính kèm" 
+                  icon={<PaperClipOutlined />}
+                >
+                  <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} bordered={false} />
+                </CollapsibleCard>
+              </div>
+            </>
           )}
         </Col>
       </Row>

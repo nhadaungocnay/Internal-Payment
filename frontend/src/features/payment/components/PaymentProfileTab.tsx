@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Table from 'antd/es/table';
 import Card from 'antd/es/card';
 import Space from 'antd/es/space';
@@ -40,9 +40,11 @@ export function PaymentProfileTab() {
 
   const data: ProfileRecord[] = res?.data || [];
 
-  if (error) {
-    message.error(error.response?.data?.message || 'Không thể tải danh sách hợp đồng');
-  }
+  useEffect(() => {
+    if (error) {
+      message.error(error.response?.data?.message || 'Không thể tải danh sách hợp đồng');
+    }
+  }, [error]);
 
   const columns = [
     {

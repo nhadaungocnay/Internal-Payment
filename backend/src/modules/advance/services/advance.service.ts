@@ -17,6 +17,7 @@ import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 @Injectable()
 export class AdvanceService {
@@ -28,11 +29,12 @@ export class AdvanceService {
     private readonly budgetReconcileService: BudgetReconcileService,
     private readonly workflowEngineService: WorkflowEngineService,
     private readonly auditLogService: AuditLogService,
+    private readonly eventEmitter: EventEmitter2,
     private readonly dataSource: DataSource,
   ) {}
 
   async create(payload: any, userId: string) {
-    return this.dataSource.transaction(async (manager) => {
+    const result = await this.dataSource.transaction(async (manager) => {
       const {
         TransactionTypeID,
         Title,
@@ -58,7 +60,7 @@ export class AdvanceService {
 
       let creatorEmployeeId = null;
       const user = await manager.findOne('User', { where: { id: userId } });
-      if (user) {
+      if (user && (user as any).EmployeeID) {
         creatorEmployeeId = (user as any).EmployeeID;
       }
 
@@ -121,8 +123,18 @@ export class AdvanceService {
         ],
       );
 
-      return savedAdv;
+      return { savedAdv, txNode };
     });
+
+    // Emit system event for notifications
+    this.eventEmitter.emit('notify.SYS_TX_CREATED', {
+      eventCode: 'SYS_TX_CREATED',
+      transactionId: result.txNode.id,
+      transaction: result.txNode,
+      context: { RequesterID: payload.RequesterID, Title: payload.Title },
+    });
+
+    return result.savedAdv;
   }
 
   async submit(id: string, userId: string, payload: any = {}) {
@@ -202,7 +214,7 @@ export class AdvanceService {
   }
 
   async createRefund(payload: any, userId: string) {
-    return this.dataSource.transaction(async (manager) => {
+    const result = await this.dataSource.transaction(async (manager) => {
       const {
         TransactionTypeID,
         AdvanceID,
@@ -235,8 +247,11 @@ export class AdvanceService {
         creatorEmployeeId = (user as any).EmployeeID;
       }
 
+      const txTypeId =
+        TransactionTypeID || 'ff000000-0000-0000-0000-000000000021';
+
       const txNode = await this.transactionService.createNode(
-        TransactionTypeID,
+        txTypeId,
         Title || `Hoàn tạm ứng ${adv.Title}`,
         '',
         manager,
@@ -259,6 +274,12 @@ export class AdvanceService {
           undefined) as any,
       });
       const savedRefund = await manager.save(AdvanceRefund, refund);
+
+      // Link TransactionNode back to AdvanceRefund target
+      await manager.update('Transaction', txNode.id, {
+        TargetEntity: 'AdvanceRefund',
+        TargetID: savedRefund.id,
+      });
 
       await this.auditLogService.compareAndLog(
         txNode.id,
@@ -283,8 +304,18 @@ export class AdvanceService {
         ],
       );
 
-      return savedRefund;
+      return { savedRefund, txNode };
     });
+
+    // Emit system event for notifications
+    this.eventEmitter.emit('notify.SYS_TX_CREATED', {
+      eventCode: 'SYS_TX_CREATED',
+      transactionId: result.txNode.id,
+      transaction: result.txNode,
+      context: { RequesterID: payload.RequesterID, Title: payload.Title },
+    });
+
+    return result.savedRefund;
   }
 
   async submitRefund(id: string, userId: string, payload: any = {}) {
@@ -360,9 +391,12 @@ export class AdvanceService {
 
   async findOneRefund(id: string) {
     const data = await this.dataSource.getRepository(AdvanceRefund).findOne({
-      where: { id: id },
+      where: [{ id: id }, { TransactionNodeID: id }],
       relations: {
-        Advance: true,
+        Advance: {
+          TransactionNode: true,
+          Requester: true,
+        },
         Requester: true,
         TransactionNode: {
           TransactionType: true,
@@ -383,8 +417,11 @@ export class AdvanceService {
       isFinal = wfs?.IsFinal || false;
     }
 
+    const requester = data.Requester || (data.Advance as any)?.Requester || null;
+
     return {
       ...data,
+      Requester: requester,
       StatusPropertiesJSON: statusProperties,
       IsFinal: isFinal,
     };
@@ -392,7 +429,7 @@ export class AdvanceService {
 
   async findOne(id: string) {
     const data = await this.advanceRepo.findOne({
-      where: { id: id },
+      where: [{ id: id }, { TransactionNodeID: id }],
       relations: {
         BudgetPeriod: {
           Budget: true,

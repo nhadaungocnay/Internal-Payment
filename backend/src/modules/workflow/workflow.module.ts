@@ -58,6 +58,7 @@ import { PaymentProfileUpdateExecutor } from './executors/payment-profile-update
 import { PaymentRequestStatusUpdateExecutor } from './executors/payment-request-status-update.executor';
 import { PaymentAdvanceClearingExecutor } from './executors/payment-advance-clearing.executor';
 import { AdvanceRefundApproveExecutor } from './executors/advance-refund-approve.executor';
+import { FireEventExecutor } from './executors/fire-event.executor';
 
 @Module({
   imports: [
@@ -117,6 +118,7 @@ import { AdvanceRefundApproveExecutor } from './executors/advance-refund-approve
     PaymentRequestStatusUpdateExecutor,
     PaymentAdvanceClearingExecutor,
     AdvanceRefundApproveExecutor,
+    FireEventExecutor,
   ],
   exports: [
     WorkflowEngineService,
@@ -152,6 +154,7 @@ import { AdvanceRefundApproveExecutor } from './executors/advance-refund-approve
     PaymentRequestStatusUpdateExecutor,
     PaymentAdvanceClearingExecutor,
     AdvanceRefundApproveExecutor,
+    FireEventExecutor,
   ],
 })
 export class WorkflowModule {}

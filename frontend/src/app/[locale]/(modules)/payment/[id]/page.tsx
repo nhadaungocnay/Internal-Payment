@@ -14,6 +14,10 @@ import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/axios';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
+import { CollapsibleCard } from '@/components/shared/CollapsibleCard';
+import { FileTextOutlined, AppstoreOutlined, MessageOutlined, PaperClipOutlined, EyeOutlined } from '@ant-design/icons';
+import { AttachmentManager } from '@/components/shared/AttachmentManager';
+import { CommentBox } from '@/components/shared/CommentBox';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import { PaymentCreateForm } from '@/features/payment/PaymentCreateForm';
@@ -43,6 +47,7 @@ export default function PaymentDetailPage() {
   const [isChangeLogOpen, setIsChangeLogOpen] = useState(false);
   const [statusName, setStatusName] = useState<string>('');
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
+  const [watcherCount, setWatcherCount] = useState<number>(0);
 
   useEffect(() => {
     if (id) {
@@ -188,7 +193,11 @@ export default function PaymentDetailPage() {
       <Row gutter={24}>
         <Col span={16}>
           <Form form={form} layout="vertical" disabled={true}>
-            <Card title="Thông tin chung" className="mb-6 shadow-sm">
+            <CollapsibleCard 
+              title="Thông tin chung" 
+              icon={<FileTextOutlined />}
+              className="mb-6"
+            >
               <Row gutter={16}>
                 <Col span={24}>
                   <Form.Item name="Title" label="Tiêu đề / Lý do">
@@ -251,9 +260,14 @@ export default function PaymentDetailPage() {
                   </div>
                 )}
               </div>
-            </Card>
+            </CollapsibleCard>
 
-            <Card title="Chi tiết khoản mục chi phí" className="shadow-sm">
+            <CollapsibleCard 
+              title="Chi tiết khoản mục chi phí" 
+              icon={<AppstoreOutlined />}
+              badgeCount={payment?.Details?.length || 0}
+              className="mb-6"
+            >
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
@@ -285,8 +299,18 @@ export default function PaymentDetailPage() {
                   </tbody>
                 </table>
               </div>
-            </Card>
+            </CollapsibleCard>
           </Form>
+
+          {transactionNodeId && (
+            <CollapsibleCard 
+              title="Bình luận & Thảo luận" 
+              icon={<MessageOutlined />}
+              className="mb-6"
+            >
+              <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} bordered={false} />
+            </CollapsibleCard>
+          )}
         </Col>
 
         <Col span={8}>
@@ -298,9 +322,30 @@ export default function PaymentDetailPage() {
             isFinal={payment?.TransactionNode?.WorkflowStatusNode?.PropertiesJSON?.stopTimer === true || payment?.TransactionNode?.WorkflowStatusNode?.PropertiesJSON?.stopTimer === 'true'}
           />
           {transactionNodeId && (
-            <div className="mt-4">
-              <WatcherWidget transactionId={transactionNodeId} />
-            </div>
+            <>
+              <div className="mt-4">
+                <CollapsibleCard 
+                  title="Người theo dõi" 
+                  icon={<EyeOutlined />}
+                  badgeCount={watcherCount}
+                  defaultOpen={false}
+                >
+                  <WatcherWidget 
+                    transactionId={transactionNodeId} 
+                    bordered={false} 
+                    onCountChange={setWatcherCount}
+                  />
+                </CollapsibleCard>
+              </div>
+              <div className="mt-4">
+                <CollapsibleCard 
+                  title="Tệp đính kèm" 
+                  icon={<PaperClipOutlined />}
+                >
+                  <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} bordered={false} />
+                </CollapsibleCard>
+              </div>
+            </>
           )}
         </Col>
       </Row>

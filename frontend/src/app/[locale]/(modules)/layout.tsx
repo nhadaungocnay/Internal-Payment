@@ -13,6 +13,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { useRouter, usePathname } from 'next/navigation';
 import GlobalSearchBar from '@/components/transaction/GlobalSearchBar';
 import LanguageSwitcher from '@/components/common/LanguageSwitcher';
+import NotificationBell from '@/components/shared/Notification/NotificationBell';
 import { apiClient } from '@/lib/axios';
 import { io, Socket } from 'socket.io-client';
 
@@ -104,7 +105,13 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
 
   // Dynamically build the nested menu tree from database menus list
   const menuItems = useMemo(() => {
+    // 1. Deduplicate dbMenus by id
+    const uniqueMenus = Array.from(
+      new Map((dbMenus || []).map((m: any) => [m.id, m])).values(),
+    );
+
     const buildMenuTree = (list: any[], parentId: string | null = null): any[] => {
+      const seenKeys = new Set<string>();
       return list
         .filter(item => {
           if (parentId === null) {
@@ -113,6 +120,15 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
           return item.ParentID === parentId;
         })
         .sort((a, b) => (a.Sequence || 0) - (b.Sequence || 0))
+        .filter(item => {
+          const path = item.RoutePath;
+          const key = path?.startsWith('/') ? path : `/${path}`;
+          if (seenKeys.has(key)) {
+            return false;
+          }
+          seenKeys.add(key);
+          return true;
+        })
         .map(item => {
           const children = buildMenuTree(list, item.id);
           
@@ -130,7 +146,7 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
           };
         });
     };
-    return buildMenuTree(dbMenus, null);
+    return buildMenuTree(uniqueMenus, null);
   }, [dbMenus, router]);
 
   // Auto-expand menu based on current path
@@ -265,8 +281,10 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
             {/* You can pass a dark prop or class to GlobalSearchBar if needed */}
             <GlobalSearchBar />
           </div>
-          <LanguageSwitcher />
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            <LanguageSwitcher />
+            <NotificationBell />
+            <div className="h-4 w-px bg-slate-700 mx-1" />
             <span className="font-medium text-slate-200">{user?.username || 'Admin'}</span>
             <Dropdown menu={userMenu} placement="bottomRight">
               <Avatar icon={<UserOutlined />} className="cursor-pointer bg-[#3b82f6]" />

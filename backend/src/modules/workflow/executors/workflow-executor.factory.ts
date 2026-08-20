@@ -24,6 +24,7 @@ import { PaymentProfileUpdateExecutor } from './payment-profile-update.executor'
 import { PaymentRequestStatusUpdateExecutor } from './payment-request-status-update.executor';
 import { PaymentAdvanceClearingExecutor } from './payment-advance-clearing.executor';
 import { AdvanceRefundApproveExecutor } from './advance-refund-approve.executor';
+import { FireEventExecutor } from './fire-event.executor';
 
 @Injectable()
 export class WorkflowExecutorFactory {
@@ -49,6 +50,8 @@ export class WorkflowExecutorFactory {
     ['PAYMENT_REQUEST_STATUS_UPDATE', PaymentRequestStatusUpdateExecutor],
     ['PAYMENT_ADVANCE_CLEARING', PaymentAdvanceClearingExecutor],
     ['ADVANCE_REFUND_APPROVE', AdvanceRefundApproveExecutor],
+    ['FIRE_EVENT', FireEventExecutor],
+    ['NOTIFICATION_EVENT', FireEventExecutor],
   ]);
 
   constructor(private readonly moduleRef: ModuleRef) {}

@@ -83,8 +83,14 @@ export class SystemSetupService {
         { key: 'TIMEZONE_OFFSET', value: '7', type: 'string' },
         { key: 'SMTP_HOST', value: dto.smtpHost || '', type: 'string' },
         { key: 'SMTP_PORT', value: dto.smtpPort || '', type: 'string' },
+        { key: 'SMTP_SECURE', value: 'false', type: 'string' },
         { key: 'SMTP_USER', value: dto.smtpUser || '', type: 'string' },
         { key: 'SMTP_PASS', value: dto.smtpPass || '', type: 'string' },
+        {
+          key: 'SMTP_FROM_NAME',
+          value: 'Hệ thống Thanh toán Nội bộ',
+          type: 'string',
+        },
         {
           key: 'REQUEST_FILTER',
           value:

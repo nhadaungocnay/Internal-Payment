@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Table, Button, Space, Input, Tag, Modal, Form, Select, message } from 'antd';
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import api from '@/lib/axios';
 
 export default function PropertyDictionaryPage() {
   const [searchText, setSearchText] = useState('');
@@ -18,11 +19,11 @@ export default function PropertyDictionaryPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/v1/workflows-crud/properties`);
-      const json = await res.json();
-      setData(json);
+      const res = await api.get('/v1/workflows-crud/properties');
+      setData(Array.isArray(res.data) ? res.data : []);
     } catch (e) {
       console.error(e);
+      message.error('Không thể tải danh sách Thuộc tính');
     } finally {
       setLoading(false);
     }
@@ -47,7 +48,7 @@ export default function PropertyDictionaryPage() {
   const handleDelete = async (id: string) => {
     if (!confirm('Bạn có chắc muốn xoá?')) return;
     try {
-      await fetch(`${API_BASE}/v1/workflows-crud/properties/${id}`, { method: 'DELETE' });
+      await api.delete(`/v1/workflows-crud/properties/${id}`);
       message.success('Đã xoá');
       fetchData();
     } catch (e) {
@@ -58,23 +59,16 @@ export default function PropertyDictionaryPage() {
   const handleOk = async () => {
     try {
       const values = await form.validateFields();
-      const url = editingId ? `${API_BASE}/v1/workflows-crud/properties/${editingId}` : `${API_BASE}/v1/workflows-crud/properties`;
-      const method = editingId ? 'PUT' : 'POST';
-      
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(values),
-      });
-      if (res.ok) {
-        message.success('Lưu thành công');
-        setIsModalOpen(false);
-        fetchData();
+      if (editingId) {
+        await api.put(`/v1/workflows-crud/properties/${editingId}`, values);
       } else {
-        message.error('Có lỗi khi lưu');
+        await api.post('/v1/workflows-crud/properties', values);
       }
+      message.success('Lưu thành công');
+      setIsModalOpen(false);
+      fetchData();
     } catch (e) {
-      // form validation failed or fetch error
+      message.error('Có lỗi khi lưu hoặc nhập liệu');
     }
   };
 

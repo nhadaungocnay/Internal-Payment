@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, Button, Table, Space, Tag, Input, message } from 'antd';
 import { PlusOutlined, EditOutlined, DeleteOutlined, ArrowLeftOutlined } from '@ant-design/icons';
 import Editor from '@monaco-editor/react';
+import api from '@/lib/axios';
 
 export default function ScriptRegistryPage() {
   const [isEditing, setIsEditing] = useState(false);
@@ -25,11 +26,11 @@ export default function ScriptRegistryPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/v1/workflows-crud/scripts`);
-      const json = await res.json();
-      setData(json);
+      const res = await api.get('/v1/workflows-crud/scripts');
+      setData(Array.isArray(res.data) ? res.data : []);
     } catch (e) {
       console.error(e);
+      message.error('Không thể tải danh sách Script');
     } finally {
       setLoading(false);
     }
@@ -60,7 +61,7 @@ export default function ScriptRegistryPage() {
   const handleDelete = async (id: string) => {
     if (!confirm('Bạn có chắc muốn xoá?')) return;
     try {
-      await fetch(`${API_BASE}/v1/workflows-crud/scripts/${id}`, { method: 'DELETE' });
+      await api.delete(`/v1/workflows-crud/scripts/${id}`);
       message.success('Đã xoá');
       fetchData();
     } catch (e) {
@@ -77,23 +78,16 @@ export default function ScriptRegistryPage() {
         ScriptContent: code,
         Active: true,
       };
-      const url = editingId ? `${API_BASE}/v1/workflows-crud/scripts/${editingId}` : `${API_BASE}/v1/workflows-crud/scripts`;
-      const method = editingId ? 'PUT' : 'POST';
-      
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (res.ok) {
-        message.success('Lưu thành công');
-        setIsEditing(false);
-        fetchData();
+      if (editingId) {
+        await api.put(`/v1/workflows-crud/scripts/${editingId}`, payload);
       } else {
-        message.error('Có lỗi khi lưu');
+        await api.post('/v1/workflows-crud/scripts', payload);
       }
+      message.success('Lưu thành công');
+      setIsEditing(false);
+      fetchData();
     } catch (e) {
-      message.error('Lỗi kết nối');
+      message.error('Có lỗi khi lưu');
     }
   };
 

@@ -15,6 +15,10 @@ import { TransactionTypeCategory } from '../entities/transaction/TransactionType
 import { Workflow } from '../entities/workflow/Workflow.entity';
 import { WorkflowStatus } from '../entities/workflow/WorkflowStatus.entity';
 import { WorkflowStatusTransition } from '../entities/workflow/WorkflowStatusTransition.entity';
+import { NotificationEvent } from '../entities/notification/NotificationEvent.entity';
+import { NotificationTemplate } from '../entities/notification/NotificationTemplate.entity';
+import { NotificationScheme } from '../entities/notification/NotificationScheme.entity';
+import { NotificationRule } from '../entities/notification/NotificationRule.entity';
 @Injectable()
 export class SystemSeedService implements OnApplicationBootstrap {
   private readonly logger = new Logger(SystemSeedService.name);
@@ -79,7 +83,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
       // 1.1 Seed AppMenu for ADMIN
       const menus = [
         {
-          id: 'b0000000-0000-0000-0000-000000000014',
+          id: 'b0000000-0000-0000-0000-000000000001',
           Name: 'Không gian làm việc',
           RoutePath: '/workspace/requester',
           RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
@@ -512,6 +516,14 @@ export class SystemSeedService implements OnApplicationBootstrap {
           RoutePath: '/admin/test-data',
           RolesAllowed: 'ADMIN',
           Sequence: 5,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000806',
+          ParentID: 'b0000000-0000-0000-0000-000000000003',
+          Name: 'Quy tắc thông báo (Notification Scheme)',
+          RoutePath: '/admin/notification-schemes',
+          RolesAllowed: 'ADMIN',
+          Sequence: 6,
         },
       ];
       for (const menu of menus) {
@@ -984,6 +996,22 @@ export class SystemSeedService implements OnApplicationBootstrap {
           Description:
             'Đẩy trạng thái của quy trình nội bộ Approval Tree lên bước tiếp theo. Thường chạy ở nút Duyệt của các cấp trung gian.',
         },
+        {
+          id: 'd0000000-0000-0000-0000-00000000000b',
+          ScriptCode: 'NOTIFICATION_EVENT',
+          ScriptName: 'Kích hoạt Sự kiện Thông báo',
+          ScriptType: 'POST_FUNCTION',
+          Description:
+            'Bắn sự kiện thông báo (Notification Scheme) để gửi tin nhắn In-App / Email theo cấu hình quy tắc khi chuyển trạng thái.',
+        },
+        {
+          id: 'd0000000-0000-0000-0000-00000000000c',
+          ScriptCode: 'FIRE_EVENT',
+          ScriptName: 'Kích hoạt Sự kiện (FIRE_EVENT legacy)',
+          ScriptType: 'POST_FUNCTION',
+          Description:
+            'Bắn sự kiện hệ thống hoặc workflow qua Pub/Sub EventEmitter2.',
+        },
       ];
 
       for (const item of scriptRegistryItems) {
@@ -1025,7 +1053,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           id: 'e0000000-0000-0000-0000-000000000003',
           key: 'REQUEST_FILTER',
           value:
-            '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"req.BuyerID","label":"Người mua hàng","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"req.BudgetPeriodID","label":"Nguồn ngân sách","type":"api-select","apiUrl":"/v1/budgets/periods","labelField":"BudgetPeriodName","valueField":"id","defaultOp":"in"},{"key":"req.ApprovalTreeID","label":"Cây phê duyệt","type":"api-select","apiUrl":"/approval/trees?isTemplate=false&ApprovalTreeType=DEPARTMENT","labelField":"TreeName","valueField":"id","defaultOp":"in"},{"key":"req.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
+            '[{"key":"tx.StatusName","label":"Trạng thái","type":"api-select","apiUrl":"/workflow/status","labelField":"StatusName","valueField":"StatusName","defaultOp":"in"},{"key":"req.BuyerID","label":"Người mua hàng","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"req.BudgetPeriodID","label":"Nguồn ngân sách","type":"api-select","apiUrl":"/v1/budgets/periods","labelField":"BudgetPeriodName","valueField":"id","defaultOp":"in"},{"key":"req.ApprovalTreeID","label":"Cây phê duyệt","type":"api-select","apiUrl":"/approval/trees?isTemplate=false&ApprovalTreeType=DEPARTMENT","labelField":"TreeName","valueField":"id","defaultOp":"in"},{"key":"req.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
           type: 'json',
           description: 'Filter config for Request list page',
         },
@@ -1033,7 +1061,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           id: 'e0000000-0000-0000-0000-000000000004',
           key: 'BUDGET_CHANGE_FILTER',
           value:
-            '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"change.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"change.BudgetPeriodID","label":"Nguồn ngân sách","type":"api-select","apiUrl":"/v1/budgets/periods","labelField":"BudgetPeriodName","valueField":"id","defaultOp":"in"},{"key":"change.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
+            '[{"key":"tx.StatusName","label":"Trạng thái","type":"api-select","apiUrl":"/workflow/status","labelField":"StatusName","valueField":"StatusName","defaultOp":"in"},{"key":"change.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"change.BudgetPeriodID","label":"Nguồn ngân sách","type":"api-select","apiUrl":"/v1/budgets/periods","labelField":"BudgetPeriodName","valueField":"id","defaultOp":"in"},{"key":"change.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
           type: 'json',
           description: 'Filter config for Budget Change list page',
         },
@@ -1041,7 +1069,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           id: 'e0000000-0000-0000-0000-000000000005',
           key: 'BUDGET_TRANSFER_FILTER',
           value:
-            '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"transfer.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"transfer.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
+            '[{"key":"tx.StatusName","label":"Trạng thái","type":"api-select","apiUrl":"/workflow/status","labelField":"StatusName","valueField":"StatusName","defaultOp":"in"},{"key":"transfer.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"transfer.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
           type: 'json',
           description: 'Filter config for Budget Transfer list page',
         },
@@ -1049,7 +1077,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           id: 'e0000000-0000-0000-0000-000000000006',
           key: 'PAYMENT_FILTER',
           value:
-            '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"pmt.PaymentType","label":"Loại thanh toán","type":"select","options":[{"label":"Hợp đồng từ Tờ trình","value":"CONTRACT_FROM_REQUEST"},{"label":"Mua hàng đơn lẻ","value":"ONE_OFF_PURCHASE"},{"label":"Chi trực tiếp","value":"DIRECT_EXPENSE"},{"label":"Hợp đồng trực tiếp","value":"CONTRACT_DIRECT"}],"defaultOp":"in"},{"key":"pmt.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"pmt.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
+            '[{"key":"tx.StatusName","label":"Trạng thái","type":"api-select","apiUrl":"/workflow/status","labelField":"StatusName","valueField":"StatusName","defaultOp":"in"},{"key":"pmt.PaymentType","label":"Loại thanh toán","type":"select","options":[{"label":"Hợp đồng từ Tờ trình","value":"CONTRACT_FROM_REQUEST"},{"label":"Mua hàng đơn lẻ","value":"ONE_OFF_PURCHASE"},{"label":"Chi trực tiếp","value":"DIRECT_EXPENSE"},{"label":"Hợp đồng trực tiếp","value":"CONTRACT_DIRECT"}],"defaultOp":"in"},{"key":"pmt.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"pmt.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
           type: 'json',
           description: 'Filter config for Payment list page',
         },
@@ -1057,7 +1085,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           id: 'e0000000-0000-0000-0000-000000000007',
           key: 'ADVANCE_FILTER',
           value:
-            '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"adv.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"adv.AdvanceAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
+            '[{"key":"tx.StatusName","label":"Trạng thái","type":"api-select","apiUrl":"/workflow/status","labelField":"StatusName","valueField":"StatusName","defaultOp":"in"},{"key":"adv.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"adv.AdvanceAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
           type: 'json',
           description: 'Filter config for Advance list page',
         },
@@ -1065,9 +1093,72 @@ export class SystemSeedService implements OnApplicationBootstrap {
           id: 'e0000000-0000-0000-0000-000000000008',
           key: 'ADVANCE_REFUND_FILTER',
           value:
-            '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"refund.AdvanceID","label":"Phiếu tạm ứng","type":"api-select","apiUrl":"/v1/advance","labelField":"Title","valueField":"id","defaultOp":"in"},{"key":"refund.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"refund.Amount","label":"Số tiền (>=)","type":"number","defaultOp":"gte"}]',
+            '[{"key":"tx.StatusName","label":"Trạng thái","type":"api-select","apiUrl":"/workflow/status","labelField":"StatusName","valueField":"StatusName","defaultOp":"in"},{"key":"refund.AdvanceID","label":"Phiếu tạm ứng","type":"api-select","apiUrl":"/v1/advance","labelField":"Title","valueField":"id","defaultOp":"in"},{"key":"refund.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"refund.Amount","label":"Số tiền (>=)","type":"number","defaultOp":"gte"}]',
           type: 'json',
           description: 'Filter config for Advance Refund list page',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000009',
+          key: 'ATTACHMENT_MAX_SIZE_MB',
+          value: '10',
+          type: 'number',
+          description: 'Maximum attachment file size in MB',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000010',
+          key: 'ATTACHMENT_ALLOWED_EXTS',
+          value: 'PDF,DOCX,XLSX,PNG,JPG,JPEG,XML',
+          type: 'string',
+          description: 'Comma-separated allowed attachment extensions',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000011',
+          key: 'ATTACHMENT_MAX_FILES_PER_REF',
+          value: '20',
+          type: 'number',
+          description: 'Maximum number of attachment files per transaction',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000012',
+          key: 'SMTP_HOST',
+          value: '',
+          type: 'string',
+          description: 'SMTP server host for outbound notification emails',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000013',
+          key: 'SMTP_PORT',
+          value: '587',
+          type: 'string',
+          description: 'SMTP server port (587 STARTTLS / 465 SSL)',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000014',
+          key: 'SMTP_SECURE',
+          value: 'false',
+          type: 'string',
+          description: 'Use SSL/TLS for SMTP connection (true for port 465)',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000015',
+          key: 'SMTP_USER',
+          value: '',
+          type: 'string',
+          description: 'SMTP authentication username',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000016',
+          key: 'SMTP_PASS',
+          value: '',
+          type: 'string',
+          description: 'SMTP authentication password (masked in API responses)',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000017',
+          key: 'SMTP_FROM_NAME',
+          value: 'Hệ thống Thanh toán Nội bộ',
+          type: 'string',
+          description: 'Display name in the From header of outbound emails',
         },
       ];
 
@@ -1280,6 +1371,158 @@ export class SystemSeedService implements OnApplicationBootstrap {
         await manager.save(TransactionType, newRefundType);
         this.logger.log('Seeded TransactionType ADVANCE_REFUND');
       }
+
+      // 8. Seed Notification Events, Templates, and Default Scheme
+      const defaultEvents = [
+        {
+          id: 'e1000000-0000-0000-0000-000000000001',
+          EventCode: 'SYS_TX_CREATED',
+          EventName: 'Khi phiếu được tạo (Lưu nháp)',
+          Type: 'SYSTEM' as const,
+          Description: 'Sự kiện phát sinh khi tạo mới giao dịch.',
+        },
+        {
+          id: 'e1000000-0000-0000-0000-000000000002',
+          EventCode: 'SYS_TX_COMMENTED',
+          EventName: 'Khi có bình luận mới',
+          Type: 'SYSTEM' as const,
+          Description: 'Sự kiện phát sinh khi có người viết bình luận.',
+        },
+        {
+          id: 'e1000000-0000-0000-0000-000000000003',
+          EventCode: 'SYS_WATCHER_ADDED',
+          EventName: 'Khi được thêm vào theo dõi',
+          Type: 'SYSTEM' as const,
+          Description: 'Sự kiện phát sinh khi được gán quyền theo dõi.',
+        },
+        {
+          id: 'e1000000-0000-0000-0000-000000000004',
+          EventCode: 'WF_TX_APPROVED',
+          EventName: 'Phê duyệt chuyển bước',
+          Type: 'WORKFLOW' as const,
+          Description: 'Sự kiện chuyển trạng thái phê duyệt.',
+        },
+        {
+          id: 'e1000000-0000-0000-0000-000000000005',
+          EventCode: 'WF_TX_REJECTED',
+          EventName: 'Từ chối / Trả lại phiếu',
+          Type: 'WORKFLOW' as const,
+          Description: 'Sự kiện từ chối hoặc yêu cầu chỉnh sửa.',
+        },
+        {
+          id: 'e1000000-0000-0000-0000-000000000006',
+          EventCode: 'WF_TX_CANCELLED',
+          EventName: 'Hủy bỏ phiếu',
+          Type: 'WORKFLOW' as const,
+          Description: 'Sự kiện hủy giao dịch.',
+        },
+      ];
+
+      for (const ev of defaultEvents) {
+        const evExists = await manager.findOne(NotificationEvent, {
+          where: { EventCode: ev.EventCode },
+        });
+        if (!evExists) {
+          const newEv = manager.create(NotificationEvent, ev);
+          await manager.save(NotificationEvent, newEv);
+          this.logger.log(`Seeded NotificationEvent: ${ev.EventCode}`);
+        }
+      }
+
+      const defaultTemplates = [
+        {
+          TemplateCode: 'TPL_DEFAULT_INAPP',
+          TemplateName: 'Thông báo popup mặc định',
+          Channel: 'IN_APP' as const,
+          IsPreset: true,
+          TitleTemplate: 'Giao dịch {{TransactionSEQ}} có cập nhật',
+          BodyTemplate: 'Giao dịch {{TransactionSEQ}} ({{Title}}) vừa có cập nhật mới.',
+        },
+        {
+          TemplateCode: 'TPL_DEFAULT_EMAIL',
+          TemplateName: 'Thông báo Email mặc định',
+          Channel: 'EMAIL' as const,
+          IsPreset: true,
+          TitleTemplate: '[Thông báo] Giao dịch {{TransactionSEQ}} có cập nhật',
+          BodyTemplate: '<p>Xin chào <b>{{RecipientName}}</b>,</p><p>Giao dịch <b>{{TransactionSEQ}}</b> ({{Title}}) của bạn có cập nhật.</p>',
+        },
+        {
+          TemplateCode: 'TPL_COMMENT_INAPP',
+          TemplateName: 'Thông báo bình luận mới',
+          Channel: 'IN_APP' as const,
+          IsPreset: true,
+          TitleTemplate: 'Bình luận mới trên {{TransactionSEQ}}',
+          BodyTemplate: '{{AuthorName}} đã bình luận trên giao dịch {{TransactionSEQ}}.',
+        },
+      ];
+
+      for (const tpl of defaultTemplates) {
+        const tplExists = await manager.findOne(NotificationTemplate, {
+          where: { TemplateCode: tpl.TemplateCode },
+        });
+        if (!tplExists) {
+          const newTpl = manager.create(NotificationTemplate, tpl);
+          await manager.save(NotificationTemplate, newTpl);
+          this.logger.log(`Seeded NotificationTemplate: ${tpl.TemplateCode}`);
+        }
+      }
+
+      const defaultSchemeId = 'e0000000-0000-0000-0000-000000000001';
+      let defaultScheme = await manager.findOne(NotificationScheme, {
+        where: { id: defaultSchemeId },
+      });
+      if (!defaultScheme) {
+        defaultScheme = manager.create(NotificationScheme, {
+          id: defaultSchemeId,
+          SchemeName: 'Bộ quy tắc thông báo chuẩn',
+          Description: 'Quy tắc thông báo mặc định cho toàn bộ phân hệ giao dịch.',
+          IsDefault: true,
+        });
+        await manager.save(NotificationScheme, defaultScheme);
+        this.logger.log('Seeded default NotificationScheme');
+
+        // Seed default rules
+        const defaultRules = [
+          {
+            id: 'e2000000-0000-0000-0000-000000000001',
+            SchemeID: defaultSchemeId,
+            EventCode: 'SYS_TX_COMMENTED',
+            RecipientType: 'WATCHERS' as const,
+            Channel: 'IN_APP' as const,
+            TemplateCode: 'TPL_COMMENT_INAPP',
+          },
+          {
+            id: 'e2000000-0000-0000-0000-000000000002',
+            SchemeID: defaultSchemeId,
+            EventCode: 'WF_TX_APPROVED',
+            RecipientType: 'REQUESTER' as const,
+            Channel: 'IN_APP' as const,
+            TemplateCode: 'TPL_DEFAULT_INAPP',
+          },
+          {
+            id: 'e2000000-0000-0000-0000-000000000003',
+            SchemeID: defaultSchemeId,
+            EventCode: 'WF_TX_REJECTED',
+            RecipientType: 'REQUESTER' as const,
+            Channel: 'IN_APP' as const,
+            TemplateCode: 'TPL_DEFAULT_INAPP',
+          },
+        ];
+
+        for (const rule of defaultRules) {
+          const newRule = manager.create(NotificationRule, rule);
+          await manager.save(NotificationRule, newRule);
+        }
+        this.logger.log('Seeded default NotificationRules');
+      }
+
+      // Link any TransactionType without NotificationSchemeID to defaultScheme
+      await manager
+        .createQueryBuilder()
+        .update(TransactionType)
+        .set({ NotificationSchemeID: defaultSchemeId })
+        .where('NotificationSchemeID IS NULL')
+        .execute();
 
       await queryRunner.commitTransaction();
       this.logger.log('System seed check completed successfully.');

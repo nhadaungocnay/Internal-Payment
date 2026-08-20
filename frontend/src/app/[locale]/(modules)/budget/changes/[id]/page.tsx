@@ -17,8 +17,12 @@ import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
+import { CollapsibleCard } from '@/components/shared/CollapsibleCard';
+import { AttachmentManager } from '@/components/shared/AttachmentManager';
+import { CommentBox } from '@/components/shared/CommentBox';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
-import { HistoryOutlined } from '@ant-design/icons';
+import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
+import { HistoryOutlined, FileTextOutlined, AppstoreOutlined, MessageOutlined, PaperClipOutlined, EyeOutlined } from '@ant-design/icons';
 
 export default function ViewBudgetChangePage() {
   const [form] = Form.useForm();
@@ -29,6 +33,7 @@ export default function ViewBudgetChangePage() {
   const [transactionNodeId, setTransactionNodeId] = useState<string>('');
   const [isWfOpen, setIsWfOpen] = useState(false);
   const [isChangeLogOpen, setIsChangeLogOpen] = useState(false);
+  const [watcherCount, setWatcherCount] = useState<number>(0);
 
   const [actionLoading, setActionLoading] = useState(false);
   const [availableTransitions, setAvailableTransitions] = useState<any[]>([]);
@@ -121,7 +126,11 @@ export default function ViewBudgetChangePage() {
       <Row gutter={24}>
         <Col span={16}>
           <Form form={form} layout="vertical" disabled={true}>
-            <Card title="Thông tin chung" className="mb-6 shadow-sm">
+            <CollapsibleCard 
+              title="Thông tin chung" 
+              icon={<FileTextOutlined />}
+              className="mb-6"
+            >
               <Row gutter={16}>
                 <Col span={24}>
                   <Form.Item name="Title" label="Tiêu đề / Lý do điều chỉnh">
@@ -157,9 +166,14 @@ export default function ViewBudgetChangePage() {
                   </Form.Item>
                 </Col>
               </Row>
-            </Card>
+            </CollapsibleCard>
 
-            <Card title="Chi tiết điều chỉnh (Detail Lines)" className="shadow-sm">
+            <CollapsibleCard 
+              title="Chi tiết điều chỉnh (Detail Lines)" 
+              icon={<AppstoreOutlined />}
+              badgeCount={changeData?.details?.length || 0}
+              className="mb-6"
+            >
               {changeData?.details?.length > 0 ? (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
@@ -181,10 +195,10 @@ export default function ViewBudgetChangePage() {
                             <td className="p-3">{exp?.ExpenseName || exp?.ItemName || d.ExpenseID || 'N/A'}</td>
                             <td className="p-3">
                               <Tag color={isPlus ? 'green' : 'red'}>
-                                {isPlus ? 'Cấp thêm' : 'Cắt giảm'}
+                                {isPlus ? 'Tăng (+)' : 'Giảm (-)'}
                               </Tag>
                             </td>
-                            <td className="p-3 text-right font-medium tabular-nums" style={{ color: isPlus ? '#1677ff' : '#ff4d4f' }}>
+                            <td className={`p-3 text-right font-medium tabular-nums ${isPlus ? 'text-green-600' : 'text-red-600'}`}>
                               {isPlus ? '+' : '-'}{Number(d.Amount || 0).toLocaleString()}
                             </td>
                           </tr>
@@ -211,12 +225,46 @@ export default function ViewBudgetChangePage() {
               ) : (
                 <div className="p-8 text-center text-gray-400">Chưa có chi tiết điều chỉnh</div>
               )}
-            </Card>
+            </CollapsibleCard>
           </Form>
+
+          {transactionNodeId && (
+            <CollapsibleCard 
+              title="Bình luận & Thảo luận" 
+              icon={<MessageOutlined />}
+              className="mb-6"
+            >
+              <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} bordered={false} />
+            </CollapsibleCard>
+          )}
         </Col>
         <Col span={8}>
           {transactionNodeId && (
-            <TransactionProgressCard transactionNode={txNode} status={statusName} />
+            <>
+              <TransactionProgressCard transactionNode={txNode} status={statusName} />
+              <div className="mt-4">
+                <CollapsibleCard 
+                  title="Người theo dõi" 
+                  icon={<EyeOutlined />}
+                  badgeCount={watcherCount}
+                  defaultOpen={false}
+                >
+                  <WatcherWidget 
+                    transactionId={transactionNodeId} 
+                    bordered={false} 
+                    onCountChange={setWatcherCount}
+                  />
+                </CollapsibleCard>
+              </div>
+              <div className="mt-4">
+                <CollapsibleCard 
+                  title="Tệp đính kèm" 
+                  icon={<PaperClipOutlined />}
+                >
+                  <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} bordered={false} />
+                </CollapsibleCard>
+              </div>
+            </>
           )}
         </Col>
       </Row>

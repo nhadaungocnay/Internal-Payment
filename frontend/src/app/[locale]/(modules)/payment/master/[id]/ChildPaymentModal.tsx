@@ -54,7 +54,7 @@ export default function ChildPaymentModal({
     try {
       const payload = {
         Title: values.Title,
-        PaymentType: 'CONTRACT_INSTALLMENT',
+        PaymentType: 'CONTRACT_FROM_REQUEST',
         PaymentProfileID: masterProfile?.PaymentProfileID || masterProfile?.id,
         RequestID: masterProfile?.RequestID || masterProfile?.ContractID,
         BudgetPeriodID: masterProfile?.BudgetPeriodID,

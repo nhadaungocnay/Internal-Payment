@@ -6,7 +6,7 @@ import { Unit } from './Unit.entity';
 
 @Entity('Product')
 export class Product extends BaseEntity {
-  @Column()
+  @Column({ name: 'SubCategoryID', type: 'uuid' })
   SubCategoryID: string;
 
   @ManyToOne(() => ProductSubCategory)
@@ -19,14 +19,14 @@ export class Product extends BaseEntity {
   @Column()
   ProductName: string;
 
-  @Column({ nullable: true })
+  @Column({ name: 'DefaultExpenseID', type: 'uuid', nullable: true })
   DefaultExpenseID: string;
 
   @ManyToOne(() => Expense)
   @JoinColumn({ name: 'DefaultExpenseID' })
   DefaultExpense: Expense;
 
-  @Column({ nullable: true })
+  @Column({ name: 'DefaultUnitID', type: 'uuid', nullable: true })
   DefaultUnitID: string;
 
   @ManyToOne(() => Unit)

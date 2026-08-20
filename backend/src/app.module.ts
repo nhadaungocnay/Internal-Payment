@@ -36,6 +36,7 @@ import { BudgetChange } from './entities/budget/BudgetChange.entity';
 import { BudgetChangeDetail } from './entities/budget/BudgetChangeDetail.entity';
 import { BudgetDepartment } from './entities/budget/BudgetDepartment.entity';
 import { Attachment } from './entities/core/Attachment.entity';
+import { Comment } from './entities/core/Comment.entity';
 import { Notification } from './entities/core/Notification.entity';
 import { AuditLog } from './entities/core/AuditLog.entity';
 import { JobSchedule } from './entities/core/JobSchedule.entity';
@@ -105,10 +106,20 @@ import { AdvanceModule } from './modules/advance/advance.module';
 import { PaymentModule } from './modules/payment/payment.module';
 import { RolesModule } from './roles/roles.module';
 import { MenusModule } from './menus/menus.module';
+import { CommentModule } from './modules/comment/comment.module';
+import { AttachmentModule } from './modules/attachment/attachment.module';
 import { WorkspaceModule } from './modules/workspace/workspace.module';
+import { NotificationEvent } from './entities/notification/NotificationEvent.entity';
+import { NotificationScheme } from './entities/notification/NotificationScheme.entity';
+import { NotificationRule } from './entities/notification/NotificationRule.entity';
+import { NotificationTemplate } from './entities/notification/NotificationTemplate.entity';
+import { EmailDeliveryLog } from './entities/notification/EmailDeliveryLog.entity';
+import { NotificationSchemeModule } from './modules/notification-scheme/notification-scheme.module';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 
 @Module({
   imports: [
+    EventEmitterModule.forRoot({ wildcard: true }),
     ThrottlerModule.forRoot([
       {
         ttl: 60000,
@@ -136,6 +147,7 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
               TranslationValue,
               IdempotencyKey,
               Attachment,
+              Comment,
               Notification,
               AuditLog,
               JobSchedule,
@@ -191,6 +203,11 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
               AdvancePayment,
               AdvanceRefund,
               AccountingCategoryApprover,
+              NotificationEvent,
+              NotificationScheme,
+              NotificationRule,
+              NotificationTemplate,
+              EmailDeliveryLog,
             ],
             subscribers: [AuditLogSubscriber],
             logging: true,
@@ -220,6 +237,7 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
                 TranslationValue,
                 IdempotencyKey,
                 Attachment,
+                Comment,
                 Notification,
                 AuditLog,
                 JobSchedule,
@@ -275,6 +293,11 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
                 AdvancePayment,
                 AdvanceRefund,
                 AccountingCategoryApprover,
+                NotificationEvent,
+                NotificationScheme,
+                NotificationRule,
+                NotificationTemplate,
+                EmailDeliveryLog,
               ],
               subscribers: [AuditLogSubscriber],
               logging: true,
@@ -295,6 +318,7 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
                 TranslationValue,
                 IdempotencyKey,
                 Attachment,
+                Comment,
                 Notification,
                 AuditLog,
                 JobSchedule,
@@ -350,6 +374,11 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
                 AdvancePayment,
                 AdvanceRefund,
                 AccountingCategoryApprover,
+                NotificationEvent,
+                NotificationScheme,
+                NotificationRule,
+                NotificationTemplate,
+                EmailDeliveryLog,
               ],
               subscribers: [AuditLogSubscriber],
               synchronize:
@@ -376,7 +405,10 @@ import { WorkspaceModule } from './modules/workspace/workspace.module';
     RolesModule,
     MenusModule,
     TranslationModule,
+    CommentModule,
+    AttachmentModule,
     WorkspaceModule,
+    NotificationSchemeModule,
   ],
   controllers: [AppController],
   providers: [

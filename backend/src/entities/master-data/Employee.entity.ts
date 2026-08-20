@@ -11,14 +11,14 @@ export class Employee extends BaseEntity {
   @Column()
   EmployeeName: string;
 
-  @Column()
+  @Column({ name: 'DepartmentID', type: 'uuid' })
   DepartmentID: string;
 
   @ManyToOne(() => Department)
   @JoinColumn({ name: 'DepartmentID' })
   Department: Department;
 
-  @Column({ nullable: true })
+  @Column({ name: 'PositionID', type: 'uuid', nullable: true })
   PositionID: string;
 
   @ManyToOne(() => ApprovalPosition, { nullable: true })

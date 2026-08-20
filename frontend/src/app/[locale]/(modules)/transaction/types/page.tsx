@@ -31,6 +31,7 @@ export default function TransactionTypesPage() {
   const { data: types = [], isLoading: typesLoading, mutate: mutateTypes, error: typesError } = useSWR<any[]>('/v1/transaction-types', fetcher);
   const { data: categories = [] } = useSWR<any[]>('/v1/transaction-types/categories', fetcher);
   const { data: workflows = [] } = useSWR<any[]>('/v1/workflows-crud/workflows', (url: string) => fetcher(url).catch(() => []));
+  const { data: schemes = [] } = useSWR<any[]>('/v1/notification-schemes', (url: string) => fetcher(url).catch(() => []));
 
   if (typesError) {
     message.error(typesError.response?.data?.message || 'Lỗi khi tải dữ liệu');
@@ -83,28 +84,42 @@ export default function TransactionTypesPage() {
       title: 'Mã loại',
       dataIndex: 'TransactionTypeCode',
       key: 'TransactionTypeCode',
-      width: '20%',
+      width: '15%',
     },
     {
       title: 'Tên loại giao dịch',
       dataIndex: 'TransactionTypeName',
       key: 'TransactionTypeName',
-      width: '40%',
+      width: '25%',
     },
     {
       title: 'Nhóm',
       dataIndex: ['Category', 'CategoryName'],
       key: 'CategoryName',
-      width: '15%',
+      width: '12%',
     },
     {
       title: 'Workflow',
       dataIndex: 'WorkflowID',
       key: 'WorkflowID',
-      width: '20%',
+      width: '15%',
       render: (text: string) => {
         const wf = workflows.find(w => w.id === text);
         return wf ? <Tag color="blue">{wf.WorkflowName}</Tag> : <span className="text-gray-400">Chưa gán</span>;
+      }
+    },
+    {
+      title: 'Notification Scheme',
+      dataIndex: 'NotificationSchemeID',
+      key: 'NotificationSchemeID',
+      width: '18%',
+      render: (schemeId: string, record: any) => {
+        const schemeName = record?.NotificationScheme?.SchemeName || schemes.find((s: any) => s.id === schemeId)?.SchemeName;
+        return schemeName ? (
+          <Tag color="purple">{schemeName}</Tag>
+        ) : (
+          <span className="text-gray-400">Mặc định</span>
+        );
       }
     },
     {
@@ -197,6 +212,19 @@ export default function TransactionTypesPage() {
             <Select placeholder="Chọn quy trình">
               {workflows.map(wf => (
                 <Option key={wf.id} value={wf.id}>{wf.WorkflowName}</Option>
+              ))}
+            </Select>
+          </Form.Item>
+
+          <Form.Item
+            name="NotificationSchemeID"
+            label="Bộ quy tắc thông báo (Notification Scheme)"
+          >
+            <Select placeholder="Chọn bộ quy tắc thông báo (hoặc để trống để dùng mặc định)" allowClear>
+              {schemes.map((s: any) => (
+                <Option key={s.id} value={s.id}>
+                  {s.SchemeName} {s.IsDefault ? '(Mặc định hệ thống)' : ''}
+                </Option>
               ))}
             </Select>
           </Form.Item>

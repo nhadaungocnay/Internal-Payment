@@ -27,6 +27,7 @@ import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity
 import { WorkflowHistory } from '../../../entities/workflow/WorkflowHistory.entity';
 import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 @Injectable()
 export class RequestService {
@@ -38,11 +39,12 @@ export class RequestService {
     private readonly budgetReconcileService: BudgetReconcileService,
     private readonly workflowEngineService: WorkflowEngineService,
     private readonly auditLogService: AuditLogService,
+    private readonly eventEmitter: EventEmitter2,
     private readonly dataSource: DataSource,
   ) {}
 
   async create(payload: any, userId: string) {
-    return this.dataSource.transaction(async (manager) => {
+    const result = await this.dataSource.transaction(async (manager) => {
       const {
         TransactionTypeID,
         Title,
@@ -167,8 +169,18 @@ export class RequestService {
         ],
       );
 
-      return savedReq;
+      return { savedReq, txNode };
     });
+
+    // Emit system event for notifications
+    this.eventEmitter.emit('notify.SYS_TX_CREATED', {
+      eventCode: 'SYS_TX_CREATED',
+      transactionId: result.txNode.id,
+      transaction: result.txNode,
+      context: { RequesterID: payload.RequesterID, Title: payload.Title },
+    });
+
+    return result.savedReq;
   }
 
   async findAll(query: any) {
@@ -205,7 +217,7 @@ export class RequestService {
 
   async findOne(id: string) {
     const req = await this.requestRepo.findOne({
-      where: { id: id },
+      where: [{ id: id }, { TransactionNodeID: id }],
       relations: {
         TransactionNode: {
           WorkflowStatusNode: {

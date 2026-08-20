@@ -26,6 +26,7 @@ export class MasterType1LockExecutor implements WorkflowElementExecutor {
       await manager.query('SET innodb_lock_wait_timeout = 2');
     }
     // MSSQL & SQLite: ignore (use connection-string default)
+    const isSqlite = dbType === 'better-sqlite3' || dbType === 'sqlite';
 
     const payment = await manager.findOne(Payment, {
       where: { TransactionNodeID: txn.id },

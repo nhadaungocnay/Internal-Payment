@@ -15,6 +15,10 @@ import api from '@/lib/axios';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
+import { CollapsibleCard } from '@/components/shared/CollapsibleCard';
+import { FileTextOutlined, InfoCircleOutlined, MessageOutlined, PaperClipOutlined, EyeOutlined } from '@ant-design/icons';
+import { AttachmentManager } from '@/components/shared/AttachmentManager';
+import { CommentBox } from '@/components/shared/CommentBox';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import { numberToWords } from '@/utils/numberToWords';
 
@@ -83,6 +87,7 @@ export default function AdvanceRefundDetailPage() {
   const [isWfOpen, setIsWfOpen] = useState(false);
   const [isChangeLogOpen, setIsChangeLogOpen] = useState(false);
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
+  const [watcherCount, setWatcherCount] = useState<number>(0);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -202,7 +207,11 @@ export default function AdvanceRefundDetailPage() {
       <Row gutter={24}>
         <Col span={16}>
           <Form layout="vertical" disabled={true}>
-            <Card title="Thông tin chung" className="mb-6 shadow-sm">
+            <CollapsibleCard 
+              title="Thông tin chung" 
+              icon={<FileTextOutlined />}
+              className="mb-6"
+            >
               <Row gutter={16}>
                 <Col span={24}>
                   <Form.Item label="Tiêu đề / Lý do">
@@ -264,12 +273,26 @@ export default function AdvanceRefundDetailPage() {
                   </div>
                 )}
               </div>
-            </Card>
+            </CollapsibleCard>
 
-            <Card title="Lý do thu hồi" className="shadow-sm">
+            <CollapsibleCard 
+              title="Lý do thu hồi" 
+              icon={<InfoCircleOutlined />}
+              className="mb-6"
+            >
               <p className="text-gray-700 whitespace-pre-wrap">{refund?.Reason || 'Không có lý do'}</p>
-            </Card>
+            </CollapsibleCard>
           </Form>
+
+          {transactionNodeId && (
+            <CollapsibleCard 
+              title="Bình luận & Thảo luận" 
+              icon={<MessageOutlined />}
+              className="mb-6"
+            >
+              <CommentBox referenceModel="Transaction" referenceId={transactionNodeId} bordered={false} />
+            </CollapsibleCard>
+          )}
         </Col>
 
         <Col span={8}>
@@ -281,9 +304,30 @@ export default function AdvanceRefundDetailPage() {
             isFinal={refund?.IsFinal || refund?.StatusPropertiesJSON?.stopTimer === true || refund?.StatusPropertiesJSON?.stopTimer === 'true'}
           />
           {transactionNodeId && (
-            <div className="mt-4">
-              <WatcherWidget transactionId={transactionNodeId} />
-            </div>
+            <>
+              <div className="mt-4">
+                <CollapsibleCard 
+                  title="Người theo dõi" 
+                  icon={<EyeOutlined />}
+                  badgeCount={watcherCount}
+                  defaultOpen={false}
+                >
+                  <WatcherWidget 
+                    transactionId={transactionNodeId} 
+                    bordered={false} 
+                    onCountChange={setWatcherCount}
+                  />
+                </CollapsibleCard>
+              </div>
+              <div className="mt-4">
+                <CollapsibleCard 
+                  title="Tệp đính kèm" 
+                  icon={<PaperClipOutlined />}
+                >
+                  <AttachmentManager referenceModel="Transaction" referenceId={transactionNodeId} bordered={false} />
+                </CollapsibleCard>
+              </div>
+            </>
           )}
         </Col>
       </Row>

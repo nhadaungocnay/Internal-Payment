@@ -6,7 +6,7 @@ import { ApprovalPosition } from './ApprovalPosition.entity';
 
 @Entity('ApprovalDetail')
 export class ApprovalDetail extends BaseEntity {
-  @Column()
+  @Column({ name: 'ApprovalTreeID', type: 'uuid' })
   ApprovalTreeID: string;
 
   @ManyToOne(() => ApprovalTree, { onDelete: 'CASCADE' })
@@ -22,14 +22,14 @@ export class ApprovalDetail extends BaseEntity {
   @Column({ length: 20 })
   ApproverType: string; // 'EMPLOYEE' | 'POSITION'
 
-  @Column({ nullable: true })
+  @Column({ name: 'ApproverID', type: 'uuid', nullable: true })
   ApproverID: string;
 
   @ManyToOne(() => Employee, { nullable: true })
   @JoinColumn({ name: 'ApproverID' })
   Approver: Employee;
 
-  @Column({ nullable: true })
+  @Column({ name: 'PositionID', type: 'uuid', nullable: true })
   PositionID: string;
 
   @ManyToOne(() => ApprovalPosition, { nullable: true })

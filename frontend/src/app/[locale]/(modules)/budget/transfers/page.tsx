@@ -13,6 +13,7 @@ import api from '@/lib/axios';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 import DynamicFilter, { FilterFieldConfig } from '@/components/shared/DynamicFilter/DynamicFilter';
+import { safeJsonParse } from '@/lib/json';
 
 function getPeriodName(periods: any[], id: string): string {
   const p = periods.find(x => x.id === id);
@@ -32,7 +33,7 @@ export default function BudgetTransferListPage() {
         const res = await api.get('/v1/system-config/BUDGET_TRANSFER_FILTER');
         const configStr = res?.data?.ConfigValue || res?.data?.data?.ConfigValue;
         if (configStr) {
-          setTransferFilterConfig(JSON.parse(configStr));
+          setTransferFilterConfig(safeJsonParse<FilterFieldConfig[]>(configStr, []));
         }
       } catch (err) {
         console.error('Failed to load filter config', err);

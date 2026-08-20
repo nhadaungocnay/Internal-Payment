@@ -4,7 +4,7 @@ import { ProductCategory } from './ProductCategory.entity';
 
 @Entity('ProductSubCategory')
 export class ProductSubCategory extends BaseEntity {
-  @Column()
+  @Column({ name: 'CategoryID', type: 'uuid' })
   CategoryID: string;
 
   @ManyToOne(() => ProductCategory)
