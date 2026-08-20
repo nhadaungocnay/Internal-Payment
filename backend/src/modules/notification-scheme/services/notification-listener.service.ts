@@ -13,6 +13,11 @@ import { UserRole } from '../../../entities/core/UserRole.entity';
 import { NotificationScheme } from '../../../entities/notification/NotificationScheme.entity';
 import { NotificationRule } from '../../../entities/notification/NotificationRule.entity';
 import { NotificationTemplate } from '../../../entities/notification/NotificationTemplate.entity';
+import { NotificationContextResolverService } from './notification-context-resolver.service';
+import { MailService } from './mail.service';
+
+/** IN_APP messages are compact — cap compiled body length at 500 chars (Gap A). */
+const IN_APP_MAX_LENGTH = 500;
 
 @Injectable()
 export class NotificationListenerService {
@@ -39,6 +44,8 @@ export class NotificationListenerService {
     private readonly ruleRepo: Repository<NotificationRule>,
     @InjectRepository(NotificationTemplate)
     private readonly templateRepo: Repository<NotificationTemplate>,
+    private readonly contextResolver: NotificationContextResolverService,
+    private readonly mailService: MailService,
   ) {}
 
   @OnEvent('notify.*')
@@ -134,34 +141,41 @@ export class NotificationListenerService {
       return;
     }
 
-    // 3. Compile template
+    // 3. Build normalized transaction context (requester/approver/department/items)
+    const resolved = await this.contextResolver.resolve(txn);
     const templateData = {
-      TransactionSEQ: txn.TransactionSEQ || txn.SEQ,
-      Title: txn.Title,
-      StatusCode: txn.StatusCode,
-      StatusName: txn.StatusName,
-      TransactionTypeCode: txn.TransactionTypeCode,
-      TransactionTypeName: txn.TransactionTypeName,
-      CreatedBy: txn.CreatedBy,
+      ...resolved,
       EventCode: rule.EventCode,
       ...extraContext,
     };
 
-    const titleCompiler = Handlebars.compile(template.TitleTemplate || 'Thông báo hệ thống');
-    const bodyCompiler = Handlebars.compile(template.BodyTemplate || '');
+    // Compile — errors are caught per template and logged with full context.
+    const compiledTitle = this.compileTemplate(
+      template.TitleTemplate || 'Thông báo hệ thống',
+      templateData,
+      rule,
+      'title',
+    );
+    const compiledBody = this.compileTemplate(
+      template.BodyTemplate || '',
+      templateData,
+      rule,
+      'body',
+    );
+    if (compiledTitle === null || compiledBody === null) {
+      return; // compile failure already logged — skip dispatch for this rule
+    }
 
-    const compiledTitle = titleCompiler(templateData);
-    const compiledBody = bodyCompiler(templateData);
-
-    const actionUrl = this.buildActionUrl(txn);
+    const actionUrl = this.contextResolver.buildActionUrl(txn);
 
     // 4. Dispatch based on channel
     if (rule.Channel === 'IN_APP') {
+      const plainBody = this.toPlainText(compiledBody).slice(0, IN_APP_MAX_LENGTH);
       const notifications = userIds.map((userId) =>
         this.notifRepo.create({
           UserID: userId,
           Title: compiledTitle,
-          Message: compiledBody,
+          Message: plainBody,
           ActionUrl: actionUrl,
           IsRead: false,
         }),
@@ -171,11 +185,56 @@ export class NotificationListenerService {
     } else if (rule.Channel === 'EMAIL') {
       const users = await this.userRepo.find({ where: { id: In(userIds) } });
       for (const user of users) {
-        if (user.Email) {
-          this.logger.log(`[EMAIL] To: ${user.Email} | Subject: ${compiledTitle} | Body: ${compiledBody}`);
+        const to = user.Email || (rule.RecipientType === 'REQUESTER' ? resolved.RequesterEmail : undefined);
+        if (!to) {
+          this.logger.warn(`No email address for user ${user.id} — skipping EMAIL dispatch (${rule.EventCode})`);
+          continue;
         }
+        // sendMail never throws; it writes the EmailDeliveryLog row (PENDING → SENT/FAILED).
+        await this.mailService.sendMail({
+          to,
+          subject: compiledTitle,
+          html: compiledBody,
+          transactionId: txn.id,
+          templateCode: template.TemplateCode,
+        });
       }
     }
+  }
+
+  /**
+   * Compile a Handlebars template safely.
+   * Returns null (and logs the failure with template + transaction context) when
+   * compilation throws — dispatch is skipped for that template.
+   * noEscape=true lets EMAIL render full HTML (helper SafeStrings + raw markup);
+   * IN_APP compiles escaped and is stripped to plain text afterwards.
+   */
+  private compileTemplate(
+    source: string,
+    data: any,
+    rule: NotificationRule,
+    part: 'title' | 'body',
+  ): string | null {
+    try {
+      const compiler = Handlebars.compile(source, { noEscape: rule.Channel === 'EMAIL' });
+      return compiler(data);
+    } catch (error: any) {
+      this.logger.error(
+        `Handlebars ${part} compile failed for Template ${rule.TemplateCode} ` +
+          `(event ${rule.EventCode}, channel ${rule.Channel}, txn ${data.TransactionSEQ || data.Title || ''}): ${error?.message}`,
+        error?.stack,
+      );
+      return null;
+    }
+  }
+
+  /** Strip HTML tags to a text-friendly form (Gap A — no sanitizer dependency). */
+  private toPlainText(html: string): string {
+    return html
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   private async resolveRecipients(rule: NotificationRule, txn: Transaction): Promise<string[]> {
@@ -236,42 +295,5 @@ export class NotificationListenerService {
     }
 
     return Array.from(userIds);
-  }
-
-  private buildActionUrl(txn: Transaction): string {
-    const target = (txn.TransactionType?.TargetEntity || '').toLowerCase();
-    const code = (txn.TransactionTypeCode || '').toLowerCase();
-
-    // 1. Advance Refund
-    if (target === 'advancerefund' || code.includes('advance_refund') || code.includes('refund') || code.includes('hoan_ung')) {
-      return `/advance-refund/${txn.id}`;
-    }
-
-    // 2. Advance
-    if (target === 'advance' || code.includes('advance') || code.includes('tam_ung')) {
-      return `/advance/${txn.id}`;
-    }
-
-    // 3. Payment
-    if (target === 'payment' || code.includes('payment') || code.includes('thanh_toan')) {
-      return `/payment/${txn.id}`;
-    }
-
-    // 4. Request
-    if (target === 'request' || code.includes('request') || code.includes('to_trinh') || code.includes('de_nghi')) {
-      return `/request/${txn.id}`;
-    }
-
-    // 5. Budget Transfer
-    if (target === 'budgettransfer' || code.includes('budget_transfer') || code.includes('dieu_chuyen')) {
-      return `/budget/transfers/${txn.ReferenceID || txn.id}`;
-    }
-
-    // 6. Budget Change
-    if (target === 'budgetchange' || code.includes('budget_change') || code.includes('dieu_chinh')) {
-      return `/budget/changes/${txn.ReferenceID || txn.id}`;
-    }
-
-    return `/workspace/requester`;
   }
 }

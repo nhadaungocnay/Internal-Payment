@@ -232,7 +232,8 @@ export class MailService {
 
   /**
    * Compile a template with mock data (Gap B) and dispatch a real test email.
-   * Minimal Handlebars compile — full helper library lands in TASK-211.
+   * Helpers (formatCurrency/formatDate/statusBadge/renderDetailTable/...) are
+   * registered globally at module init (TASK-211) and apply here automatically.
    */
   async sendTestEmail(dto: {
     templateCode?: string;
@@ -245,6 +246,31 @@ export class MailService {
       Title: 'Email kiểm tra hệ thống',
       RecipientName: dto.targetEmail,
       StatusName: 'Đã duyệt hoàn thành',
+      StatusCode: 'APPROVED',
+      RequesterName: 'Nguyễn Văn A',
+      CurrentApproverName: 'Trần Thị B',
+      DepartmentName: 'Phòng Công nghệ thông tin',
+      CreatedAt: new Date(),
+      TotalAmount: 15000000,
+      CurrencyCode: 'VND',
+      Items: [
+        {
+          No: 1,
+          ItemName: 'Laptop Dell XPS 15',
+          Unit: 'cái',
+          Quantity: 1,
+          Price: 12000000,
+          Amount: 12000000,
+        },
+        {
+          No: 2,
+          ItemName: 'Chuột không dây Logitech',
+          Unit: 'cái',
+          Quantity: 2,
+          Price: 1500000,
+          Amount: 3000000,
+        },
+      ],
       ...dto.mockContext,
     };
 
@@ -256,10 +282,12 @@ export class MailService {
     });
     if (template) {
       try {
-        subject = Handlebars.compile(template.TitleTemplate || subject)(
-          context,
-        );
-        html = Handlebars.compile(template.BodyTemplate || html)(context);
+        subject = Handlebars.compile(template.TitleTemplate || subject, {
+          noEscape: true,
+        })(context);
+        html = Handlebars.compile(template.BodyTemplate || html, {
+          noEscape: true,
+        })(context);
       } catch (error: any) {
         this.logger.warn(
           `Template ${templateCode} compile failed: ${error?.message}`,
