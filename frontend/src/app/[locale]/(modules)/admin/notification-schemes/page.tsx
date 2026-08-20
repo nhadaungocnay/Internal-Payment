@@ -6,6 +6,7 @@ import {
   Table,
   Button,
   Input,
+  InputNumber,
   Select,
   Modal,
   Form,
@@ -17,6 +18,8 @@ import {
   Typography,
   Divider,
   Drawer,
+  Switch,
+  Alert,
 } from 'antd';
 import {
   PlusOutlined,
@@ -27,12 +30,36 @@ import {
   MailOutlined,
   FileTextOutlined,
   AppstoreOutlined,
+  ApiOutlined,
+  SaveOutlined,
 } from '@ant-design/icons';
 import { apiClient } from '@/lib/axios';
 
 const { Title, Text, Paragraph } = Typography;
 const { Option } = Select;
 const { TextArea } = Input;
+
+// ---------------- TYPES: SETTINGS ----------------
+type SmtpSettingsValues = {
+  SMTP_HOST: string;
+  SMTP_PORT: number;
+  SMTP_SECURE: boolean;
+  SMTP_USER?: string;
+  SMTP_PASS?: string;
+  SMTP_FROM_NAME?: string;
+};
+
+type SmtpTestDetail = {
+  ok?: boolean;
+  message?: string;
+  code?: string;
+  timeMs?: number;
+};
+
+type ApiErrorBody = { response?: { data?: { message?: string } } };
+
+const getApiErrorMessage = (err: unknown, fallback: string): string =>
+  (err as ApiErrorBody)?.response?.data?.message || fallback;
 
 export default function NotificationSchemesPage() {
   const [activeTab, setActiveTab] = useState('schemes');
@@ -114,10 +141,41 @@ export default function NotificationSchemesPage() {
     }
   };
 
+  const [settingsForm] = Form.useForm();
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [testingSmtp, setTestingSmtp] = useState(false);
+  const [smtpTestOk, setSmtpTestOk] = useState<boolean | null>(null);
+  const [smtpTestDetail, setSmtpTestDetail] = useState<SmtpTestDetail | null>(
+    null,
+  );
+  const [isSmtpErrorModalOpen, setIsSmtpErrorModalOpen] = useState(false);
+
+  const fetchSettings = async () => {
+    try {
+      const res = await apiClient.get('/v1/notification-schemes/settings');
+      const data = res.data || {};
+      // SMTP_PASS comes masked from backend (••••••xx) — never shows raw plaintext.
+      settingsForm.setFieldsValue({
+        SMTP_HOST: data.SMTP_HOST || '',
+        SMTP_PORT: data.SMTP_PORT || 587,
+        SMTP_SECURE: !!data.SMTP_SECURE,
+        SMTP_USER: data.SMTP_USER || '',
+        SMTP_PASS: data.SMTP_PASS || '',
+        SMTP_FROM_NAME: data.SMTP_FROM_NAME || '',
+      });
+    } catch {
+      message.error('Không thể tải cấu hình SMTP');
+    }
+  };
+
+  // fetchSettings is mount-only and reads settingsForm (stable per antd docs);
+  // exhaustive-deps flags it because the compiler cannot prove Form.useForm() stability.
   useEffect(() => {
     fetchSchemes();
     fetchEvents();
     fetchTemplates();
+    fetchSettings();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only; fetchSettings reads settingsForm
   }, []);
 
   // ---------------- SCHEME ACTIONS ----------------
@@ -237,6 +295,49 @@ export default function NotificationSchemesPage() {
       fetchTemplates();
     } catch (err: any) {
       message.error(err.response?.data?.message || 'Xóa mẫu thất bại');
+    }
+  };
+
+  // ---------------- SETTINGS ACTIONS ----------------
+  const handleSaveSettings = async (values: SmtpSettingsValues) => {
+    setSavingSettings(true);
+    try {
+      await apiClient.put('/v1/notification-schemes/settings', values);
+      message.success('Lưu cấu hình SMTP thành công');
+      fetchSettings();
+    } catch (err) {
+      message.error(getApiErrorMessage(err, 'Lưu cấu hình thất bại'));
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleTestSmtp = async () => {
+    setTestingSmtp(true);
+    setSmtpTestOk(null);
+    try {
+      const res = await apiClient.post(
+        '/v1/notification-schemes/settings/test-smtp',
+        {},
+      );
+      const result = res.data;
+      setSmtpTestDetail(result);
+      if (result.ok) {
+        setSmtpTestOk(true);
+        message.success(result.message || 'Kết nối SMTP thành công');
+      } else {
+        setSmtpTestOk(false);
+        setIsSmtpErrorModalOpen(true);
+      }
+    } catch (err) {
+      setSmtpTestOk(false);
+      setSmtpTestDetail({
+        message:
+          getApiErrorMessage(err, 'Không thể kiểm tra kết nối SMTP'),
+      });
+      setIsSmtpErrorModalOpen(true);
+    } finally {
+      setTestingSmtp(false);
     }
   };
 
@@ -559,6 +660,97 @@ export default function NotificationSchemesPage() {
               </Card>
             ),
           },
+          {
+            key: 'settings',
+            label: (
+              <span>
+                <SettingOutlined /> Cài đặt & Cấu hình
+              </span>
+            ),
+            children: (
+              <Card>
+                <Title level={5}>Cấu hình SMTP</Title>
+                {smtpTestOk === true && (
+                  <Alert
+                    type="success"
+                    showIcon
+                    message="Kết nối SMTP thành công"
+                    description={
+                      smtpTestDetail?.timeMs
+                        ? `Phản hồi trong ${smtpTestDetail.timeMs}ms`
+                        : undefined
+                    }
+                    style={{ marginBottom: 16 }}
+                    closable
+                    onClose={() => setSmtpTestOk(null)}
+                  />
+                )}
+                <Form
+                  form={settingsForm}
+                  layout="vertical"
+                  onFinish={handleSaveSettings}
+                >
+                  <Form.Item
+                    name="SMTP_HOST"
+                    label="SMTP Host"
+                    rules={[{ required: true, message: 'Nhập địa chỉ SMTP Host' }]}
+                  >
+                    <Input placeholder="smtp.gmail.com" />
+                  </Form.Item>
+                  <div style={{ display: 'flex', gap: 16 }}>
+                    <Form.Item
+                      name="SMTP_PORT"
+                      label="SMTP Port"
+                      initialValue={587}
+                      style={{ width: 200 }}
+                    >
+                      <InputNumber min={1} max={65535} style={{ width: '100%' }} />
+                    </Form.Item>
+                    <Form.Item
+                      name="SMTP_SECURE"
+                      label="SSL/TLS"
+                      valuePropName="checked"
+                      initialValue={false}
+                    >
+                      <Switch />
+                    </Form.Item>
+                  </div>
+                  <Form.Item name="SMTP_USER" label="SMTP Username">
+                    <Input placeholder="your-email@gmail.com" />
+                  </Form.Item>
+                  <Form.Item name="SMTP_PASS" label="SMTP Password">
+                    <Input.Password
+                      placeholder="••••••••"
+                      visibilityToggle
+                      autoComplete="new-password"
+                    />
+                  </Form.Item>
+                  <Form.Item name="SMTP_FROM_NAME" label="Tên người gửi (From Name)">
+                    <Input placeholder="Hệ thống Thanh toán nội bộ" />
+                  </Form.Item>
+                  <Form.Item>
+                    <Space>
+                      <Button
+                        type="primary"
+                        htmlType="submit"
+                        icon={<SaveOutlined />}
+                        loading={savingSettings}
+                      >
+                        Lưu cấu hình
+                      </Button>
+                      <Button
+                        icon={<ApiOutlined />}
+                        loading={testingSmtp}
+                        onClick={handleTestSmtp}
+                      >
+                        Kiểm tra kết nối SMTP
+                      </Button>
+                    </Space>
+                  </Form.Item>
+                </Form>
+              </Card>
+            ),
+          },
         ]}
       />
 
@@ -667,6 +859,33 @@ export default function NotificationSchemesPage() {
             />
           </Form.Item>
         </Form>
+      </Modal>
+
+      {/* MODAL: SMTP TEST FAILURE DIAGNOSTIC */}
+      <Modal
+        title="Kiểm tra kết nối SMTP thất bại"
+        open={isSmtpErrorModalOpen}
+        onCancel={() => setIsSmtpErrorModalOpen(false)}
+        onOk={() => setIsSmtpErrorModalOpen(false)}
+        okText="Đóng"
+      >
+        <Alert
+          type="error"
+          showIcon
+          message={smtpTestDetail?.message || 'Không thể kết nối đến máy chủ SMTP'}
+          description={
+            <div>
+              {smtpTestDetail?.code && (
+                <Paragraph style={{ marginBottom: 4 }}>
+                  Mã lỗi: {smtpTestDetail.code}
+                </Paragraph>
+              )}
+              {smtpTestDetail?.timeMs
+                ? `Thời gian phản hồi: ${smtpTestDetail.timeMs}ms`
+                : 'Kiểm tra lại Host, Port, SSL/TLS và thông tin đăng nhập.'}
+            </div>
+          }
+        />
       </Modal>
 
       {/* DRAWER: MANAGE SCHEME RULES */}
