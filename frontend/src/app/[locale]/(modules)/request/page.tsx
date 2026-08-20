@@ -13,6 +13,7 @@ import api from '@/lib/axios';
 import dayjs from 'dayjs';
 import { useRouter } from 'next/navigation';
 import DynamicFilter, { FilterFieldConfig } from '@/components/shared/DynamicFilter/DynamicFilter';
+import { safeJsonParse } from '@/lib/json';
 
 export default function RequestListPage() {
   const router = useRouter();
@@ -46,7 +47,7 @@ export default function RequestListPage() {
         else if (res?.data?.value) configStr = res.data.value;
 
         if (configStr) {
-          setRequestFilterConfig(JSON.parse(configStr));
+          setRequestFilterConfig(safeJsonParse<FilterFieldConfig[]>(configStr, []));
         } else {
           console.error('ConfigValue not found in response:', res?.data);
         }

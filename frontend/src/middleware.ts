@@ -34,10 +34,14 @@ export async function middleware(request: NextRequest) {
       });
 
       if (res.ok) {
-        const data = await res.json();
-        if (data.needsSetup) {
-          // If system needs setup, redirect to /vi/setup so next-intl works
-          return NextResponse.redirect(new URL('/vi/setup', request.url));
+        try {
+          const data = await res.json();
+          if (data && data.needsSetup) {
+            // If system needs setup, redirect to /vi/setup so next-intl works
+            return NextResponse.redirect(new URL('/vi/setup', request.url));
+          }
+        } catch {
+          // If response body is not JSON (e.g. proxy HTML), ignore and proceed
         }
       }
     } catch (error) {

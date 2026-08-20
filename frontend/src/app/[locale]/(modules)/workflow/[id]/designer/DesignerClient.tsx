@@ -250,24 +250,17 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
 
   const fetchMetadata = async () => {
     try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
-      const headers: HeadersInit = token ? { 'Authorization': `Bearer ${token}` } : {};
-
       const [resStatus, resScripts, resCategories, resEvents] = await Promise.all([
-        fetch(`${API_BASE}/v1/workflows-crud/status`, { headers }),
-        fetch(`${API_BASE}/v1/workflows-crud/scripts`, { headers }),
-        fetch(`${API_BASE}/v1/workflows-crud/categories`, { headers }),
-        fetch(`${API_BASE}/v1/notification-schemes/events`, { headers }).catch(() => null)
+        api.get('/v1/workflows-crud/status').catch(() => ({ data: [] })),
+        api.get('/v1/workflows-crud/scripts').catch(() => ({ data: [] })),
+        api.get('/v1/workflows-crud/categories').catch(() => ({ data: [] })),
+        api.get('/v1/notification-schemes/events').catch(() => ({ data: [] }))
       ]);
-      const jsonStatus = await resStatus.json();
-      const jsonScripts = await resScripts.json();
-      const jsonCategories = await resCategories.json();
-      const jsonEvents = resEvents ? await resEvents.json().catch(() => []) : [];
 
-      const statusesObj = Array.isArray(jsonStatus) ? jsonStatus : [];
-      const scriptsObj = Array.isArray(jsonScripts) ? jsonScripts : [];
-      const categoriesObj = Array.isArray(jsonCategories) ? jsonCategories : [];
-      const eventsObj = Array.isArray(jsonEvents) ? jsonEvents : [];
+      const statusesObj = Array.isArray(resStatus.data) ? resStatus.data : [];
+      const scriptsObj = Array.isArray(resScripts.data) ? resScripts.data : [];
+      const categoriesObj = Array.isArray(resCategories.data) ? resCategories.data : [];
+      const eventsObj = Array.isArray(resEvents.data) ? resEvents.data : [];
 
       setStatusList(statusesObj);
       setScriptList(scriptsObj);
@@ -521,21 +514,17 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
       let statusNameToAdd = '';
       
       if (createStatusMode === 'new') {
-        const res = await fetch(`${API_BASE}/v1/workflows-crud/status`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            StatusName: values.StatusName,
-            StatusCode: values.StatusCode || values.StatusName.toUpperCase().replace(/\s+/g, '_'),
-            CategoryID: values.CategoryID,
-            WorkflowID: workflowId
-          }),
+        const res = await api.post('/v1/workflows-crud/status', {
+          StatusName: values.StatusName,
+          StatusCode: values.StatusCode || values.StatusName.toUpperCase().replace(/\s+/g, '_'),
+          CategoryID: values.CategoryID,
+          WorkflowID: workflowId
         });
-        if (res.ok) {
+        if (res.data) {
           fetchMetadata();
           statusNameToAdd = values.StatusName;
         } else {
-          alert('Có lỗi khi tạo Status');
+          message.error('Có lỗi khi tạo Status');
           setLoading(false);
           return;
         }

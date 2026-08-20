@@ -15,6 +15,7 @@ import api from '@/lib/axios';
 import { useRouter } from 'next/navigation';
 import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import DynamicFilter, { FilterFieldConfig } from '@/components/shared/DynamicFilter/DynamicFilter';
+import { safeJsonParse } from '@/lib/json';
 import { PAYMENT_TYPE_OPTIONS, PaymentType } from '../types';
 
 interface PaymentRecord {
@@ -72,7 +73,7 @@ export function PaymentListTab() {
         else if (res?.data?.value) configStr = res.data.value;
 
         if (configStr) {
-          setPaymentFilterConfig(JSON.parse(configStr));
+          setPaymentFilterConfig(safeJsonParse<FilterFieldConfig[]>(configStr, []));
         } else {
           console.error('ConfigValue not found in response:', res?.data);
         }

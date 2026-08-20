@@ -13,6 +13,7 @@ import api from '@/lib/axios';
 import { useRouter } from 'next/navigation';
 import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import DynamicFilter, { FilterFieldConfig } from '@/components/shared/DynamicFilter/DynamicFilter';
+import { safeJsonParse } from '@/lib/json';
 
 interface RefundRow {
   id: string;
@@ -71,7 +72,7 @@ export default function AdvanceRefundListPage() {
         else if (res?.data?.value) configStr = res.data.value;
 
         if (configStr) {
-          setRefundFilterConfig(JSON.parse(configStr));
+          setRefundFilterConfig(safeJsonParse<FilterFieldConfig[]>(configStr, []));
         } else {
           console.error('ConfigValue not found in response:', res?.data);
         }
