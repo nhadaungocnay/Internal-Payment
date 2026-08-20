@@ -113,6 +113,7 @@ import { NotificationEvent } from './entities/notification/NotificationEvent.ent
 import { NotificationScheme } from './entities/notification/NotificationScheme.entity';
 import { NotificationRule } from './entities/notification/NotificationRule.entity';
 import { NotificationTemplate } from './entities/notification/NotificationTemplate.entity';
+import { EmailDeliveryLog } from './entities/notification/EmailDeliveryLog.entity';
 import { NotificationSchemeModule } from './modules/notification-scheme/notification-scheme.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 
@@ -206,6 +207,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
               NotificationScheme,
               NotificationRule,
               NotificationTemplate,
+              EmailDeliveryLog,
             ],
             subscribers: [AuditLogSubscriber],
             logging: true,
@@ -295,6 +297,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
                 NotificationScheme,
                 NotificationRule,
                 NotificationTemplate,
+                EmailDeliveryLog,
               ],
               subscribers: [AuditLogSubscriber],
               logging: true,
@@ -375,6 +378,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
                 NotificationScheme,
                 NotificationRule,
                 NotificationTemplate,
+                EmailDeliveryLog,
               ],
               subscribers: [AuditLogSubscriber],
               synchronize:

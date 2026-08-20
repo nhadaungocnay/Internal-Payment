@@ -4,6 +4,7 @@ import { NotificationEvent } from '../../entities/notification/NotificationEvent
 import { NotificationTemplate } from '../../entities/notification/NotificationTemplate.entity';
 import { NotificationScheme } from '../../entities/notification/NotificationScheme.entity';
 import { NotificationRule } from '../../entities/notification/NotificationRule.entity';
+import { EmailDeliveryLog } from '../../entities/notification/EmailDeliveryLog.entity';
 import { Transaction } from '../../entities/transaction/Transaction.entity';
 import { TransactionType } from '../../entities/transaction/TransactionType.entity';
 import { TransactionWatcher } from '../../entities/transaction/TransactionWatcher.entity';
@@ -23,6 +24,7 @@ import { NotificationController } from './controllers/notification.controller';
       NotificationTemplate,
       NotificationScheme,
       NotificationRule,
+      EmailDeliveryLog,
       Transaction,
       TransactionType,
       TransactionWatcher,
