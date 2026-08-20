@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
+import Handlebars from 'handlebars';
 import {
   Tabs,
   Table,
@@ -20,6 +22,8 @@ import {
   Drawer,
   Switch,
   Alert,
+  Radio,
+  Tooltip,
 } from 'antd';
 import {
   PlusOutlined,
@@ -32,12 +36,155 @@ import {
   AppstoreOutlined,
   ApiOutlined,
   SaveOutlined,
+  CodeOutlined,
+  EyeOutlined,
+  SendOutlined,
 } from '@ant-design/icons';
 import { apiClient } from '@/lib/axios';
 
 const { Title, Text, Paragraph } = Typography;
 const { Option } = Select;
 const { TextArea } = Input;
+
+// Monaco editor loads client-side only (avoid SSR hydration/bundle regression)
+const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
+  ssr: false,
+  loading: () => <TextArea rows={10} disabled placeholder="Đang tải editor..." />,
+});
+
+// ---------------- TEMPLATE EDITOR CONSTANTS ----------------
+const MOCK_CONTEXT = {
+  TransactionSEQ: 'ADV-000123',
+  Title: 'Tạm ứng chi phí Laptop nhân viên',
+  StatusCode: 'APPROVED',
+  StatusName: 'Đã duyệt',
+  CreatedAt: '2026-08-20T09:30:00',
+  DepartmentName: 'Phòng IT',
+  RequesterName: 'Nguyễn Văn IT',
+  RequesterEmail: 'it.requester@company.com',
+  CurrentApproverName: 'Trần Thị CFO',
+  TotalAmount: 15000000,
+  CurrencyCode: 'VND',
+  Items: [
+    { No: 1, ItemName: 'Laptop Dell XPS 13', Unit: 'Cái', Quantity: 1, Price: 12000000, Amount: 12000000 },
+    { No: 2, ItemName: 'Phụ kiện màn hình', Unit: 'Bộ', Quantity: 1, Price: 3000000, Amount: 3000000 },
+  ],
+};
+
+const VARIABLE_GROUPS = [
+  {
+    label: 'Giao dịch',
+    variables: [
+      { label: 'Mã phiếu', tag: '{{TransactionSEQ}}' },
+      { label: 'Tiêu đề', tag: '{{Title}}' },
+      { label: 'Mã trạng thái', tag: '{{StatusCode}}' },
+      { label: 'Tên trạng thái', tag: '{{StatusName}}' },
+      { label: 'Ngày tạo', tag: '{{CreatedAt}}' },
+      { label: 'Phòng ban', tag: '{{DepartmentName}}' },
+    ],
+  },
+  {
+    label: 'Người dùng',
+    variables: [
+      { label: 'Người đề xuất', tag: '{{RequesterName}}' },
+      { label: 'Email người đề xuất', tag: '{{RequesterEmail}}' },
+      { label: 'Người duyệt hiện tại', tag: '{{CurrentApproverName}}' },
+    ],
+  },
+  {
+    label: 'Tài chính',
+    variables: [
+      { label: 'Tổng tiền (số)', tag: '{{TotalAmount}}' },
+      { label: 'Tổng tiền (VND)', tag: '{{formatCurrency TotalAmount "VND"}}' },
+      { label: 'Tổng tiền (USD)', tag: '{{formatCurrency TotalAmount "USD"}}' },
+      { label: 'Ngày (DD/MM/YYYY)', tag: '{{formatDate CreatedAt "DD/MM/YYYY"}}' },
+      { label: 'Ngày giờ đầy đủ', tag: '{{formatDateTime CreatedAt}}' },
+      { label: 'Badge trạng thái', tag: '{{statusBadge StatusName StatusCode}}' },
+    ],
+  },
+  {
+    label: 'Chi tiết mặt hàng',
+    variables: [
+      { label: 'Bảng chi tiết', tag: '{{renderDetailTable Items}}' },
+      { label: 'Vòng lặp mỗi mục', tag: '{{#each Items}}…{{/each}}' },
+    ],
+  },
+];
+
+// Register client-side Handlebars helpers (mirror backend handlebars-helpers.ts)
+const formatVnd = (val: number | string): string =>
+  Number(val || 0).toLocaleString('vi-VN') + ' ₫';
+
+Handlebars.registerHelper('formatCurrency', (val: unknown, currency?: string) => {
+  const n = Number(val || 0);
+  if (currency === 'USD') return n.toLocaleString('en-US') + ' $';
+  return n.toLocaleString('vi-VN') + ' ₫';
+});
+
+Handlebars.registerHelper('formatDate', (val: unknown, pattern?: string) => {
+  const d = new Date(String(val || ''));
+  if (Number.isNaN(d.getTime())) return String(val ?? '');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  return pattern === 'DD/MM/YYYY' ? `${dd}/${mm}/${yyyy}` : `${dd}/${mm}/${yyyy}`;
+});
+
+Handlebars.registerHelper('formatDateTime', (val: unknown) => {
+  const d = new Date(String(val || ''));
+  if (Number.isNaN(d.getTime())) return String(val ?? '');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  return `${dd}/${mm}/${yyyy} ${hh}:${mi}`;
+});
+
+Handlebars.registerHelper('statusBadge', (statusName: unknown, statusCode: unknown) => {
+  const code = String(statusCode || '').toUpperCase();
+  const color = code === 'APPROVED' || code === 'PAID' ? '#52c41a' : code === 'REJECTED' ? '#ff4d4f' : '#faad14';
+  return new Handlebars.SafeString(
+    `<span style="background:${color};color:#fff;padding:2px 8px;border-radius:4px;font-size:12px;">${String(statusName ?? code)}</span>`,
+  );
+});
+
+Handlebars.registerHelper('ifEquals', function (
+  this: unknown,
+  a: unknown,
+  b: unknown,
+  options: Handlebars.HelperOptions,
+) {
+  return a === b ? options.fn(this) : options.inverse(this);
+});
+
+Handlebars.registerHelper('ifGt', function (
+  this: unknown,
+  a: unknown,
+  b: unknown,
+  options: Handlebars.HelperOptions,
+) {
+  return Number(a) > Number(b) ? options.fn(this) : options.inverse(this);
+});
+
+Handlebars.registerHelper('renderDetailTable', (items: unknown) => {
+  const rows = Array.isArray(items) ? items : [];
+  const head = '<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;width:100%;"><thead><tr><th>No</th><th>ItemName</th><th>Unit</th><th>Quantity</th><th>Price</th><th>Amount</th></tr></thead><tbody>';
+  const body = rows
+    .map((it) => {
+      const item = it as {
+        No?: number;
+        ItemName?: string;
+        Unit?: string;
+        Quantity?: number;
+        Price?: number;
+        Amount?: number;
+      };
+      return `<tr><td>${item.No ?? ''}</td><td>${item.ItemName ?? ''}</td><td>${item.Unit ?? ''}</td><td>${item.Quantity ?? ''}</td><td>${formatVnd(item.Price ?? 0)}</td><td>${formatVnd(item.Amount ?? 0)}</td></tr>`;
+    })
+    .join('');
+  return new Handlebars.SafeString(`${head}${body}</tbody></table>`);
+});
 
 // ---------------- TYPES: SETTINGS ----------------
 type SmtpSettingsValues = {
@@ -91,6 +238,73 @@ export default function NotificationSchemesPage() {
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<any>(null);
   const [templateForm] = Form.useForm();
+
+  // ---------------- STATE: TEMPLATE EDITOR (Dual-Mode) ----------------
+  const [editorMode, setEditorMode] = useState<'visual' | 'html'>('html');
+  const [previewHtml, setPreviewHtml] = useState<string>('');
+  const [previewError, setPreviewError] = useState<string>('');
+  const [testEmailTarget, setTestEmailTarget] = useState<string>('');
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
+  const [isTestEmailModalOpen, setIsTestEmailModalOpen] = useState(false);
+
+  // Compile template with mock context for live preview
+  const compilePreview = (bodyTemplate: string) => {
+    try {
+      const compiled = Handlebars.compile(bodyTemplate || '');
+      setPreviewHtml(compiled(MOCK_CONTEXT));
+      setPreviewError('');
+    } catch (err: any) {
+      setPreviewHtml('');
+      setPreviewError(err?.message || 'Lỗi biên dịch Handlebars');
+    }
+  };
+
+  // Insert a variable tag into the BodyTemplate at the end of the current value
+  const insertVariable = (tag: string) => {
+    const current = templateForm.getFieldValue('BodyTemplate') || '';
+    templateForm.setFieldValue('BodyTemplate', `${current}${current ? '\n' : ''}${tag}`);
+    if (editorMode === 'html') {
+      compilePreview(`${current}${current ? '\n' : ''}${tag}`);
+    }
+    message.info(`Đã chèn: ${tag}`);
+  };
+
+  const handleSendTestEmail = async () => {
+    if (!testEmailTarget) {
+      message.warning('Vui lòng nhập email nhận thử');
+      return;
+    }
+    setSendingTestEmail(true);
+    try {
+      const code = templateForm.getFieldValue('TemplateCode');
+      const bodyTemplate = templateForm.getFieldValue('BodyTemplate');
+      const titleTemplate = templateForm.getFieldValue('TitleTemplate');
+      const res = await apiClient.post('/v1/notification-schemes/templates/test-email', {
+        templateCode: code || undefined,
+        targetEmail: testEmailTarget,
+        mockContext: {
+          ...MOCK_CONTEXT,
+          BodyTemplate: bodyTemplate,
+          TitleTemplate: titleTemplate,
+        },
+      });
+      const result = res.data;
+      if (result?.Status === 'FAILED' || result?.ok === false) {
+        message.error(result?.ErrorMessage || 'Gửi email thử thất bại');
+      } else {
+        message.success(
+          result?.Status
+            ? `Đã ghi nhận giao dịch email: ${result.Status}`
+            : 'Đã gửi email thử thành công',
+        );
+      }
+      setIsTestEmailModalOpen(false);
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Gửi email thử thất bại');
+    } finally {
+      setSendingTestEmail(false);
+    }
+  };
 
   // ---------------- FETCH APIS ----------------
   const fetchSchemes = async () => {
@@ -459,6 +673,16 @@ export default function NotificationSchemesPage() {
       title: 'Tên Mẫu',
       dataIndex: 'TemplateName',
       key: 'TemplateName',
+      render: (text: string, record: any) => (
+        <Space>
+          <span>{text}</span>
+          {record.IsPreset === true && (
+            <Tag color="gold" style={{ marginInlineEnd: 0 }}>
+              Mẫu chuẩn hệ thống
+            </Tag>
+          )}
+        </Space>
+      ),
     },
     {
       title: 'Kênh',
@@ -487,14 +711,24 @@ export default function NotificationSchemesPage() {
             onClick={() => {
               setEditingTemplate(record);
               templateForm.setFieldsValue(record);
+              setEditorMode('html');
+              compilePreview(record.BodyTemplate || '');
               setIsTemplateModalOpen(true);
             }}
           />
           <Popconfirm
             title="Xóa Mẫu tin nhắn này?"
             onConfirm={() => handleDeleteTemplate(record.TemplateCode)}
+            disabled={record.IsPreset === true}
           >
-            <Button icon={<DeleteOutlined />} size="small" danger />
+            <Tooltip title={record.IsPreset === true ? 'Mẫu chuẩn hệ thống không thể xóa' : 'Xóa mẫu'}>
+              <Button
+                icon={<DeleteOutlined />}
+                size="small"
+                danger
+                disabled={record.IsPreset === true}
+              />
+            </Tooltip>
           </Popconfirm>
         </Space>
       ),
@@ -644,6 +878,9 @@ export default function NotificationSchemesPage() {
                     onClick={() => {
                       setEditingTemplate(null);
                       templateForm.resetFields();
+                      setEditorMode('html');
+                      setPreviewHtml('');
+                      setPreviewError('');
                       setIsTemplateModalOpen(true);
                     }}
                   >
@@ -816,18 +1053,32 @@ export default function NotificationSchemesPage() {
         onCancel={() => {
           setIsTemplateModalOpen(false);
           setEditingTemplate(null);
+          setPreviewHtml('');
+          setPreviewError('');
         }}
         onOk={() => templateForm.submit()}
-        width={650}
+        width={900}
       >
         <Form form={templateForm} layout="vertical" onFinish={handleSaveTemplate}>
-          <Form.Item
-            name="TemplateCode"
-            label="Mã Mẫu (Template Code)"
-            rules={[{ required: true, message: 'Vui lòng nhập mã mẫu' }]}
-          >
-            <Input placeholder="Ví dụ: TPL_TX_APPROVED_EMAIL" disabled={!!editingTemplate} />
-          </Form.Item>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <Form.Item
+              name="TemplateCode"
+              label="Mã Mẫu (Template Code)"
+              rules={[{ required: true, message: 'Vui lòng nhập mã mẫu' }]}
+            >
+              <Input placeholder="Ví dụ: TPL_TX_APPROVED_EMAIL" disabled={!!editingTemplate} />
+            </Form.Item>
+            <Form.Item
+              name="Channel"
+              label="Kênh phát hành"
+              rules={[{ required: true, message: 'Vui lòng chọn kênh' }]}
+            >
+              <Select placeholder="Chọn kênh">
+                <Option value="IN_APP">IN_APP (Thông báo popup chuông)</Option>
+                <Option value="EMAIL">EMAIL (Thư điện tử)</Option>
+              </Select>
+            </Form.Item>
+          </div>
           <Form.Item
             name="TemplateName"
             label="Tên Mẫu"
@@ -835,30 +1086,145 @@ export default function NotificationSchemesPage() {
           >
             <Input placeholder="Ví dụ: Thông báo duyệt qua email" />
           </Form.Item>
-          <Form.Item
-            name="Channel"
-            label="Kênh phát hành"
-            rules={[{ required: true, message: 'Vui lòng chọn kênh' }]}
-          >
-            <Select placeholder="Chọn kênh">
-              <Option value="IN_APP">IN_APP (Thông báo popup chuông)</Option>
-              <Option value="EMAIL">EMAIL (Thư điện tử)</Option>
-            </Select>
-          </Form.Item>
           <Form.Item name="TitleTemplate" label="Tiêu đề mẫu (Hỗ trợ {{TransactionSEQ}}, {{Title}}...)">
             <Input placeholder="Ví dụ: Giao dịch {{TransactionSEQ}} đã được duyệt" />
           </Form.Item>
+
+          <Divider style={{ margin: '8px 0 16px' }}>
+            <Space>
+              <Radio.Group
+                value={editorMode}
+                onChange={(e) => {
+                  const mode = e.target.value as 'visual' | 'html';
+                  setEditorMode(mode);
+                  const body = templateForm.getFieldValue('BodyTemplate') || '';
+                  if (mode === 'html') compilePreview(body);
+                }}
+                optionType="button"
+                buttonStyle="solid"
+              >
+                <Radio.Button value="html">
+                  <CodeOutlined /> HTML Source
+                </Radio.Button>
+                <Radio.Button value="visual">
+                  <EyeOutlined /> Visual
+                </Radio.Button>
+              </Radio.Group>
+            </Space>
+          </Divider>
+
           <Form.Item
             name="BodyTemplate"
             label="Nội dung mẫu (Handlebars)"
             rules={[{ required: true, message: 'Vui lòng nhập nội dung mẫu' }]}
           >
-            <TextArea
-              rows={5}
-              placeholder="Ví dụ: Xin chào {{RecipientName}}, giao dịch {{TransactionSEQ}} đã chuyển sang trạng thái {{StatusName}}."
-            />
+            {editorMode === 'html' ? (
+              <MonacoEditor
+                height="220px"
+                language="html"
+                theme="vs-dark"
+                options={{ minimap: { enabled: false }, fontSize: 13, wordWrap: 'on' }}
+                onChange={(value) => {
+                  templateForm.setFieldValue('BodyTemplate', value || '');
+                  compilePreview(value || '');
+                }}
+              />
+            ) : (
+              <div
+                contentEditable
+                suppressContentEditableWarning
+                style={{
+                  border: '1px solid #d9d9d9',
+                  borderRadius: 6,
+                  padding: 8,
+                  minHeight: 220,
+                  maxHeight: 320,
+                  overflow: 'auto',
+                  background: '#fff',
+                }}
+                onInput={(e) => {
+                  const html = (e.currentTarget as HTMLElement).innerHTML;
+                  templateForm.setFieldValue('BodyTemplate', html);
+                }}
+                dangerouslySetInnerHTML={{
+                  __html: templateForm.getFieldValue('BodyTemplate') || '',
+                }}
+              />
+            )}
           </Form.Item>
+
+          {/* VARIABLE INSERTER + ACTIONS */}
+          <Space wrap style={{ marginBottom: 12 }}>
+            {VARIABLE_GROUPS.map((group) => (
+              <Select
+                key={group.label}
+                size="small"
+                placeholder={`Chèn biến: ${group.label}`}
+                style={{ minWidth: 180 }}
+                value={undefined}
+                onChange={(tag: string) => insertVariable(tag)}
+                options={group.variables.map((v) => ({
+                  label: `${v.label} — ${v.tag}`,
+                  value: v.tag,
+                }))}
+              />
+            ))}
+            <Button size="small" icon={<SendOutlined />} onClick={() => setIsTestEmailModalOpen(true)}>
+              Gửi email thử
+            </Button>
+          </Space>
+
+          {/* LIVE PREVIEW */}
+          <Alert
+            type="info"
+            showIcon
+            message="Xem trước (mock data)"
+            description={
+              previewError ? (
+                <Text type="danger">{previewError}</Text>
+              ) : previewHtml ? (
+                <div
+                  style={{
+                    border: '1px solid #e8e8e8',
+                    borderRadius: 4,
+                    padding: 8,
+                    maxHeight: 240,
+                    overflow: 'auto',
+                    background: '#fafafa',
+                  }}
+                  dangerouslySetInnerHTML={{ __html: previewHtml }}
+                />
+              ) : (
+                <Text type="secondary">Nhập nội dung mẫu để xem trước kết quả biên dịch.</Text>
+              )
+            }
+          />
         </Form>
+      </Modal>
+
+      {/* MODAL: SEND TEST EMAIL */}
+      <Modal
+        title="Gửi email thử"
+        open={isTestEmailModalOpen}
+        onCancel={() => {
+          setIsTestEmailModalOpen(false);
+          setTestEmailTarget('');
+        }}
+        onOk={handleSendTestEmail}
+        okText="Gửi"
+        confirmLoading={sendingTestEmail}
+        destroyOnHidden
+      >
+        <Paragraph type="secondary">
+          Email thử sẽ được biên dịch từ mẫu hiện tại với dữ liệu mẫu và gửi tới địa chỉ bên dưới (qua cấu hình
+          SMTP đã lưu).
+        </Paragraph>
+        <Input
+          placeholder="nguoi-nhan@example.com"
+          value={testEmailTarget}
+          onChange={(e) => setTestEmailTarget(e.target.value)}
+          prefix={<MailOutlined />}
+        />
       </Modal>
 
       {/* MODAL: SMTP TEST FAILURE DIAGNOSTIC */}
