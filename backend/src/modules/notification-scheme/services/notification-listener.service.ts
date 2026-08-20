@@ -81,10 +81,18 @@ export class NotificationListenerService {
       }
 
       if (!schemeId) {
-        // Fallback to default scheme
-        const defaultScheme = await this.schemeRepo.findOne({
-          where: [{ IsDefault: true }, { id: 'e0000000-0000-0000-0000-000000000001' }],
+        // Dynamic lookup: First try finding the explicitly marked default scheme
+        let defaultScheme = await this.schemeRepo.findOne({
+          where: { IsDefault: true },
         });
+
+        // Fallback: If no scheme has IsDefault: true, pick any first active scheme or legacy seed
+        if (!defaultScheme) {
+          defaultScheme = await this.schemeRepo.findOne({
+            order: { CreatedAt: 'ASC' },
+          });
+        }
+
         schemeId = defaultScheme?.id;
       }
 
