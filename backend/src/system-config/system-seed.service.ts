@@ -1118,6 +1118,48 @@ export class SystemSeedService implements OnApplicationBootstrap {
           type: 'number',
           description: 'Maximum number of attachment files per transaction',
         },
+        {
+          id: 'e0000000-0000-0000-0000-000000000012',
+          key: 'SMTP_HOST',
+          value: '',
+          type: 'string',
+          description: 'SMTP server host for outbound notification emails',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000013',
+          key: 'SMTP_PORT',
+          value: '587',
+          type: 'string',
+          description: 'SMTP server port (587 STARTTLS / 465 SSL)',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000014',
+          key: 'SMTP_SECURE',
+          value: 'false',
+          type: 'string',
+          description: 'Use SSL/TLS for SMTP connection (true for port 465)',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000015',
+          key: 'SMTP_USER',
+          value: '',
+          type: 'string',
+          description: 'SMTP authentication username',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000016',
+          key: 'SMTP_PASS',
+          value: '',
+          type: 'string',
+          description: 'SMTP authentication password (masked in API responses)',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000017',
+          key: 'SMTP_FROM_NAME',
+          value: 'Hệ thống Thanh toán Nội bộ',
+          type: 'string',
+          description: 'Display name in the From header of outbound emails',
+        },
       ];
 
       for (const conf of configs) {

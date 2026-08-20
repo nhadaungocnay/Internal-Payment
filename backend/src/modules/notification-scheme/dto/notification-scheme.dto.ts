@@ -1,5 +1,17 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, IsOptional, IsEnum, IsUUID } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsEnum,
+  IsUUID,
+  IsInt,
+  Min,
+  Max,
+  IsBoolean,
+  IsEmail,
+  IsObject,
+} from 'class-validator';
 
 export class CreateNotificationEventDto {
   @ApiProperty({ example: 'WF_CFO_APPROVED' })
@@ -130,4 +142,93 @@ export class CreateNotificationRuleDto {
   @IsString()
   @IsNotEmpty()
   TemplateCode: string;
+}
+
+export class UpdateSmtpSettingsDto {
+  @ApiPropertyOptional({ example: 'smtp.gmail.com' })
+  @IsOptional()
+  @IsString()
+  SMTP_HOST?: string;
+
+  @ApiPropertyOptional({ example: 587 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  SMTP_PORT?: number;
+
+  @ApiPropertyOptional({ example: false })
+  @IsOptional()
+  @IsBoolean()
+  SMTP_SECURE?: boolean;
+
+  @ApiPropertyOptional({ example: 'noreply@company.com' })
+  @IsOptional()
+  @IsString()
+  SMTP_USER?: string;
+
+  @ApiPropertyOptional({
+    description: 'Leave empty or masked (••••••...) to keep current password',
+  })
+  @IsOptional()
+  @IsString()
+  SMTP_PASS?: string;
+
+  @ApiPropertyOptional({ example: 'Hệ thống Thanh toán Nội bộ' })
+  @IsOptional()
+  @IsString()
+  SMTP_FROM_NAME?: string;
+}
+
+export class TestSmtpDto {
+  @ApiPropertyOptional({ example: 'smtp.gmail.com' })
+  @IsOptional()
+  @IsString()
+  SMTP_HOST?: string;
+
+  @ApiPropertyOptional({ example: 587 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  SMTP_PORT?: number;
+
+  @ApiPropertyOptional({ example: false })
+  @IsOptional()
+  @IsBoolean()
+  SMTP_SECURE?: boolean;
+
+  @ApiPropertyOptional({ example: 'noreply@company.com' })
+  @IsOptional()
+  @IsString()
+  SMTP_USER?: string;
+
+  @ApiPropertyOptional({ example: 'secret' })
+  @IsOptional()
+  @IsString()
+  SMTP_PASS?: string;
+
+  @ApiPropertyOptional({ example: 'Hệ thống Thanh toán Nội bộ' })
+  @IsOptional()
+  @IsString()
+  SMTP_FROM_NAME?: string;
+}
+
+export class TestEmailDto {
+  @ApiPropertyOptional({ example: 'TPL_DEFAULT_EMAIL' })
+  @IsOptional()
+  @IsString()
+  templateCode?: string;
+
+  @ApiProperty({ example: 'user@company.com' })
+  @IsEmail()
+  @IsNotEmpty()
+  targetEmail: string;
+
+  @ApiPropertyOptional({
+    example: { TransactionSEQ: 'TEST-0001', Title: 'Phiếu kiểm tra' },
+  })
+  @IsOptional()
+  @IsObject()
+  mockContext?: Record<string, any>;
 }

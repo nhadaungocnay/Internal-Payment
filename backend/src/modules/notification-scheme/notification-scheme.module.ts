@@ -12,8 +12,10 @@ import { Notification } from '../../entities/core/Notification.entity';
 import { User } from '../../entities/core/User.entity';
 import { Role } from '../../entities/core/Role.entity';
 import { UserRole } from '../../entities/core/UserRole.entity';
+import { SystemConfig } from '../../entities/core/SystemConfig.entity';
 import { NotificationSchemeService } from './services/notification-scheme.service';
 import { NotificationListenerService } from './services/notification-listener.service';
+import { MailService } from './services/mail.service';
 import { NotificationSchemeController } from './controllers/notification-scheme.controller';
 import { NotificationController } from './controllers/notification.controller';
 
@@ -32,10 +34,19 @@ import { NotificationController } from './controllers/notification.controller';
       User,
       Role,
       UserRole,
+      SystemConfig,
     ]),
   ],
   controllers: [NotificationSchemeController, NotificationController],
-  providers: [NotificationSchemeService, NotificationListenerService],
-  exports: [NotificationSchemeService, NotificationListenerService],
+  providers: [
+    NotificationSchemeService,
+    NotificationListenerService,
+    MailService,
+  ],
+  exports: [
+    NotificationSchemeService,
+    NotificationListenerService,
+    MailService,
+  ],
 })
 export class NotificationSchemeModule {}

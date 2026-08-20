@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { NotificationSchemeService } from '../services/notification-scheme.service';
+import { MailService } from '../services/mail.service';
 import {
   CreateNotificationEventDto,
   UpdateNotificationEventDto,
@@ -18,6 +19,9 @@ import {
   CreateNotificationSchemeDto,
   UpdateNotificationSchemeDto,
   CreateNotificationRuleDto,
+  UpdateSmtpSettingsDto,
+  TestSmtpDto,
+  TestEmailDto,
 } from '../dto/notification-scheme.dto';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 
@@ -26,7 +30,10 @@ import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 @UseGuards(JwtAuthGuard)
 @Controller('v1/notification-schemes')
 export class NotificationSchemeController {
-  constructor(private readonly schemeService: NotificationSchemeService) {}
+  constructor(
+    private readonly schemeService: NotificationSchemeService,
+    private readonly mailService: MailService,
+  ) {}
 
   // ---------------- EVENTS ----------------
   @Get('events')
@@ -90,6 +97,49 @@ export class NotificationSchemeController {
   async deleteTemplate(@Param('code') code: string) {
     await this.schemeService.deleteTemplate(code);
     return { success: true };
+  }
+
+  // ---------------- SMTP SETTINGS (declared BEFORE :id catch-all) ----------------
+  @Get('settings')
+  @ApiOperation({ summary: 'Lấy cấu hình SMTP (mật khẩu được che)' })
+  async getSettings() {
+    const settings = await this.mailService.getSettings();
+    return {
+      SMTP_HOST: settings.SMTP_HOST,
+      SMTP_PORT: settings.SMTP_PORT,
+      SMTP_SECURE: settings.SMTP_SECURE,
+      SMTP_USER: settings.SMTP_USER,
+      SMTP_PASS: MailService.maskPassword(settings.SMTP_PASS),
+      SMTP_FROM_NAME: settings.SMTP_FROM_NAME,
+    };
+  }
+
+  @Put('settings')
+  @ApiOperation({ summary: 'Cập nhật cấu hình SMTP vào SystemConfig' })
+  async updateSettings(@Body() dto: UpdateSmtpSettingsDto) {
+    const settings = await this.mailService.updateSettings(dto);
+    return {
+      SMTP_HOST: settings.SMTP_HOST,
+      SMTP_PORT: settings.SMTP_PORT,
+      SMTP_SECURE: settings.SMTP_SECURE,
+      SMTP_USER: settings.SMTP_USER,
+      SMTP_PASS: MailService.maskPassword(settings.SMTP_PASS),
+      SMTP_FROM_NAME: settings.SMTP_FROM_NAME,
+    };
+  }
+
+  @Post('settings/test-smtp')
+  @ApiOperation({ summary: 'Kiểm tra kết nối SMTP (handshake thật)' })
+  async testSmtp(@Body() dto: TestSmtpDto) {
+    return this.mailService.testConnection(dto);
+  }
+
+  @Post('templates/test-email')
+  @ApiOperation({
+    summary: 'Biên dịch mẫu với dữ liệu mẫu và gửi email kiểm tra',
+  })
+  async testEmail(@Body() dto: TestEmailDto) {
+    return this.mailService.sendTestEmail(dto);
   }
 
   // ---------------- SCHEMES ----------------
