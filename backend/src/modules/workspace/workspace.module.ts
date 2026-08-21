@@ -15,6 +15,10 @@ import { AccountantWorkspaceController } from './controllers/accountant-workspac
 import { AccountantWorkspaceService } from './services/accountant-workspace.service';
 import { CfoWorkspaceController } from './controllers/cfo-workspace.controller';
 import { CfoWorkspaceService } from './services/cfo-workspace.service';
+import { PurchaserWorkspaceController } from './controllers/purchaser-workspace.controller';
+import { PurchaserWorkspaceService } from './services/purchaser-workspace.service';
+import { WorkspaceRegistryController } from './controllers/workspace-registry.controller';
+import { WorkspaceRegistryService } from './services/workspace-registry.service';
 
 @Module({
   imports: [
@@ -32,16 +36,22 @@ import { CfoWorkspaceService } from './services/cfo-workspace.service';
     RequesterWorkspaceController,
     AccountantWorkspaceController,
     CfoWorkspaceController,
+    PurchaserWorkspaceController,
+    WorkspaceRegistryController,
   ],
   providers: [
     RequesterWorkspaceService,
     AccountantWorkspaceService,
     CfoWorkspaceService,
+    PurchaserWorkspaceService,
+    WorkspaceRegistryService,
   ],
   exports: [
     RequesterWorkspaceService,
     AccountantWorkspaceService,
     CfoWorkspaceService,
+    PurchaserWorkspaceService,
+    WorkspaceRegistryService,
   ],
 })
 export class WorkspaceModule {}
