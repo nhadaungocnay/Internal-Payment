@@ -28,11 +28,13 @@ import { Department } from '../../../entities/master-data/Department.entity';
 // Upgrade: when a document-received flag/column is added to Payment, filter here.
 const APPROVAL_STAGE_CODES = [
   'AWAITING_APPROVAL',
+  'WAIT_DEPT_APPROVE',
   'CHỜ_TRƯỞNG_PHÒNG_DUYỆT',
   'CHỜ_CFO_DUYỆT',
 ];
 const PAYMENT_AUDIT_STAGE_CODES = [
   'AWAITING_APPROVAL',
+  'WAIT_DEPT_APPROVE',
   'CHỜ_TRƯỞNG_PHÒNG_DUYỆT',
 ];
 const PAYMENT_ACCOUNTING_STAGE_CODES = ['CHỜ_CFO_DUYỆT'];
