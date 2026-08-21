@@ -547,6 +547,14 @@ export class SystemSeedService implements OnApplicationBootstrap {
           RolesAllowed: 'ADMIN',
           Sequence: 6,
         },
+        {
+          id: 'b0000000-0000-0000-0000-000000000807',
+          ParentID: 'b0000000-0000-0000-0000-000000000003',
+          Name: 'Cấu hình Workspace',
+          RoutePath: '/admin/workspace-settings',
+          RolesAllowed: 'ADMIN',
+          Sequence: 7,
+        },
       ];
       for (const menu of menus) {
         const exists = await manager.findOne(AppMenu, {
