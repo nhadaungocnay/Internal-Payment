@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Card from 'antd/es/card';
 import Table from 'antd/es/table';
 import Tag from 'antd/es/tag';
 import Button from 'antd/es/button';
 import Dropdown from 'antd/es/dropdown';
 import Typography from 'antd/es/typography';
+import Input from 'antd/es/input';
+import Tabs from 'antd/es/tabs';
 import message from 'antd/es/message';
 import {
   PlusOutlined,
@@ -14,33 +16,61 @@ import {
   ExclamationCircleOutlined,
   FileTextOutlined,
   ClockCircleOutlined,
+  UserOutlined,
+  SearchOutlined,
+  WalletOutlined,
+  ClearOutlined,
 } from '@ant-design/icons';
 import api from '@/lib/axios';
 import { useRouter } from 'next/navigation';
 import { useSystemFormatter } from '@/hooks/useSystemFormatter';
+import { calculateSystemWaitTime } from '@/lib/timezone';
 
 const { Title, Text } = Typography;
 
-interface PendingTransaction {
+interface WorkspaceTransactionRow {
   id: string;
+  title: string | null;
   code: string;
+  typeCode: string;
   type: string;
   amount: number;
   statusCode: string;
   status: string;
   nextApprover: string | null;
   updatedAt: string | null;
+  assigneeChangedAt?: string | null;
   waitingHours: number;
+  isFinal: boolean;
+  targetUrl: string;
+  remainingAmount?: number;
+  expectedClearingDate?: string | null;
 }
 
 interface SummaryData {
+  advanceBalance?: {
+    totalOutstandingAmount: number;
+    overdueAmount: number;
+    overdueCount: number;
+    inPeriodAmount: number;
+    inPeriodCount: number;
+  };
   widgets: {
     overdueAdvances: { count: number; totalAmount: number };
     rejected: { count: number };
     drafts: { count: number };
   };
-  pendingTransactions: PendingTransaction[];
+  pendingTransactions: WorkspaceTransactionRow[];
+  focusLists?: {
+    OVERDUE: WorkspaceTransactionRow[];
+    ADVANCE: WorkspaceTransactionRow[];
+    REJECTED: WorkspaceTransactionRow[];
+    DRAFTS: WorkspaceTransactionRow[];
+  };
 }
+
+type FocusFilter = 'ALL' | 'OVERDUE' | 'ADVANCE' | 'REJECTED' | 'DRAFTS';
+type TypeFilter = 'ALL' | 'REQUEST' | 'ADVANCE' | 'PAYMENT' | 'REFUND';
 
 const CREATE_MENU_ITEMS = [
   { key: 'request', label: 'Tạo Tờ trình', icon: <FileTextOutlined />, path: '/request/create' },
@@ -48,12 +78,13 @@ const CREATE_MENU_ITEMS = [
   { key: 'payment', label: 'Tạo Thanh toán', icon: <FileTextOutlined />, path: '/payment/create' },
 ];
 
-function humanizeWaiting(hours: number): string {
-  if (!hours || hours < 1) return '< 1h';
-  const days = Math.floor(hours / 24);
-  const rem = hours % 24;
-  return days > 0 ? `${days}d ${rem}h` : `${rem}h`;
-}
+const TYPE_TAB_ITEMS = [
+  { key: 'ALL', label: 'Tất cả' },
+  { key: 'REQUEST', label: 'Tờ trình' },
+  { key: 'ADVANCE', label: 'Tạm ứng' },
+  { key: 'PAYMENT', label: 'Thanh toán' },
+  { key: 'REFUND', label: 'Hoàn ứng' },
+];
 
 function statusTagColor(statusCode?: string): string {
   if (!statusCode) return 'default';
@@ -62,11 +93,31 @@ function statusTagColor(statusCode?: string): string {
   return 'default';
 }
 
+/** Type-tab matching on TransactionTypeCode prefixes (live codes: REQ_*, ADV_*, ADVANCE_REFUND, PAY*). */
+function matchesTypeFilter(typeCode: string, filter: TypeFilter): boolean {
+  const code = (typeCode || '').toUpperCase();
+  switch (filter) {
+    case 'REQUEST':
+      return code.startsWith('REQ');
+    case 'ADVANCE':
+      return code.startsWith('ADV_');
+    case 'PAYMENT':
+      return code.startsWith('PAY');
+    case 'REFUND':
+      return code.startsWith('ADVANCE_REFUND');
+    default:
+      return true;
+  }
+}
+
 export default function RequesterWorkspacePage() {
   const router = useRouter();
-  const { formatCurrency, formatDateTime } = useSystemFormatter();
+  const { formatCurrency } = useSystemFormatter();
   const [summary, setSummary] = useState<SummaryData | null>(null);
   const [loading, setLoading] = useState(false);
+  const [activeFocusFilter, setActiveFocusFilter] = useState<FocusFilter>('ALL');
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>('ALL');
+  const [searchText, setSearchText] = useState('');
 
   const fetchSummary = useCallback(async () => {
     setLoading(true);
@@ -86,64 +137,163 @@ export default function RequesterWorkspacePage() {
     void fetchSummary();
   }, [fetchSummary]);
 
-  if (loading && !summary) {
-    return (
-      <div className="p-6">
-        <Card className="shadow-sm border-gray-200" loading />
-      </div>
-    );
-  }
+  /**
+   * In-place filter pipeline (DECISION-034): base pool → type tab → focus card → search.
+   * Base pool merges every categorized list (deduped by id) so "Tất cả" shows everything.
+   */
+  const tableRows = useMemo(() => {
+    if (!summary) return [];
+    const lists = summary.focusLists;
+    const merged = [
+      ...(summary.pendingTransactions || []),
+      ...(lists?.REJECTED || []),
+      ...(lists?.DRAFTS || []),
+      ...(lists?.OVERDUE || []),
+      ...(lists?.ADVANCE || []),
+    ];
+    const seen = new Set<string>();
+    const base = merged.filter((row) => {
+      if (seen.has(row.id)) return false;
+      seen.add(row.id);
+      return true;
+    });
 
-  const widgets = summary?.widgets;
-  const pending = summary?.pendingTransactions || [];
+    let rows = base;
+    if (typeFilter !== 'ALL') {
+      rows = rows.filter((row) => matchesTypeFilter(row.typeCode, typeFilter));
+    }
+    if (activeFocusFilter !== 'ALL' && lists) {
+      rows = rows.filter((row) => (lists[activeFocusFilter] || []).some((f) => f.id === row.id));
+    }
+    const keyword = searchText.trim().toLowerCase();
+    if (keyword) {
+      rows = rows.filter(
+        (row) =>
+          (row.title || '').toLowerCase().includes(keyword) ||
+          (row.code || '').toLowerCase().includes(keyword),
+      );
+    }
+    return rows.sort((a, b) => {
+      const ta = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
+      const tb = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
+      return tb - ta;
+    });
+  }, [summary, typeFilter, activeFocusFilter, searchText]);
 
-  const pendingColumns = [
+  const focusCards = useMemo(() => {
+    const balance = summary?.advanceBalance;
+    const lists = summary?.focusLists;
+    return [
+      {
+        key: 'OVERDUE' as FocusFilter,
+        label: 'Tạm ứng quá hạn',
+        count: lists?.OVERDUE.length ?? summary?.widgets.overdueAdvances.count ?? 0,
+        sub: formatCurrency(balance?.overdueAmount ?? summary?.widgets.overdueAdvances.totalAmount ?? 0),
+        icon: <WarningOutlined className="text-2xl text-red-500" />,
+        valueClass: 'text-red-600',
+        borderClass: 'border-red-300',
+        ringClass: 'ring-2 ring-red-400',
+      },
+      {
+        key: 'ADVANCE' as FocusFilter,
+        label: 'Đang giữ tạm ứng',
+        count: lists?.ADVANCE.length ?? 0,
+        sub: formatCurrency(balance?.inPeriodAmount ?? 0),
+        icon: <WalletOutlined className="text-2xl text-amber-500" />,
+        valueClass: 'text-amber-600',
+        borderClass: 'border-amber-300',
+        ringClass: 'ring-2 ring-amber-400',
+      },
+      {
+        key: 'REJECTED' as FocusFilter,
+        label: 'Cần giải trình lại',
+        count: lists?.REJECTED.length ?? summary?.widgets.rejected.count ?? 0,
+        sub: 'phiếu bị từ chối',
+        icon: <ExclamationCircleOutlined className="text-2xl text-orange-500" />,
+        valueClass: 'text-orange-500',
+        borderClass: 'border-orange-300',
+        ringClass: 'ring-2 ring-orange-400',
+      },
+      {
+        key: 'DRAFTS' as FocusFilter,
+        label: 'Đang soạn dở',
+        count: lists?.DRAFTS.length ?? summary?.widgets.drafts.count ?? 0,
+        sub: 'phiếu nháp chưa gửi',
+        icon: <FileTextOutlined className="text-2xl text-blue-500" />,
+        valueClass: 'text-blue-600',
+        borderClass: 'border-blue-300',
+        ringClass: 'ring-2 ring-blue-400',
+      },
+    ];
+  }, [summary, formatCurrency]);
+
+  const handleFocusCardClick = (key: FocusFilter) => {
+    // Toggleable: clicking the active card resets back to ALL (DECISION-034).
+    setActiveFocusFilter((prev) => (prev === key ? 'ALL' : key));
+  };
+
+  const columns = [
     {
-      title: 'Mã Phiếu',
-      dataIndex: 'code',
-      key: 'code',
-      render: (val: string) => <Text strong className="text-blue-600">{val || '—'}</Text>,
+      title: 'TIÊU ĐỀ',
+      dataIndex: 'title',
+      key: 'title',
+      render: (val: string | null, record: WorkspaceTransactionRow) => (
+        <div>
+          <div className="font-semibold text-gray-800">{val || '(Không có tiêu đề)'}</div>
+          <Tag color="blue" className="mt-1">{record.code}</Tag>
+        </div>
+      ),
     },
     {
-      title: 'Loại',
+      title: 'LOẠI GIAO DỊCH',
       dataIndex: 'type',
       key: 'type',
       render: (val: string) => val || '—',
     },
     {
-      title: 'Số tiền',
+      title: 'SỐ TIỀN',
       dataIndex: 'amount',
       key: 'amount',
       align: 'right' as const,
       render: (val: number) => (
-        <span className="tabular-nums">{formatCurrency(Number(val || 0))}</span>
+        <span className="tabular-nums font-medium">{formatCurrency(Number(val || 0))}</span>
       ),
     },
     {
-      title: 'Trạng thái',
+      title: 'TRẠNG THÁI',
       dataIndex: 'status',
       key: 'status',
-      render: (val: string, record: PendingTransaction) => (
+      render: (val: string, record: WorkspaceTransactionRow) => (
         <Tag color={statusTagColor(record.statusCode)}>{val || '—'}</Tag>
       ),
     },
     {
-      title: 'Chờ xử lý bởi',
+      title: 'CHỜ XỬ LÝ BỞI',
       dataIndex: 'nextApprover',
       key: 'nextApprover',
-      render: (val: string | null) => val || '—',
+      render: (val: string | null) =>
+        val ? (
+          <span className="flex items-center gap-1">
+            <UserOutlined className="text-gray-400" />
+            {val}
+          </span>
+        ) : (
+          '—'
+        ),
     },
     {
-      title: 'Thời gian chờ xử lý',
-      dataIndex: 'waitingHours',
-      key: 'waitingHours',
-      render: (val: number, record: PendingTransaction) => (
+      title: 'THỜI GIAN CHỜ',
+      dataIndex: 'assigneeChangedAt',
+      key: 'waitTime',
+      render: (_: unknown, record: WorkspaceTransactionRow) => (
         <div className="flex items-center gap-1 text-orange-500 font-medium">
           <ClockCircleOutlined />
-          <span>{humanizeWaiting(val)}</span>
-          {record.updatedAt ? (
-            <Text type="secondary" className="text-xs">{formatDateTime(record.updatedAt)}</Text>
-          ) : null}
+          <span>
+            {calculateSystemWaitTime(
+              record.assigneeChangedAt || record.updatedAt || undefined,
+              record.isFinal,
+            )}
+          </span>
         </div>
       ),
     },
@@ -171,71 +321,91 @@ export default function RequesterWorkspacePage() {
         </Dropdown>
       </div>
 
-      {/* Focus Section — 3 Widgets */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <Card
-          className="shadow-sm border-red-300 cursor-pointer hover:shadow-md transition-shadow"
-          onClick={() => router.push('/advance')}
-        >
-          <div className="flex items-start justify-between">
-            <div>
-              <Text type="secondary">Tạm ứng quá hạn</Text>
-              <div className="text-2xl font-semibold text-red-600 tabular-nums">
-                {widgets?.overdueAdvances.count ?? 0}
+      {/* Row 1 — 4 Focus Action Cards (DECISION-033/034) */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        {focusCards.map((card) => {
+          const isActive = activeFocusFilter === card.key;
+          return (
+            <Card
+              key={card.key}
+              className={`shadow-sm cursor-pointer transition-shadow ${card.borderClass} ${
+                isActive ? `${card.ringClass} shadow-md` : 'hover:shadow-md'
+              }`}
+              onClick={() => handleFocusCardClick(card.key)}
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <Text type="secondary">{card.label}</Text>
+                  <div className={`text-2xl font-semibold tabular-nums ${card.valueClass}`}>
+                    {card.count}
+                  </div>
+                  <Text className={`tabular-nums ${isActive ? 'text-gray-700' : 'text-gray-500'}`}>
+                    {card.sub}
+                  </Text>
+                </div>
+                {card.icon}
               </div>
-              <Text className="text-red-500 tabular-nums">
-                {formatCurrency(widgets?.overdueAdvances.totalAmount ?? 0)}
-              </Text>
-            </div>
-            <WarningOutlined className="text-2xl text-red-500" />
-          </div>
-        </Card>
-
-        <Card
-          className="shadow-sm border-orange-300 cursor-pointer hover:shadow-md transition-shadow"
-          onClick={() => router.push('/request')}
-        >
-          <div className="flex items-start justify-between">
-            <div>
-              <Text type="secondary">Bị từ chối</Text>
-              <div className="text-2xl font-semibold text-orange-500 tabular-nums">
-                {widgets?.rejected.count ?? 0}
-              </div>
-              <Text type="secondary">phiếu bị từ chối</Text>
-            </div>
-            <ExclamationCircleOutlined className="text-2xl text-orange-500" />
-          </div>
-        </Card>
-
-        <Card
-          className="shadow-sm border-blue-300 cursor-pointer hover:shadow-md transition-shadow"
-          onClick={() => router.push('/request')}
-        >
-          <div className="flex items-start justify-between">
-            <div>
-              <Text type="secondary">Bản nháp</Text>
-              <div className="text-2xl font-semibold text-blue-600 tabular-nums">
-                {widgets?.drafts.count ?? 0}
-              </div>
-              <Text type="secondary">phiếu nháp chưa gửi</Text>
-            </div>
-            <FileTextOutlined className="text-2xl text-blue-500" />
-          </div>
-        </Card>
+            </Card>
+          );
+        })}
       </div>
 
-      {/* Bottom Section — Pending Transactions Table */}
+      {/* Bottom Section — Full-width interactive table (DECISION-033/036) */}
       <Card
-        title={<span className="font-bold text-gray-800">Phiếu đang chờ xử lý</span>}
+        title={
+          <span className="font-bold text-gray-800">
+            Giao dịch của tôi
+            {activeFocusFilter !== 'ALL' && (
+              <Tag color="processing" className="ml-2">
+                {focusCards.find((c) => c.key === activeFocusFilter)?.label}
+              </Tag>
+            )}
+          </span>
+        }
+        extra={
+          activeFocusFilter !== 'ALL' || typeFilter !== 'ALL' || searchText ? (
+            <Button
+              icon={<ClearOutlined />}
+              onClick={() => {
+                setActiveFocusFilter('ALL');
+                setTypeFilter('ALL');
+                setSearchText('');
+              }}
+            >
+              Xóa bộ lọc
+            </Button>
+          ) : null
+        }
         className="shadow-sm border-gray-200"
       >
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4">
+          <Tabs
+            activeKey={typeFilter}
+            onChange={(key) => setTypeFilter(key as TypeFilter)}
+            items={TYPE_TAB_ITEMS}
+            size="small"
+            className="mb-0"
+          />
+          <Input
+            allowClear
+            prefix={<SearchOutlined className="text-gray-400" />}
+            placeholder="Tìm theo tiêu đề hoặc mã phiếu..."
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            className="md:w-72"
+          />
+        </div>
         <Table
-          columns={pendingColumns}
-          dataSource={pending}
+          columns={columns}
+          dataSource={tableRows}
           rowKey="id"
           loading={loading}
-          pagination={false}
-          locale={{ emptyText: 'Không có phiếu nào đang chờ xử lý' }}
+          pagination={{ pageSize: 10, hideOnSinglePage: true, showSizeChanger: false }}
+          locale={{ emptyText: 'Không có giao dịch nào khớp bộ lọc' }}
+          rowClassName={() => 'cursor-pointer'}
+          onRow={(record: WorkspaceTransactionRow) => ({
+            onClick: () => router.push(record.targetUrl || `/transaction/${record.id}`),
+          })}
         />
       </Card>
     </div>
