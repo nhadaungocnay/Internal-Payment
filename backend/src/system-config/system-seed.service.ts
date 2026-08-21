@@ -167,6 +167,14 @@ export class SystemSeedService implements OnApplicationBootstrap {
           Sequence: 14,
         },
         {
+          id: 'b0000000-0000-0000-0000-000000000017',
+          Name: 'Không gian Mua hàng',
+          Icon: 'ShoppingCartOutlined',
+          RoutePath: '/workspace/purchasing',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
+          Sequence: 15,
+        },
+        {
           id: 'b0000000-0000-0000-0000-000000000011',
           Name: 'Không gian Kế toán',
           RoutePath: 'accountant',
