@@ -153,6 +153,13 @@ export class SystemSeedService implements OnApplicationBootstrap {
           Sequence: 12,
         },
         {
+          id: 'b0000000-0000-0000-0000-000000000015',
+          Name: 'Không gian Kế toán',
+          RoutePath: '/workspace/accountant',
+          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
+          Sequence: 13,
+        },
+        {
           id: 'b0000000-0000-0000-0000-000000000011',
           Name: 'Không gian Kế toán',
           RoutePath: 'accountant',
