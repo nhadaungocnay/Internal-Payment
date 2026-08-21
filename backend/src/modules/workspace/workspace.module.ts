@@ -19,6 +19,9 @@ import { PurchaserWorkspaceController } from './controllers/purchaser-workspace.
 import { PurchaserWorkspaceService } from './services/purchaser-workspace.service';
 import { WorkspaceRegistryController } from './controllers/workspace-registry.controller';
 import { WorkspaceRegistryService } from './services/workspace-registry.service';
+import { WorkspaceSettingsController } from './controllers/workspace-settings.controller';
+import { WorkspaceSettingsService } from './services/workspace-settings.service';
+import { SystemConfigModule } from '../../system-config/system-config.module';
 
 @Module({
   imports: [
@@ -31,6 +34,7 @@ import { WorkspaceRegistryService } from './services/workspace-registry.service'
       BudgetPeriod,
       ExpenseTransaction,
     ]),
+    SystemConfigModule,
   ],
   controllers: [
     RequesterWorkspaceController,
@@ -38,6 +42,7 @@ import { WorkspaceRegistryService } from './services/workspace-registry.service'
     CfoWorkspaceController,
     PurchaserWorkspaceController,
     WorkspaceRegistryController,
+    WorkspaceSettingsController,
   ],
   providers: [
     RequesterWorkspaceService,
@@ -45,6 +50,7 @@ import { WorkspaceRegistryService } from './services/workspace-registry.service'
     CfoWorkspaceService,
     PurchaserWorkspaceService,
     WorkspaceRegistryService,
+    WorkspaceSettingsService,
   ],
   exports: [
     RequesterWorkspaceService,
@@ -52,6 +58,7 @@ import { WorkspaceRegistryService } from './services/workspace-registry.service'
     CfoWorkspaceService,
     PurchaserWorkspaceService,
     WorkspaceRegistryService,
+    WorkspaceSettingsService,
   ],
 })
 export class WorkspaceModule {}

@@ -52,12 +52,19 @@ const WORKSPACE_MANIFESTS = [
           {
             key: 'pending',
             title: 'Chờ phê duyệt',
-            defaultStatuses: ['AWAITING_APPROVAL'],
+            // Matches AccountantWorkspaceService.APPROVAL_STAGE_CODES.
+            defaultStatuses: [
+              'AWAITING_APPROVAL',
+              'WAIT_DEPT_APPROVE',
+              'CHỜ_TRƯỞNG_PHÒNG_DUYỆT',
+              'CHỜ_CFO_DUYỆT',
+            ],
           },
           {
             key: 'disburse',
             title: 'Đang tạm ứng',
-            defaultStatuses: ['APPROVED'],
+            // Matches AccountantWorkspaceService.FINAL_APPROVED_CODES.
+            defaultStatuses: ['APPROVED', 'ĐÃ_DUYỆT_HOÀN_THÀNH'],
           },
         ],
       },
@@ -68,17 +75,24 @@ const WORKSPACE_MANIFESTS = [
           {
             key: 'audit',
             title: 'Chờ kiểm tra hồ sơ',
-            defaultStatuses: ['AWAITING_APPROVAL'],
+            // Matches AccountantWorkspaceService.PAYMENT_AUDIT_STAGE_CODES.
+            defaultStatuses: [
+              'AWAITING_APPROVAL',
+              'WAIT_DEPT_APPROVE',
+              'CHỜ_TRƯỞNG_PHÒNG_DUYỆT',
+            ],
           },
           {
             key: 'accounting',
             title: 'Chờ kế toán xử lý',
-            defaultStatuses: ['AWAITING_APPROVAL'],
+            // Matches AccountantWorkspaceService.PAYMENT_ACCOUNTING_STAGE_CODES.
+            defaultStatuses: ['CHỜ_CFO_DUYỆT'],
           },
           {
             key: 'disburse',
             title: 'Chi thanh toán',
-            defaultStatuses: ['APPROVED'],
+            // Matches AccountantWorkspaceService.FINAL_APPROVED_CODES.
+            defaultStatuses: ['APPROVED', 'ĐÃ_DUYỆT_HOÀN_THÀNH'],
           },
         ],
       },

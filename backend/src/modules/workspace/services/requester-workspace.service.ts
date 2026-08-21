@@ -7,6 +7,7 @@ import { Advance } from '../../../entities/advance/Advance.entity';
 import { Request } from '../../../entities/request/Request.entity';
 import { Payment } from '../../../entities/payment/Payment.entity';
 import { AdvanceRefund } from '../../../entities/advance/AdvanceRefund.entity';
+import { WorkspaceSettingsService } from './workspace-settings.service';
 
 /**
  * Status sets derived from the LIVE Status/WorkflowStatus tables (verified 2026-08-18):
@@ -46,6 +47,7 @@ export class RequesterWorkspaceService {
     private readonly transactionRepo: Repository<Transaction>,
     @InjectRepository(Advance)
     private readonly advanceRepo: Repository<Advance>,
+    private readonly workspaceSettings: WorkspaceSettingsService,
   ) {}
 
   /**
@@ -58,6 +60,18 @@ export class RequesterWorkspaceService {
     const userId = user?.id || user?.userId;
     const employeeId = user?.employeeId || userId;
 
+    // TASK-218: dynamic card status sets (DECISION-039 fallback to defaults).
+    const [rejectedCodes, draftCodes] = await Promise.all([
+      this.workspaceSettings.resolveStageCodes(
+        ['REQUESTER', 'REQUESTER', 'rejected'],
+        REJECTED_STATUS_CODES,
+      ),
+      this.workspaceSettings.resolveStageCodes(
+        ['REQUESTER', 'REQUESTER', 'drafts'],
+        DRAFT_STATUS_CODES,
+      ),
+    ]);
+
     const [
       advanceBalance,
       rejectedCount,
@@ -69,13 +83,13 @@ export class RequesterWorkspaceService {
       draftList,
     ] = await Promise.all([
       this.getAdvanceBalance(employeeId),
-      this.countByStatus(userId, REJECTED_STATUS_CODES),
-      this.countByStatus(userId, DRAFT_STATUS_CODES),
+      this.countByStatus(userId, rejectedCodes),
+      this.countByStatus(userId, draftCodes),
       this.getPendingTransactions(userId),
       this.getOverdueAdvanceRows(employeeId),
       this.getActiveAdvanceRows(employeeId),
-      this.getStatusList(userId, REJECTED_STATUS_CODES),
-      this.getStatusList(userId, DRAFT_STATUS_CODES),
+      this.getStatusList(userId, rejectedCodes),
+      this.getStatusList(userId, draftCodes),
     ]);
 
     return {

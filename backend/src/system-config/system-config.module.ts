@@ -16,6 +16,7 @@ import { UserRole } from '../entities/core/UserRole.entity';
 @Module({
   imports: [TypeOrmModule.forFeature([SystemConfig, User, Role, UserRole])],
   providers: [SystemConfigService, TestDataService, SystemSetupService],
+  exports: [SystemConfigService],
   controllers: [
     SystemConfigController,
     TestDataController,

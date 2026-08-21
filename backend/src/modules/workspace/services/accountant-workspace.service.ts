@@ -7,6 +7,7 @@ import { Advance } from '../../../entities/advance/Advance.entity';
 import { Payment } from '../../../entities/payment/Payment.entity';
 import { Employee } from '../../../entities/master-data/Employee.entity';
 import { Department } from '../../../entities/master-data/Department.entity';
+import { WorkspaceSettingsService } from './workspace-settings.service';
 
 /**
  * Status sets derived from the LIVE WorkflowStatus catalog (verified 2026-08-21).
@@ -48,6 +49,15 @@ const EXCLUDED_STAGE_CODES = [
   'CANCALLED',
 ];
 
+/** Dynamic stage sets resolved from WORKSPACE_SETTINGS (TASK-218). */
+interface ResolvedStageSets {
+  advancePending: string[];
+  advanceFinal: string[];
+  paymentAudit: string[];
+  paymentAccounting: string[];
+  paymentFinal: string[];
+}
+
 @Injectable()
 export class AccountantWorkspaceService {
   private readonly logger = new Logger(AccountantWorkspaceService.name);
@@ -57,6 +67,7 @@ export class AccountantWorkspaceService {
     private readonly advanceRepo: Repository<Advance>,
     @InjectRepository(Payment)
     private readonly paymentRepo: Repository<Payment>,
+    private readonly workspaceSettings: WorkspaceSettingsService,
   ) {}
 
   /**
@@ -65,12 +76,50 @@ export class AccountantWorkspaceService {
    * SUM/COUNT (ANSI CASE WHEN — cross-RDBMS safe).
    */
   async getSummary() {
+    // TASK-218: resolve dynamic status sets once per request (DECISION-039
+    // fallback to the DEFAULT_* constants when no override is configured).
+    const [
+      advancePending,
+      advanceFinal,
+      paymentAudit,
+      paymentAccounting,
+      paymentFinal,
+    ] = await Promise.all([
+      this.workspaceSettings.resolveStageCodes(
+        ['ACCOUNTANT', 'ADVANCE', 'pending'],
+        APPROVAL_STAGE_CODES,
+      ),
+      this.workspaceSettings.resolveStageCodes(
+        ['ACCOUNTANT', 'ADVANCE', 'disburse'],
+        FINAL_APPROVED_CODES,
+      ),
+      this.workspaceSettings.resolveStageCodes(
+        ['ACCOUNTANT', 'PAYMENT', 'audit'],
+        PAYMENT_AUDIT_STAGE_CODES,
+      ),
+      this.workspaceSettings.resolveStageCodes(
+        ['ACCOUNTANT', 'PAYMENT', 'accounting'],
+        PAYMENT_ACCOUNTING_STAGE_CODES,
+      ),
+      this.workspaceSettings.resolveStageCodes(
+        ['ACCOUNTANT', 'PAYMENT', 'disburse'],
+        FINAL_APPROVED_CODES,
+      ),
+    ]);
+    const stages: ResolvedStageSets = {
+      advancePending,
+      advanceFinal,
+      paymentAudit,
+      paymentAccounting,
+      paymentFinal,
+    };
+
     const [advanceKPIs, paymentKPIs, advanceQueue, paymentQueue] =
       await Promise.all([
-        this.getAdvanceKPIs(),
-        this.getPaymentKPIs(),
-        this.getAdvanceQueue(),
-        this.getPaymentQueue(),
+        this.getAdvanceKPIs(stages),
+        this.getPaymentKPIs(stages),
+        this.getAdvanceQueue(stages),
+        this.getPaymentQueue(stages),
       ]);
 
     return {
@@ -82,7 +131,7 @@ export class AccountantWorkspaceService {
   }
 
   /** Advance KPI buckets: pending / disburse / refundWaiting / overdue (Count + Amount). */
-  private async getAdvanceKPIs() {
+  private async getAdvanceKPIs(stages: ResolvedStageSets) {
     try {
       const row = await this.advanceRepo
         .createQueryBuilder('adv')
@@ -124,8 +173,8 @@ export class AccountantWorkspaceService {
           excluded: EXCLUDED_STAGE_CODES,
         })
         .setParameters({
-          pending: APPROVAL_STAGE_CODES,
-          final: FINAL_APPROVED_CODES,
+          pending: stages.advancePending,
+          final: stages.advanceFinal,
         })
         .getRawOne();
 
@@ -146,7 +195,7 @@ export class AccountantWorkspaceService {
   }
 
   /** Payment KPI buckets: audit / receiveDoc / accounting / disburse (Count + Amount). */
-  private async getPaymentKPIs() {
+  private async getPaymentKPIs(stages: ResolvedStageSets) {
     try {
       const row = await this.paymentRepo
         .createQueryBuilder('pmt')
@@ -182,9 +231,9 @@ export class AccountantWorkspaceService {
           excluded: EXCLUDED_STAGE_CODES,
         })
         .setParameters({
-          audit: PAYMENT_AUDIT_STAGE_CODES,
-          accounting: PAYMENT_ACCOUNTING_STAGE_CODES,
-          final: FINAL_APPROVED_CODES,
+          audit: stages.paymentAudit,
+          accounting: stages.paymentAccounting,
+          final: stages.paymentFinal,
         })
         .getRawOne();
 
@@ -209,7 +258,7 @@ export class AccountantWorkspaceService {
    * Actionable advance queue (approval stages + approved-outstanding),
    * most recently updated first.
    */
-  private async getAdvanceQueue() {
+  private async getAdvanceQueue(stages: ResolvedStageSets) {
     try {
       const rows = await this.advanceRepo
         .createQueryBuilder('adv')
@@ -240,8 +289,8 @@ export class AccountantWorkspaceService {
           '(tx.StatusCode IN (:...pending) OR (tx.StatusCode IN (:...final) AND adv.RemainingClearingAmount > 0))',
         )
         .setParameters({
-          pending: APPROVAL_STAGE_CODES,
-          final: FINAL_APPROVED_CODES,
+          pending: stages.advancePending,
+          final: stages.advanceFinal,
         })
         .orderBy('tx.UpdatedAt', 'DESC')
         .take(20)
@@ -258,7 +307,7 @@ export class AccountantWorkspaceService {
   }
 
   /** Actionable payment queue (audit + accounting + approved), newest first. */
-  private async getPaymentQueue() {
+  private async getPaymentQueue(stages: ResolvedStageSets) {
     try {
       const rows = await this.paymentRepo
         .createQueryBuilder('pmt')
@@ -289,9 +338,9 @@ export class AccountantWorkspaceService {
           '(tx.StatusCode IN (:...audit) OR tx.StatusCode IN (:...accounting) OR tx.StatusCode IN (:...final))',
         )
         .setParameters({
-          audit: PAYMENT_AUDIT_STAGE_CODES,
-          accounting: PAYMENT_ACCOUNTING_STAGE_CODES,
-          final: FINAL_APPROVED_CODES,
+          audit: stages.paymentAudit,
+          accounting: stages.paymentAccounting,
+          final: stages.paymentFinal,
         })
         .orderBy('tx.UpdatedAt', 'DESC')
         .take(20)
