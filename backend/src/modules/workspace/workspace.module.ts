@@ -9,6 +9,8 @@ import { AdvanceRefund } from '../../entities/advance/AdvanceRefund.entity';
 
 import { RequesterWorkspaceController } from './controllers/requester-workspace.controller';
 import { RequesterWorkspaceService } from './services/requester-workspace.service';
+import { AccountantWorkspaceController } from './controllers/accountant-workspace.controller';
+import { AccountantWorkspaceService } from './services/accountant-workspace.service';
 
 @Module({
   imports: [
@@ -20,8 +22,8 @@ import { RequesterWorkspaceService } from './services/requester-workspace.servic
       AdvanceRefund,
     ]),
   ],
-  controllers: [RequesterWorkspaceController],
-  providers: [RequesterWorkspaceService],
-  exports: [RequesterWorkspaceService],
+  controllers: [RequesterWorkspaceController, AccountantWorkspaceController],
+  providers: [RequesterWorkspaceService, AccountantWorkspaceService],
+  exports: [RequesterWorkspaceService, AccountantWorkspaceService],
 })
 export class WorkspaceModule {}
