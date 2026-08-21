@@ -6,6 +6,7 @@ import {
   IsArray,
   ValidateNested,
   IsEnum,
+  IsDateString,
   IsNumber,
   Min,
   Matches,
@@ -128,6 +129,10 @@ export class CreatePaymentDto {
   @ValidateNested({ each: true })
   @Type(() => CreatePaymentDetailDto)
   Details?: CreatePaymentDetailDto[];
+
+  @IsOptional()
+  @IsDateString()
+  ExpectedPaymentDate?: string | null;
 
   @IsOptional()
   AdvanceClearingTransaction?: boolean;

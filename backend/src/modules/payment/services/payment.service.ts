@@ -148,6 +148,9 @@ export class PaymentService {
         AccountantTotalAmount: totalAmount,
         TotalReservedConsumed: 0,
         TotalAvailableConsumed: 0,
+        ExpectedPaymentDate: payload.ExpectedPaymentDate
+          ? new Date(payload.ExpectedPaymentDate)
+          : null,
       } as any);
       const savedPayment = await manager.save(PaymentEntity, payment);
 
@@ -267,6 +270,10 @@ export class PaymentService {
       if (payload.RequesterID !== undefined) pmt.RequesterID = (payload.RequesterID ? sanitizeUuid(payload.RequesterID) : null) as any;
       if (payload.BudgetPeriodID !== undefined) pmt.BudgetPeriodID = (payload.BudgetPeriodID ? sanitizeUuid(payload.BudgetPeriodID) : null) as any;
       if (payload.PaymentType !== undefined) pmt.PaymentType = payload.PaymentType;
+      if (payload.ExpectedPaymentDate !== undefined)
+        pmt.ExpectedPaymentDate = payload.ExpectedPaymentDate
+          ? new Date(payload.ExpectedPaymentDate)
+          : null;
 
       // Re-save Payment
       const savedPmt = await manager.save(PaymentEntity, pmt);

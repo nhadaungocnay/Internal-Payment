@@ -113,6 +113,9 @@ export class Payment extends BaseEntity {
   })
   TotalAvailableConsumed: number;
 
+  @Column({ name: 'ExpectedPaymentDate', type: 'date', nullable: true })
+  ExpectedPaymentDate: Date | null;
+
   @OneToMany(() => PaymentDetail, (detail) => detail.Payment, { cascade: true })
   Details: PaymentDetail[];
 }
