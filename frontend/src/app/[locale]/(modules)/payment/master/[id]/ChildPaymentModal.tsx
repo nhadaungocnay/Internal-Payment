@@ -6,6 +6,7 @@ import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import InputNumber from 'antd/es/input-number';
 import Select from 'antd/es/select';
+import DatePicker from 'antd/es/date-picker';
 import Alert from 'antd/es/alert';
 import message from 'antd/es/message';
 import Row from 'antd/es/row';
@@ -64,6 +65,9 @@ export default function ChildPaymentModal({
         TotalAmount: Number(values.TotalAmount || 0),
         AccountantTotalAmount: Number(values.TotalAmount || 0),
         OverpaymentAmount: isOverpayment ? overAmount : 0,
+        ExpectedPaymentDate: values.ExpectedPaymentDate
+          ? values.ExpectedPaymentDate.format('YYYY-MM-DD')
+          : null,
         Notes: values.Notes,
       };
 
@@ -194,6 +198,15 @@ export default function ChildPaymentModal({
               />
             </Col>
           )}
+
+          <Col span={24}>
+            <Form.Item
+              name="ExpectedPaymentDate"
+              label="Ngày dự kiến thanh toán (tùy chọn)"
+            >
+              <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" placeholder="Chọn ngày dự kiến xuất quỹ" />
+            </Form.Item>
+          </Col>
 
           <Col span={24}>
             <Form.Item name="Notes" label="Ghi chú đợt thanh toán">
