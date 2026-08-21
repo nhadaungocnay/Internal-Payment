@@ -6,11 +6,15 @@ import { Advance } from '../../entities/advance/Advance.entity';
 import { Request } from '../../entities/request/Request.entity';
 import { Payment } from '../../entities/payment/Payment.entity';
 import { AdvanceRefund } from '../../entities/advance/AdvanceRefund.entity';
+import { BudgetPeriod } from '../../entities/budget/BudgetPeriod.entity';
+import { ExpenseTransaction } from '../../entities/budget/ExpenseTransaction.entity';
 
 import { RequesterWorkspaceController } from './controllers/requester-workspace.controller';
 import { RequesterWorkspaceService } from './services/requester-workspace.service';
 import { AccountantWorkspaceController } from './controllers/accountant-workspace.controller';
 import { AccountantWorkspaceService } from './services/accountant-workspace.service';
+import { CfoWorkspaceController } from './controllers/cfo-workspace.controller';
+import { CfoWorkspaceService } from './services/cfo-workspace.service';
 
 @Module({
   imports: [
@@ -20,10 +24,24 @@ import { AccountantWorkspaceService } from './services/accountant-workspace.serv
       Request,
       Payment,
       AdvanceRefund,
+      BudgetPeriod,
+      ExpenseTransaction,
     ]),
   ],
-  controllers: [RequesterWorkspaceController, AccountantWorkspaceController],
-  providers: [RequesterWorkspaceService, AccountantWorkspaceService],
-  exports: [RequesterWorkspaceService, AccountantWorkspaceService],
+  controllers: [
+    RequesterWorkspaceController,
+    AccountantWorkspaceController,
+    CfoWorkspaceController,
+  ],
+  providers: [
+    RequesterWorkspaceService,
+    AccountantWorkspaceService,
+    CfoWorkspaceService,
+  ],
+  exports: [
+    RequesterWorkspaceService,
+    AccountantWorkspaceService,
+    CfoWorkspaceService,
+  ],
 })
 export class WorkspaceModule {}
