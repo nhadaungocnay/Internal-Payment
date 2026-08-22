@@ -177,51 +177,48 @@ export class UsersService {
       order: { Username: 'ASC' },
     });
 
-    const result = [];
-    for (const u of users) {
-      let employeeName = '';
-      let employeeCode = '';
-      let email = u.Email || '';
-      let departmentName = '';
+    if (users.length === 0) return [];
 
-      if (u.EmployeeID) {
-        try {
-          const emp = await this.usersRepository.manager.findOne(Employee, {
-            where: { id: u.EmployeeID },
+    // Batch 1: All employees in one query
+    // EmployeeID is nullable in DB despite non-null TS type — filter(Boolean) guards real NULL rows
+    const employeeIds = users.map((u) => u.EmployeeID).filter(Boolean);
+    const employees =
+      employeeIds.length > 0
+        ? await this.usersRepository.manager.find(Employee, {
+            where: { id: In(employeeIds) },
             relations: { Department: true },
-          });
-          if (emp) {
-            employeeName = emp.EmployeeName;
-            employeeCode = emp.EmployeeCode || '';
-            if (!email) email = emp.Email || '';
-            departmentName = emp.Department?.DepartmentName || '';
-          }
-        } catch (e) {
-          // Ignore if table/relation doesn't exist yet
-        }
-      }
+          })
+        : [];
+    const empMap = new Map(employees.map((e) => [e.id, e]));
 
-      const userRoles = await this.usersRepository.manager.find(UserRole, {
-        where: { UserID: u.id },
-        select: { RoleID: true },
-      });
+    // Batch 2: All user roles in one query
+    const userIds = users.map((u) => u.id);
+    const userRoles = await this.usersRepository.manager.find(UserRole, {
+      where: { UserID: In(userIds) },
+      select: { UserID: true, RoleID: true },
+    });
+    const roleMap = new Map<string, string[]>();
+    for (const ur of userRoles) {
+      if (!roleMap.has(ur.UserID)) roleMap.set(ur.UserID, []);
+      roleMap.get(ur.UserID)!.push(ur.RoleID);
+    }
 
-      const roleIds = userRoles.map((r: any) => r.RoleID);
-
-      result.push({
+    // Assemble
+    return users.map((u) => {
+      const emp = u.EmployeeID ? empMap.get(u.EmployeeID) : null;
+      return {
         id: u.id,
         Username: u.Username,
         EmployeeID: u.EmployeeID,
         Active: u.Active,
-        EmployeeName: employeeName || u.Username,
-        EmployeeCode: employeeCode,
-        Email: email,
+        EmployeeName: emp?.EmployeeName || u.Username,
+        EmployeeCode: emp?.EmployeeCode || '',
+        Email: u.Email || emp?.Email || '',
         PhoneNumber: u.PhoneNumber || '',
-        DepartmentName: departmentName,
-        RoleIDs: roleIds,
-      });
-    }
-    return result;
+        DepartmentName: emp?.Department?.DepartmentName || '',
+        RoleIDs: roleMap.get(u.id) || [],
+      };
+    });
   }
 
   async update(
