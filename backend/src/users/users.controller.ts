@@ -10,8 +10,8 @@ import {
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { UsersService } from './users.service';
-
-import { User } from '../entities/core/User.entity';
+import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 
 @ApiTags('Users')
 @ApiBearerAuth()
@@ -28,15 +28,13 @@ export class UsersController {
 
   @Post()
   @ApiOperation({ summary: 'Create a new user' })
-  async create(
-    @Body() body: Partial<User> & { Password?: string; RoleIDs?: string[] },
-  ) {
+  async create(@Body() body: CreateUserDto) {
     return this.usersService.create(body);
   }
 
   @Put(':id')
   @ApiOperation({ summary: 'Update a user (e.g. EmployeeID)' })
-  async update(@Param('id') id: string, @Body() body: Partial<User>) {
+  async update(@Param('id') id: string, @Body() body: UpdateUserDto) {
     return this.usersService.update(id, body);
   }
 }

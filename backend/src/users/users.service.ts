@@ -6,7 +6,25 @@ import { Employee } from '../entities/master-data/Employee.entity';
 import { UserRole } from '../entities/core/UserRole.entity';
 import { ModelAccess } from '../entities/core/ModelAccess.entity';
 import { Role } from '../entities/core/Role.entity';
+import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 import * as bcrypt from 'bcrypt';
+
+// SEC-003: user shape returned by create()/update() — never exposes PasswordHash.
+type SafeUserResponse = {
+  id: string;
+  Username: string;
+  EmployeeID?: string;
+  Active: boolean;
+  Email?: string;
+  PhoneNumber?: string;
+};
+
+function toSafeUser(user: User): SafeUserResponse {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { PasswordHash, ...safe } = user;
+  return safe;
+}
 
 @Injectable()
 export class UsersService {
@@ -50,9 +68,7 @@ export class UsersService {
     return { roles, permissions };
   }
 
-  async create(
-    createData: Partial<User> & { Password?: string; RoleIDs?: string[] },
-  ): Promise<User> {
+  async create(createData: CreateUserDto): Promise<SafeUserResponse> {
     const { Password, RoleIDs, ...userData } = createData;
 
     // Check username conflict
@@ -98,7 +114,7 @@ export class UsersService {
       }
     }
 
-    return savedUser;
+    return toSafeUser(savedUser);
   }
 
   async findOneByUsername(username: string): Promise<User | null> {
@@ -210,8 +226,8 @@ export class UsersService {
 
   async update(
     id: string,
-    updateData: Partial<User> & { Password?: string; RoleIDs?: string[] },
-  ): Promise<User> {
+    updateData: UpdateUserDto,
+  ): Promise<SafeUserResponse | null> {
     const { Password, RoleIDs, ...userData } = updateData;
 
     if (userData.Username) {
@@ -250,6 +266,7 @@ export class UsersService {
       }
     }
 
-    return this.usersRepository.findOne({ where: { id } }) as Promise<User>;
+    const user = await this.usersRepository.findOne({ where: { id } });
+    return user ? toSafeUser(user) : null;
   }
 }
