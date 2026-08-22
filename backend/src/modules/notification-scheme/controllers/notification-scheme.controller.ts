@@ -7,6 +7,7 @@ import {
   Param,
   Body,
   UseGuards,
+  ForbiddenException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { NotificationSchemeService } from '../services/notification-scheme.service';
@@ -24,10 +25,40 @@ import {
   TestEmailDto,
 } from '../dto/notification-scheme.dto';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../../../auth/guards/roles.guard';
+import { Roles } from '../../../auth/decorators/roles.decorator';
+
+/** SSRF guard (TASK-225): reject private-network hosts and non-standard SMTP ports. */
+const PRIVATE_HOST_PATTERNS = [
+  /^127\./,
+  /^10\./,
+  /^172\.(1[6-9]|2\d|3[01])\./,
+  /^192\.168\./,
+];
+const ALLOWED_SMTP_PORTS = [25, 465, 587, 2525];
+
+function assertPublicSmtpTarget(dto: TestSmtpDto): void {
+  const host = dto.SMTP_HOST?.trim().toLowerCase();
+  if (
+    host &&
+    (host === 'localhost' || PRIVATE_HOST_PATTERNS.some((r) => r.test(host)))
+  ) {
+    throw new ForbiddenException('SSRF_BLOCKED: private host is not allowed');
+  }
+  if (
+    dto.SMTP_PORT !== undefined &&
+    !ALLOWED_SMTP_PORTS.includes(dto.SMTP_PORT)
+  ) {
+    throw new ForbiddenException(
+      'SSRF_BLOCKED: non-standard port is not allowed',
+    );
+  }
+}
 
 @ApiTags('Notification Schemes')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('ADMIN')
 @Controller('v1/notification-schemes')
 export class NotificationSchemeController {
   constructor(
@@ -131,6 +162,7 @@ export class NotificationSchemeController {
   @Post('settings/test-smtp')
   @ApiOperation({ summary: 'Kiểm tra kết nối SMTP (handshake thật)' })
   async testSmtp(@Body() dto: TestSmtpDto) {
+    assertPublicSmtpTarget(dto);
     return this.mailService.testConnection(dto);
   }
 
