@@ -1,6 +1,6 @@
 import { Injectable, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, In } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
 import { User } from '../entities/core/User.entity';
 import { Employee } from '../entities/master-data/Employee.entity';
 import { UserRole } from '../entities/core/UserRole.entity';
@@ -37,6 +37,7 @@ export class UsersService {
   constructor(
     @InjectRepository(User)
     private usersRepository: Repository<User>,
+    private dataSource: DataSource,
   ) {}
 
   static clearPermissionsCache(userId?: string) {
@@ -254,13 +255,14 @@ export class UsersService {
     await this.usersRepository.update(id, userData);
 
     if (RoleIDs) {
-      await this.usersRepository.manager.delete(UserRole, { UserID: id });
-      for (const roleId of RoleIDs) {
-        await this.usersRepository.manager.save(UserRole, {
-          UserID: id,
-          RoleID: roleId,
-        });
-      }
+      // QUA-003 / TASK-231: delete + insert must be atomic, otherwise a
+      // failed insert mid-loop leaves the user with zero roles.
+      await this.dataSource.transaction(async (manager) => {
+        await manager.delete(UserRole, { UserID: id });
+        for (const roleId of RoleIDs) {
+          await manager.save(UserRole, { UserID: id, RoleID: roleId });
+        }
+      });
     }
 
     const user = await this.usersRepository.findOne({ where: { id } });

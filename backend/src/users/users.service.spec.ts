@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UsersService } from './users.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import { User } from '../entities/core/User.entity';
 
 describe('UsersService', () => {
@@ -18,6 +19,7 @@ describe('UsersService', () => {
             save: jest.fn(),
           },
         },
+        { provide: DataSource, useValue: {} },
       ],
     }).compile();
 
