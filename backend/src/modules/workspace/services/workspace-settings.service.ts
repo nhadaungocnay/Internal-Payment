@@ -18,22 +18,40 @@ const SETTINGS_KEY = 'WORKSPACE_SETTINGS';
 export class WorkspaceSettingsService {
   private readonly logger = new Logger(WorkspaceSettingsService.name);
 
+  /** Process-local cache of WORKSPACE_SETTINGS (PERF-001, TASK-229). */
+  private cachedSettings: Record<string, unknown> | null = null;
+  private cacheExpiry = 0;
+  private readonly CACHE_TTL_MS = 30_000; // 30 seconds
+
   constructor(private readonly systemConfigService: SystemConfigService) {}
 
   /** Returns the raw overrides object; {} when nothing (valid) is stored. */
   async getSettings(): Promise<Record<string, unknown>> {
+    const now = Date.now();
+    if (this.cachedSettings !== null && now < this.cacheExpiry) {
+      return this.cachedSettings;
+    }
     try {
       const config = await this.systemConfigService.findOne(SETTINGS_KEY);
-      if (!config || !config.ConfigValue) return {};
-      const parsed = JSON.parse(config.ConfigValue);
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      if (!config || !config.ConfigValue) {
+        this.cachedSettings = {};
+        this.cacheExpiry = now + this.CACHE_TTL_MS;
         return {};
       }
-      return parsed;
+      const parsed = JSON.parse(config.ConfigValue);
+      const result =
+        !parsed || typeof parsed !== 'object' || Array.isArray(parsed)
+          ? {}
+          : parsed;
+      this.cachedSettings = result;
+      this.cacheExpiry = now + this.CACHE_TTL_MS;
+      return result;
     } catch (error: any) {
       this.logger.warn(
         `WORKSPACE_SETTINGS unreadable, falling back to defaults: ${error.message}`,
       );
+      this.cachedSettings = {};
+      this.cacheExpiry = now + this.CACHE_TTL_MS;
       return {};
     }
   }
@@ -47,6 +65,9 @@ export class WorkspaceSettingsService {
       'json',
       'Dynamic workspace card status overrides (TASK-218)',
     );
+    // Invalidate immediately so admin saves are never served stale.
+    this.cachedSettings = null;
+    this.cacheExpiry = 0;
     return this.getSettings();
   }
 
