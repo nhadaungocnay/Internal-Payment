@@ -8,6 +8,8 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 
+import { RequestContextStorage } from '../../common/context/request-context.storage';
+
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(GlobalExceptionFilter.name);
@@ -30,8 +32,11 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       message = 'Internal server error';
     }
 
+    const requestId = RequestContextStorage.getRequestId();
+    const userId = RequestContextStorage.getUserId();
+
     this.logger.error(
-      `[${request.method}] ${request.url} - ${status} - ${message}`,
+      `[${request.method}] ${request.url} - ${status} - reqId=${requestId || 'N/A'} - userId=${userId || 'N/A'} - ${message}`,
       exception instanceof Error ? exception.stack : '',
     );
 
@@ -41,6 +46,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       data: null,
       timestamp: new Date().toISOString(),
       path: request.url,
+      requestId: requestId || undefined,
     });
   }
 }

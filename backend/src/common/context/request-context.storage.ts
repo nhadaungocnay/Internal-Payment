@@ -5,6 +5,7 @@ export interface UserContext {
   username?: string;
   employeeId?: string;
   roles?: string[];
+  requestId?: string;
 }
 
 class RequestContextStorage {
@@ -20,6 +21,17 @@ class RequestContextStorage {
 
   static getUserId(): string | undefined {
     return this.getStore()?.userId;
+  }
+
+  static getRequestId(): string | undefined {
+    return this.getStore()?.requestId;
+  }
+
+  static setRequestId(requestId: string): void {
+    const store = this.getStore();
+    if (store) {
+      store.requestId = requestId;
+    }
   }
 }
 
