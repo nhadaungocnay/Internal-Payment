@@ -1,3 +1,5 @@
+/* eslint-disable no-console */
+// Standalone one-time CLI seed script, not application runtime code
 import * as bcrypt from 'bcrypt';
 import Database from 'better-sqlite3';
 

@@ -20,11 +20,13 @@ import { ExcelToolbar } from '@/components/common/ExcelToolbar';
 import api from '@/lib/axios';
 import dayjs from 'dayjs';
 import { useRouter } from 'next/navigation';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 
 const { Option } = Select;
 
 export default function AllocationListPage() {
   const router = useRouter();
+  const { formatCurrency } = useSystemFormatter();
   const [allocations, setAllocations] = useState<any[]>([]);
   const [periods, setPeriods] = useState<any[]>([]);
   const [budgets, setBudgets] = useState<any[]>([]);
@@ -157,7 +159,7 @@ export default function AllocationListPage() {
       dataIndex: 'AllocatedAmount', 
       key: 'AllocatedAmount',
       align: 'right',
-      render: (val: any) => Number(val).toLocaleString() + ' đ'
+      render: (val: any) => formatCurrency(Number(val) || 0)
     },
     { 
       title: 'Điều chỉnh', 
@@ -166,7 +168,7 @@ export default function AllocationListPage() {
       align: 'right',
       render: (val: any) => {
         const num = Number(val || 0);
-        return <span className={num >= 0 ? "text-green-600" : "text-red-600"}>{num > 0 ? '+' : ''}{num.toLocaleString()} đ</span>;
+        return <span className={num >= 0 ? "text-green-600" : "text-red-600"}>{num > 0 ? '+' : ''}{formatCurrency(num)}</span>;
       }
     },
     { 
@@ -174,28 +176,28 @@ export default function AllocationListPage() {
       dataIndex: 'ReservedAmount', 
       key: 'ReservedAmount',
       align: 'right',
-      render: (val: any) => <span className="text-yellow-600">{Number(val).toLocaleString()} đ</span>
+      render: (val: any) => <span className="text-yellow-600">{formatCurrency(Number(val) || 0)}</span>
     },
     { 
       title: 'Cần thanh toán', 
       dataIndex: 'PayableAmount', 
       key: 'PayableAmount',
       align: 'right',
-      render: (val: any) => <span className="text-orange-600">{Number(val).toLocaleString()} đ</span>
+      render: (val: any) => <span className="text-orange-600">{formatCurrency(Number(val) || 0)}</span>
     },
     { 
       title: 'Tạm ứng', 
       dataIndex: 'AdvancedAmount', 
       key: 'AdvancedAmount',
       align: 'right',
-      render: (val: any) => <span className="text-purple-600">{Number(val).toLocaleString()} đ</span>
+      render: (val: any) => <span className="text-purple-600">{formatCurrency(Number(val) || 0)}</span>
     },
     { 
       title: 'Đã Chi', 
       dataIndex: 'CommittedAmount', 
       key: 'CommittedAmount',
       align: 'right',
-      render: (val: any) => <span className="text-red-600">{Number(val).toLocaleString()} đ</span>
+      render: (val: any) => <span className="text-red-600">{formatCurrency(Number(val) || 0)}</span>
     },
     { 
       title: 'Khả dụng', 
@@ -209,7 +211,7 @@ export default function AllocationListPage() {
           Number(record.PayableAmount || 0) -
           Number(record.AdvancedAmount || 0) -
           Number(record.CommittedAmount || 0);
-        return <strong className="text-blue-600">{available.toLocaleString()} đ</strong>;
+        return <strong className="text-blue-600">{formatCurrency(available)}</strong>;
       }
     },
   ];

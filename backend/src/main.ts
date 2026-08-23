@@ -40,6 +40,8 @@ async function bootstrap() {
   // Security Headers
   app.use(helmet());
 
+  // [DEBT]: ARCH-M02 Global API prefix 'v1' is managed per-controller to avoid breaking unversioned health/setup endpoints. Upgrade: API v2 redesign.
+
   // Enable CORS
   app.enableCors({
     origin: (
