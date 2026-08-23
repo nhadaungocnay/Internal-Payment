@@ -1084,7 +1084,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           key: 'REQUEST_FILTER',
           value:
             '[{"key":"tx.StatusName","label":"Trạng thái","type":"api-select","apiUrl":"/workflow/status","labelField":"StatusName","valueField":"StatusName","defaultOp":"in"},{"key":"req.BuyerID","label":"Người mua hàng","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"req.BudgetPeriodID","label":"Nguồn ngân sách","type":"api-select","apiUrl":"/v1/budgets/periods","labelField":"BudgetPeriodName","valueField":"id","defaultOp":"in"},{"key":"req.ApprovalTreeID","label":"Cây phê duyệt","type":"api-select","apiUrl":"/approval/trees?isTemplate=false&ApprovalTreeType=DEPARTMENT","labelField":"TreeName","valueField":"id","defaultOp":"in"},{"key":"req.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
-          type: 'json',
+          type: 'simple-json',
           description: 'Filter config for Request list page',
         },
         {
@@ -1092,7 +1092,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           key: 'BUDGET_CHANGE_FILTER',
           value:
             '[{"key":"tx.StatusName","label":"Trạng thái","type":"api-select","apiUrl":"/workflow/status","labelField":"StatusName","valueField":"StatusName","defaultOp":"in"},{"key":"change.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"change.BudgetPeriodID","label":"Nguồn ngân sách","type":"api-select","apiUrl":"/v1/budgets/periods","labelField":"BudgetPeriodName","valueField":"id","defaultOp":"in"},{"key":"change.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
-          type: 'json',
+          type: 'simple-json',
           description: 'Filter config for Budget Change list page',
         },
         {
@@ -1100,7 +1100,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           key: 'BUDGET_TRANSFER_FILTER',
           value:
             '[{"key":"tx.StatusName","label":"Trạng thái","type":"api-select","apiUrl":"/workflow/status","labelField":"StatusName","valueField":"StatusName","defaultOp":"in"},{"key":"transfer.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"transfer.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
-          type: 'json',
+          type: 'simple-json',
           description: 'Filter config for Budget Transfer list page',
         },
         {
@@ -1108,7 +1108,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           key: 'PAYMENT_FILTER',
           value:
             '[{"key":"tx.StatusName","label":"Trạng thái","type":"api-select","apiUrl":"/workflow/status","labelField":"StatusName","valueField":"StatusName","defaultOp":"in"},{"key":"pmt.PaymentType","label":"Loại thanh toán","type":"select","options":[{"label":"Hợp đồng từ Tờ trình","value":"CONTRACT_FROM_REQUEST"},{"label":"Mua hàng đơn lẻ","value":"ONE_OFF_PURCHASE"},{"label":"Chi trực tiếp","value":"DIRECT_EXPENSE"},{"label":"Hợp đồng trực tiếp","value":"CONTRACT_DIRECT"}],"defaultOp":"in"},{"key":"pmt.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"pmt.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
-          type: 'json',
+          type: 'simple-json',
           description: 'Filter config for Payment list page',
         },
         {
@@ -1116,7 +1116,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           key: 'ADVANCE_FILTER',
           value:
             '[{"key":"tx.StatusName","label":"Trạng thái","type":"api-select","apiUrl":"/workflow/status","labelField":"StatusName","valueField":"StatusName","defaultOp":"in"},{"key":"adv.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"adv.AdvanceAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
-          type: 'json',
+          type: 'simple-json',
           description: 'Filter config for Advance list page',
         },
         {
@@ -1124,7 +1124,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           key: 'ADVANCE_REFUND_FILTER',
           value:
             '[{"key":"tx.StatusName","label":"Trạng thái","type":"api-select","apiUrl":"/workflow/status","labelField":"StatusName","valueField":"StatusName","defaultOp":"in"},{"key":"refund.AdvanceID","label":"Phiếu tạm ứng","type":"api-select","apiUrl":"/v1/advance","labelField":"Title","valueField":"id","defaultOp":"in"},{"key":"refund.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"refund.Amount","label":"Số tiền (>=)","type":"number","defaultOp":"gte"}]',
-          type: 'json',
+          type: 'simple-json',
           description: 'Filter config for Advance Refund list page',
         },
         {
