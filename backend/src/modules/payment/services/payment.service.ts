@@ -330,6 +330,19 @@ export class PaymentService {
       Array.isArray(payload.Requests) &&
       payload.Requests.length > 0
     ) {
+      const sumLinks = payload.Requests.reduce(
+        (sum, item) =>
+          sum +
+          (Number(item.AmountFromReserved) || 0) +
+          (Number(item.AmountFromAvailable) || 0),
+        0,
+      );
+      if (Math.abs(sumLinks - totalAmount) > 0.01) {
+        throw new BadRequestException(
+          `Tổng số tiền phân bổ từ tờ trình (${sumLinks.toLocaleString()} VNĐ) không khớp với tổng tiền chi tiết thanh toán (${totalAmount.toLocaleString()} VNĐ)`,
+        );
+      }
+
       for (const item of payload.Requests) {
         const req = await manager.findOne(RequestEntity, {
           where: { id: item.RequestID },
