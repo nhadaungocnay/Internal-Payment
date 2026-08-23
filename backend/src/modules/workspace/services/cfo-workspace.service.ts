@@ -209,17 +209,14 @@ export class CfoWorkspaceService {
       const [expenseRows, baselineRow] = await Promise.all([
         this.expenseTransactionRepo
           .createQueryBuilder('et')
-          .select('EXTRACT(YEAR FROM et.TransactionDate)', 'yr')
-          .addSelect('EXTRACT(MONTH FROM et.TransactionDate)', 'mth')
-          .addSelect('COALESCE(SUM(et.Amount), 0)', 'total')
+          .select('et.TransactionDate', 'tDate')
+          .addSelect('et.Amount', 'amount')
           .where('et.TransactionDate >= :from', {
             from: this.toDateKey(windowStart),
           })
           .andWhere('et.TransactionDate < :to', {
             to: this.toDateKey(windowEnd),
           })
-          .groupBy('EXTRACT(YEAR FROM et.TransactionDate)')
-          .addGroupBy('EXTRACT(MONTH FROM et.TransactionDate)')
           .getRawMany(),
         baselineQb.getRawOne(),
       ]);
@@ -229,8 +226,15 @@ export class CfoWorkspaceService {
 
       const expenseByMonth = new Map<string, number>();
       for (const row of expenseRows) {
-        const key = `${Number(row.yr)}-${Number(row.mth)}`;
-        expenseByMonth.set(key, Number(row.total) || 0);
+        if (!row.tDate) continue;
+        const d = new Date(row.tDate);
+        const yr = d.getUTCFullYear();
+        const mth = d.getUTCMonth() + 1;
+        const key = `${yr}-${mth}`;
+        expenseByMonth.set(
+          key,
+          (expenseByMonth.get(key) || 0) + (Number(row.amount) || 0),
+        );
       }
 
       const trend = [];

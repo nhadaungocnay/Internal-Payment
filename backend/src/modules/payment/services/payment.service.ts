@@ -495,12 +495,12 @@ export class PaymentService {
       .select('1')
       .from(TransactionWatcher, 'w')
       .where('w.TransactionID = tx.id')
-      .andWhere('w.UserID = CAST(:uid AS uuid)')
+      .andWhere('w.UserID = :uid')
       .getQuery();
     qb.andWhere(
       new Brackets((b) => {
         b.where('tx.CreatedBy = :uid', { uid: userId })
-          .orWhere('pmt.AccountantID = CAST(:employId AS uuid)', {
+          .orWhere('pmt.AccountantID = :employId', {
             employId: employeeId,
           })
           .orWhere(`EXISTS ${watcherSub}`, { uid: userId });
