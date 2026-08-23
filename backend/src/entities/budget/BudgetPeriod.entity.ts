@@ -6,10 +6,12 @@ import {
   UpdateDateColumn,
   ManyToOne,
   JoinColumn,
+  Index,
 } from 'typeorm';
 import { Budget } from './Budget.entity';
 import { Period } from './Period.entity';
 
+@Index(['BudgetID', 'PeriodID'])
 @Entity('BudgetPeriod')
 export class BudgetPeriod {
   @PrimaryGeneratedColumn('uuid')
@@ -21,6 +23,7 @@ export class BudgetPeriod {
   @Column({ length: 500, nullable: true })
   BudgetPeriodName: string;
 
+  @Index()
   @Column({ type: 'uuid', nullable: true })
   PeriodID: string;
 
@@ -34,6 +37,7 @@ export class BudgetPeriod {
   @Column({ type: 'date', nullable: true })
   EndDate: Date;
 
+  @Index()
   @Column({ type: 'uuid' })
   BudgetID: string;
 
