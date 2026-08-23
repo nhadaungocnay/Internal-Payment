@@ -6,6 +6,49 @@ export interface FilterCondition {
   value: any;
 }
 
+const ALLOWED_FILTER_FIELDS: Record<string, Set<string>> = {
+  req: new Set([
+    'tx.StatusName',
+    'req.BuyerID',
+    'req.BudgetPeriodID',
+    'req.ApprovalTreeID',
+    'req.TotalAmount',
+    'req.RequesterID',
+    'req.DepartmentID',
+  ]),
+  pmt: new Set([
+    'tx.StatusName',
+    'pmt.PaymentType',
+    'pmt.RequesterID',
+    'pmt.TotalAmount',
+    'pmt.BudgetPeriodID',
+    'pmt.AccountantID',
+  ]),
+  adv: new Set([
+    'tx.StatusName',
+    'adv.RequesterID',
+    'adv.AdvanceAmount',
+    'adv.BudgetPeriodID',
+  ]),
+  refund: new Set([
+    'tx.StatusName',
+    'refund.AdvanceID',
+    'refund.RequesterID',
+    'refund.Amount',
+  ]),
+  change: new Set([
+    'tx.StatusName',
+    'change.RequesterID',
+    'change.BudgetPeriodID',
+    'change.TotalAmount',
+  ]),
+  transfer: new Set([
+    'tx.StatusName',
+    'transfer.RequesterID',
+    'transfer.TotalAmount',
+  ]),
+};
+
 export function applyDynamicFilters<T extends ObjectLiteral>(
   qb: SelectQueryBuilder<T>,
   filtersParam: string | any,
@@ -23,6 +66,8 @@ export function applyDynamicFilters<T extends ObjectLiteral>(
 
     if (!Array.isArray(filters) || filters.length === 0) return;
 
+    const allowedFields = ALLOWED_FILTER_FIELDS[alias];
+
     filters.forEach((filter, index) => {
       if (
         !filter.field ||
@@ -32,10 +77,21 @@ export function applyDynamicFilters<T extends ObjectLiteral>(
       )
         return;
 
-      const paramName = `param_${filter.field}_${index}`;
       const fieldPath = filter.field.includes('.')
         ? filter.field
         : `${alias}.${filter.field}`;
+
+      // Whitelist validation to prevent arbitrary SQL/identifier injection
+      if (allowedFields && !allowedFields.has(fieldPath)) {
+        console.warn(
+          `[DynamicQueryBuilder] Filter field '${fieldPath}' is not whitelisted for alias '${alias}'. Skipping.`,
+        );
+        return;
+      }
+
+      // Safe parameter sanitization
+      const safeFieldKey = filter.field.replace(/[^a-zA-Z0-9_]/g, '_');
+      const paramName = `param_${safeFieldKey}_${index}`;
 
       switch (filter.op) {
         case 'eq':

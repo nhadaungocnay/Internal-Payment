@@ -73,7 +73,7 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
   }, [user, router, logout]);
 
   useEffect(() => {
-    const token = localStorage.getItem('access_token');
+    const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
     if (!token) return;
 
     const socketUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
@@ -101,7 +101,7 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
     return () => {
       socket.disconnect();
     };
-  }, []);
+  }, [user]);
 
   // Dynamically build the nested menu tree from database menus list
   const menuItems = useMemo(() => {
