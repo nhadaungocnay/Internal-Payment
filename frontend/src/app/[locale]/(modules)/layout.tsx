@@ -183,8 +183,14 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
     
     const normalizedPath = pathname.replace(/^\/(en|vi)/, '') || '/';
 
-    // Skip checks for Dashboard, Login, or Demo workspace
-    if (normalizedPath === '/' || normalizedPath === '/login' || normalizedPath === '/workspace/requester') return true;
+    // Skip checks for Dashboard, Login, or Workspace modules
+    if (
+      normalizedPath === '/' ||
+      normalizedPath === '/login' ||
+      normalizedPath.startsWith('/workspace/') ||
+      normalizedPath === '/workspace'
+    )
+      return true;
 
     let routePath = normalizedPath;
     const myMenuPaths = dbMenus.map(m => m.RoutePath?.startsWith('/') ? m.RoutePath : `/${m.RoutePath}`);
