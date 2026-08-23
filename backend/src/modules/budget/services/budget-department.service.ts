@@ -146,7 +146,7 @@ export class BudgetDepartmentService {
 
   async remove(id: string): Promise<void> {
     const bd = await this.findOne(id);
-    await this.budgetDepartmentRepo.remove(bd);
+    await this.budgetDepartmentRepo.softRemove(bd);
   }
 
   /**
