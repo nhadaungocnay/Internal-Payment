@@ -18,6 +18,10 @@ import { BudgetService } from './services/budget.service';
 
 import { OverBudgetPolicyService } from './services/over-budget-policy.service';
 import { BudgetReconcileService } from './services/budget-reconcile.service';
+import { BudgetHoldService } from './services/budget-hold.service';
+import { BudgetCommitService } from './services/budget-commit.service';
+import { BudgetAdjustmentService } from './services/budget-adjustment.service';
+import { BudgetCronService } from './services/budget-cron.service';
 import { BudgetOwnerService } from './services/budget-owner.service';
 import { BudgetTransferService } from './services/budget-transfer.service';
 import { BudgetChangeService } from './services/budget-change.service';
@@ -65,8 +69,11 @@ import { WorkflowModule } from '../workflow/workflow.module';
   ],
   providers: [
     BudgetService,
-
     OverBudgetPolicyService,
+    BudgetHoldService,
+    BudgetCommitService,
+    BudgetAdjustmentService,
+    BudgetCronService,
     BudgetReconcileService,
     BudgetOwnerService,
     BudgetTransferService,
@@ -76,7 +83,10 @@ import { WorkflowModule } from '../workflow/workflow.module';
   ],
   exports: [
     BudgetService,
-
+    BudgetHoldService,
+    BudgetCommitService,
+    BudgetAdjustmentService,
+    BudgetCronService,
     BudgetOwnerService,
     BudgetReconcileService,
     BudgetDepartmentService,
