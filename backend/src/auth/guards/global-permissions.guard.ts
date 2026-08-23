@@ -8,6 +8,8 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../../users/users.service';
+import { PUBLIC_CONFIG_KEYS } from '../../system-config/constants';
+
 
 export function mapRequestPathToMenuPath(path: string): string | null {
   let cleanPath = path.split('?')[0].replace(/\/$/, '');
@@ -72,11 +74,14 @@ export function mapRequestPathToMenuPath(path: string): string | null {
   // 8. Admin Configs
   if (cleanPath.startsWith('/system-config/test-data'))
     return '/admin/test-data';
+  if (cleanPath === '/system-config/public') return null;
+  const sysConfigMatch = cleanPath.match(/^\/system-config\/([A-Za-z0-9_]+)$/);
   if (
-    cleanPath === '/system-config/public' ||
-    cleanPath === '/system-config/TIMEZONE_OFFSET'
-  )
-    return null; // Publicly readable configs
+    sysConfigMatch &&
+    (PUBLIC_CONFIG_KEYS as readonly string[]).includes(sysConfigMatch[1])
+  ) {
+    return null; // Publicly readable config key
+  }
   if (cleanPath.startsWith('/system-config')) return '/admin/system-config';
   if (cleanPath.startsWith('/users')) return '/admin/users';
   if (cleanPath.startsWith('/roles')) return '/admin/roles';

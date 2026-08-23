@@ -15,8 +15,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { SystemConfigService } from './system-config.service';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-
-const PUBLIC_CONFIG_KEYS = ['TIMEZONE_OFFSET', 'DEFAULT_LANGUAGE'];
+import { PUBLIC_CONFIG_KEYS } from './constants';
 
 @ApiTags('SystemConfig')
 @ApiBearerAuth()
@@ -24,6 +23,14 @@ const PUBLIC_CONFIG_KEYS = ['TIMEZONE_OFFSET', 'DEFAULT_LANGUAGE'];
 @Controller('v1/system-config')
 export class SystemConfigController {
   constructor(private readonly configService: SystemConfigService) {}
+
+  @Get('public')
+  async getPublicConfigs() {
+    const configs = await Promise.all(
+      PUBLIC_CONFIG_KEYS.map((key) => this.configService.findOne(key)),
+    );
+    return configs.filter(Boolean);
+  }
 
   @Get()
   @Roles('ADMIN')
@@ -36,7 +43,7 @@ export class SystemConfigController {
     const roles: string[] = req.user?.roles || [];
     const isAdmin = roles.includes('ADMIN');
 
-    if (!isAdmin && !PUBLIC_CONFIG_KEYS.includes(key)) {
+    if (!isAdmin && !(PUBLIC_CONFIG_KEYS as readonly string[]).includes(key)) {
       throw new ForbiddenException(
         `Không có quyền truy cập cấu hình hệ thống: ${key}`,
       );
