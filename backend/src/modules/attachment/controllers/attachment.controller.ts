@@ -52,14 +52,29 @@ export class AttachmentController {
   async findAll(
     @Query('referenceModel') referenceModel: string,
     @Query('referenceId') referenceId: string,
+    @Req() req: any,
   ) {
-    return this.attachmentService.findByReference(referenceModel, referenceId);
+    const userId = req.user?.id || req.user?.userId;
+    const userRoles = req.user?.roles || [];
+    return this.attachmentService.findByReference(
+      referenceModel,
+      referenceId,
+      userId,
+      userRoles,
+    );
   }
 
   @Get(':id/download')
   @ApiOperation({ summary: 'Download attachment binary file' })
-  async download(@Param('id') id: string, @Res() res: Response) {
-    const { attachment, filePath } = await this.attachmentService.getDownloadStream(id);
+  async download(
+    @Param('id') id: string,
+    @Req() req: any,
+    @Res() res: Response,
+  ) {
+    const userId = req.user?.id || req.user?.userId;
+    const userRoles = req.user?.roles || [];
+    const { attachment, filePath } =
+      await this.attachmentService.getDownloadStream(id, userId, userRoles);
     return res.download(filePath, attachment.FileName);
   }
 

@@ -3,11 +3,14 @@ import {
   BadRequestException,
   NotFoundException,
   ForbiddenException,
+  Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, EntityManager } from 'typeorm';
+import { Repository } from 'typeorm';
 import { Attachment } from '../../../entities/core/Attachment.entity';
 import { SystemConfig } from '../../../entities/core/SystemConfig.entity';
+import { TransactionWatcher } from '../../../entities/transaction/TransactionWatcher.entity';
+import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { UploadAttachmentDto } from '../dto/upload-attachment.dto';
 import { AuditLogService } from '../../transaction/services/audit-log.service';
 import * as fs from 'fs';
@@ -15,6 +18,7 @@ import * as path from 'path';
 
 @Injectable()
 export class AttachmentService {
+  private readonly logger = new Logger(AttachmentService.name);
   private readonly uploadDir = path.resolve(process.cwd(), 'uploads');
 
   constructor(
@@ -38,6 +42,58 @@ export class AttachmentService {
     }
   }
 
+  /**
+   * Authorizes attachment read/download access (SEC-006 / TASK-232).
+   * Grants access if:
+   * 1. User has privileged role (ADMIN, CFO, ACCOUNTANT)
+   * 2. User is the uploader
+   * 3. User is a registered watcher on the referenced transaction
+   * 4. User is the creator of the referenced transaction
+   */
+  async checkAttachmentAccess(
+    referenceId?: string,
+    uploadedBy?: string,
+    userId?: string,
+    userRoles: string[] = [],
+  ): Promise<boolean> {
+    if (!userId) return false;
+
+    // 1. Privileged role override
+    if (userRoles.some((r) => ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r))) {
+      return true;
+    }
+
+    // 2. Uploader access
+    if (uploadedBy && uploadedBy === userId) {
+      return true;
+    }
+
+    if (!referenceId) {
+      return false;
+    }
+
+    try {
+      // 3. Watcher check
+      const watcher = await this.attachmentRepo.manager.findOne(
+        TransactionWatcher,
+        {
+          where: { TransactionID: referenceId, UserID: userId },
+        },
+      );
+      if (watcher) return true;
+
+      // 4. Transaction creator check
+      const tx = await this.attachmentRepo.manager.findOne(Transaction, {
+        where: { id: referenceId },
+      });
+      if (tx && tx.CreatedBy === userId) return true;
+    } catch (err: any) {
+      this.logger.warn(`checkAttachmentAccess error: ${err.message}`);
+    }
+
+    return false;
+  }
+
   async uploadFile(
     file: Express.Multer.File,
     dto: UploadAttachmentDto,
@@ -48,34 +104,35 @@ export class AttachmentService {
     }
 
     // 1. Validate max size
-    const maxSizeMbStr = await this.getConfig('ATTACHMENT_MAX_SIZE_MB', '10');
-    const maxSizeMb = parseFloat(maxSizeMbStr) || 10;
-    const maxSizeBytes = maxSizeMb * 1024 * 1024;
+    const maxFileSizeMbStr = await this.getConfig('ATTACHMENT_MAX_SIZE_MB', '10');
+    const maxFileSizeMb = parseInt(maxFileSizeMbStr, 10) || 10;
+    const maxSizeBytes = maxFileSizeMb * 1024 * 1024;
     if (file.size > maxSizeBytes) {
       throw new BadRequestException(
-        `Kích thước tập tin vượt quá giới hạn cho phép (${maxSizeMb} MB).`,
+        `Dung lượng tệp vượt quá giới hạn tối đa cho phép (${maxFileSizeMb} MB).`,
       );
     }
 
     // 2. Validate allowed extensions
-    const ext = path.extname(file.originalname).replace('.', '').toUpperCase();
+    const ext = (path.extname(file.originalname) || '')
+      .replace('.', '')
+      .toUpperCase();
     const allowedExtsStr = await this.getConfig(
-      'ATTACHMENT_ALLOWED_EXTS',
+      'ATTACHMENT_ALLOWED_EXTENSIONS',
       'PDF,DOCX,XLSX,PNG,JPG,JPEG,XML',
     );
-    const allowedExts = allowedExtsStr
-      .split(',')
-      .map((e) => e.trim().toUpperCase())
-      .filter(Boolean);
+    const allowedExts = allowedExtsStr.split(',').map((e) => e.trim().toUpperCase());
 
     if (!allowedExts.includes(ext)) {
       throw new BadRequestException(
-        `Định dạng file .${ext.toLowerCase()} không được hỗ trợ. Định dạng hợp lệ: ${allowedExts.join(', ')}.`,
+        `Định dạng tệp .${ext.toLowerCase()} không được hỗ trợ. Các định dạng cho phép: ${allowedExts.join(', ')}.`,
       );
     }
 
     // 3. Save physical file with unique name
-    const sanitizedOriginalName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const sanitizedOriginalName = path
+      .basename(file.originalname)
+      .replace(/[^a-zA-Z0-9._-]/g, '_');
     const uniqueFileName = `${Date.now()}-${sanitizedOriginalName}`;
     const storagePath = path.join(this.uploadDir, uniqueFileName);
 
@@ -88,15 +145,12 @@ export class AttachmentService {
     const saved = await this.attachmentRepo.manager.transaction(
       async (transactionalEntityManager) => {
         if (dto.ReferenceID) {
-          // Acquire advisory lock for this ReferenceID to prevent concurrent batch upload race conditions
           try {
             await transactionalEntityManager.query(
               `SELECT pg_advisory_xact_lock(hashtext($1))`,
               [dto.ReferenceID],
             );
-          } catch {
-            // Graceful fallback for non-Postgres DBs (SQLite / MySQL)
-          }
+          } catch {}
 
           const maxFilesStr = await this.getConfig('ATTACHMENT_MAX_FILES_PER_REF', '20');
           const maxFiles = parseInt(maxFilesStr, 10) || 20;
@@ -115,7 +169,7 @@ export class AttachmentService {
 
         const attachment = transactionalEntityManager.create(Attachment, {
           FileName: file.originalname,
-          FileExtension: ext.toLowerCase(),
+          FileExtension: ext,
           MimeType: file.mimetype,
           FileSize: file.size,
           StoragePath: storagePath,
@@ -128,24 +182,24 @@ export class AttachmentService {
       },
     );
 
-    // 6. Audit logging to TransactionAuditLog
+    // 5. Audit logging
     if (dto.ReferenceID) {
       try {
         await this.auditLogService.logAction(
           dto.ReferenceID,
-          userId,
+          safeUserId,
           'UPLOAD_ATTACHMENT',
           [
             {
-              field: 'Đính kèm tệp',
+              field: 'Đính kèm tệp mới',
               oldValue: null,
               newValue: file.originalname,
             },
           ],
           'Attachment',
         );
-      } catch (err) {
-        console.error('Failed to log attachment upload audit:', err);
+      } catch (err: any) {
+        this.logger.error('Failed to log attachment upload audit', err.stack);
       }
     }
 
@@ -155,6 +209,8 @@ export class AttachmentService {
   async findByReference(
     referenceModel?: string,
     referenceId?: string,
+    userId?: string,
+    userRoles: string[] = [],
   ): Promise<Attachment[]> {
     if (!referenceModel && !referenceId) {
       return [];
@@ -162,6 +218,24 @@ export class AttachmentService {
     const where: any = {};
     if (referenceModel) where.ReferenceModel = referenceModel;
     if (referenceId) where.ReferenceID = referenceId;
+
+    // Enforce authorization for referenced attachments
+    if (referenceId && userId) {
+      const hasAccess = await this.checkAttachmentAccess(
+        referenceId,
+        '',
+        userId,
+        userRoles,
+      );
+      if (!hasAccess) {
+        const userUploadedCount = await this.attachmentRepo.count({
+          where: { ReferenceID: referenceId, UploadedBy: userId },
+        });
+        if (userUploadedCount === 0) {
+          return [];
+        }
+      }
+    }
 
     return this.attachmentRepo.find({
       where,
@@ -177,8 +251,27 @@ export class AttachmentService {
     return attachment;
   }
 
-  async getDownloadStream(id: string): Promise<{ attachment: Attachment; filePath: string }> {
+  async getDownloadStream(
+    id: string,
+    userId?: string,
+    userRoles: string[] = [],
+  ): Promise<{ attachment: Attachment; filePath: string }> {
     const attachment = await this.findById(id);
+
+    if (userId) {
+      const hasAccess = await this.checkAttachmentAccess(
+        attachment.ReferenceID,
+        attachment.UploadedBy,
+        userId,
+        userRoles,
+      );
+      if (!hasAccess) {
+        throw new ForbiddenException(
+          'Bạn không có quyền tải xuống tệp đính kèm này.',
+        );
+      }
+    }
+
     if (!fs.existsSync(attachment.StoragePath)) {
       throw new NotFoundException('Tệp vật lý không còn tồn tại trên máy chủ.');
     }
@@ -202,8 +295,8 @@ export class AttachmentService {
       if (fs.existsSync(attachment.StoragePath)) {
         fs.unlinkSync(attachment.StoragePath);
       }
-    } catch (err) {
-      console.error('Failed to delete physical file:', err);
+    } catch (err: any) {
+      this.logger.error('Failed to delete physical file', err.stack);
     }
 
     // Delete DB record
@@ -225,8 +318,8 @@ export class AttachmentService {
           ],
           'Attachment',
         );
-      } catch (err) {
-        console.error('Failed to log attachment deletion audit:', err);
+      } catch (err: any) {
+        this.logger.error('Failed to log attachment deletion audit', err.stack);
       }
     }
 
