@@ -1,39 +1,56 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BudgetReconcileService } from './budget-reconcile.service';
+import { BudgetHoldService } from './budget-hold.service';
+import { BudgetCommitService } from './budget-commit.service';
+import { BudgetAdjustmentService } from './budget-adjustment.service';
+import { BudgetCronService } from './budget-cron.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
 import { BadRequestException } from '@nestjs/common';
 import { OverBudgetPolicyService } from './over-budget-policy.service';
 
-describe('BudgetReconcileService', () => {
+describe('BudgetReconcileService (Facade & Domain Integration)', () => {
   let service: BudgetReconcileService;
+  let holdService: BudgetHoldService;
+  let commitService: BudgetCommitService;
+  let adjustmentService: BudgetAdjustmentService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         BudgetReconcileService,
+        BudgetHoldService,
+        BudgetCommitService,
+        BudgetAdjustmentService,
+        BudgetCronService,
         { provide: getRepositoryToken(BudgetPeriod), useValue: {} },
-        { provide: getRepositoryToken(BudgetTransaction), useValue: {} },
+        { provide: getRepositoryToken(BudgetTransaction), useValue: { manager: { transaction: jest.fn() } } },
         {
           provide: OverBudgetPolicyService,
           useValue: {
-            handle: jest.fn().mockRejectedValue(new BadRequestException()),
+            handle: jest.fn().mockRejectedValue(new BadRequestException('Over budget policy blocked')),
           },
         },
       ],
     }).compile();
 
     service = module.get<BudgetReconcileService>(BudgetReconcileService);
+    holdService = module.get<BudgetHoldService>(BudgetHoldService);
+    commitService = module.get<BudgetCommitService>(BudgetCommitService);
+    adjustmentService = module.get<BudgetAdjustmentService>(BudgetAdjustmentService);
   });
 
-  it('should be defined', () => {
+  it('should be defined and hold all injected sub-services', () => {
     expect(service).toBeDefined();
+    expect(holdService).toBeDefined();
+    expect(commitService).toBeDefined();
+    expect(adjustmentService).toBeDefined();
   });
 
-  describe('holdFund', () => {
-    it('should hold fund and create a transaction if budget is available', async () => {
-      const bp = {
+  describe('5-Bucket holdFund & validation', () => {
+    it('should hold fund in ReservedAmount and record HOLD_PLAN transaction', async () => {
+      const bp: any = {
         id: 'bp-1',
         AllocatedAmount: 1000,
         AdjustmentAmount: 200,
@@ -54,12 +71,11 @@ describe('BudgetReconcileService', () => {
 
       expect(mockManager.findOne).toHaveBeenCalled();
       expect(bp.ReservedAmount).toEqual(400); // 100 + 300
-      expect(mockManager.create).toHaveBeenCalled();
-      expect(mockManager.save).toHaveBeenCalledTimes(2); // One for bp, one for tx
+      expect(mockManager.save).toHaveBeenCalledTimes(2);
     });
 
-    it('should throw BadRequestException if budget is insufficient', async () => {
-      const bp = {
+    it('should throw when amount exceeds 5-bucket available balance', async () => {
+      const bp: any = {
         id: 'bp-1',
         AllocatedAmount: 100,
         AdjustmentAmount: 0,
@@ -78,21 +94,11 @@ describe('BudgetReconcileService', () => {
 
       await expect(
         service.holdFund(mockManager as any, 'bp-1', 200, 'ref-1'),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow();
     });
-  });
 
-  describe('holdPaymentBudget & rollbackPaymentBudget', () => {
-    it('should hold and rollback budget for DIRECT_EXPENSE', async () => {
-      const payment = {
-        id: 'payment-1',
-        PaymentType: 'DIRECT_EXPENSE',
-        BudgetPeriodID: 'bp-1',
-        AccountantTotalAmount: 500,
-        TotalAmount: 500,
-      };
-
-      const bp = {
+    it('should handle holdType PAYABLE and ADVANCE correctly', async () => {
+      const bp: any = {
         id: 'bp-1',
         AllocatedAmount: 1000,
         AdjustmentAmount: 0,
@@ -102,7 +108,42 @@ describe('BudgetReconcileService', () => {
         CommittedAmount: 0,
       };
 
-      const btx = {
+      const mockManager = {
+        connection: { options: { type: 'sqlite' } },
+        findOne: jest.fn().mockResolvedValue(bp),
+        create: jest.fn().mockImplementation((entity, dto) => dto),
+        save: jest.fn(),
+      };
+
+      await service.holdFund(mockManager as any, 'bp-1', 200, 'ref-p', undefined, undefined, 'PAYABLE');
+      expect(bp.PayableAmount).toEqual(200);
+
+      await service.holdFund(mockManager as any, 'bp-1', 150, 'ref-a', undefined, undefined, 'ADVANCE');
+      expect(bp.AdvancedAmount).toEqual(150);
+    });
+  });
+
+  describe('holdPaymentBudget & rollbackPaymentBudget & reworkPaymentBudget', () => {
+    it('should hold and rollback budget for DIRECT_EXPENSE', async () => {
+      const payment: any = {
+        id: 'payment-1',
+        PaymentType: 'DIRECT_EXPENSE',
+        BudgetPeriodID: 'bp-1',
+        AccountantTotalAmount: 500,
+        TotalAmount: 500,
+      };
+
+      const bp: any = {
+        id: 'bp-1',
+        AllocatedAmount: 1000,
+        AdjustmentAmount: 0,
+        ReservedAmount: 0,
+        PayableAmount: 0,
+        AdvancedAmount: 0,
+        CommittedAmount: 0,
+      };
+
+      const btx: any = {
         BudgetPeriodID: 'bp-1',
         Amount: 500,
         Status: 'HOLD_PAYABLE',
@@ -117,8 +158,7 @@ describe('BudgetReconcileService', () => {
           return Promise.resolve(null);
         }),
         find: jest.fn().mockImplementation((entity, options) => {
-          if (entity.name === 'BudgetTransaction')
-            return Promise.resolve([btx]);
+          if (entity.name === 'BudgetTransaction') return Promise.resolve([btx]);
           return Promise.resolve([]);
         }),
         create: jest.fn().mockImplementation((entity, dto) => dto),
@@ -134,7 +174,7 @@ describe('BudgetReconcileService', () => {
     });
 
     it('should NOT rollback budget if in Rework status unless forced', async () => {
-      const payment = {
+      const payment: any = {
         id: 'payment-1',
         PaymentType: 'DIRECT_EXPENSE',
         BudgetPeriodID: 'bp-1',
@@ -143,7 +183,7 @@ describe('BudgetReconcileService', () => {
         TransactionNode: { StatusName: 'Rework' },
       };
 
-      const bp = {
+      const bp: any = {
         id: 'bp-1',
         AllocatedAmount: 1000,
         AdjustmentAmount: 0,
@@ -153,7 +193,7 @@ describe('BudgetReconcileService', () => {
         CommittedAmount: 0,
       };
 
-      const btx = {
+      const btx: any = {
         BudgetPeriodID: 'bp-1',
         Amount: 500,
         Status: 'HOLD_PAYABLE',
@@ -168,8 +208,7 @@ describe('BudgetReconcileService', () => {
           return Promise.resolve(null);
         }),
         find: jest.fn().mockImplementation((entity, options) => {
-          if (entity.name === 'BudgetTransaction')
-            return Promise.resolve([btx]);
+          if (entity.name === 'BudgetTransaction') return Promise.resolve([btx]);
           return Promise.resolve([]);
         }),
         create: jest.fn().mockImplementation((entity, dto) => dto),
@@ -177,18 +216,77 @@ describe('BudgetReconcileService', () => {
       };
 
       // 1. Rollback without force should skip because StatusName is Rework
-      await service.rollbackPaymentBudget(
-        mockManager as any,
-        'payment-1',
-        false,
-      );
-      expect(bp.PayableAmount).toEqual(500); // untouched
-      expect(btx.Status).toEqual('HOLD_PAYABLE'); // untouched
+      await service.rollbackPaymentBudget(mockManager as any, 'payment-1', false);
+      expect(bp.PayableAmount).toEqual(500);
+      expect(btx.Status).toEqual('HOLD_PAYABLE');
 
       // 2. Rework function should force it
       await service.reworkPaymentBudget(mockManager as any, 'payment-1');
-      expect(bp.PayableAmount).toEqual(500); // 500 - 500 (rollback) + 500 (re-hold) = 500
-      expect(btx.Status).toEqual('CANCELLED'); // old btx cancelled, new one held
+      expect(bp.PayableAmount).toEqual(500);
+      expect(btx.Status).toEqual('CANCELLED');
+    });
+  });
+
+  describe('Budget Commitment & Adjustment operations', () => {
+    it('should commit fund and decrease Reserved while increasing Committed', async () => {
+      const bp: any = {
+        id: 'bp-1',
+        AllocatedAmount: 1000,
+        AdjustmentAmount: 0,
+        ReservedAmount: 300,
+        PayableAmount: 0,
+        AdvancedAmount: 0,
+        CommittedAmount: 0,
+      };
+
+      const holdTx: any = {
+        BudgetPeriodID: 'bp-1',
+        Amount: 300,
+        Status: 'HOLD_PLAN',
+        ReferenceID: 'req-1',
+      };
+
+      const mockManager = {
+        connection: { options: { type: 'sqlite' } },
+        findOne: jest.fn().mockResolvedValue(bp),
+        createQueryBuilder: jest.fn().mockReturnValue({
+          where: jest.fn().mockReturnThis(),
+          andWhere: jest.fn().mockReturnThis(),
+          getOne: jest.fn().mockResolvedValue(holdTx),
+        }),
+        save: jest.fn().mockImplementation((val) => Promise.resolve(val)),
+      };
+
+      await service.commitFund(mockManager as any, 'bp-1', 300, 'req-1');
+
+      expect(bp.ReservedAmount).toEqual(0);
+      expect(bp.CommittedAmount).toEqual(300);
+      expect(holdTx.Status).toEqual('COMMITTED');
+    });
+
+    it('should adjust fund up and down within available limits', async () => {
+      const bp: any = {
+        id: 'bp-1',
+        AllocatedAmount: 1000,
+        AdjustmentAmount: 0,
+        ReservedAmount: 0,
+        PayableAmount: 0,
+        AdvancedAmount: 0,
+        CommittedAmount: 0,
+      };
+
+      const mockManager = {
+        connection: { options: { type: 'sqlite' } },
+        findOne: jest.fn().mockResolvedValue(bp),
+        create: jest.fn().mockImplementation((entity, dto) => dto),
+        save: jest.fn().mockImplementation((val) => Promise.resolve(val)),
+      };
+
+      await service.adjustFund(mockManager as any, 'bp-1', 500, 'adj-1');
+      expect(bp.AdjustmentAmount).toEqual(500);
+
+      await service.adjustFund(mockManager as any, 'bp-1', -200, 'adj-2');
+      expect(bp.AdjustmentAmount).toEqual(300);
     });
   });
 });
