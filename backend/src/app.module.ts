@@ -381,9 +381,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
                 EmailDeliveryLog,
               ],
               subscribers: [AuditLogSubscriber],
-              synchronize:
-                process.env.DB_SYNCHRONIZE === 'true' ||
-                process.env.DB_SYNCHRONIZE === undefined,
+              synchronize: process.env.DB_SYNCHRONIZE === 'true',
             },
     ),
     AuthModule,

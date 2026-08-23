@@ -13,6 +13,15 @@ import { EmptyStringToNullPipe } from './utils/pipes/empty-string.pipe';
 process.env.TZ = 'UTC';
 
 async function bootstrap() {
+  if (
+    process.env.NODE_ENV === 'production' &&
+    process.env.DB_SYNCHRONIZE === 'true'
+  ) {
+    throw new Error(
+      'FATAL SECURITY MISCONFIGURATION: DB_SYNCHRONIZE=true is strictly forbidden in production. Use migrations.',
+    );
+  }
+
   const app = await NestFactory.create(AppModule, {
     logger: winstonLogger,
   });
