@@ -1,22 +1,17 @@
 import {
   Entity,
   Column,
-  PrimaryGeneratedColumn,
-  CreateDateColumn,
-  UpdateDateColumn,
   ManyToOne,
   JoinColumn,
   Index,
 } from 'typeorm';
+import { BaseEntity } from '../core/Base.entity';
 import { Budget } from './Budget.entity';
 import { Period } from './Period.entity';
 
 @Index(['BudgetID', 'PeriodID'])
 @Entity('BudgetPeriod')
-export class BudgetPeriod {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class BudgetPeriod extends BaseEntity {
   @Column({ type: 'int', nullable: true })
   BudgetPeriodCode: number;
 
@@ -71,10 +66,5 @@ export class BudgetPeriod {
 
   @Column({ default: true })
   Active: boolean;
-
-  @CreateDateColumn()
-  CreatedAt: Date;
-
-  @UpdateDateColumn()
-  UpdatedAt: Date;
 }
+
