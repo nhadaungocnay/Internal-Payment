@@ -417,13 +417,39 @@ export class PaymentService {
   async findAll(query: any, user: any) {
     const qb = this.paymentRepo
       .createQueryBuilder('pmt')
-      .leftJoinAndSelect('pmt.TransactionNode', 'tx')
-      .leftJoinAndSelect('tx.WorkflowStatusNode', 'wfs')
-      .leftJoinAndSelect('wfs.Status', 'status')
-      .leftJoinAndSelect('status.Category', 'category')
-      .leftJoinAndSelect('pmt.PaymentProfile', 'profile')
-      .leftJoinAndSelect('pmt.Request', 'req')
-      .leftJoinAndSelect('req.TransactionNode', 'reqtx')
+      .leftJoin('pmt.TransactionNode', 'tx')
+      .leftJoin('tx.WorkflowStatusNode', 'wfs')
+      .leftJoin('wfs.Status', 'status')
+      .leftJoin('status.Category', 'category')
+      .leftJoin('pmt.PaymentProfile', 'profile')
+      .leftJoin('pmt.Request', 'req')
+      .leftJoin('req.TransactionNode', 'reqtx')
+      .select([
+        'pmt.id',
+        'pmt.Title',
+        'pmt.PaymentType',
+        'pmt.TotalAmount',
+        'pmt.AccountantTotalAmount',
+        'pmt.CreatedAt',
+        'pmt.ExpectedPaymentDate',
+        'pmt.BudgetPeriodID',
+        'pmt.RequesterID',
+        'pmt.AccountantID',
+        'pmt.TransactionNodeID',
+      ])
+      .addSelect([
+        'tx.id',
+        'tx.TransactionSEQ',
+        'tx.StatusName',
+        'tx.CreatedAt',
+        'tx.CreatedBy',
+      ])
+      .addSelect(['wfs.id', 'wfs.PropertiesJSON'])
+      .addSelect(['status.id', 'status.StatusName', 'status.ColorCode'])
+      .addSelect(['category.id', 'category.Code', 'category.Name'])
+      .addSelect(['profile.id', 'profile.ContractNo', 'profile.SupplierName'])
+      .addSelect(['req.id', 'req.Title', 'req.TotalAmount'])
+      .addSelect(['reqtx.id', 'reqtx.TransactionSEQ', 'reqtx.StatusName'])
       .orderBy('pmt.CreatedAt', 'DESC');
 
     this.applyRealtimeRls(qb, user);
