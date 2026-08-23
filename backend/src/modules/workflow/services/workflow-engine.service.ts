@@ -83,6 +83,21 @@ export class WorkflowEngineService {
           );
         }
 
+        // C-03 Fix (TASK-243): Strict Maker-Checker — block self-approval if current actor created the transaction
+        // Note: Transaction.CreatedBy represents the creator's UserID (not RequesterID/EmployeeID)
+        const currentUserId = user?.id || currentUser?.id;
+        if (
+          txn.CreatedBy &&
+          currentUserId &&
+          txn.CreatedBy === currentUserId &&
+          (activeTransitionId.includes('APPROVE') ||
+            activeTransitionId === 'TREE_APPROVE')
+        ) {
+          throw new ForbiddenException(
+            'Không thể tự duyệt yêu cầu do chính mình tạo',
+          );
+        }
+
         // C-02 Fix: Protect all transitions if an approver is currently assigned
         if (
           (txn.CurrentApproverID && txn.CurrentApproverID !== '') ||

@@ -41,6 +41,7 @@ import { BudgetCancelAdjustExecutor } from './executors/budget-cancel-adjust.exe
 
 import { WorkflowValidatorFactory } from './validators/workflow-validator.factory';
 import { BudgetRemainingValidator } from './validators/budget-remaining.validator';
+import { NoSelfApprovalValidator } from './validators/no-self-approval.validator';
 import { AssignToFieldExecutor } from './executors/assign-to-field.executor';
 import { ApprovalTransitionExecutor } from './executors/approval-transition.executor';
 
@@ -102,6 +103,7 @@ import { FireEventExecutor } from './executors/fire-event.executor';
     BudgetTransferExecutor,
     WorkflowValidatorFactory,
     BudgetRemainingValidator,
+    NoSelfApprovalValidator,
     ApprovalTreeResolverService,
     AssignToFieldExecutor,
     ApprovalTransitionExecutor,
@@ -138,6 +140,7 @@ import { FireEventExecutor } from './executors/fire-event.executor';
     BudgetTransferExecutor,
     WorkflowValidatorFactory,
     BudgetRemainingValidator,
+    NoSelfApprovalValidator,
     ApprovalTreeResolverService,
     AssignToFieldExecutor,
     ApprovalTransitionExecutor,
