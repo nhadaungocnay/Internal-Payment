@@ -4,6 +4,7 @@ import {
   ExecutionContext,
   ForbiddenException,
   UnauthorizedException,
+  Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../../users/users.service';
@@ -71,8 +72,12 @@ export function mapRequestPathToMenuPath(path: string): string | null {
   // 8. Admin Configs
   if (cleanPath.startsWith('/system-config/test-data'))
     return '/admin/test-data';
-  if (cleanPath === '/system-config') return '/admin/system-config';
-  if (cleanPath.startsWith('/system-config/')) return null; // Allow reading specific config keys
+  if (
+    cleanPath === '/system-config/public' ||
+    cleanPath === '/system-config/TIMEZONE_OFFSET'
+  )
+    return null; // Publicly readable configs
+  if (cleanPath.startsWith('/system-config')) return '/admin/system-config';
   if (cleanPath.startsWith('/users')) return '/admin/users';
   if (cleanPath.startsWith('/roles')) return '/admin/roles';
   if (cleanPath === '/menus/my-menus') return null; // Allow fetching own menu configuration
@@ -89,6 +94,8 @@ export function mapRequestPathToMenuPath(path: string): string | null {
 
 @Injectable()
 export class GlobalPermissionsGuard implements CanActivate {
+  private readonly logger = new Logger(GlobalPermissionsGuard.name);
+
   constructor(
     private readonly jwtService: JwtService,
     private readonly usersService: UsersService,
@@ -135,9 +142,8 @@ export class GlobalPermissionsGuard implements CanActivate {
             request.user = user;
           }
         } catch (e: any) {
-          require('fs').appendFileSync(
-            '/tmp/auth_error.log',
-            new Date().toISOString() + ' ' + e.message + '\n',
+          this.logger.warn(
+            `JWT verification failed: ${e?.message || 'Invalid or expired token'}`,
           );
           // Token invalid or expired
         }

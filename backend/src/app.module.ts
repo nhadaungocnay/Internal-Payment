@@ -2,7 +2,7 @@ import * as dotenv from 'dotenv';
 dotenv.config();
 import * as path from 'path';
 
-import { Module } from '@nestjs/common';
+import { Module, NestModule, MiddlewareConsumer } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
@@ -11,6 +11,7 @@ import { AppService } from './app.service';
 import { SystemSeedService } from './system-config/system-seed.service';
 import { GlobalPermissionsGuard } from './auth/guards/global-permissions.guard';
 import { IdempotencyInterceptor } from './common/interceptors/idempotency.interceptor';
+import { RequestContextMiddleware } from './common/middleware/request-context.middleware';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 
 import { User } from './entities/core/User.entity';
@@ -134,7 +135,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
             host: process.env.DB_HOST || 'localhost',
             port: parseInt(process.env.DB_PORT || '1433', 10),
             username: process.env.DB_USERNAME || 'sa',
-            password: process.env.DB_PASSWORD || 'YourStrong!Passw0rd',
+            password: process.env.DB_PASSWORD || '',
             database: process.env.DB_DATABASE || 'InternalPayment',
             entities: [
               User,
@@ -225,7 +226,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
               host: process.env.DB_HOST || 'localhost',
               port: parseInt(process.env.DB_PORT || '5432', 10),
               username: process.env.DB_USERNAME || 'postgres',
-              password: process.env.DB_PASSWORD || 'secretpassword',
+              password: process.env.DB_PASSWORD || '',
               database: process.env.DB_DATABASE || 'internal_payment',
               entities: [
                 User,
@@ -430,4 +431,8 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
     },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(RequestContextMiddleware).forRoutes('*');
+  }
+}

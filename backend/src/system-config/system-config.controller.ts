@@ -7,28 +7,50 @@ import {
   Delete,
   Put,
   UseGuards,
+  ForbiddenException,
+  Req,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
 import { SystemConfigService } from './system-config.service';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+
+const PUBLIC_CONFIG_KEYS = ['TIMEZONE_OFFSET', 'DEFAULT_LANGUAGE'];
 
 @ApiTags('SystemConfig')
-@UseGuards(JwtAuthGuard)
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('v1/system-config')
 export class SystemConfigController {
   constructor(private readonly configService: SystemConfigService) {}
 
   @Get()
+  @Roles('ADMIN')
   findAll() {
     return this.configService.findAll();
   }
 
   @Get(':key')
-  findOne(@Param('key') key: string) {
-    return this.configService.findOne(key);
+  async findOne(@Param('key') key: string, @Req() req: any) {
+    const roles: string[] = req.user?.roles || [];
+    const isAdmin = roles.includes('ADMIN');
+
+    if (!isAdmin && !PUBLIC_CONFIG_KEYS.includes(key)) {
+      throw new ForbiddenException(
+        `Không có quyền truy cập cấu hình hệ thống: ${key}`,
+      );
+    }
+
+    const config = await this.configService.findOne(key);
+    if (config && key === 'SMTP_PASS' && !isAdmin) {
+      config.ConfigValue = '••••••••';
+    }
+    return config;
   }
 
   @Post()
+  @Roles('ADMIN')
   create(
     @Body()
     body: {
@@ -47,6 +69,7 @@ export class SystemConfigController {
   }
 
   @Delete(':key')
+  @Roles('ADMIN')
   remove(@Param('key') key: string) {
     return this.configService.remove(key);
   }

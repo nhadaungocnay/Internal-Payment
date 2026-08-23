@@ -22,6 +22,17 @@ async function bootstrap() {
     );
   }
 
+  const dbType = process.env.DB_TYPE || 'better-sqlite3';
+  if (
+    process.env.NODE_ENV === 'production' &&
+    ['postgres', 'mssql'].includes(dbType) &&
+    !process.env.DB_PASSWORD
+  ) {
+    throw new Error(
+      `FATAL SECURITY MISCONFIGURATION: DB_PASSWORD is required for production database (${dbType}).`,
+    );
+  }
+
   const app = await NestFactory.create(AppModule, {
     logger: winstonLogger,
   });
