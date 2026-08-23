@@ -1,5 +1,6 @@
 import * as dotenv from 'dotenv';
 dotenv.config();
+import * as path from 'path';
 
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -210,6 +211,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
               EmailDeliveryLog,
             ],
             subscribers: [AuditLogSubscriber],
+            migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
             logging: true,
             synchronize: process.env.DB_SYNCHRONIZE === 'true',
             options: {
@@ -300,6 +302,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
                 EmailDeliveryLog,
               ],
               subscribers: [AuditLogSubscriber],
+              migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
               logging: true,
               synchronize: process.env.DB_SYNCHRONIZE === 'true',
             }
@@ -381,6 +384,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
                 EmailDeliveryLog,
               ],
               subscribers: [AuditLogSubscriber],
+              migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
               synchronize: process.env.DB_SYNCHRONIZE === 'true',
             },
     ),
