@@ -1,6 +1,7 @@
 import { DataSource } from 'typeorm';
 import * as dotenv from 'dotenv';
 import * as path from 'path';
+import { ALL_ENTITIES } from './entities';
 
 dotenv.config();
 
@@ -15,7 +16,7 @@ export const AppDataSource = new DataSource(
         username: process.env.DB_USERNAME || 'postgres',
         password: process.env.DB_PASSWORD || '',
         database: process.env.DB_DATABASE || 'internal_payment',
-        entities: [path.join(__dirname, 'entities/**/*.entity{.ts,.js}')],
+        entities: ALL_ENTITIES,
         migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
         synchronize: false,
       }
@@ -27,7 +28,7 @@ export const AppDataSource = new DataSource(
           username: process.env.DB_USERNAME || 'sa',
           password: process.env.DB_PASSWORD || '',
           database: process.env.DB_DATABASE || 'InternalPayment',
-          entities: [path.join(__dirname, 'entities/**/*.entity{.ts,.js}')],
+          entities: ALL_ENTITIES,
           migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
           synchronize: false,
           options: {
@@ -38,7 +39,7 @@ export const AppDataSource = new DataSource(
       : {
           type: 'better-sqlite3',
           database: process.env.DB_DATABASE || 'database.sqlite',
-          entities: [path.join(__dirname, 'entities/**/*.entity{.ts,.js}')],
+          entities: ALL_ENTITIES,
           migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
           synchronize: false,
         },
