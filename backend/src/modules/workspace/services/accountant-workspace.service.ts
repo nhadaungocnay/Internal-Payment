@@ -8,6 +8,7 @@ import { Payment } from '../../../entities/payment/Payment.entity';
 import { Employee } from '../../../entities/master-data/Employee.entity';
 import { Department } from '../../../entities/master-data/Department.entity';
 import { WorkspaceSettingsService } from './workspace-settings.service';
+import { resolveTargetUrl } from '../utils/workspace-url.util';
 
 /**
  * Status sets derived from the LIVE WorkflowStatus catalog (verified 2026-08-21).
@@ -368,39 +369,7 @@ export class AccountantWorkspaceService {
       status: row.status || null,
       stageCode: row.stageCode || null,
       assigneeChangedAt: row.assigneeChangedAt || null,
-      targetUrl: this.resolveTargetUrl(row.typeCode, row.targetEntity, row.id),
+      targetUrl: resolveTargetUrl(row.typeCode, row.targetEntity, row.id),
     };
-  }
-
-  /**
-   * Canonical drill-down URL per transaction type (same semantics as
-   * requester-workspace.service — copied to keep services self-contained).
-   */
-  private resolveTargetUrl(
-    typeCode: string,
-    targetEntity: string,
-    id: string,
-  ): string {
-    const entity = (targetEntity || '').toLowerCase();
-    const code = (typeCode || '').toLowerCase();
-    if (entity.includes('advancerefund') || code.includes('advance_refund')) {
-      return `/advance-refund/${id}`;
-    }
-    if (entity.includes('advance') || code.startsWith('adv_')) {
-      return `/advance/${id}`;
-    }
-    if (entity.includes('payment')) {
-      return `/payment/${id}`;
-    }
-    if (entity.includes('request') || code.startsWith('req_')) {
-      return `/request/${id}`;
-    }
-    if (entity.includes('budgettransfer')) {
-      return `/budget/transfers/${id}`;
-    }
-    if (entity.includes('budgetchange')) {
-      return `/budget/changes/${id}`;
-    }
-    return `/transaction/${id}`;
   }
 }
