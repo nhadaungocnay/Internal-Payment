@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Handlebars from 'handlebars';
+import DOMPurify from 'dompurify';
 import {
   Tabs,
   Table,
@@ -1192,7 +1193,12 @@ export default function NotificationSchemesPage() {
                     overflow: 'auto',
                     background: '#fafafa',
                   }}
-                  dangerouslySetInnerHTML={{ __html: previewHtml }}
+                  dangerouslySetInnerHTML={{
+                    __html:
+                      typeof window !== 'undefined'
+                        ? DOMPurify.sanitize(previewHtml)
+                        : previewHtml,
+                  }}
                 />
               ) : (
                 <Text type="secondary">Nhập nội dung mẫu để xem trước kết quả biên dịch.</Text>
