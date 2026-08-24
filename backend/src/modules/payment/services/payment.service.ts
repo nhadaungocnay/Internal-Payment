@@ -506,46 +506,15 @@ export class PaymentService {
   async findAll(query: any, user: any) {
     const qb = this.paymentRepo
       .createQueryBuilder('pmt')
-      .leftJoin('pmt.TransactionNode', 'tx')
-      .leftJoin('tx.WorkflowStatusNode', 'wfs')
-      .leftJoin('wfs.Status', 'status')
-      .leftJoin('status.Category', 'category')
-      .leftJoin('pmt.PaymentProfile', 'profile')
-      .leftJoin('pmt.Request', 'req')
-      .leftJoin('req.TransactionNode', 'reqtx')
-      .select([
-        'pmt.id',
-        'pmt.Title',
-        'pmt.PaymentType',
-        'pmt.TotalAmount',
-        'pmt.AccountantTotalAmount',
-        'pmt.CreatedAt',
-        'pmt.ExpectedPaymentDate',
-        'pmt.BudgetPeriodID',
-        'pmt.RequesterID',
-        'pmt.AccountantID',
-        'pmt.TransactionNodeID',
-      ])
-      .addSelect([
-        'tx.id',
-        'tx.TransactionSEQ',
-        'tx.StatusName',
-        'tx.CreatedAt',
-        'tx.CreatedBy',
-      ])
-      .addSelect(['wfs.id', 'wfs.PropertiesJSON'])
-      .addSelect(['status.id', 'status.StatusName', 'status.ColorCode'])
-      .addSelect(['category.id', 'category.Code', 'category.Name'])
-      .addSelect([
-        'profile.id',
-        'profile.ContractID',
-        'profile.TotalAmount',
-        'profile.PaidAmount',
-        'profile.RemainingAmount',
-        'profile.Status',
-      ])
-      .addSelect(['req.id', 'req.Title', 'req.TotalAmount'])
-      .addSelect(['reqtx.id', 'reqtx.TransactionSEQ', 'reqtx.StatusName'])
+      .leftJoinAndSelect('pmt.TransactionNode', 'tx')
+      .leftJoinAndSelect('tx.WorkflowStatusNode', 'wfs')
+      .leftJoinAndSelect('wfs.Status', 'status')
+      .leftJoinAndSelect('status.Category', 'category')
+      .leftJoinAndSelect('pmt.PaymentProfile', 'profile')
+      .leftJoinAndSelect('pmt.Request', 'req')
+      .leftJoinAndSelect('req.TransactionNode', 'reqtx')
+      .leftJoinAndSelect('pmt.Requester', 'requester')
+      .leftJoinAndSelect('pmt.Accountant', 'accountant')
       .orderBy('pmt.CreatedAt', 'DESC');
 
     this.applyRealtimeRls(qb, user);
@@ -640,7 +609,7 @@ export class PaymentService {
   async submit(id: string, user: any, payload: any = {}) {
     return this.dataSource.transaction(async (manager) => {
       const pmt = await manager.findOne(PaymentEntity, {
-        where: { id },
+        where: [{ id }, { TransactionNodeID: id }],
         relations: { TransactionNode: true },
       });
       if (!pmt) throw new NotFoundException(`Payment ${id} không tồn tại`);

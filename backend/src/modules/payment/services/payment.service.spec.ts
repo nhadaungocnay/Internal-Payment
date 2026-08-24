@@ -298,9 +298,7 @@ describe('PaymentService', () => {
   describe('findAll', () => {
     it('should build query and return data and total with bounded pagination', async () => {
       const mockQb: any = {
-        leftJoin: jest.fn().mockReturnThis(),
-        select: jest.fn().mockReturnThis(),
-        addSelect: jest.fn().mockReturnThis(),
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
         orderBy: jest.fn().mockReturnThis(),
         andWhere: jest.fn().mockReturnThis(),
         skip: jest.fn().mockReturnThis(),
@@ -319,14 +317,7 @@ describe('PaymentService', () => {
       expect(result.total).toBe(1);
       expect(mockQb.skip).toHaveBeenCalledWith(0);
       expect(mockQb.take).toHaveBeenCalledWith(20);
-      expect(mockQb.addSelect).toHaveBeenCalledWith([
-        'profile.id',
-        'profile.ContractID',
-        'profile.TotalAmount',
-        'profile.PaidAmount',
-        'profile.RemainingAmount',
-        'profile.Status',
-      ]);
+      expect(mockQb.leftJoinAndSelect).toHaveBeenCalledWith('pmt.PaymentProfile', 'profile');
     });
   });
 });
