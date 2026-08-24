@@ -32,6 +32,12 @@ export class BudgetReconcileService {
       page = 1,
       limit = 100,
     } = query;
+
+    const pageNum = Math.max(parseInt(page as string, 10) || 1, 1);
+    const limitNum = Math.min(
+      Math.max(parseInt(limit as string, 10) || 100, 1),
+      100,
+    );
     const qb = this.txRepo
       .createQueryBuilder('txn')
       .leftJoinAndMapOne(
@@ -55,10 +61,10 @@ export class BudgetReconcileService {
     }
 
     qb.orderBy(`txn.${sortBy}`, sortOrder);
-    qb.skip((page - 1) * limit).take(limit);
+    qb.skip((pageNum - 1) * limitNum).take(limitNum);
 
     const [data, total] = await qb.getManyAndCount();
-    return { data, total, page: Number(page), limit: Number(limit) };
+    return { data, total, page: pageNum, limit: limitNum };
   }
 
   // Delegation methods to specialized services

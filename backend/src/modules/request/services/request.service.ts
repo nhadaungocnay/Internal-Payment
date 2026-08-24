@@ -229,8 +229,11 @@ export class RequestService {
       applyDynamicFilters(qb, query.filters, 'req');
     }
 
-    const page = query.page ? parseInt(query.page) : 1;
-    const limit = query.limit ? parseInt(query.limit) : 10;
+    const page = Math.max(query.page ? parseInt(query.page, 10) : 1, 1);
+    const limit = Math.min(
+      Math.max(query.limit ? parseInt(query.limit, 10) : 10, 1),
+      100,
+    );
     qb.skip((page - 1) * limit).take(limit);
 
     const [data, total] = await qb.getManyAndCount();
