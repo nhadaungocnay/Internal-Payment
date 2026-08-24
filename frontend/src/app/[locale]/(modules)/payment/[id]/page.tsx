@@ -71,7 +71,7 @@ export default function PaymentDetailPage() {
     setLoading(true);
     try {
       const dataRes = await api.get(`/v1/payments/${id}`);
-      const pmData = dataRes.data;
+      const pmData = dataRes.data.data || dataRes.data;
       setPayment(pmData);
       form.setFieldsValue(pmData);
 
@@ -97,7 +97,7 @@ export default function PaymentDetailPage() {
   async function fetchTransitions(txId: string) {
     try {
       const res = await api.get(`/v1/transactions/${txId}/available-transitions`);
-      setAvailableTransitions(res.data);
+      setAvailableTransitions(res.data.data || res.data || []);
     } catch (e) {
       console.error(e);
     }
@@ -106,7 +106,7 @@ export default function PaymentDetailPage() {
   async function fetchHistory(txId: string) {
     try {
       const res = await api.get(`/v1/transactions/${txId}/history`);
-      setHistory(res.data);
+      setHistory(res.data.data || res.data || []);
     } catch (e) {
       console.error(e);
     }
