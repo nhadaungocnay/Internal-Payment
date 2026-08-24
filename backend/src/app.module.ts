@@ -12,6 +12,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { SystemSeedService } from './system-config/system-seed.service';
 import { GlobalPermissionsGuard } from './auth/guards/global-permissions.guard';
+import { EmployeeRequiredGuard } from './auth/guards/employee-required.guard';
 import { IdempotencyInterceptor } from './common/interceptors/idempotency.interceptor';
 import { RequestContextMiddleware } from './common/middleware/request-context.middleware';
 import { AuditLogSubscriber } from './subscribers/audit-log.subscriber';
@@ -132,6 +133,10 @@ const dbType = process.env.DB_TYPE || 'better-sqlite3';
     {
       provide: APP_GUARD,
       useClass: GlobalPermissionsGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: EmployeeRequiredGuard,
     },
     {
       provide: APP_INTERCEPTOR,
