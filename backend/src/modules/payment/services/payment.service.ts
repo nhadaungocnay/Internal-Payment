@@ -578,7 +578,10 @@ export class PaymentService {
       ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r),
     );
     if (!canSeeAll) {
-      const employeeId = user?.employeeId || user?.id || user?.userId;
+      const employeeId = user?.employeeId;
+      if (!employeeId) {
+        return [];
+      }
       qb.andWhere('payments.AccountantID = :invoker', { invoker: employeeId });
     }
     return qb.getMany();
@@ -638,7 +641,7 @@ export class PaymentService {
           ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r),
         ) ||
         txNode?.CreatedBy === (user?.id || user?.userId) ||
-        pmt.AccountantID === (user?.employeeId || user?.id || user?.userId);
+        (!!user?.employeeId && pmt.AccountantID === user.employeeId);
       if (!canSubmit) {
         throw new ForbiddenException(
           'Bạn không có quyền trình duyệt phiếu thanh toán này',

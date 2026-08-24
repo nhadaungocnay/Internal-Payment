@@ -49,13 +49,19 @@ describe('PaymentService', () => {
     };
 
     const mockEventEmitter = { emit: jest.fn() };
-    const mockAuditLogService = {
-      compareAndLog: jest.fn().mockResolvedValue({}),
+    const mockAuditLogService = { compareAndLog: jest.fn().mockResolvedValue({}) };
+    const mockProfileRepo = {
+      createQueryBuilder: jest.fn().mockReturnValue({
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue([]),
+      }),
     };
 
     service = new PaymentService(
       null as any,
-      null as any,
+      mockProfileRepo as any,
       mockTxService,
       mockAuditLogService as any,
       null as any,
@@ -226,6 +232,66 @@ describe('PaymentService', () => {
           1000000,
         ),
       ).resolves.not.toThrow();
+    });
+  });
+
+  describe('findAllProfiles', () => {
+    it('should return empty array if non-whitelisted user has no employeeId', async () => {
+      const user = { id: 'user-no-emp', roles: ['USER'], employeeId: null };
+      const result = await service.findAllProfiles(user);
+      expect(result).toEqual([]);
+    });
+
+    it('should filter by AccountantID if non-whitelisted user has employeeId', async () => {
+      const mockQb: any = {
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue([{ id: 'prof-1' }]),
+      };
+      (service as any).profileRepo = {
+        createQueryBuilder: jest.fn().mockReturnValue(mockQb),
+      };
+
+      const user = { id: 'user-emp', roles: ['USER'], employeeId: 'emp-acc-1' };
+      const result = await service.findAllProfiles(user);
+      expect(mockQb.andWhere).toHaveBeenCalledWith(
+        'payments.AccountantID = :invoker',
+        { invoker: 'emp-acc-1' },
+      );
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  describe('submit', () => {
+    it('should allow submit if user is the assigned accountant (matching EmployeeID)', async () => {
+      (service as any).workflowEngineService = {
+        executeTransition: jest.fn().mockResolvedValue({ success: true }),
+      };
+      (mockManager.findOne as jest.Mock).mockResolvedValue({
+        id: 'pmt-1',
+        AccountantID: 'emp-acc-1',
+        TransactionNodeID: 'tx-1',
+        TransactionNode: { CreatedBy: 'other-user' },
+      });
+
+      const user = { id: 'user-2', roles: ['USER'], employeeId: 'emp-acc-1' };
+      const result = await service.submit('pmt-1', user, { transitionId: 'trans-1' });
+      expect(result.success).toBe(true);
+    });
+
+    it('should throw ForbiddenException if user is not creator, accountant, or admin', async () => {
+      (mockManager.findOne as jest.Mock).mockResolvedValue({
+        id: 'pmt-1',
+        AccountantID: 'emp-acc-1',
+        TransactionNodeID: 'tx-1',
+        TransactionNode: { CreatedBy: 'creator-user' },
+      });
+
+      const user = { id: 'random-user', roles: ['USER'], employeeId: 'other-emp' };
+      await expect(
+        service.submit('pmt-1', user, { transitionId: 'trans-1' }),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 });
