@@ -1,4 +1,7 @@
 import { SelectQueryBuilder, ObjectLiteral } from 'typeorm';
+import { Logger, BadRequestException } from '@nestjs/common';
+
+const logger = new Logger('DynamicQueryBuilder');
 
 export interface FilterCondition {
   field: string;
@@ -83,10 +86,10 @@ export function applyDynamicFilters<T extends ObjectLiteral>(
 
       // Whitelist validation to prevent arbitrary SQL/identifier injection
       if (allowedFields && !allowedFields.has(fieldPath)) {
-        console.warn(
-          `[DynamicQueryBuilder] Filter field '${fieldPath}' is not whitelisted for alias '${alias}'. Skipping.`,
+        logger.warn(
+          `Filter field '${fieldPath}' is not whitelisted for alias '${alias}'. Skipping.`,
         );
-        return;
+        throw new BadRequestException(`Invalid filter field: ${fieldPath}`);
       }
 
       // Safe parameter sanitization
@@ -128,7 +131,13 @@ export function applyDynamicFilters<T extends ObjectLiteral>(
           break;
       }
     });
-  } catch (error) {
-    console.warn('[DynamicQueryBuilder] Failed to parse filters:', error);
+  } catch (error: any) {
+    if (error instanceof BadRequestException) {
+      throw error;
+    }
+    logger.warn(`Failed to parse filters: ${error.message}`);
+    if (filtersParam) {
+      throw new BadRequestException('Invalid filters format');
+    }
   }
 }
