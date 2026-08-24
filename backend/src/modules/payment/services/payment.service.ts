@@ -317,6 +317,14 @@ export class PaymentService {
    * correct bucket. Throws on a missing Request instead of silently
    * dropping the link, so budget traceability can never be silently broken.
    */
+  private validateSplit(sum: number, totalAmount: number, label: string): void {
+    if (Math.abs(sum - totalAmount) > 0.01) {
+      throw new BadRequestException(
+        `Tổng số tiền phân bổ từ ${label} (${sum.toLocaleString()} VNĐ) không khớp với tổng tiền chi tiết thanh toán (${totalAmount.toLocaleString()} VNĐ)`,
+      );
+    }
+  }
+
   private async saveLinks(
     manager: EntityManager,
     payment: PaymentEntity,
@@ -326,9 +334,9 @@ export class PaymentService {
     const links: PaymentRequest[] = [];
 
     if (
-      payload.PaymentType === PaymentType.ONE_OFF_PURCHASE &&
       Array.isArray(payload.Requests) &&
-      payload.Requests.length > 0
+      payload.Requests.length > 0 &&
+      totalAmount > 0
     ) {
       const sumLinks = payload.Requests.reduce(
         (sum, item) =>
@@ -337,11 +345,7 @@ export class PaymentService {
           (Number(item.AmountFromAvailable) || 0),
         0,
       );
-      if (Math.abs(sumLinks - totalAmount) > 0.01) {
-        throw new BadRequestException(
-          `Tổng số tiền phân bổ từ tờ trình (${sumLinks.toLocaleString()} VNĐ) không khớp với tổng tiền chi tiết thanh toán (${totalAmount.toLocaleString()} VNĐ)`,
-        );
-      }
+      this.validateSplit(sumLinks, totalAmount, 'tờ trình');
 
       for (const item of payload.Requests) {
         const req = await manager.findOne(RequestEntity, {
@@ -382,10 +386,15 @@ export class PaymentService {
     }
 
     if (
-      (payload.PaymentType === PaymentType.DIRECT_EXPENSE && payload.AdvanceClearingTransaction) &&
       Array.isArray(payload.Advances) &&
-      payload.Advances.length > 0
+      payload.Advances.length > 0 &&
+      totalAmount > 0
     ) {
+      const sumAdv = payload.Advances.reduce(
+        (sum, item) => sum + (Number(item.Amount) || 0),
+        0,
+      );
+      this.validateSplit(sumAdv, totalAmount, 'tạm ứng');
       for (const item of payload.Advances) {
         const adv = await manager.findOne(AdvanceEntity, {
           where: { id: item.AdvanceID },
