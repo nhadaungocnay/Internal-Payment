@@ -31,7 +31,7 @@ export class AdvanceRefund extends BaseEntity {
   })
   Amount: number;
 
-  @Column({ name: 'RefundDate', type: 'timestamp', nullable: true })
+  @Column({ name: 'RefundDate', nullable: true })
   RefundDate: Date;
 
   @Column({ name: 'Method', type: 'varchar', length: 50, nullable: true })

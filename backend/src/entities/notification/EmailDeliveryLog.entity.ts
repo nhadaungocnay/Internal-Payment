@@ -35,7 +35,7 @@ export class EmailDeliveryLog {
   @Column({ type: 'text', nullable: true })
   ErrorMessage?: string;
 
-  @Column({ type: 'timestamp', nullable: true })
+  @Column({ nullable: true })
   SentAt?: Date;
 
   @CreateDateColumn()

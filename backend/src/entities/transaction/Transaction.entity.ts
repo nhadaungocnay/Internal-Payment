@@ -127,7 +127,7 @@ export class Transaction {
   @JoinColumn({ name: 'StatusID' })
   WorkflowStatusNode: WorkflowStatus;
 
-  @Column({ name: 'AssigneeChangedAt', type: 'timestamp', nullable: true })
+  @Column({ name: 'AssigneeChangedAt', nullable: true })
   AssigneeChangedAt: Date;
 
   @Column({ name: 'ApprovalTreeID', type: 'uuid', nullable: true })
