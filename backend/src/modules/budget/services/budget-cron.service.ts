@@ -72,12 +72,21 @@ export class BudgetCronService {
       const orphanedTxs = await manager
         .createQueryBuilder(BudgetTransaction, 'btx')
         .innerJoin(Transaction, 'txn', 'txn.id = btx.ReferenceID')
+        .leftJoin('txn.WorkflowStatusNode', 'wfs')
+        .leftJoin('wfs.Status', 'status')
+        .leftJoin('status.Category', 'category')
         .where('btx.Status IN (:...statuses)', {
           statuses: ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'],
         })
-        .andWhere('txn.StatusName IN (:...terminal)', {
-          terminal: ['Huỷ bỏ', 'Từ chối', 'Cancelled', 'Bị từ chối'],
-        })
+        .andWhere(
+          '(wfs.IsFinal = :isFinal AND category.CategoryCode IN (:...terminalCategories)) OR category.CategoryCode = :cancelledCode OR txn.StatusCode IN (:...terminalCodes)',
+          {
+            isFinal: true,
+            terminalCategories: ['CANCELLED', 'REJECTED'],
+            cancelledCode: 'CANCELLED',
+            terminalCodes: ['REJECTED', 'CANCELLED', 'TỪ_CHỐI', 'HUỶ_BỎ'],
+          },
+        )
         .getMany();
 
       if (orphanedTxs.length === 0) {

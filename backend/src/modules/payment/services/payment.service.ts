@@ -265,12 +265,14 @@ export class PaymentService {
       const categoryCode =
         txNode?.WorkflowStatusNode?.Status?.Category?.CategoryCode ||
         txNode?.WorkflowStatusNode?.Status?.Category?.Code;
+      const isInitial = txNode?.WorkflowStatusNode?.IsInitial === true;
       const statusCode =
         txNode?.StatusCode || txNode?.WorkflowStatusNode?.StatusCode;
       const isDraftOrRejected =
         categoryCode === 'DRAFT' ||
         categoryCode === 'REJECTED' ||
         categoryCode === 'TO_DO' ||
+        isInitial ||
         statusCode === 'DRAFT' ||
         statusCode === 'REJECTED' ||
         statusCode === 'START' ||

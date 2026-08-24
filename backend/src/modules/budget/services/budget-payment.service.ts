@@ -162,16 +162,30 @@ export class BudgetPaymentService {
     const lockOption = getPessimisticLockOption(manager);
     const payment = await manager.findOne(Payment, {
       where: { id: paymentId },
-      relations: { TransactionNode: true },
+      relations: {
+        TransactionNode: {
+          WorkflowStatusNode: { Status: { Category: true } },
+        },
+      },
     });
     if (!payment) return;
 
+    const txNode: any = payment.TransactionNode;
+    const categoryCode =
+      txNode?.WorkflowStatusNode?.Status?.Category?.CategoryCode ||
+      txNode?.WorkflowStatusNode?.Status?.Category?.Code;
+    const isInitial = txNode?.WorkflowStatusNode?.IsInitial === true;
     const isRework =
-      payment.TransactionNode?.StatusName === 'Rework' ||
-      payment.TransactionNode?.StatusName === 'Cần sửa đổi';
+      categoryCode === 'TO_DO' ||
+      categoryCode === 'IN_PROGRESS' ||
+      categoryCode === 'REJECTED' ||
+      isInitial ||
+      txNode?.StatusName === 'Rework' ||
+      txNode?.StatusName === 'Cần sửa đổi';
+
     if (isRework && !forceReleaseForRework) {
       this.logger.log(
-        `Skipping budget rollback for Payment ${paymentId} since it is in Rework state.`,
+        `Skipping budget rollback for Payment ${paymentId} since it is in Rework / Draft state (${categoryCode || 'INITIAL'}).`,
       );
       return;
     }
