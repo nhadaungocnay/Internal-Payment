@@ -213,7 +213,11 @@ export class PaymentService {
       // Find the payment
       const pmt = await manager.findOne(PaymentEntity, {
         where: { id },
-        relations: { TransactionNode: { WorkflowStatusNode: { Status: { Category: true } } } },
+        relations: {
+          TransactionNode: {
+            WorkflowStatusNode: { Status: { Category: true } },
+          },
+        },
       });
       if (!pmt) throw new NotFoundException(`Payment ${id} không tồn tại`);
 
@@ -221,9 +225,12 @@ export class PaymentService {
       const txNode: any = pmt.TransactionNode;
       const categoryCode = txNode?.WorkflowStatusNode?.Status?.Category?.Code;
       if (categoryCode !== 'DRAFT' && categoryCode !== 'REJECTED') {
-        const editable = txNode?.WorkflowStatusNode?.Status?.PropertiesJSON?.editable;
+        const editable =
+          txNode?.WorkflowStatusNode?.Status?.PropertiesJSON?.editable;
         if (editable !== true && editable !== 'true') {
-           throw new ForbiddenException('Phiếu thanh toán không ở trạng thái cho phép chỉnh sửa');
+          throw new ForbiddenException(
+            'Phiếu thanh toán không ở trạng thái cho phép chỉnh sửa',
+          );
         }
       }
 
@@ -236,18 +243,26 @@ export class PaymentService {
 
         for (const d of payload.Details) {
           const empAmt = Number(d.EmployeeAmount) || 0;
-          const accAmt = d.AccountantAmount !== undefined ? Number(d.AccountantAmount) || empAmt : empAmt;
+          const accAmt =
+            d.AccountantAmount !== undefined
+              ? Number(d.AccountantAmount) || empAmt
+              : empAmt;
           if (empAmt <= 0) {
-            throw new BadRequestException('Chi tiết thanh toán phải có số tiền lớn hơn 0');
+            throw new BadRequestException(
+              'Chi tiết thanh toán phải có số tiền lớn hơn 0',
+            );
           }
           totalAmount += empAmt;
-          await manager.save(PaymentDetail, manager.create(PaymentDetail, {
-            PaymentID: pmt.id,
-            ExpenseID: d.ExpenseID ? d.ExpenseID : undefined,
-            Description: d.Description ? d.Description : undefined,
-            EmployeeAmount: empAmt,
-            AccountantAmount: accAmt,
-          }));
+          await manager.save(
+            PaymentDetail,
+            manager.create(PaymentDetail, {
+              PaymentID: pmt.id,
+              ExpenseID: d.ExpenseID ? d.ExpenseID : undefined,
+              Description: d.Description ? d.Description : undefined,
+              EmployeeAmount: empAmt,
+              AccountantAmount: accAmt,
+            }),
+          );
         }
         pmt.TotalAmount = totalAmount;
         pmt.AccountantTotalAmount = totalAmount;
@@ -255,21 +270,31 @@ export class PaymentService {
 
       // Update PaymentRequest if Requests or Advances provided
       if (payload.Requests || payload.Advances) {
-         await manager.softDelete(PaymentRequest, { PaymentID: pmt.id });
-         const dummyPayload = {
-           PaymentType: payload.PaymentType || pmt.PaymentType,
-           Requests: payload.Requests || [],
-           Advances: payload.Advances || []
-         } as CreatePaymentDto;
-         await this.saveLinks(manager, pmt, dummyPayload, totalAmount);
+        await manager.softDelete(PaymentRequest, { PaymentID: pmt.id });
+        const dummyPayload = {
+          PaymentType: payload.PaymentType || pmt.PaymentType,
+          Requests: payload.Requests || [],
+          Advances: payload.Advances || [],
+        } as CreatePaymentDto;
+        await this.saveLinks(manager, pmt, dummyPayload, totalAmount);
       }
 
       // Update base fields
       if (payload.Title !== undefined) pmt.Title = payload.Title;
-      if (payload.AccountantID !== undefined) pmt.AccountantID = (payload.AccountantID ? sanitizeUuid(payload.AccountantID) : null) as any;
-      if (payload.RequesterID !== undefined) pmt.RequesterID = (payload.RequesterID ? sanitizeUuid(payload.RequesterID) : null) as any;
-      if (payload.BudgetPeriodID !== undefined) pmt.BudgetPeriodID = (payload.BudgetPeriodID ? sanitizeUuid(payload.BudgetPeriodID) : null) as any;
-      if (payload.PaymentType !== undefined) pmt.PaymentType = payload.PaymentType;
+      if (payload.AccountantID !== undefined)
+        pmt.AccountantID = (
+          payload.AccountantID ? sanitizeUuid(payload.AccountantID) : null
+        ) as any;
+      if (payload.RequesterID !== undefined)
+        pmt.RequesterID = (
+          payload.RequesterID ? sanitizeUuid(payload.RequesterID) : null
+        ) as any;
+      if (payload.BudgetPeriodID !== undefined)
+        pmt.BudgetPeriodID = (
+          payload.BudgetPeriodID ? sanitizeUuid(payload.BudgetPeriodID) : null
+        ) as any;
+      if (payload.PaymentType !== undefined)
+        pmt.PaymentType = payload.PaymentType;
       if (payload.ExpectedPaymentDate !== undefined)
         pmt.ExpectedPaymentDate = payload.ExpectedPaymentDate
           ? new Date(payload.ExpectedPaymentDate)
@@ -277,10 +302,14 @@ export class PaymentService {
 
       // Re-save Payment
       const savedPmt = await manager.save(PaymentEntity, pmt);
-      
+
       // Update Title in TransactionNode
       if (payload.Title !== undefined) {
-         await manager.update('Transaction', { id: txNode.id }, { Title: payload.Title });
+        await manager.update(
+          'Transaction',
+          { id: txNode.id },
+          { Title: payload.Title },
+        );
       }
 
       // Audit Log
@@ -297,10 +326,18 @@ export class PaymentService {
               TotalAmount: 'Tổng tiền',
             },
           },
-          [{ field: 'Hành động', oldValue: null, newValue: 'Cập nhật Phiếu thanh toán' }]
+          [
+            {
+              field: 'Hành động',
+              oldValue: null,
+              newValue: 'Cập nhật Phiếu thanh toán',
+            },
+          ],
         );
       } catch (e) {
-        this.logger.warn(`AuditLog compareAndLog failed: ${(e as Error).message}`);
+        this.logger.warn(
+          `AuditLog compareAndLog failed: ${(e as Error).message}`,
+        );
       }
 
       return savedPmt;
@@ -360,12 +397,16 @@ export class PaymentService {
         const fromAvailable = Number(item.AmountFromAvailable || 0);
         const reqTotal = Number(req.TotalAmount || 0);
         const reqPaid = Number(req.TotalAmountPaid || 0);
-        const reqRemaining = req.TotalAmountRemaining !== undefined && req.TotalAmountRemaining !== null
-          ? Number(req.TotalAmountRemaining)
-          : Math.max(0, reqTotal - reqPaid);
+        const reqRemaining =
+          req.TotalAmountRemaining !== undefined &&
+          req.TotalAmountRemaining !== null
+            ? Number(req.TotalAmountRemaining)
+            : Math.max(0, reqTotal - reqPaid);
 
         if (fromReserved < 0 || fromAvailable < 0) {
-          throw new BadRequestException('Số tiền thanh toán từ nguồn ngân sách không được âm');
+          throw new BadRequestException(
+            'Số tiền thanh toán từ nguồn ngân sách không được âm',
+          );
         }
 
         if (fromReserved > reqRemaining && reqRemaining > 0) {
@@ -555,7 +596,6 @@ export class PaymentService {
       }),
     );
   }
-
 
   async submit(id: string, user: any, payload: any = {}) {
     return this.dataSource.transaction(async (manager) => {

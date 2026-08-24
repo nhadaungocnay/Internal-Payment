@@ -74,7 +74,9 @@ export class NotificationSchemeController {
   }
 
   @Post('events')
-  @ApiOperation({ summary: 'Thêm mới Sự kiện thông báo (Custom Workflow Event)' })
+  @ApiOperation({
+    summary: 'Thêm mới Sự kiện thông báo (Custom Workflow Event)',
+  })
   async createEvent(@Body() dto: CreateNotificationEventDto) {
     return this.schemeService.createEvent(dto);
   }

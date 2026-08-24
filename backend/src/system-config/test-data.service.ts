@@ -1,9 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Logger, Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class TestDataService {
+  private readonly logger = new Logger(TestDataService.name);
+
   constructor(private readonly dataSource: DataSource) {}
 
   async clearTestData(): Promise<{ message: string }> {
@@ -62,7 +64,7 @@ export class TestDataService {
               `ALTER TABLE "${table}" DISABLE TRIGGER ALL;`,
             );
           } catch (e) {
-            console.log(
+            this.logger.log(
               `Skipped disabling triggers for ${table}: ${e.message}`,
             );
           }
@@ -74,7 +76,7 @@ export class TestDataService {
               `ALTER TABLE "${table}" NOCHECK CONSTRAINT ALL;`,
             );
           } catch (e) {
-            console.log(
+            this.logger.log(
               `Skipped disabling constraints for ${table}: ${e.message}`,
             );
           }
@@ -92,7 +94,7 @@ export class TestDataService {
                 `DBCC CHECKIDENT ('${table}', RESEED, 0);`,
               );
             } catch (e) {
-              console.log(
+              this.logger.log(
                 `Skipped reseed checkident for ${table}: ${e.message}`,
               );
             }
@@ -100,15 +102,19 @@ export class TestDataService {
             await queryRunner.query(`DELETE FROM "${table}"`);
           }
         } catch (err) {
-          console.warn(`Failed to clear table ${table}:`, err.message);
+          this.logger.warn(`Failed to clear table ${table}:`, err.message);
         }
       }
 
       try {
-        await queryRunner.query(`DELETE FROM "UserRole" WHERE "UserID" IN (SELECT "id" FROM "User" WHERE "Username" != 'admin')`);
-        await queryRunner.query(`DELETE FROM "User" WHERE "Username" != 'admin'`);
+        await queryRunner.query(
+          `DELETE FROM "UserRole" WHERE "UserID" IN (SELECT "id" FROM "User" WHERE "Username" != 'admin')`,
+        );
+        await queryRunner.query(
+          `DELETE FROM "User" WHERE "Username" != 'admin'`,
+        );
       } catch (err) {
-        console.warn('Failed to clear test users:', err.message);
+        this.logger.warn('Failed to clear test users:', err.message);
       }
 
       if (dbType === 'sqlite' || dbType === 'better-sqlite3') {
@@ -122,7 +128,9 @@ export class TestDataService {
               `ALTER TABLE "${table}" ENABLE TRIGGER ALL;`,
             );
           } catch (e) {
-            console.log(`Skipped enabling triggers for ${table}: ${e.message}`);
+            this.logger.log(
+              `Skipped enabling triggers for ${table}: ${e.message}`,
+            );
           }
         }
       } else if (dbType === 'mssql') {
@@ -132,7 +140,7 @@ export class TestDataService {
               `ALTER TABLE "${table}" CHECK CONSTRAINT ALL;`,
             );
           } catch (e) {
-            console.log(
+            this.logger.log(
               `Skipped enabling constraints for ${table}: ${e.message}`,
             );
           }

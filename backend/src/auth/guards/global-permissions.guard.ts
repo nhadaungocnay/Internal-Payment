@@ -10,7 +10,6 @@ import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../../users/users.service';
 import { PUBLIC_CONFIG_KEYS } from '../../system-config/constants';
 
-
 export function mapRequestPathToMenuPath(path: string): string | null {
   let cleanPath = path.split('?')[0].replace(/\/$/, '');
   if (cleanPath.startsWith('/v1')) {
@@ -65,10 +64,8 @@ export function mapRequestPathToMenuPath(path: string): string | null {
   if (cleanPath.startsWith('/requests')) return '/request';
 
   // 7. Advance Payment
-  if (cleanPath.startsWith('/advance/advance'))
-    return '/advance/advance';
-  if (cleanPath.startsWith('/advance/payment'))
-    return '/advance/payment';
+  if (cleanPath.startsWith('/advance/advance')) return '/advance/advance';
+  if (cleanPath.startsWith('/advance/payment')) return '/advance/payment';
   if (cleanPath.startsWith('/payments')) return '/advance/payment';
 
   // 8. Admin Configs

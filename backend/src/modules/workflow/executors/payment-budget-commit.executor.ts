@@ -27,7 +27,9 @@ export class PaymentBudgetCommitExecutor implements WorkflowElementExecutor {
       throw new BadRequestException('Payment not found for transaction');
     }
 
-    const totalAmount = Number(payment.AccountantTotalAmount || payment.TotalAmount || 0);
+    const totalAmount = Number(
+      payment.AccountantTotalAmount || payment.TotalAmount || 0,
+    );
 
     // Xử lý theo các Type
     if (payment.PaymentProfileID) {
@@ -72,7 +74,8 @@ export class PaymentBudgetCommitExecutor implements WorkflowElementExecutor {
         }
       } else {
         // Type 3: Direct Expense
-        const periodId = payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
+        const periodId =
+          payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
         if (periodId) {
           await this.budgetReconcileService.commitFund(
             manager,

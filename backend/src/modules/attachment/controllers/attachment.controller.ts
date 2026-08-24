@@ -14,7 +14,12 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiTags, ApiOperation, ApiConsumes, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiConsumes,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import type { Response } from 'express';
 import { AttachmentService } from '../services/attachment.service';
 import { UploadAttachmentDto } from '../dto/upload-attachment.dto';
@@ -39,11 +44,13 @@ export class AttachmentController {
     if (!file) {
       throw new BadRequestException('Vui lòng chọn tập tin để tải lên.');
     }
-    const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const UUID_REGEX =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const rawUserId = req.user?.userId || req.user?.id;
-    const userId = rawUserId && UUID_REGEX.test(rawUserId)
-      ? rawUserId
-      : '00000000-0000-0000-0000-000000000000';
+    const userId =
+      rawUserId && UUID_REGEX.test(rawUserId)
+        ? rawUserId
+        : '00000000-0000-0000-0000-000000000000';
     return this.attachmentService.uploadFile(file, dto, userId);
   }
 

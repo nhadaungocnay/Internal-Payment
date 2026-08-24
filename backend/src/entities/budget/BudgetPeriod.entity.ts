@@ -1,10 +1,4 @@
-import {
-  Entity,
-  Column,
-  ManyToOne,
-  JoinColumn,
-  Index,
-} from 'typeorm';
+import { Entity, Column, ManyToOne, JoinColumn, Index } from 'typeorm';
 import { BaseEntity } from '../core/Base.entity';
 import { Budget } from './Budget.entity';
 import { Period } from './Period.entity';
@@ -67,4 +61,3 @@ export class BudgetPeriod extends BaseEntity {
   @Column({ default: true })
   Active: boolean;
 }
-

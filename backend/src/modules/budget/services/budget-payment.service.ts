@@ -1,4 +1,10 @@
-import { Injectable, Logger, BadRequestException, Inject, forwardRef } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  BadRequestException,
+  Inject,
+  forwardRef,
+} from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
@@ -28,40 +34,78 @@ export class BudgetPaymentService {
     });
     if (!payment) throw new BadRequestException('Payment not found');
 
-    const totalAmount = Number(payment.AccountantTotalAmount || payment.TotalAmount || 0);
+    const totalAmount = Number(
+      payment.AccountantTotalAmount || payment.TotalAmount || 0,
+    );
 
     // 1. Direct Expense
-    if (payment.PaymentType === PaymentType.DIRECT_EXPENSE && !payment.AdvanceClearingTransaction) {
+    if (
+      payment.PaymentType === PaymentType.DIRECT_EXPENSE &&
+      !payment.AdvanceClearingTransaction
+    ) {
       const periodId = payment.BudgetPeriodID;
-      if (!periodId) throw new BadRequestException('BudgetPeriodID is required for Direct Expense');
-      return this.budgetHoldService.holdFund(manager, periodId, totalAmount, paymentId, undefined, undefined, 'PAYABLE');
+      if (!periodId)
+        throw new BadRequestException(
+          'BudgetPeriodID is required for Direct Expense',
+        );
+      return this.budgetHoldService.holdFund(
+        manager,
+        periodId,
+        totalAmount,
+        paymentId,
+        undefined,
+        undefined,
+        'PAYABLE',
+      );
     }
 
     // 2. Contract Installment (Single Request)
     if (payment.PaymentType === PaymentType.CONTRACT_FROM_REQUEST) {
-      const periodId = payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
-      if (!periodId) throw new BadRequestException('BudgetPeriod not found for payment');
+      const periodId =
+        payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
+      if (!periodId)
+        throw new BadRequestException('BudgetPeriod not found for payment');
 
-      const bp = await manager.findOne(BudgetPeriod, { where: { id: periodId }, ...lockOption });
+      const bp = await manager.findOne(BudgetPeriod, {
+        where: { id: periodId },
+        ...lockOption,
+      });
       if (!bp) throw new BadRequestException('BudgetPeriod not found');
 
-      const reservedToConsume = Math.min(Number(bp.ReservedAmount), totalAmount);
-      bp.ReservedAmount = Math.max(Number(bp.ReservedAmount) - reservedToConsume, 0);
+      const reservedToConsume = Math.min(
+        Number(bp.ReservedAmount),
+        totalAmount,
+      );
+      bp.ReservedAmount = Math.max(
+        Number(bp.ReservedAmount) - reservedToConsume,
+        0,
+      );
       await manager.save(bp);
 
       payment.TotalReservedConsumed = reservedToConsume;
       payment.TotalAvailableConsumed = totalAmount - reservedToConsume;
       await manager.save(payment);
 
-      return this.budgetHoldService.holdFund(manager, periodId, totalAmount, paymentId, undefined, undefined, 'PAYABLE');
+      return this.budgetHoldService.holdFund(
+        manager,
+        periodId,
+        totalAmount,
+        paymentId,
+        undefined,
+        undefined,
+        'PAYABLE',
+      );
     }
 
     // 3. Multi-request / Multi-advance
     if (
       payment.PaymentType === PaymentType.ONE_OFF_PURCHASE ||
-      (payment.PaymentType === PaymentType.DIRECT_EXPENSE && payment.AdvanceClearingTransaction)
+      (payment.PaymentType === PaymentType.DIRECT_EXPENSE &&
+        payment.AdvanceClearingTransaction)
     ) {
-      const links = await manager.find(PaymentRequest, { where: { PaymentID: paymentId } });
+      const links = await manager.find(PaymentRequest, {
+        where: { PaymentID: paymentId },
+      });
       let totalReservedConsumed = 0;
       let totalAvailableConsumed = 0;
       let holdResult;
@@ -69,23 +113,37 @@ export class BudgetPaymentService {
       for (const link of links) {
         let periodId = payment.BudgetPeriodID;
         if (link.RequestID) {
-          const req = await manager.findOne(Request, { where: { id: link.RequestID } });
+          const req = await manager.findOne(Request, {
+            where: { id: link.RequestID },
+          });
           if (req?.BudgetPeriodID) periodId = req.BudgetPeriodID;
         }
         if (!periodId) continue;
 
-        const bp = await manager.findOne(BudgetPeriod, { where: { id: periodId }, ...lockOption });
+        const bp = await manager.findOne(BudgetPeriod, {
+          where: { id: periodId },
+          ...lockOption,
+        });
         if (!bp) continue;
 
         const amtReserved = Number(link.AmountFromReserved || 0);
-        bp.ReservedAmount = Math.max(Number(bp.ReservedAmount) - amtReserved, 0);
+        bp.ReservedAmount = Math.max(
+          Number(bp.ReservedAmount) - amtReserved,
+          0,
+        );
         await manager.save(bp);
 
         totalReservedConsumed += amtReserved;
         totalAvailableConsumed += Number(link.AmountFromAvailable || 0);
 
         holdResult = await this.budgetHoldService.holdFund(
-          manager, periodId, amtReserved + Number(link.AmountFromAvailable || 0), paymentId, undefined, undefined, 'PAYABLE'
+          manager,
+          periodId,
+          amtReserved + Number(link.AmountFromAvailable || 0),
+          paymentId,
+          undefined,
+          undefined,
+          'PAYABLE',
         );
       }
 
@@ -108,9 +166,13 @@ export class BudgetPaymentService {
     });
     if (!payment) return;
 
-    const isRework = payment.TransactionNode?.StatusName === 'Rework' || payment.TransactionNode?.StatusName === 'Cần sửa đổi';
+    const isRework =
+      payment.TransactionNode?.StatusName === 'Rework' ||
+      payment.TransactionNode?.StatusName === 'Cần sửa đổi';
     if (isRework && !forceReleaseForRework) {
-      this.logger.log(`Skipping budget rollback for Payment ${paymentId} since it is in Rework state.`);
+      this.logger.log(
+        `Skipping budget rollback for Payment ${paymentId} since it is in Rework state.`,
+      );
       return;
     }
 
@@ -119,9 +181,15 @@ export class BudgetPaymentService {
       where: { ReferenceID: paymentId, Status: 'HOLD_PAYABLE' },
     });
     for (const btx of budgetTxs) {
-      const bp = await manager.findOne(BudgetPeriod, { where: { id: btx.BudgetPeriodID }, ...lockOption });
+      const bp = await manager.findOne(BudgetPeriod, {
+        where: { id: btx.BudgetPeriodID },
+        ...lockOption,
+      });
       if (bp) {
-        bp.PayableAmount = Math.max(Number(bp.PayableAmount) - Number(btx.Amount), 0);
+        bp.PayableAmount = Math.max(
+          Number(bp.PayableAmount) - Number(btx.Amount),
+          0,
+        );
         await manager.save(bp);
       }
       btx.Status = 'CANCELLED';
@@ -130,34 +198,52 @@ export class BudgetPaymentService {
 
     // Restore ReservedAmount
     if (payment.PaymentType === PaymentType.CONTRACT_FROM_REQUEST) {
-      const periodId = payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
+      const periodId =
+        payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
       if (periodId) {
-        const bp = await manager.findOne(BudgetPeriod, { where: { id: periodId }, ...lockOption });
+        const bp = await manager.findOne(BudgetPeriod, {
+          where: { id: periodId },
+          ...lockOption,
+        });
         if (bp) {
-          bp.ReservedAmount = Number(bp.ReservedAmount) + Number(payment.TotalReservedConsumed || payment.TotalAmount || 0);
+          bp.ReservedAmount =
+            Number(bp.ReservedAmount) +
+            Number(payment.TotalReservedConsumed || payment.TotalAmount || 0);
           await manager.save(bp);
         }
       }
     } else {
-      const links = await manager.find(PaymentRequest, { where: { PaymentID: paymentId } });
+      const links = await manager.find(PaymentRequest, {
+        where: { PaymentID: paymentId },
+      });
       for (const link of links) {
         let periodId = payment.BudgetPeriodID;
         let reqTxNodeId = null;
         if (link.RequestID) {
-          const req = await manager.findOne(Request, { where: { id: link.RequestID } });
+          const req = await manager.findOne(Request, {
+            where: { id: link.RequestID },
+          });
           if (req?.BudgetPeriodID) {
             periodId = req.BudgetPeriodID;
             reqTxNodeId = req.TransactionNodeID;
           }
         }
         if (periodId) {
-          const bp = await manager.findOne(BudgetPeriod, { where: { id: periodId }, ...lockOption });
+          const bp = await manager.findOne(BudgetPeriod, {
+            where: { id: periodId },
+            ...lockOption,
+          });
           if (bp) {
-            bp.ReservedAmount = Number(bp.ReservedAmount) + Number(link.AmountFromReserved);
+            bp.ReservedAmount =
+              Number(bp.ReservedAmount) + Number(link.AmountFromReserved);
             await manager.save(bp);
             if (reqTxNodeId) {
               const restoreTx = manager.create(BudgetTransaction, {
-                BudgetPeriodID: periodId as any, Amount: Number(link.AmountFromReserved), Calculation: '+', Status: 'HOLD_PLAN', ReferenceID: reqTxNodeId as any,
+                BudgetPeriodID: periodId as any,
+                Amount: Number(link.AmountFromReserved),
+                Calculation: '+',
+                Status: 'HOLD_PLAN',
+                ReferenceID: reqTxNodeId as any,
               });
               await manager.save(restoreTx);
             }
@@ -167,7 +253,10 @@ export class BudgetPaymentService {
     }
   }
 
-  async reworkPaymentBudget(manager: EntityManager, paymentId: string): Promise<{ action: string; approverId?: string } | void> {
+  async reworkPaymentBudget(
+    manager: EntityManager,
+    paymentId: string,
+  ): Promise<{ action: string; approverId?: string } | void> {
     await this.rollbackPaymentBudget(manager, paymentId, true);
     return this.holdPaymentBudget(manager, paymentId);
   }

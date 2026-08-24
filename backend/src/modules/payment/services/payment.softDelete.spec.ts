@@ -1,6 +1,9 @@
 import { DataSource } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
-import { Payment as PaymentEntity, PaymentType } from '../../../entities/payment/Payment.entity';
+import {
+  Payment as PaymentEntity,
+  PaymentType,
+} from '../../../entities/payment/Payment.entity';
 import { PaymentDetail } from '../../../entities/payment/PaymentDetail.entity';
 import { PaymentRequest } from '../../../entities/payment/PaymentRequest.entity';
 import { PaymentProfile } from '../../../entities/payment/PaymentProfile.entity';
@@ -10,10 +13,10 @@ import { PaymentService } from './payment.service';
 describe('Payment SoftDelete Proof', () => {
   let dataSource: DataSource;
   let paymentService: PaymentService;
-  
+
   beforeAll(async () => {
     dataSource = await createTestDataSource();
-    
+
     paymentService = new PaymentService(
       dataSource.getRepository(PaymentEntity),
       dataSource.getRepository(PaymentProfile),
@@ -75,15 +78,24 @@ describe('Payment SoftDelete Proof', () => {
     expect(await reqRepo.find()).toHaveLength(0);
 
     // 4. Assert DeletedAt set (withDeleted: true)
-    const delPay = await payRepo.findOne({ where: { id: payId }, withDeleted: true });
+    const delPay = await payRepo.findOne({
+      where: { id: payId },
+      withDeleted: true,
+    });
     expect(delPay).toBeDefined();
     expect(delPay?.DeletedAt).not.toBeNull();
 
-    const delDetails = await detailRepo.find({ where: { PaymentID: payId as any }, withDeleted: true });
+    const delDetails = await detailRepo.find({
+      where: { PaymentID: payId as any },
+      withDeleted: true,
+    });
     expect(delDetails).toHaveLength(1);
     expect(delDetails[0].DeletedAt).not.toBeNull();
 
-    const delReqs = await reqRepo.find({ where: { PaymentID: payId as any }, withDeleted: true });
+    const delReqs = await reqRepo.find({
+      where: { PaymentID: payId as any },
+      withDeleted: true,
+    });
     expect(delReqs).toHaveLength(1);
     expect(delReqs[0].DeletedAt).not.toBeNull();
   });

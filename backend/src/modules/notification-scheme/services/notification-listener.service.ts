@@ -65,7 +65,9 @@ export class NotificationListenerService {
           relations: { TransactionType: true, Watchers: true },
         });
       } else if (txn && !txn.TransactionType && txn.TransactionTypeID) {
-        const txType = await this.txnTypeRepo.findOne({ where: { id: txn.TransactionTypeID } });
+        const txType = await this.txnTypeRepo.findOne({
+          where: { id: txn.TransactionTypeID },
+        });
         if (txType) {
           txn.TransactionType = txType;
           txn.TransactionTypeCode = txType.TransactionTypeCode;
@@ -78,12 +80,17 @@ export class NotificationListenerService {
         return;
       }
 
-      this.logger.log(`Processing notification rules for event ${eventCode} on Transaction ${txn.TransactionSEQ || txn.id}`);
+      this.logger.log(
+        `Processing notification rules for event ${eventCode} on Transaction ${txn.TransactionSEQ || txn.id}`,
+      );
 
       // 1. Resolve Scheme
-      let schemeId: string | undefined | null = txn.TransactionType?.NotificationSchemeID;
+      let schemeId: string | undefined | null =
+        txn.TransactionType?.NotificationSchemeID;
       if (!schemeId && txn.TransactionTypeID) {
-        const txType = await this.txnTypeRepo.findOne({ where: { id: txn.TransactionTypeID } });
+        const txType = await this.txnTypeRepo.findOne({
+          where: { id: txn.TransactionTypeID },
+        });
         schemeId = txType?.NotificationSchemeID;
       }
 
@@ -104,7 +111,9 @@ export class NotificationListenerService {
       }
 
       if (!schemeId) {
-        this.logger.warn(`No NotificationScheme found for Transaction ${txn.id}`);
+        this.logger.warn(
+          `No NotificationScheme found for Transaction ${txn.id}`,
+        );
         return;
       }
 
@@ -114,7 +123,9 @@ export class NotificationListenerService {
       });
 
       if (!rules || rules.length === 0) {
-        this.logger.log(`No notification rules matched for event ${eventCode} in Scheme ${schemeId}`);
+        this.logger.log(
+          `No notification rules matched for event ${eventCode} in Scheme ${schemeId}`,
+        );
         return;
       }
 
@@ -123,15 +134,26 @@ export class NotificationListenerService {
         await this.processRule(rule, txn, payload.context);
       }
     } catch (error) {
-      this.logger.error(`Error processing notification event ${payload.eventCode}:`, error.stack);
+      this.logger.error(
+        `Error processing notification event ${payload.eventCode}:`,
+        error.stack,
+      );
     }
   }
 
-  private async processRule(rule: NotificationRule, txn: Transaction, extraContext?: any) {
+  private async processRule(
+    rule: NotificationRule,
+    txn: Transaction,
+    extraContext?: any,
+  ) {
     // 1. Get Template
-    const template = await this.templateRepo.findOne({ where: { TemplateCode: rule.TemplateCode } });
+    const template = await this.templateRepo.findOne({
+      where: { TemplateCode: rule.TemplateCode },
+    });
     if (!template) {
-      this.logger.warn(`Template ${rule.TemplateCode} not found for Rule ${rule.id}`);
+      this.logger.warn(
+        `Template ${rule.TemplateCode} not found for Rule ${rule.id}`,
+      );
       return;
     }
 
@@ -170,7 +192,10 @@ export class NotificationListenerService {
 
     // 4. Dispatch based on channel
     if (rule.Channel === 'IN_APP') {
-      const plainBody = this.toPlainText(compiledBody).slice(0, IN_APP_MAX_LENGTH);
+      const plainBody = this.toPlainText(compiledBody).slice(
+        0,
+        IN_APP_MAX_LENGTH,
+      );
       const notifications = userIds.map((userId) =>
         this.notifRepo.create({
           UserID: userId,
@@ -181,13 +206,21 @@ export class NotificationListenerService {
         }),
       );
       await this.notifRepo.save(notifications);
-      this.logger.log(`Dispatched ${notifications.length} IN_APP notifications for ${rule.EventCode}`);
+      this.logger.log(
+        `Dispatched ${notifications.length} IN_APP notifications for ${rule.EventCode}`,
+      );
     } else if (rule.Channel === 'EMAIL') {
       const users = await this.userRepo.find({ where: { id: In(userIds) } });
       for (const user of users) {
-        const to = user.Email || (rule.RecipientType === 'REQUESTER' ? resolved.RequesterEmail : undefined);
+        const to =
+          user.Email ||
+          (rule.RecipientType === 'REQUESTER'
+            ? resolved.RequesterEmail
+            : undefined);
         if (!to) {
-          this.logger.warn(`No email address for user ${user.id} — skipping EMAIL dispatch (${rule.EventCode})`);
+          this.logger.warn(
+            `No email address for user ${user.id} — skipping EMAIL dispatch (${rule.EventCode})`,
+          );
           continue;
         }
         // sendMail never throws; it writes the EmailDeliveryLog row (PENDING → SENT/FAILED).
@@ -216,7 +249,9 @@ export class NotificationListenerService {
     part: 'title' | 'body',
   ): string | null {
     try {
-      const compiler = Handlebars.compile(source, { noEscape: rule.Channel === 'EMAIL' });
+      const compiler = Handlebars.compile(source, {
+        noEscape: rule.Channel === 'EMAIL',
+      });
       return compiler(data);
     } catch (error: any) {
       this.logger.error(
@@ -237,7 +272,10 @@ export class NotificationListenerService {
       .trim();
   }
 
-  private async resolveRecipients(rule: NotificationRule, txn: Transaction): Promise<string[]> {
+  private async resolveRecipients(
+    rule: NotificationRule,
+    txn: Transaction,
+  ): Promise<string[]> {
     const userIds = new Set<string>();
 
     switch (rule.RecipientType) {
@@ -258,17 +296,16 @@ export class NotificationListenerService {
         const assigneeId = txn.CurrentAssigneeID || txn.CurrentApproverID;
         if (assigneeId) {
           const user = await this.userRepo.findOne({
-            where: [
-              { id: assigneeId },
-              { EmployeeID: assigneeId },
-            ],
+            where: [{ id: assigneeId }, { EmployeeID: assigneeId }],
           });
           if (user) userIds.add(user.id);
         }
         break;
       }
       case 'WATCHERS': {
-        const watchers = await this.watcherRepo.find({ where: { TransactionID: txn.id } });
+        const watchers = await this.watcherRepo.find({
+          where: { TransactionID: txn.id },
+        });
         for (const w of watchers) {
           if (w.UserID) userIds.add(w.UserID);
         }
@@ -276,9 +313,13 @@ export class NotificationListenerService {
       }
       case 'SPECIFIC_ROLE': {
         if (rule.RecipientValue) {
-          const role = await this.roleRepo.findOne({ where: { RoleCode: rule.RecipientValue } });
+          const role = await this.roleRepo.findOne({
+            where: { RoleCode: rule.RecipientValue },
+          });
           if (role) {
-            const userRoles = await this.userRoleRepo.find({ where: { RoleID: role.id } });
+            const userRoles = await this.userRoleRepo.find({
+              where: { RoleID: role.id },
+            });
             for (const ur of userRoles) {
               if (ur.UserID) userIds.add(ur.UserID);
             }

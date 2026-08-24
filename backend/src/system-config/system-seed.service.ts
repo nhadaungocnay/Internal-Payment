@@ -1466,7 +1466,8 @@ export class SystemSeedService implements OnApplicationBootstrap {
           Channel: 'IN_APP' as const,
           IsPreset: true,
           TitleTemplate: 'Giao dịch {{TransactionSEQ}} có cập nhật',
-          BodyTemplate: 'Giao dịch {{TransactionSEQ}} ({{Title}}) vừa có cập nhật mới.',
+          BodyTemplate:
+            'Giao dịch {{TransactionSEQ}} ({{Title}}) vừa có cập nhật mới.',
         },
         {
           TemplateCode: 'TPL_DEFAULT_EMAIL',
@@ -1474,7 +1475,8 @@ export class SystemSeedService implements OnApplicationBootstrap {
           Channel: 'EMAIL' as const,
           IsPreset: true,
           TitleTemplate: '[Thông báo] Giao dịch {{TransactionSEQ}} có cập nhật',
-          BodyTemplate: '<p>Xin chào <b>{{RecipientName}}</b>,</p><p>Giao dịch <b>{{TransactionSEQ}}</b> ({{Title}}) của bạn có cập nhật.</p>',
+          BodyTemplate:
+            '<p>Xin chào <b>{{RecipientName}}</b>,</p><p>Giao dịch <b>{{TransactionSEQ}}</b> ({{Title}}) của bạn có cập nhật.</p>',
         },
         {
           TemplateCode: 'TPL_COMMENT_INAPP',
@@ -1482,7 +1484,8 @@ export class SystemSeedService implements OnApplicationBootstrap {
           Channel: 'IN_APP' as const,
           IsPreset: true,
           TitleTemplate: 'Bình luận mới trên {{TransactionSEQ}}',
-          BodyTemplate: '{{AuthorName}} đã bình luận trên giao dịch {{TransactionSEQ}}.',
+          BodyTemplate:
+            '{{AuthorName}} đã bình luận trên giao dịch {{TransactionSEQ}}.',
         },
       ];
 
@@ -1505,7 +1508,8 @@ export class SystemSeedService implements OnApplicationBootstrap {
         defaultScheme = manager.create(NotificationScheme, {
           id: defaultSchemeId,
           SchemeName: 'Bộ quy tắc thông báo chuẩn',
-          Description: 'Quy tắc thông báo mặc định cho toàn bộ phân hệ giao dịch.',
+          Description:
+            'Quy tắc thông báo mặc định cho toàn bộ phân hệ giao dịch.',
           IsDefault: true,
         });
         await manager.save(NotificationScheme, defaultScheme);

@@ -21,7 +21,10 @@ export class NotificationController {
   ) {}
 
   @Get('my-notifications')
-  async getMyNotifications(@Request() req: any, @Query('limit') limit?: string) {
+  async getMyNotifications(
+    @Request() req: any,
+    @Query('limit') limit?: string,
+  ) {
     const userId = req.user?.id || req.user?.userId;
     const take = parseInt(limit || '20', 10);
 

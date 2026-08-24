@@ -19,7 +19,8 @@ import { EntityManager } from 'typeorm';
 import { InjectEntityManager } from '@nestjs/typeorm';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 @ApiTags('Comments')
 @ApiBearerAuth()
@@ -43,7 +44,11 @@ export class CommentController {
     const userRoles: string[] = req.user?.roles || [];
 
     // Check if user is a watcher of the transaction (or ADMIN, or if no watchers configured yet)
-    if (!userRoles.includes('ADMIN') && dto.ReferenceID && UUID_REGEX.test(dto.ReferenceID)) {
+    if (
+      !userRoles.includes('ADMIN') &&
+      dto.ReferenceID &&
+      UUID_REGEX.test(dto.ReferenceID)
+    ) {
       const watcherCount = await this.manager.count(TransactionWatcher, {
         where: { TransactionID: dto.ReferenceID },
       });
@@ -88,9 +93,7 @@ export class CommentController {
 
     // Only author or ADMIN can delete
     if (comment.AuthorID !== userId && !userRoles.includes('ADMIN')) {
-      throw new ForbiddenException(
-        'Bạn không có quyền xóa bình luận này.',
-      );
+      throw new ForbiddenException('Bạn không có quyền xóa bình luận này.');
     }
 
     return this.commentService.softDelete(id);

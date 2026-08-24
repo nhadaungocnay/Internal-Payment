@@ -80,7 +80,10 @@ export class TransactionType {
   @Column({ name: 'NotificationSchemeID', type: 'uuid', nullable: true })
   NotificationSchemeID: string;
 
-  @ManyToOne('NotificationScheme', { createForeignKeyConstraints: false, nullable: true })
+  @ManyToOne('NotificationScheme', {
+    createForeignKeyConstraints: false,
+    nullable: true,
+  })
   @JoinColumn({ name: 'NotificationSchemeID' })
   NotificationScheme: any;
 }

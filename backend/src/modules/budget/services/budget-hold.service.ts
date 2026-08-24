@@ -1,4 +1,10 @@
-import { Injectable, Logger, BadRequestException, Inject, forwardRef } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  BadRequestException,
+  Inject,
+  forwardRef,
+} from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
@@ -89,7 +95,12 @@ export class BudgetHoldService {
     amount: number,
     referenceId: string,
   ): Promise<void> {
-    return this.advanceService.payAdvanceFund(manager, periodId, amount, referenceId);
+    return this.advanceService.payAdvanceFund(
+      manager,
+      periodId,
+      amount,
+      referenceId,
+    );
   }
 
   async holdPaymentBudget(
@@ -104,7 +115,11 @@ export class BudgetHoldService {
     paymentId: string,
     forceReleaseForRework = false,
   ): Promise<void> {
-    return this.paymentService.rollbackPaymentBudget(manager, paymentId, forceReleaseForRework);
+    return this.paymentService.rollbackPaymentBudget(
+      manager,
+      paymentId,
+      forceReleaseForRework,
+    );
   }
 
   async reworkPaymentBudget(

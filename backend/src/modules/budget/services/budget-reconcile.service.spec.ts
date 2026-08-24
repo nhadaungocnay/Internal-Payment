@@ -29,11 +29,18 @@ describe('BudgetReconcileService (Facade & Domain Integration)', () => {
         BudgetAdjustmentService,
         BudgetCronService,
         { provide: getRepositoryToken(BudgetPeriod), useValue: {} },
-        { provide: getRepositoryToken(BudgetTransaction), useValue: { manager: { transaction: jest.fn() } } },
+        {
+          provide: getRepositoryToken(BudgetTransaction),
+          useValue: { manager: { transaction: jest.fn() } },
+        },
         {
           provide: OverBudgetPolicyService,
           useValue: {
-            handle: jest.fn().mockRejectedValue(new BadRequestException('Over budget policy blocked')),
+            handle: jest
+              .fn()
+              .mockRejectedValue(
+                new BadRequestException('Over budget policy blocked'),
+              ),
           },
         },
       ],
@@ -42,7 +49,9 @@ describe('BudgetReconcileService (Facade & Domain Integration)', () => {
     service = module.get<BudgetReconcileService>(BudgetReconcileService);
     holdService = module.get<BudgetHoldService>(BudgetHoldService);
     commitService = module.get<BudgetCommitService>(BudgetCommitService);
-    adjustmentService = module.get<BudgetAdjustmentService>(BudgetAdjustmentService);
+    adjustmentService = module.get<BudgetAdjustmentService>(
+      BudgetAdjustmentService,
+    );
   });
 
   it('should be defined and hold all injected sub-services', () => {
@@ -119,10 +128,26 @@ describe('BudgetReconcileService (Facade & Domain Integration)', () => {
         save: jest.fn(),
       };
 
-      await service.holdFund(mockManager as any, 'bp-1', 200, 'ref-p', undefined, undefined, 'PAYABLE');
+      await service.holdFund(
+        mockManager as any,
+        'bp-1',
+        200,
+        'ref-p',
+        undefined,
+        undefined,
+        'PAYABLE',
+      );
       expect(bp.PayableAmount).toEqual(200);
 
-      await service.holdFund(mockManager as any, 'bp-1', 150, 'ref-a', undefined, undefined, 'ADVANCE');
+      await service.holdFund(
+        mockManager as any,
+        'bp-1',
+        150,
+        'ref-a',
+        undefined,
+        undefined,
+        'ADVANCE',
+      );
       expect(bp.AdvancedAmount).toEqual(150);
     });
   });
@@ -162,7 +187,8 @@ describe('BudgetReconcileService (Facade & Domain Integration)', () => {
           return Promise.resolve(null);
         }),
         find: jest.fn().mockImplementation((entity, options) => {
-          if (entity.name === 'BudgetTransaction') return Promise.resolve([btx]);
+          if (entity.name === 'BudgetTransaction')
+            return Promise.resolve([btx]);
           return Promise.resolve([]);
         }),
         create: jest.fn().mockImplementation((entity, dto) => dto),
@@ -212,7 +238,8 @@ describe('BudgetReconcileService (Facade & Domain Integration)', () => {
           return Promise.resolve(null);
         }),
         find: jest.fn().mockImplementation((entity, options) => {
-          if (entity.name === 'BudgetTransaction') return Promise.resolve([btx]);
+          if (entity.name === 'BudgetTransaction')
+            return Promise.resolve([btx]);
           return Promise.resolve([]);
         }),
         create: jest.fn().mockImplementation((entity, dto) => dto),
@@ -220,7 +247,11 @@ describe('BudgetReconcileService (Facade & Domain Integration)', () => {
       };
 
       // 1. Rollback without force should skip because StatusName is Rework
-      await service.rollbackPaymentBudget(mockManager as any, 'payment-1', false);
+      await service.rollbackPaymentBudget(
+        mockManager as any,
+        'payment-1',
+        false,
+      );
       expect(bp.PayableAmount).toEqual(500);
       expect(btx.Status).toEqual('HOLD_PAYABLE');
 

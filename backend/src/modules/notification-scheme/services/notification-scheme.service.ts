@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NotificationEvent } from '../../../entities/notification/NotificationEvent.entity';
@@ -35,7 +39,9 @@ export class NotificationSchemeService {
     });
   }
 
-  async createEvent(dto: CreateNotificationEventDto): Promise<NotificationEvent> {
+  async createEvent(
+    dto: CreateNotificationEventDto,
+  ): Promise<NotificationEvent> {
     const existing = await this.eventRepo.findOne({
       where: { EventCode: dto.EventCode },
     });
@@ -46,7 +52,10 @@ export class NotificationSchemeService {
     return this.eventRepo.save(event);
   }
 
-  async updateEvent(id: string, dto: UpdateNotificationEventDto): Promise<NotificationEvent> {
+  async updateEvent(
+    id: string,
+    dto: UpdateNotificationEventDto,
+  ): Promise<NotificationEvent> {
     const event = await this.eventRepo.findOne({ where: { id } });
     if (!event) {
       throw new NotFoundException('Không tìm thấy sự kiện.');
@@ -74,26 +83,37 @@ export class NotificationSchemeService {
   }
 
   async getTemplateByCode(code: string): Promise<NotificationTemplate> {
-    const template = await this.templateRepo.findOne({ where: { TemplateCode: code } });
+    const template = await this.templateRepo.findOne({
+      where: { TemplateCode: code },
+    });
     if (!template) {
       throw new NotFoundException(`Không tìm thấy mẫu tin nhắn ${code}.`);
     }
     return template;
   }
 
-  async createTemplate(dto: CreateNotificationTemplateDto): Promise<NotificationTemplate> {
+  async createTemplate(
+    dto: CreateNotificationTemplateDto,
+  ): Promise<NotificationTemplate> {
     const existing = await this.templateRepo.findOne({
       where: { TemplateCode: dto.TemplateCode },
     });
     if (existing) {
-      throw new BadRequestException(`TemplateCode ${dto.TemplateCode} đã tồn tại.`);
+      throw new BadRequestException(
+        `TemplateCode ${dto.TemplateCode} đã tồn tại.`,
+      );
     }
     const template = this.templateRepo.create(dto);
     return this.templateRepo.save(template);
   }
 
-  async updateTemplate(code: string, dto: UpdateNotificationTemplateDto): Promise<NotificationTemplate> {
-    const template = await this.templateRepo.findOne({ where: { TemplateCode: code } });
+  async updateTemplate(
+    code: string,
+    dto: UpdateNotificationTemplateDto,
+  ): Promise<NotificationTemplate> {
+    const template = await this.templateRepo.findOne({
+      where: { TemplateCode: code },
+    });
     if (!template) {
       throw new NotFoundException(`Không tìm thấy mẫu tin nhắn ${code}.`);
     }
@@ -102,9 +122,13 @@ export class NotificationSchemeService {
   }
 
   async deleteTemplate(code: string): Promise<void> {
-    const rulesUsing = await this.ruleRepo.count({ where: { TemplateCode: code } });
+    const rulesUsing = await this.ruleRepo.count({
+      where: { TemplateCode: code },
+    });
     if (rulesUsing > 0) {
-      throw new BadRequestException(`Mẫu tin nhắn đang được sử dụng trong ${rulesUsing} quy tắc thông báo.`);
+      throw new BadRequestException(
+        `Mẫu tin nhắn đang được sử dụng trong ${rulesUsing} quy tắc thông báo.`,
+      );
     }
     await this.templateRepo.delete(code);
   }
@@ -128,12 +152,17 @@ export class NotificationSchemeService {
     return scheme;
   }
 
-  async createScheme(dto: CreateNotificationSchemeDto): Promise<NotificationScheme> {
+  async createScheme(
+    dto: CreateNotificationSchemeDto,
+  ): Promise<NotificationScheme> {
     const scheme = this.schemeRepo.create(dto);
     return this.schemeRepo.save(scheme);
   }
 
-  async updateScheme(id: string, dto: UpdateNotificationSchemeDto): Promise<NotificationScheme> {
+  async updateScheme(
+    id: string,
+    dto: UpdateNotificationSchemeDto,
+  ): Promise<NotificationScheme> {
     const scheme = await this.schemeRepo.findOne({ where: { id } });
     if (!scheme) {
       throw new NotFoundException('Không tìm thấy Bộ quy tắc thông báo.');
@@ -158,7 +187,10 @@ export class NotificationSchemeService {
     });
   }
 
-  async addRuleToScheme(schemeId: string, dto: CreateNotificationRuleDto): Promise<NotificationRule> {
+  async addRuleToScheme(
+    schemeId: string,
+    dto: CreateNotificationRuleDto,
+  ): Promise<NotificationRule> {
     const scheme = await this.schemeRepo.findOne({ where: { id: schemeId } });
     if (!scheme) {
       throw new NotFoundException('Không tìm thấy Bộ quy tắc thông báo.');

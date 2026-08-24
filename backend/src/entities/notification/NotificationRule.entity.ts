@@ -17,7 +17,9 @@ export class NotificationRule {
   @Column({ type: 'uuid' })
   SchemeID: string;
 
-  @ManyToOne(() => NotificationScheme, (scheme) => scheme.Rules, { onDelete: 'CASCADE' })
+  @ManyToOne(() => NotificationScheme, (scheme) => scheme.Rules, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'SchemeID' })
   Scheme: NotificationScheme;
 
@@ -25,7 +27,12 @@ export class NotificationRule {
   EventCode: string;
 
   @Column({ type: 'varchar', length: 50 })
-  RecipientType: 'REQUESTER' | 'CURRENT_ASSIGNEES' | 'WATCHERS' | 'SPECIFIC_ROLE' | 'SPECIFIC_USER';
+  RecipientType:
+    | 'REQUESTER'
+    | 'CURRENT_ASSIGNEES'
+    | 'WATCHERS'
+    | 'SPECIFIC_ROLE'
+    | 'SPECIFIC_USER';
 
   @Column({ type: 'varchar', length: 255, nullable: true })
   RecipientValue: string;

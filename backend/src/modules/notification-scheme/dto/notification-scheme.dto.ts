@@ -62,12 +62,17 @@ export class CreateNotificationTemplateDto {
   @IsEnum(['IN_APP', 'EMAIL'])
   Channel: 'IN_APP' | 'EMAIL';
 
-  @ApiPropertyOptional({ example: 'Giao dịch {{TransactionSEQ}} đã được duyệt' })
+  @ApiPropertyOptional({
+    example: 'Giao dịch {{TransactionSEQ}} đã được duyệt',
+  })
   @IsOptional()
   @IsString()
   TitleTemplate?: string;
 
-  @ApiProperty({ example: 'Xin chào {{RequesterName}}, giao dịch {{TransactionSEQ}} của bạn đã được duyệt.' })
+  @ApiProperty({
+    example:
+      'Xin chào {{RequesterName}}, giao dịch {{TransactionSEQ}} của bạn đã được duyệt.',
+  })
   @IsString()
   @IsNotEmpty()
   BodyTemplate: string;
@@ -84,12 +89,17 @@ export class UpdateNotificationTemplateDto {
   @IsEnum(['IN_APP', 'EMAIL'])
   Channel?: 'IN_APP' | 'EMAIL';
 
-  @ApiPropertyOptional({ example: 'Giao dịch {{TransactionSEQ}} đã được duyệt' })
+  @ApiPropertyOptional({
+    example: 'Giao dịch {{TransactionSEQ}} đã được duyệt',
+  })
   @IsOptional()
   @IsString()
   TitleTemplate?: string;
 
-  @ApiPropertyOptional({ example: 'Xin chào {{RequesterName}}, giao dịch {{TransactionSEQ}} của bạn đã được duyệt.' })
+  @ApiPropertyOptional({
+    example:
+      'Xin chào {{RequesterName}}, giao dịch {{TransactionSEQ}} của bạn đã được duyệt.',
+  })
   @IsOptional()
   @IsString()
   BodyTemplate?: string;
@@ -125,9 +135,28 @@ export class CreateNotificationRuleDto {
   @IsNotEmpty()
   EventCode: string;
 
-  @ApiProperty({ enum: ['REQUESTER', 'CURRENT_ASSIGNEES', 'WATCHERS', 'SPECIFIC_ROLE', 'SPECIFIC_USER'] })
-  @IsEnum(['REQUESTER', 'CURRENT_ASSIGNEES', 'WATCHERS', 'SPECIFIC_ROLE', 'SPECIFIC_USER'])
-  RecipientType: 'REQUESTER' | 'CURRENT_ASSIGNEES' | 'WATCHERS' | 'SPECIFIC_ROLE' | 'SPECIFIC_USER';
+  @ApiProperty({
+    enum: [
+      'REQUESTER',
+      'CURRENT_ASSIGNEES',
+      'WATCHERS',
+      'SPECIFIC_ROLE',
+      'SPECIFIC_USER',
+    ],
+  })
+  @IsEnum([
+    'REQUESTER',
+    'CURRENT_ASSIGNEES',
+    'WATCHERS',
+    'SPECIFIC_ROLE',
+    'SPECIFIC_USER',
+  ])
+  RecipientType:
+    | 'REQUESTER'
+    | 'CURRENT_ASSIGNEES'
+    | 'WATCHERS'
+    | 'SPECIFIC_ROLE'
+    | 'SPECIFIC_USER';
 
   @ApiPropertyOptional()
   @IsOptional()

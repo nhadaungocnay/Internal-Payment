@@ -39,9 +39,7 @@ export class AuditLogSubscriber implements EntitySubscriberInterface {
     log.Action = 'UPDATE';
     log.ModelName = event.metadata.targetName;
     log.RecordID =
-      event.entity?.id ||
-      event.databaseEntity?.id ||
-      SYSTEM_USER_ID;
+      event.entity?.id || event.databaseEntity?.id || SYSTEM_USER_ID;
     log.OldValues = JSON.stringify(event.databaseEntity);
     log.NewValues = JSON.stringify(event.entity);
     log.UserID = this.getEffectiveUserId();
@@ -56,10 +54,7 @@ export class AuditLogSubscriber implements EntitySubscriberInterface {
     const log = new AuditLog();
     log.Action = 'DELETE';
     log.ModelName = event.metadata.targetName;
-    log.RecordID =
-      event.entityId ||
-      event.databaseEntity?.id ||
-      SYSTEM_USER_ID;
+    log.RecordID = event.entityId || event.databaseEntity?.id || SYSTEM_USER_ID;
     log.OldValues = JSON.stringify(event.databaseEntity);
     log.UserID = this.getEffectiveUserId();
 

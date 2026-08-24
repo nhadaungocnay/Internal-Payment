@@ -4,7 +4,13 @@ import { RequestContextStorage } from '../../common/context/request-context.stor
 
 @Injectable()
 export class JwtAuthGuard extends AuthGuard('jwt') {
-  handleRequest(err: any, user: any, info: any, context: ExecutionContext, status?: any) {
+  handleRequest(
+    err: any,
+    user: any,
+    info: any,
+    context: ExecutionContext,
+    status?: any,
+  ) {
     const result = super.handleRequest(err, user, info, context, status);
     if (result && (result.id || result.userId)) {
       const userId = result.id || result.userId;

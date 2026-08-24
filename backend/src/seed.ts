@@ -1,3 +1,4 @@
+// [DEBT]: CLI script console retained for ts-node direct run
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { getRepositoryToken } from '@nestjs/typeorm';

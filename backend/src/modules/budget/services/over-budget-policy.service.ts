@@ -1,8 +1,10 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Logger, Injectable, BadRequestException } from '@nestjs/common';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 
 @Injectable()
 export class OverBudgetPolicyService {
+  private readonly logger = new Logger(OverBudgetPolicyService.name);
+
   async handle(
     policy: string,
     bp: BudgetPeriod,
@@ -28,7 +30,7 @@ export class OverBudgetPolicyService {
 
       case 'ALLOW_ALL':
         // Placeholder for Email/Notification
-        console.warn(
+        this.logger.warn(
           `[Budget] Over budget allowed. Sending warning to ${bp.BudgetManagerID}`,
         );
         break;

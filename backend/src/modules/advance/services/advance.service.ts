@@ -417,7 +417,8 @@ export class AdvanceService {
       isFinal = wfs?.IsFinal || false;
     }
 
-    const requester = data.Requester || (data.Advance as any)?.Requester || null;
+    const requester =
+      data.Requester || (data.Advance as any)?.Requester || null;
 
     return {
       ...data,

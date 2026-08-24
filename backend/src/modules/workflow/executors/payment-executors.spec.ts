@@ -54,18 +54,42 @@ describe('Payment Executors', () => {
       ],
     }).compile();
 
-    masterType1Lock = module.get<MasterType1LockExecutor>(MasterType1LockExecutor);
-    masterType4Lock = module.get<MasterType4LockExecutor>(MasterType4LockExecutor);
-    childPaymentHold = module.get<ChildPaymentHoldExecutor>(ChildPaymentHoldExecutor);
-    paymentType2Hold = module.get<PaymentType2HoldExecutor>(PaymentType2HoldExecutor);
-    paymentType3Hold = module.get<PaymentType3HoldExecutor>(PaymentType3HoldExecutor);
-    paymentBudgetCommit = module.get<PaymentBudgetCommitExecutor>(PaymentBudgetCommitExecutor);
-    childPaymentCancel = module.get<ChildPaymentCancelExecutor>(ChildPaymentCancelExecutor);
-    paymentType2Cancel = module.get<PaymentType2CancelExecutor>(PaymentType2CancelExecutor);
-    paymentStandardCancel = module.get<PaymentStandardCancelExecutor>(PaymentStandardCancelExecutor);
-    paymentProfileUpdate = module.get<PaymentProfileUpdateExecutor>(PaymentProfileUpdateExecutor);
-    paymentRequestStatusUpdate = module.get<PaymentRequestStatusUpdateExecutor>(PaymentRequestStatusUpdateExecutor);
-    paymentAdvanceClearing = module.get<PaymentAdvanceClearingExecutor>(PaymentAdvanceClearingExecutor);
+    masterType1Lock = module.get<MasterType1LockExecutor>(
+      MasterType1LockExecutor,
+    );
+    masterType4Lock = module.get<MasterType4LockExecutor>(
+      MasterType4LockExecutor,
+    );
+    childPaymentHold = module.get<ChildPaymentHoldExecutor>(
+      ChildPaymentHoldExecutor,
+    );
+    paymentType2Hold = module.get<PaymentType2HoldExecutor>(
+      PaymentType2HoldExecutor,
+    );
+    paymentType3Hold = module.get<PaymentType3HoldExecutor>(
+      PaymentType3HoldExecutor,
+    );
+    paymentBudgetCommit = module.get<PaymentBudgetCommitExecutor>(
+      PaymentBudgetCommitExecutor,
+    );
+    childPaymentCancel = module.get<ChildPaymentCancelExecutor>(
+      ChildPaymentCancelExecutor,
+    );
+    paymentType2Cancel = module.get<PaymentType2CancelExecutor>(
+      PaymentType2CancelExecutor,
+    );
+    paymentStandardCancel = module.get<PaymentStandardCancelExecutor>(
+      PaymentStandardCancelExecutor,
+    );
+    paymentProfileUpdate = module.get<PaymentProfileUpdateExecutor>(
+      PaymentProfileUpdateExecutor,
+    );
+    paymentRequestStatusUpdate = module.get<PaymentRequestStatusUpdateExecutor>(
+      PaymentRequestStatusUpdateExecutor,
+    );
+    paymentAdvanceClearing = module.get<PaymentAdvanceClearingExecutor>(
+      PaymentAdvanceClearingExecutor,
+    );
   });
 
   it('all executors should be defined', () => {

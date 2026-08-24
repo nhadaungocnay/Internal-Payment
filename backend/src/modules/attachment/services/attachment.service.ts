@@ -104,7 +104,10 @@ export class AttachmentService {
     }
 
     // 1. Validate max size
-    const maxFileSizeMbStr = await this.getConfig('ATTACHMENT_MAX_SIZE_MB', '10');
+    const maxFileSizeMbStr = await this.getConfig(
+      'ATTACHMENT_MAX_SIZE_MB',
+      '10',
+    );
     const maxFileSizeMb = parseInt(maxFileSizeMbStr, 10) || 10;
     const maxSizeBytes = maxFileSizeMb * 1024 * 1024;
     if (file.size > maxSizeBytes) {
@@ -121,7 +124,9 @@ export class AttachmentService {
       'ATTACHMENT_ALLOWED_EXTENSIONS',
       'PDF,DOCX,XLSX,PNG,JPG,JPEG,XML',
     );
-    const allowedExts = allowedExtsStr.split(',').map((e) => e.trim().toUpperCase());
+    const allowedExts = allowedExtsStr
+      .split(',')
+      .map((e) => e.trim().toUpperCase());
 
     if (!allowedExts.includes(ext)) {
       throw new BadRequestException(
@@ -136,10 +141,12 @@ export class AttachmentService {
     const uniqueFileName = `${Date.now()}-${sanitizedOriginalName}`;
     const storagePath = path.join(this.uploadDir, uniqueFileName);
 
-    const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    const safeUserId = userId && UUID_REGEX.test(userId)
-      ? userId
-      : '00000000-0000-0000-0000-000000000000';
+    const UUID_REGEX =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const safeUserId =
+      userId && UUID_REGEX.test(userId)
+        ? userId
+        : '00000000-0000-0000-0000-000000000000';
 
     // 4. Validate max files per reference & save Attachment record within transaction
     const saved = await this.attachmentRepo.manager.transaction(
@@ -152,7 +159,10 @@ export class AttachmentService {
             );
           } catch {}
 
-          const maxFilesStr = await this.getConfig('ATTACHMENT_MAX_FILES_PER_REF', '20');
+          const maxFilesStr = await this.getConfig(
+            'ATTACHMENT_MAX_FILES_PER_REF',
+            '20',
+          );
           const maxFiles = parseInt(maxFilesStr, 10) || 20;
           const count = await transactionalEntityManager.count(Attachment, {
             where: { ReferenceID: dto.ReferenceID },

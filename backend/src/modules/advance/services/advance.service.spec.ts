@@ -111,14 +111,20 @@ describe('AdvanceService', () => {
     it('should query without requesterId filter if not provided', async () => {
       await service.findAll({});
       expect(mockRepo.createQueryBuilder).toHaveBeenCalledWith('adv');
-      expect(mockQueryBuilder.andWhere).not.toHaveBeenCalledWith('adv.RequesterID = :requesterId', expect.anything());
+      expect(mockQueryBuilder.andWhere).not.toHaveBeenCalledWith(
+        'adv.RequesterID = :requesterId',
+        expect.anything(),
+      );
     });
 
     it('should query with requesterId filter if provided', async () => {
       const requesterId = 'some-requester-uuid';
       await service.findAll({ requesterId });
       expect(mockRepo.createQueryBuilder).toHaveBeenCalledWith('adv');
-      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith('adv.RequesterID = :requesterId', { requesterId });
+      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
+        'adv.RequesterID = :requesterId',
+        { requesterId },
+      );
     });
   });
 });

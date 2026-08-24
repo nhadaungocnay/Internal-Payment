@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Logger, Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
@@ -12,6 +12,8 @@ import { WorkflowEngineService } from '../../workflow/services/workflow-engine.s
 
 @Injectable()
 export class BudgetHoldExecutor implements WorkflowElementExecutor {
+  private readonly logger = new Logger(BudgetHoldExecutor.name);
+
   constructor(
     private readonly budgetReconcileService: BudgetReconcileService,
     private readonly moduleRef: ModuleRef,
@@ -54,7 +56,7 @@ export class BudgetHoldExecutor implements WorkflowElementExecutor {
                 { id: txn.CurrentApproverID || 'system' },
               );
             } catch (e) {
-              console.error('Failed to auto-transition on PASS', e);
+              this.logger.error('Failed to auto-transition on PASS', e);
             }
           }, 0);
         }

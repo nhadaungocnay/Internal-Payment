@@ -29,10 +29,15 @@ describe('applyDynamicFilters', () => {
     const filtersParam = JSON.stringify([
       { field: 'pmt.PaymentType', op: 'eq', value: 'ONE_OFF_PURCHASE' },
     ]);
-    expect(() => applyDynamicFilters(qb as any, filtersParam, 'pmt')).not.toThrow();
-    expect(andWhereMock).toHaveBeenCalledWith('pmt.PaymentType = :param_pmt_PaymentType_0', {
-      param_pmt_PaymentType_0: 'ONE_OFF_PURCHASE',
-    });
+    expect(() =>
+      applyDynamicFilters(qb as any, filtersParam, 'pmt'),
+    ).not.toThrow();
+    expect(andWhereMock).toHaveBeenCalledWith(
+      'pmt.PaymentType = :param_pmt_PaymentType_0',
+      {
+        param_pmt_PaymentType_0: 'ONE_OFF_PURCHASE',
+      },
+    );
   });
 
   it('should throw BadRequestException if filtersParam is a malformed JSON string', () => {
@@ -50,7 +55,9 @@ describe('applyDynamicFilters', () => {
     const filtersParam = JSON.stringify([
       { field: 'pmt.PaymentType', op: 'eq' },
     ]);
-    expect(() => applyDynamicFilters(qb as any, filtersParam, 'pmt')).not.toThrow();
+    expect(() =>
+      applyDynamicFilters(qb as any, filtersParam, 'pmt'),
+    ).not.toThrow();
     expect(andWhereMock).not.toHaveBeenCalled();
   });
 });

@@ -21,10 +21,10 @@ describe('PaymentService - saveLinks (Split Sum Validation)', () => {
     mockManager = {
       findOne: jest.fn().mockImplementation(async (entity, options) => {
         // Just return a mock object that satisfies both Request and Advance
-        return { 
-          id: options?.where?.id || 'mock-id', 
-          TotalAmount: 1000000, 
-          TotalAmountPaid: 0 
+        return {
+          id: options?.where?.id || 'mock-id',
+          TotalAmount: 1000000,
+          TotalAmountPaid: 0,
         };
       }),
       create: jest.fn().mockImplementation((entity, dto) => dto),
@@ -47,13 +47,26 @@ describe('PaymentService - saveLinks (Split Sum Validation)', () => {
     const payload = {
       PaymentType: PaymentType.ONE_OFF_PURCHASE,
       Requests: [
-        { RequestID: 'req-1', AmountFromReserved: 600000, AmountFromAvailable: 0 },
-        { RequestID: 'req-2', AmountFromReserved: 600000, AmountFromAvailable: 0 },
+        {
+          RequestID: 'req-1',
+          AmountFromReserved: 600000,
+          AmountFromAvailable: 0,
+        },
+        {
+          RequestID: 'req-2',
+          AmountFromReserved: 600000,
+          AmountFromAvailable: 0,
+        },
       ],
     } as any;
-    
+
     await expect(
-      (service as any).saveLinks(mockManager, { id: 'pmt-1' }, payload, 1000000)
+      (service as any).saveLinks(
+        mockManager,
+        { id: 'pmt-1' },
+        payload,
+        1000000,
+      ),
     ).rejects.toThrow(BadRequestException);
   });
 
@@ -61,13 +74,26 @@ describe('PaymentService - saveLinks (Split Sum Validation)', () => {
     const payload = {
       PaymentType: PaymentType.CONTRACT_DIRECT,
       Requests: [
-        { RequestID: 'req-1', AmountFromReserved: 600000, AmountFromAvailable: 0 },
-        { RequestID: 'req-2', AmountFromReserved: 600000, AmountFromAvailable: 0 },
+        {
+          RequestID: 'req-1',
+          AmountFromReserved: 600000,
+          AmountFromAvailable: 0,
+        },
+        {
+          RequestID: 'req-2',
+          AmountFromReserved: 600000,
+          AmountFromAvailable: 0,
+        },
       ],
     } as any;
-    
+
     await expect(
-      (service as any).saveLinks(mockManager, { id: 'pmt-1' }, payload, 1000000)
+      (service as any).saveLinks(
+        mockManager,
+        { id: 'pmt-1' },
+        payload,
+        1000000,
+      ),
     ).rejects.toThrow(BadRequestException);
   });
 
@@ -75,13 +101,26 @@ describe('PaymentService - saveLinks (Split Sum Validation)', () => {
     const payload = {
       PaymentType: PaymentType.DIRECT_EXPENSE,
       Requests: [
-        { RequestID: 'req-1', AmountFromReserved: 600000, AmountFromAvailable: 0 },
-        { RequestID: 'req-2', AmountFromReserved: 600000, AmountFromAvailable: 0 },
+        {
+          RequestID: 'req-1',
+          AmountFromReserved: 600000,
+          AmountFromAvailable: 0,
+        },
+        {
+          RequestID: 'req-2',
+          AmountFromReserved: 600000,
+          AmountFromAvailable: 0,
+        },
       ],
     } as any;
-    
+
     await expect(
-      (service as any).saveLinks(mockManager, { id: 'pmt-1' }, payload, 1000000)
+      (service as any).saveLinks(
+        mockManager,
+        { id: 'pmt-1' },
+        payload,
+        1000000,
+      ),
     ).rejects.toThrow(BadRequestException);
   });
 
@@ -89,13 +128,26 @@ describe('PaymentService - saveLinks (Split Sum Validation)', () => {
     const payload = {
       PaymentType: PaymentType.CONTRACT_DIRECT,
       Requests: [
-        { RequestID: 'req-1', AmountFromReserved: 500000, AmountFromAvailable: 0 },
-        { RequestID: 'req-2', AmountFromReserved: 500000, AmountFromAvailable: 0 },
+        {
+          RequestID: 'req-1',
+          AmountFromReserved: 500000,
+          AmountFromAvailable: 0,
+        },
+        {
+          RequestID: 'req-2',
+          AmountFromReserved: 500000,
+          AmountFromAvailable: 0,
+        },
       ],
     } as any;
-    
+
     await expect(
-      (service as any).saveLinks(mockManager, { id: 'pmt-1' }, payload, 1000000)
+      (service as any).saveLinks(
+        mockManager,
+        { id: 'pmt-1' },
+        payload,
+        1000000,
+      ),
     ).resolves.not.toThrow();
   });
 
@@ -108,9 +160,14 @@ describe('PaymentService - saveLinks (Split Sum Validation)', () => {
         { AdvanceID: 'adv-2', Amount: 600000 },
       ],
     } as any;
-    
+
     await expect(
-      (service as any).saveLinks(mockManager, { id: 'pmt-1' }, payload, 1000000)
+      (service as any).saveLinks(
+        mockManager,
+        { id: 'pmt-1' },
+        payload,
+        1000000,
+      ),
     ).rejects.toThrow(BadRequestException);
   });
 
@@ -123,9 +180,14 @@ describe('PaymentService - saveLinks (Split Sum Validation)', () => {
         { AdvanceID: 'adv-2', Amount: 500000 },
       ],
     } as any;
-    
+
     await expect(
-      (service as any).saveLinks(mockManager, { id: 'pmt-1' }, payload, 1000000)
+      (service as any).saveLinks(
+        mockManager,
+        { id: 'pmt-1' },
+        payload,
+        1000000,
+      ),
     ).resolves.not.toThrow();
   });
 });

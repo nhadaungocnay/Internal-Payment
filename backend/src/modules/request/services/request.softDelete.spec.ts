@@ -8,10 +8,10 @@ import { RequestService } from './request.service';
 describe('Request SoftDelete Proof', () => {
   let dataSource: DataSource;
   let requestService: RequestService;
-  
+
   beforeAll(async () => {
     dataSource = await createTestDataSource();
-    
+
     // We only need requestService.remove to work, which only needs dataSource
     requestService = new RequestService(
       dataSource.getRepository(RequestEntity),
@@ -71,11 +71,17 @@ describe('Request SoftDelete Proof', () => {
     expect(await detailRepo.find()).toHaveLength(0);
 
     // 4. Assert DeletedAt set (withDeleted: true)
-    const delReq = await reqRepo.findOne({ where: { id: reqId }, withDeleted: true });
+    const delReq = await reqRepo.findOne({
+      where: { id: reqId },
+      withDeleted: true,
+    });
     expect(delReq).toBeDefined();
     expect(delReq?.DeletedAt).not.toBeNull();
 
-    const delDetails = await detailRepo.find({ where: { RequestID: reqId as any }, withDeleted: true });
+    const delDetails = await detailRepo.find({
+      where: { RequestID: reqId as any },
+      withDeleted: true,
+    });
     expect(delDetails).toHaveLength(2);
     expect(delDetails[0].DeletedAt).not.toBeNull();
     expect(delDetails[1].DeletedAt).not.toBeNull();

@@ -1,4 +1,5 @@
 import {
+  Logger,
   Injectable,
   NotFoundException,
   ForbiddenException,
@@ -20,6 +21,8 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 
 @Injectable()
 export class TransactionService {
+  private readonly logger = new Logger(TransactionService.name);
+
   constructor(
     private readonly seqGenerator: SeqGeneratorService,
     @InjectRepository(Transaction)
@@ -124,7 +127,10 @@ export class TransactionService {
         });
         await manager.save(WorkflowHistory, wfHistory);
       } catch (err) {
-        console.warn('Could not save initial WorkflowHistory:', err.message);
+        this.logger.warn(
+          'Could not save initial WorkflowHistory:',
+          err.message,
+        );
       }
     }
 

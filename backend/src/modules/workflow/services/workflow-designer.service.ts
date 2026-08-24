@@ -1,4 +1,5 @@
 import {
+  Logger,
   Injectable,
   NotFoundException,
   BadRequestException,
@@ -11,6 +12,8 @@ import { WorkflowStatusTransition } from '../../../entities/workflow/WorkflowSta
 
 @Injectable()
 export class WorkflowDesignerService {
+  private readonly logger = new Logger(WorkflowDesignerService.name);
+
   constructor(
     @InjectRepository(Workflow)
     private readonly workflowRepo: Repository<Workflow>,
@@ -148,7 +151,7 @@ export class WorkflowDesignerService {
                 ? JSON.parse(node.data.PropertiesJSON)
                 : node.data.PropertiesJSON;
           } catch (err) {
-            console.error(
+            this.logger.error(
               'Workflow designer JSON parse error for PropertiesJSON:',
               err,
             );

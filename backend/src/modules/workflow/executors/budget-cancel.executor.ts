@@ -31,7 +31,8 @@ export class BudgetCancelExecutor implements WorkflowElementExecutor {
     });
 
     if (payment) {
-      const periodId = payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
+      const periodId =
+        payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
       if (periodId) {
         await this.budgetReconcileService.cancelFund(
           manager,

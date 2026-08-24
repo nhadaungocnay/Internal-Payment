@@ -33,7 +33,9 @@ export class PaymentProfileUpdateExecutor implements WorkflowElementExecutor {
       return;
     }
 
-    const paidChunk = Number(payment.AccountantTotalAmount || payment.TotalAmount || 0);
+    const paidChunk = Number(
+      payment.AccountantTotalAmount || payment.TotalAmount || 0,
+    );
     profile.PaidAmount = Number(profile.PaidAmount || 0) + paidChunk;
     profile.RemainingAmount = Math.max(
       0,

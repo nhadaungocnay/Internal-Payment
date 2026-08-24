@@ -7,7 +7,8 @@ import {
   IsOptional,
 } from 'class-validator';
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export class CreateCommentDto {
   @ApiProperty({ description: 'Comment content text' })
@@ -31,6 +32,9 @@ export class CreateCommentDto {
   })
   @IsOptional()
   @IsArray()
-  @Matches(UUID_REGEX, { each: true, message: 'Each mention must be a valid UUID' })
+  @Matches(UUID_REGEX, {
+    each: true,
+    message: 'Each mention must be a valid UUID',
+  })
   Mentions?: string[];
 }

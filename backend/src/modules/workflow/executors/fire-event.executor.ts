@@ -16,13 +16,18 @@ export class FireEventExecutor implements WorkflowElementExecutor {
     payload: any,
     context?: any,
   ): Promise<void> {
-    const eventCode = payload?.EventCode || payload?.eventCode || payload?.eventName;
+    const eventCode =
+      payload?.EventCode || payload?.eventCode || payload?.eventName;
     if (!eventCode) {
-      this.logger.warn(`FIRE_EVENT postfunction executed without EventCode for Transaction ${txn?.id}`);
+      this.logger.warn(
+        `FIRE_EVENT postfunction executed without EventCode for Transaction ${txn?.id}`,
+      );
       return;
     }
 
-    this.logger.log(`Emitting workflow event: ${eventCode} for Transaction ${txn?.TransactionSEQ || txn?.id}`);
+    this.logger.log(
+      `Emitting workflow event: ${eventCode} for Transaction ${txn?.TransactionSEQ || txn?.id}`,
+    );
 
     // Broadcast global event
     this.eventEmitter.emit(`notify.${eventCode}`, {
