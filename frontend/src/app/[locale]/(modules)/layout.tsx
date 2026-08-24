@@ -1,6 +1,6 @@
 "use client";
-import React, { useState, useEffect, useMemo } from 'react';
-import { Layout, Menu, Button, Dropdown, Avatar, notification } from 'antd';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { Layout, Menu, Button, Dropdown, Avatar, notification, Alert } from 'antd';
 import * as Icons from '@ant-design/icons';
 import {
   MenuFoldOutlined,
@@ -14,6 +14,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import GlobalSearchBar from '@/components/transaction/GlobalSearchBar';
 import LanguageSwitcher from '@/components/common/LanguageSwitcher';
 import NotificationBell from '@/components/shared/Notification/NotificationBell';
+import EmployeeRequiredBlockPage from '@/components/shared/EmployeeRequiredBlockPage';
 import { apiClient } from '@/lib/axios';
 import { io, Socket } from 'socket.io-client';
 
@@ -30,9 +31,44 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
   const [collapsed, setCollapsed] = useState(false);
   const [openKeys, setOpenKeys] = useState<string[]>([]);
   const [dbMenus, setDbMenus] = useState<any[]>([]);
+  const [blockCode, setBlockCode] = useState<string | null>(null);
+  const [banner, setBanner] = useState<string | null>(null);
   const { user, logout } = useAuthStore();
   const router = useRouter();
   const pathname = usePathname();
+
+  const isWhitelisted = useMemo(() => {
+    const roles: string[] = user?.roles || user?.Roles || [];
+    return roles.some((r: string) => ['ADMIN', 'SYSTEM'].includes(r));
+  }, [user]);
+
+  const isWhitelistedRead = useMemo(() => {
+    const roles: string[] = user?.roles || user?.Roles || [];
+    return roles.some((r: string) => ['ADMIN', 'CFO'].includes(r));
+  }, [user]);
+
+  const hasEmployee = !!(user?.employeeId || user?.EmployeeID);
+  const needsHardBlock = !!user && !hasEmployee && !isWhitelisted;
+
+  useEffect(() => {
+    const onBlock = (e: Event) => {
+      const customEvent = e as CustomEvent<{ code?: string }>;
+      setBlockCode(customEvent.detail?.code || 'EMPLOYEE_REQUIRED_ON_WRITE');
+    };
+    const onBanner = (e: Event) => {
+      const customEvent = e as CustomEvent<{ message?: string }>;
+      setBanner(
+        customEvent.detail?.message ||
+          'Tài khoản ADMIN chưa gán NV — một số báo cáo theo phòng ban sẽ thiếu',
+      );
+    };
+    window.addEventListener('employee-required-block', onBlock);
+    window.addEventListener('employee-required-banner', onBanner);
+    return () => {
+      window.removeEventListener('employee-required-block', onBlock);
+      window.removeEventListener('employee-required-banner', onBanner);
+    };
+  }, []);
 
   useEffect(() => {
     const initAuthAndMenus = async () => {
@@ -236,10 +272,10 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     logout();
     router.push('/login');
-  };
+  }, [logout, router]);
 
   const userMenu = {
     items: [
@@ -257,7 +293,9 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
     ],
   };
 
-
+  if (blockCode || needsHardBlock) {
+    return <EmployeeRequiredBlockPage user={user} onLogout={handleLogout} />;
+  }
 
   return (
     <Layout className="h-screen overflow-hidden">
@@ -298,6 +336,19 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
           </div>
         </Header>
         <Content className="bg-[#f8fafc] p-6 overflow-auto">
+          {(banner || (isWhitelistedRead && !hasEmployee && !blockCode)) && (
+            <Alert
+              type="warning"
+              showIcon
+              message={
+                banner ||
+                'Tài khoản ADMIN chưa gán NV — một số báo cáo theo phòng ban sẽ thiếu'
+              }
+              closable
+              onClose={() => setBanner(null)}
+              className="mb-4"
+            />
+          )}
           {canAccessCurrentPage ? children : (
             <div className="flex flex-col items-center justify-center h-full text-center py-20 bg-gray-50 rounded-lg border border-dashed border-gray-300 m-4">
               <div className="text-red-500 text-5xl mb-4">🚫</div>
