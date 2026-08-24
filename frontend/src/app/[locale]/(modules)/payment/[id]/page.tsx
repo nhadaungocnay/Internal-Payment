@@ -22,6 +22,7 @@ import { CommentBox } from '@/components/shared/CommentBox';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import { PaymentCreateForm } from '@/features/payment/PaymentCreateForm';
+import { WorkflowStatusTag } from '@/components/workflow/WorkflowStatusTag';
 import { numberToWords } from '@/utils/numberToWords';
 
 interface EmployeeOption {
@@ -149,11 +150,10 @@ export default function PaymentDetailPage() {
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-2xl font-bold flex items-center gap-3">
             Chi tiết Phiếu Thanh Toán
-            {status === 'APPROVED' && <Tag color="green">APPROVED</Tag>}
-            {status === 'DRAFT' && <Tag color="default">DRAFT</Tag>}
-            {status === 'PENDING' && <Tag color="blue">PENDING</Tag>}
-            {status === 'REJECTED' && <Tag color="red">REJECTED</Tag>}
-            {status !== 'N/A' && !['APPROVED', 'DRAFT', 'PENDING', 'REJECTED'].includes(status) && <Tag color="purple">{status}</Tag>}
+            <WorkflowStatusTag
+              status={status}
+              statusNode={payment?.TransactionNode?.WorkflowStatusNode}
+            />
           </h1>
           <Space>
             {(payment?.TransactionNode?.WorkflowStatusNode?.PropertiesJSON?.editable === true || 

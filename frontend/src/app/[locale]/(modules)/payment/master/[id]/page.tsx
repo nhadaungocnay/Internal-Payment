@@ -23,6 +23,7 @@ import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 import { AttachmentManager } from '@/components/shared/AttachmentManager';
 import { CommentBox } from '@/components/shared/CommentBox';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
+import { WorkflowStatusTag } from '@/components/workflow/WorkflowStatusTag';
 import ChildPaymentModal from './ChildPaymentModal';
 
 const WorkflowProcessModal = dynamic(
@@ -205,9 +206,10 @@ export default function PaymentMasterDetailPage() {
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-3">
             Hồ sơ Hợp đồng: {profile?.Title || profile?.TransactionNode?.TransactionSEQ || 'N/A'}
-            <Tag color={status === 'APPROVED' ? 'green' : status === 'DRAFT' ? 'default' : 'blue'}>
-              {statusName || status}
-            </Tag>
+            <WorkflowStatusTag
+              status={status}
+              statusNode={profile?.TransactionNode?.WorkflowStatusNode}
+            />
           </h1>
           <p className="text-sm text-gray-500 mt-1">
             Quản lý kế hoạch giải ngân và theo dõi công nợ chi tiết theo từng đợt
