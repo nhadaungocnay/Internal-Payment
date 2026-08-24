@@ -232,7 +232,7 @@ export class PaymentService {
       // Update details if provided
       if (payload.Details && payload.Details.length > 0) {
         totalAmount = 0;
-        await manager.delete(PaymentDetail, { PaymentID: pmt.id });
+        await manager.softDelete(PaymentDetail, { PaymentID: pmt.id });
 
         for (const d of payload.Details) {
           const empAmt = Number(d.EmployeeAmount) || 0;
@@ -255,7 +255,7 @@ export class PaymentService {
 
       // Update PaymentRequest if Requests or Advances provided
       if (payload.Requests || payload.Advances) {
-         await manager.delete(PaymentRequest, { PaymentID: pmt.id });
+         await manager.softDelete(PaymentRequest, { PaymentID: pmt.id });
          const dummyPayload = {
            PaymentType: payload.PaymentType || pmt.PaymentType,
            Requests: payload.Requests || [],
@@ -588,6 +588,14 @@ export class PaymentService {
         success: true,
         message: 'Trình duyệt Phiếu thanh toán thành công',
       };
+    });
+  }
+
+  async remove(id: string): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await manager.softDelete(PaymentDetail, { PaymentID: id });
+      await manager.softDelete(PaymentRequest, { PaymentID: id });
+      await manager.softDelete(PaymentEntity, id);
     });
   }
 }

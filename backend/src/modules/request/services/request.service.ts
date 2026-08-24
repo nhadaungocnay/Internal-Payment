@@ -395,7 +395,7 @@ export class RequestService {
       if (buyerId) req.BuyerID = sanitizeUuid(buyerId) as any;
 
       // 2. Dọn dẹp Details cũ
-      await manager.delete(RequestDetail, { RequestID: id as any });
+      await manager.softDelete(RequestDetail, { RequestID: id as any });
 
       // 3. Tạo lại Details mới
       let totalAmount = 0;
@@ -564,6 +564,13 @@ export class RequestService {
       await manager.save(WorkflowHistory, history);
 
       return { success: true, message: 'Cập nhật Tờ trình thành công' };
+    });
+  }
+
+  async remove(id: string): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await manager.softDelete(RequestDetail, { RequestID: id as any });
+      await manager.softDelete(RequestEntity, id);
     });
   }
 }

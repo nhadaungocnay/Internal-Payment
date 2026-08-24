@@ -582,4 +582,12 @@ export class AdvanceService {
       return savedAdv;
     });
   }
+
+  async remove(id: string): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await manager.softDelete(AdvancePayment, { AdvanceID: id });
+      await manager.softDelete(AdvanceRefund, { AdvanceID: id });
+      await manager.softDelete(AdvanceEntity, id);
+    });
+  }
 }
