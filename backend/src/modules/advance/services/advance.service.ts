@@ -9,6 +9,7 @@ import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.enti
 import { AdvancePayment } from '../../../entities/advance/AdvancePayment.entity';
 import { AdvanceRefund } from '../../../entities/advance/AdvanceRefund.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
+import { applyBusinessRls } from '../../../utils/rls.helper';
 import { TransactionService } from '../../transaction/services/transaction.service';
 import { BudgetService } from '../../budget/services/budget.service';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
@@ -162,7 +163,7 @@ export class AdvanceService {
     });
   }
 
-  async findAll(query: any) {
+  async findAll(query: any, user?: any) {
     const qb = this.advanceRepo
       .createQueryBuilder('adv')
       .leftJoinAndSelect('adv.TransactionNode', 'tx')
@@ -174,6 +175,10 @@ export class AdvanceService {
       .leftJoinAndSelect('tx.TransactionType', 'tt')
       .leftJoinAndSelect('tx.ApprovalTree', 'tree')
       .orderBy('adv.CreatedAt', 'DESC');
+
+    if (user) {
+      applyBusinessRls(qb as any, user, { txAlias: 'tx', ownerColumn: 'RequesterID', ownerAlias: 'adv' });
+    }
 
     if (query.search) {
       qb.andWhere('adv.Title LIKE :search OR tx.TransactionSEQ LIKE :search', {

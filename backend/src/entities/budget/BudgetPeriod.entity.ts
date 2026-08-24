@@ -53,7 +53,10 @@ export class BudgetPeriod extends BaseEntity {
   CommittedAmount: number;
 
   @Column({ type: 'uuid', nullable: true })
-  BudgetManagerID: string;
+  BudgetManagerID: string; // deprecated: use BudgetManagerEmployeeID
+
+  @Column({ name: 'BudgetManagerEmployeeID', type: 'uuid', nullable: true })
+  BudgetManagerEmployeeID: string;
 
   @Column({ length: 50, nullable: true })
   OverBudgetPolicy: string;

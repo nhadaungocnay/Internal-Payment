@@ -232,8 +232,8 @@ export default function RequestCreatePage() {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="RequesterID" label="Người đề nghị" rules={[{ required: true }]}>
-                <Select showSearch placeholder="Chọn người đề nghị" optionFilterProp="children">
+              <Form.Item name="RequesterID" label="Người đề nghị (Nhân viên)" rules={[{ required: true }]}>
+                <Select showSearch placeholder="Chọn người đề nghị (Nhân viên)" optionFilterProp="children">
                   {employees.map(e => <Option key={e.id} value={e.id}>{e.EmployeeName}</Option>)}
                 </Select>
               </Form.Item>

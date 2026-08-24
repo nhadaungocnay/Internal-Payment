@@ -170,14 +170,17 @@ export default function AdvanceCreatePage() {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="RequesterID" label="Người đề nghị">
+              <Form.Item name="RequesterID" label="Người đề nghị (Nhân viên)">
                 <Select
                   options={employees.map(e => ({ value: e.id, label: e.EmployeeName }))}
                   showSearch
                   optionFilterProp="label"
-                  placeholder="Chọn người đề nghị"
+                  placeholder="Chọn người đề nghị (Nhân viên)"
                 />
               </Form.Item>
+              {!user?.employeeId && (
+                <div style={{color:'#faad14', fontSize:12, marginTop:4}}>Bạn chưa được gán nhân viên — không thể tạo (cần employeeId)</div>
+              )}
             </Col>
             <Col span={12}>
               <Form.Item name="AccountantID" label="Kế toán" rules={[{ required: true }]}>
@@ -223,7 +226,7 @@ export default function AdvanceCreatePage() {
       <div className="flex justify-end items-center border-t pt-4 bg-[#f8fafc] flex-shrink-0 pr-2">
         <Space>
           <Button onClick={() => router.push('/advance')}>Hủy</Button>
-          <Button type="primary" icon={<SendOutlined />} onClick={() => onSave(false)} loading={loading}>Lưu & Xem chi tiết</Button>
+          <Button type="primary" icon={<SendOutlined />} onClick={() => onSave(false)} loading={loading} disabled={!user?.employeeId && !['ADMIN','SYSTEM'].some(r=> (user?.roles||[]).includes(r))}>Lưu & Xem chi tiết</Button>
         </Space>
       </div>
     </div>

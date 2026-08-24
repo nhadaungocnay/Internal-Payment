@@ -15,6 +15,8 @@ import { NotificationRule } from '../../../entities/notification/NotificationRul
 import { NotificationTemplate } from '../../../entities/notification/NotificationTemplate.entity';
 import { NotificationContextResolverService } from './notification-context-resolver.service';
 import { MailService } from './mail.service';
+import { DataSource } from 'typeorm';
+import { resolveUserIdByEmployeeId } from '../../../utils/identity.util';
 
 /** IN_APP messages are compact — cap compiled body length at 500 chars (Gap A). */
 const IN_APP_MAX_LENGTH = 500;
@@ -46,6 +48,7 @@ export class NotificationListenerService {
     private readonly templateRepo: Repository<NotificationTemplate>,
     private readonly contextResolver: NotificationContextResolverService,
     private readonly mailService: MailService,
+    private readonly dataSource: DataSource,
   ) {}
 
   @OnEvent('notify.*')
@@ -280,25 +283,38 @@ export class NotificationListenerService {
 
     switch (rule.RecipientType) {
       case 'REQUESTER': {
+        // TASK-281: only where id = CreatedBy (CreatedBy always UserID), no triple-try
         if (txn.CreatedBy) {
           const user = await this.userRepo.findOne({
-            where: [
-              { id: txn.CreatedBy },
-              { Username: txn.CreatedBy },
-              { EmployeeID: txn.CreatedBy },
-            ],
+            where: { id: txn.CreatedBy } as any,
           });
           if (user) userIds.add(user.id);
+          // tạo hộ: also resolve Requester employee -> user via identity helper
+          try {
+            const manager = this.dataSource.manager;
+            const req = await manager.findOne('Request' as any, { where: { TransactionNodeID: txn.id } as any });
+            const requesterEmployeeId = (req as any)?.RequesterID;
+            if (requesterEmployeeId && requesterEmployeeId !== txn.CreatedBy) {
+              const reqUserId = await resolveUserIdByEmployeeId(requesterEmployeeId, manager);
+              if (reqUserId) userIds.add(reqUserId);
+            }
+          } catch {}
         }
         break;
       }
       case 'CURRENT_ASSIGNEES': {
         const assigneeId = txn.CurrentAssigneeID || txn.CurrentApproverID;
         if (assigneeId) {
-          const user = await this.userRepo.findOne({
-            where: [{ id: assigneeId }, { EmployeeID: assigneeId }],
-          });
-          if (user) userIds.add(user.id);
+          try {
+            const manager = this.dataSource.manager;
+            const uid = await resolveUserIdByEmployeeId(assigneeId, manager);
+            if (uid) userIds.add(uid);
+          } catch {
+            const user = await this.userRepo.findOne({
+              where: { id: assigneeId } as any,
+            });
+            if (user) userIds.add(user.id);
+          }
         }
         break;
       }

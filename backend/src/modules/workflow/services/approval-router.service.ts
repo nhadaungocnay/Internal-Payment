@@ -9,6 +9,7 @@ import { Notification } from '../../../entities/core/Notification.entity';
 import { User } from '../../../entities/core/User.entity';
 import { Employee } from '../../../entities/master-data/Employee.entity';
 import { Department } from '../../../entities/master-data/Department.entity';
+import { resolveUserIdByEmployeeId } from '../../../utils/identity.util';
 
 @Injectable()
 export class ApprovalRouterService {
@@ -312,8 +313,14 @@ export class ApprovalRouterService {
     txn: Transaction,
     manager: EntityManager,
   ): Promise<void> {
+    // TASK-281: resolve UserID from EmployeeID via identity helper, skip if no User
+    const userId = await resolveUserIdByEmployeeId(targetApproverId, manager);
+    if (!userId) {
+      this.logger.warn(`No User for Employee ${targetApproverId} skip notify`);
+      return;
+    }
     const notif = manager.create(Notification, {
-      UserID: targetApproverId,
+      UserID: userId,
       Title: `Bạn có yêu cầu chờ duyệt mới`,
       Content: `Chứng từ ${txn.TransactionSEQ || ''} - ${txn.Title || ''} đang chờ bạn phê duyệt.`,
       Type: 'APPROVAL',

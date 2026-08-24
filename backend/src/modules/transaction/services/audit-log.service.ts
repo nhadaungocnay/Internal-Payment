@@ -75,10 +75,10 @@ export class AuditLogService {
         if (oldId !== newId) {
           const idsToFetch = [oldId, newId].filter(Boolean);
           if (idsToFetch.length > 0) {
-            const entities = await this.manager.find(mapping.entityTarget, {
-              where: { id: In(idsToFetch) },
-              relations: mapping.relations,
-            });
+            // TASK-283: withDeleted true for Employee name resolve (audit history shows name even if soft-deleted)
+            const findOpts: any = { where: { id: In(idsToFetch) }, relations: mapping.relations };
+            if (mapping.entityTarget === Employee) findOpts.withDeleted = true;
+            const entities = await this.manager.find(mapping.entityTarget, findOpts);
 
             const normalizeId = (id: any) =>
               String(id || '')

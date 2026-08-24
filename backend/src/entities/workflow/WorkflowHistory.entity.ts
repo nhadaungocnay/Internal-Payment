@@ -75,6 +75,12 @@ export class WorkflowHistory {
   @Column({ name: 'CreatedBy', type: 'varchar', length: 255, nullable: true })
   CreatedBy: string;
 
+  @Column({ name: 'CreatedByID', type: 'uuid', nullable: true })
+  CreatedByID: string;
+
+  @Column({ name: 'CreatedByName', type: 'varchar', length: 255, nullable: true })
+  CreatedByName: string;
+
   @CreateDateColumn({ name: 'CreatedAt' })
   CreatedAt: Date;
 }

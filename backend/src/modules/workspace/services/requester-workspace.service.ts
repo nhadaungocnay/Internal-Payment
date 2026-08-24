@@ -131,6 +131,7 @@ export class RequesterWorkspaceService {
       const row = await this.advanceRepo
         .createQueryBuilder('adv')
         .leftJoin('adv.TransactionNode', 'tx')
+        .leftJoin('Employee', 'emp', 'emp.id = adv.RequesterID')
         .select(
           'COALESCE(SUM(CASE WHEN adv.RemainingClearingAmount > 0 THEN adv.RemainingClearingAmount ELSE 0 END), 0)',
           'totalOutstanding',
@@ -156,6 +157,8 @@ export class RequesterWorkspaceService {
           'inPeriodCount',
         )
         .where('adv.RequesterID = :employeeId', { employeeId })
+        .andWhere('emp.Active = :active', { active: true })
+        .andWhere('emp.id IS NOT NULL')
         .andWhere('tx.StatusCode IS NOT NULL')
         .andWhere('tx.StatusCode NOT IN (:...excluded)', {
           excluded: DEBT_EXCLUDED_STATUS_CODES,
@@ -312,6 +315,7 @@ export class RequesterWorkspaceService {
     return this.advanceRepo
       .createQueryBuilder('adv')
       .leftJoin('adv.TransactionNode', 'tx')
+      .leftJoin('Employee', 'emp', 'emp.id = adv.RequesterID AND emp.Active = :activeEmp', { activeEmp: true })
       .leftJoin(
         TransactionType,
         'ttype',

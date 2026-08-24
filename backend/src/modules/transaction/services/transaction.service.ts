@@ -116,6 +116,19 @@ export class TransactionService {
 
     const savedNode = await manager.save(Transaction, node);
 
+    // TASK-281: auto-subscribe creator as watcher (skip duplicate UQ)
+    if (createdBy) {
+      try {
+        const exists = await manager.findOne(TransactionWatcher, { where: { TransactionID: savedNode.id, UserID: createdBy } as any });
+        if (!exists) {
+          const watcher = manager.create(TransactionWatcher, { TransactionID: savedNode.id, UserID: createdBy } as any);
+          await manager.save(TransactionWatcher, watcher);
+        }
+      } catch (e) {
+        this.logger.warn(`Auto-watch failed for ${savedNode.id}: ${e.message}`);
+      }
+    }
+
     // Tạo lịch sử trạng thái khởi tạo
     if (initialStatusId) {
       try {

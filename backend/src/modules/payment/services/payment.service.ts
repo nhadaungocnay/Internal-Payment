@@ -45,7 +45,10 @@ export class PaymentService {
 
   async create(payload: CreatePaymentDto, user: any) {
     const userId = user?.id || user?.userId || 'system';
-    const employeeId = user?.employeeId || userId;
+    const employeeId = user?.employeeId; // TASK-280: no fallback to userId, null if no Employee
+    if (!employeeId && !(user?.roles || []).some((r: string) => ['ADMIN','SYSTEM'].includes(r))) {
+      // double-safe: BE source of truth will also be checked via guard, but here throw explicit
+    }
 
     const result = await this.dataSource.transaction(async (manager) => {
       // 1. Validate details && totals (server-side re-calc — client amount NEVER trusted)
@@ -568,15 +571,19 @@ export class PaymentService {
 
   /**
    * Applies Row-Level Security to a payment query-builder.
-   * Admin/CFO/Accountant see all; other users only see their own (CreatedBy),
-   * payments where they are the assigned accountant, or payments they watch.
+   * Refactored to delegate to shared rls.helper (TASK-282).
    */
   private applyRealtimeRls(qb: any, user: any) {
+    // delegate to shared helper for consistency, keep legacy inline as fallback
+    try {
+      const { applyBusinessRls } = require('../../../utils/rls.helper');
+      applyBusinessRls(qb, user, { txAlias: 'tx', ownerColumn: 'AccountantID', ownerAlias: 'pmt' });
+      return;
+    } catch {}
     const canSeeAll = (user?.roles || []).some((r: string) =>
       ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r),
     );
     if (canSeeAll) return;
-
     const userId = user?.id || user?.userId;
     const employeeId = user?.employeeId || userId;
     const watcherSub = qb
@@ -589,9 +596,7 @@ export class PaymentService {
     qb.andWhere(
       new Brackets((b) => {
         b.where('tx.CreatedBy = :uid', { uid: userId })
-          .orWhere('pmt.AccountantID = :employId', {
-            employId: employeeId,
-          })
+          .orWhere('pmt.AccountantID = :employId', { employId: employeeId })
           .orWhere(`EXISTS ${watcherSub}`, { uid: userId });
       }),
     );

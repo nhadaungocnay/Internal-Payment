@@ -35,6 +35,24 @@ apiClient.interceptors.response.use(
         window.location.href = '/login';
       }
     }
+    // TASK-284: handle EMPLOYEE_REQUIRED 403
+    const code = error.response?.data?.code || error.response?.data?.message;
+    const codes = ['EMPLOYEE_REQUIRED', 'EMPLOYEE_REQUIRED_ON_WRITE', 'EMPLOYEE_INACTIVE'];
+    if (error.response?.status === 403 && codes.some((c) => String(code).includes(c))) {
+      if (typeof window !== 'undefined') {
+        const raw = localStorage.getItem('user');
+        let roles: string[] = [];
+        try { roles = JSON.parse(raw || '{}')?.roles || []; } catch {}
+        const whitelistRead = ['ADMIN', 'CFO'];
+        const isWhitelistedRead = roles.some((r) => whitelistRead.includes(r));
+        if (isWhitelistedRead) {
+          // banner yellow persistent - dispatch event for UI
+          window.dispatchEvent(new CustomEvent('employee-required-banner', { detail: { code, message: 'Tài khoản ADMIN chưa gán NV — một số báo cáo theo phòng ban sẽ thiếu' } }));
+        } else {
+          window.dispatchEvent(new CustomEvent('employee-required-block', { detail: { code } }));
+        }
+      }
+    }
     return Promise.reject(error);
   },
 );

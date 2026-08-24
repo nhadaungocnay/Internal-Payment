@@ -18,6 +18,7 @@ export default function UsersClient() {
   const [selectedRoleIds, setSelectedRoleIds] = useState<string[]>([]);
   const [newUsername, setNewUsername] = useState<string>('');
   const [newPassword, setNewPassword] = useState<string>('');
+  const [isSystemAccount, setIsSystemAccount] = useState(false); // TASK-284 SYSTEM bypass
 
   useEffect(() => {
     fetchUsers();
@@ -211,26 +212,46 @@ export default function UsersClient() {
             onChange={(e) => setNewPassword(e.target.value)}
           />
         </div>
-        <div style={{ marginBottom: 8 }}>Gán Nhân viên (Employee):</div>
+        {/* TASK-284: EmployeeID required conditional for business users, whitelist ADMIN/SYSTEM */}
+        <div style={{ marginBottom: 8 }}>Gán Nhân viên (Employee) {(() => {
+          const isAdminLike = selectedRoleIds.some((rid) => {
+            const r = rolesList.find((x) => x.id === rid);
+            return r && ['ADMIN','SYSTEM'].includes(r.RoleCode);
+          });
+          const required = !isAdminLike && !isSystemAccount;
+          return required ? <span style={{color:'red'}}>*</span> : null;
+        })()}:</div>
         <Select
           style={{ width: '100%' }}
           showSearch
           allowClear
-          placeholder="Chọn nhân viên"
+          placeholder="Chọn nhân viên (Active filter)"
           optionFilterProp="children"
           value={selectedEmployeeId}
           onChange={(val) => setSelectedEmployeeId(val)}
-          options={employees.map((e: any) => {
+          options={employees.filter((e: any) => e.Active !== false).map((e: any) => {
             const isAlreadyMapped = users.some(
               (u) => u.EmployeeID === e.id && u.id !== editingUser?.id
             );
             return {
               value: e.id,
-              label: `${e.EmployeeName} - ${e.EmployeeCode}${isAlreadyMapped ? ' (Đã được gán)' : ''}`,
+              label: `${e.EmployeeName} - ${e.EmployeeCode}${e.DepartmentName ? ' / ' + e.DepartmentName : ''}${e.Active===false?' (Inactive)':''}${isAlreadyMapped ? ' (Đã được gán)' : ''}`,
               disabled: isAlreadyMapped,
             };
           })}
         />
+        <div style={{ marginTop: 8 }}>
+          <label><input type="checkbox" checked={isSystemAccount} onChange={(e)=>setIsSystemAccount(e.target.checked)} /> Tài khoản hệ thống (không cần NV) — bypass whitelist ADMIN,SYSTEM</label>
+        </div>
+        {(() => {
+          const isAdminLike = selectedRoleIds.some((rid) => {
+            const r = rolesList.find((x) => x.id === rid);
+            return r && ['ADMIN','SYSTEM'].includes(r.RoleCode);
+          });
+          const required = !isAdminLike && !isSystemAccount;
+          if (required && !selectedEmployeeId) return <div style={{color:'red', fontSize:12}}>Vui lòng chọn Nhân viên (bắt buộc)</div>;
+          return null;
+        })()}
 
         <div style={{ marginBottom: 8, marginTop: 16 }}>Email (SSO/LDAP):</div>
         <Input

@@ -16,24 +16,30 @@ export class ApprovalInboxService {
   /**
    * Lấy danh sách các chứng từ mà User hiện tại đang có quyền duyệt.
    */
-  async getInboxForUser(user: Partial<User>): Promise<Transaction[]> {
-    // CurrentApproverID có thể đang lưu là employeeId hoặc userId tùy thiết kế
-    // Ở đây ta map với user.id hoặc thông tin nhân viên tương ứng
-    const approverId = user.EmployeeID || user.id;
-
+  async getInboxForUser(user: any): Promise<Transaction[]> {
+    // TASK-281: prefer employeeId, fallback with warn for ADMIN whitelist
+    const approverId = (user as any).employeeId || (user as any).EmployeeID;
+    const fallbackId = approverId || user.id;
     if (!approverId) {
       this.logger.warn(
-        'User does not have an ID or EmployeeID to find inbox items',
+        `Inbox fallback: user ${user.id} has no employeeId, using userId with warn (ADMIN whitelist)`,
       );
-      return [];
+      if (!fallbackId) return [];
+      // still return by searching fallback but log
+      const inboxFallback = await this.transactionRepo.find({
+        where: { CurrentApproverID: fallbackId },
+        order: { CreatedAt: 'DESC' },
+      });
+      return inboxFallback;
     }
+    const approverIdFinal = approverId;
 
     const inbox = await this.transactionRepo.find({
       where: {
-        CurrentApproverID: approverId,
+        CurrentApproverID: approverIdFinal,
       },
       order: {
-        CreatedAt: 'DESC', // Đơn mới thay đổi lên đầu
+        CreatedAt: 'DESC',
       },
     });
 

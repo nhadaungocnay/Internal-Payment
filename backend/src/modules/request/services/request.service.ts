@@ -13,6 +13,7 @@ import { BudgetDepartment } from '../../../entities/budget/BudgetDepartment.enti
 import { Department } from '../../../entities/master-data/Department.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { resolveEmployeeName } from '../../../utils/identity.util';
+import { applyBusinessRls } from '../../../utils/rls.helper';
 import { ApprovalTree } from '../../../entities/master-data/ApprovalTree.entity';
 import { Product } from '../../../entities/master-data/Product.entity';
 import { Expense } from '../../../entities/master-data/Expense.entity';
@@ -105,10 +106,25 @@ export class RequestService {
         requestDetails.push(detail);
       }
 
+      // TASK-280: unified fallback via creatorEmployeeId, never sanitizeUuid(RequesterID || userId)
+      let creatorEmployeeId: string | null = null;
+      try {
+        const dbUser = await manager.findOne(User, { where: { id: userId } as any });
+        creatorEmployeeId = (dbUser as any)?.EmployeeID || null;
+      } catch {}
+      const requesterId = sanitizeUuid(RequesterID) || sanitizeUuid(creatorEmployeeId);
+      if (!requesterId) {
+        throw new ForbiddenException({ code: 'EMPLOYEE_REQUIRED_ON_WRITE', message: 'Tài khoản chưa được gán nhân viên, vui lòng liên hệ HR', contactHR: true } as any);
+      }
+      // validator: RequesterID must be Employee Active
+      const empCheck = await manager.findOne(Employee, { where: { id: requesterId } as any });
+      if (!empCheck) throw new BadRequestException({ code: 'REQUESTER_MUST_BE_EMPLOYEE', message: 'RequesterID phải là EmployeeID' } as any);
+      if ((empCheck as any).Active === false) throw new BadRequestException('Employee inactive');
+
       const request = manager.create(RequestEntity, {
         TransactionNodeID: txNode.id,
         Title,
-        RequesterID: sanitizeUuid(RequesterID || userId) as any,
+        RequesterID: requesterId as any,
         DepartmentID: sanitizeUuid(DepartmentID) as any,
         BudgetPeriodID: sanitizeUuid(BudgetPeriodID) as any,
         ApprovalTreeID: sanitizeUuid(ApprovalTreeID) as any,
@@ -184,7 +200,7 @@ export class RequestService {
     return result.savedReq;
   }
 
-  async findAll(query: any) {
+  async findAll(query: any, user?: any) {
     const qb = this.requestRepo
       .createQueryBuilder('req')
       .leftJoinAndSelect('req.TransactionNode', 'tx')
@@ -197,6 +213,11 @@ export class RequestService {
       .leftJoinAndSelect('req.BudgetPeriod', 'bp')
       .leftJoinAndSelect('req.ApprovalTree', 'approvalTree')
       .orderBy('req.CreatedAt', 'DESC');
+
+    // TASK-282: RLS dual-track
+    if (user) {
+      applyBusinessRls(qb as any, user, { txAlias: 'tx', ownerColumn: 'RequesterID', ownerAlias: 'req' });
+    }
 
     if (query.search) {
       qb.andWhere('req.Title LIKE :search OR tx.TransactionSEQ LIKE :search', {
@@ -238,13 +259,13 @@ export class RequestService {
       throw new NotFoundException(`Request with ID ${id} not found`);
     }
 
-    // Inject RequesterName and BuyerName
+    // Inject RequesterName and BuyerName — withDeleted true so soft-deleted still shows
     let requesterName = req.RequesterID;
     if (req.RequesterID) {
-      // First try to find it as an Employee (since UI passes EmployeeID)
       let emp = await this.dataSource.manager.findOne(Employee, {
-        where: { id: req.RequesterID },
-      });
+        where: { id: req.RequesterID } as any,
+        withDeleted: true,
+      } as any);
       if (emp) {
         requesterName = emp.EmployeeName;
       } else {
@@ -268,8 +289,9 @@ export class RequestService {
     let buyerName = req.BuyerID;
     if (req.BuyerID) {
       const emp = await this.dataSource.manager.findOne(Employee, {
-        where: { id: req.BuyerID },
-      });
+        where: { id: req.BuyerID } as any,
+        withDeleted: true,
+      } as any);
       if (emp) {
         buyerName = emp.EmployeeName;
       }
@@ -344,9 +366,8 @@ export class RequestService {
       const hasPrivilege = user?.roles?.some((r: string) =>
         ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r),
       );
-      const isOwner =
-        req.RequesterID === user?.employeeId ||
-        req.RequesterID === user?.userId;
+      // TASK-280: isOwner only via employeeId, no cross-space userId
+      const isOwner = req.RequesterID === user?.employeeId;
       if (!isOwner && !hasPrivilege && user?.userId !== 'system') {
         throw new ForbiddenException(
           'Bạn không có quyền chỉnh sửa tờ trình này',
