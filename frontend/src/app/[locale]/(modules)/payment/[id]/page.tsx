@@ -148,12 +148,8 @@ export default function PaymentDetailPage() {
     <div className="p-6 max-w-6xl mx-auto">
       {!isEditing && (
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold flex items-center gap-3">
-            Chi tiết Phiếu Thanh Toán
-            <WorkflowStatusTag
-              status={status}
-              statusNode={payment?.TransactionNode?.WorkflowStatusNode}
-            />
+          <h1 className="text-2xl font-bold">
+            Chi tiết: <span className="text-blue-600 font-bold font-mono">{payment?.TransactionNode?.TransactionSEQ || 'Phiếu Thanh toán'}</span>
           </h1>
           <Space>
             {(payment?.TransactionNode?.WorkflowStatusNode?.PropertiesJSON?.editable === true || 
@@ -196,52 +192,67 @@ export default function PaymentDetailPage() {
       ) : (
       <Row gutter={24}>
         <Col span={16}>
-          <Form form={form} layout="vertical" disabled={true}>
-            <CollapsibleCard 
-              title="Thông tin chung" 
-              icon={<FileTextOutlined />}
-              className="mb-6"
-            >
-              <Row gutter={16}>
-                <Col span={24}>
-                  <Form.Item name="Title" label="Tiêu đề / Lý do">
-                    <Input />
-                  </Form.Item>
-                </Col>
+          <CollapsibleCard 
+            title="Thông tin chung" 
+            icon={<FileTextOutlined />}
+            className="mb-6"
+          >
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1">
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tiêu đề / Lý do</span>
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                  {payment?.Title || payment?.TransactionNode?.Title || 'N/A'}
+                </div>
+              </div>
 
-                <Col span={12}>
-                  <Form.Item label="Cây phê duyệt">
-                    <Input value={payment?.TransactionNode?.ApprovalTree?.TreeName || 'N/A'} disabled />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item label="Kỳ ngân sách">
-                    <Input
-                      value={payment?.BudgetPeriod?.BudgetPeriodName || (payment?.BudgetPeriod?.Period?.PeriodName ? `${payment.BudgetPeriod.Period.PeriodName} - ${payment.BudgetPeriod.Budget?.BudgetName || ''}` : payment?.BudgetPeriod?.Budget?.BudgetName) || 'Không có'}
-                      disabled
-                    />
-                  </Form.Item>
-                </Col>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Người đề nghị</span>
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                    {payment?.Requester?.EmployeeName || 'N/A'}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Cây phê duyệt</span>
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                    {payment?.TransactionNode?.ApprovalTree?.TreeName || 'N/A'}
+                  </div>
+                </div>
+              </div>
 
-                <Col span={12}>
-                  <Form.Item label="Người đề nghị">
-                    <Input value={payment?.Requester?.EmployeeName || 'N/A'} disabled />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item label="Kế toán thanh toán">
-                    <Input value={payment?.Accountant?.EmployeeName || 'N/A'} disabled />
-                  </Form.Item>
-                </Col>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Kỳ ngân sách</span>
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                    {payment?.BudgetPeriod?.BudgetPeriodName || (payment?.BudgetPeriod?.Period?.PeriodName ? `${payment.BudgetPeriod.Period.PeriodName} - ${payment.BudgetPeriod.Budget?.BudgetName || ''}` : payment?.BudgetPeriod?.Budget?.BudgetName) || 'Không có'}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Kế toán thanh toán</span>
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                    {payment?.Accountant?.EmployeeName || 'N/A'}
+                  </div>
+                </div>
+              </div>
 
-                <Col span={12}>
-                  <Form.Item label="Loại chứng từ">
-                    <Input value={payment?.TransactionNode?.TransactionType?.TransactionTypeName || 'N/A'} disabled />
-                  </Form.Item>
-                </Col>
-              </Row>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Loại chứng từ</span>
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                    {payment?.TransactionNode?.TransactionType?.TransactionTypeName || 'N/A'}
+                  </div>
+                </div>
+                {payment?.PaymentProfile && (
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Hồ sơ Hợp đồng</span>
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-sm text-gray-900 min-h-[38px] flex items-center">
+                      {payment.PaymentProfile.ContractNo ? `HĐ: ${payment.PaymentProfile.ContractNo}` : ''} {payment.PaymentProfile.SupplierName ? `(${payment.PaymentProfile.SupplierName})` : ''}
+                    </div>
+                  </div>
+                )}
+              </div>
 
-              <div className="mt-6 pt-6 border-t border-gray-150">
+              <div className="mt-4 pt-4 border-t border-gray-150">
                 <div className="flex flex-wrap items-baseline gap-x-8 gap-y-1">
                   <div className="flex items-baseline gap-2">
                     <span className="text-sm font-semibold text-gray-700">Tổng tiền:</span>
@@ -249,9 +260,17 @@ export default function PaymentDetailPage() {
                       {formatCurrency(Number(payment?.TotalAmount || 0))}
                     </span>
                   </div>
+                  {Number(payment?.AccountantTotalAmount || 0) > 0 && (
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-sm font-semibold text-gray-700">Kế toán duyệt:</span>
+                      <span className="text-xl font-bold text-blue-600 tabular-nums">
+                        {formatCurrency(Number(payment?.AccountantTotalAmount || 0))}
+                      </span>
+                    </div>
+                  )}
                   {payment?.AdvanceClearingTransaction && (
                     <div className="flex items-baseline gap-2">
-                      <span className="text-sm font-semibold text-gray-700">Hoàn ứng:</span>
+                      <span className="text-sm font-semibold text-gray-700">Cấn trừ tạm ứng:</span>
                       <span className="text-xl font-bold text-purple-600 tabular-nums">
                         {formatCurrency(Number(payment?.AdvanceClearingTransaction?.TotalAmount || 0))}
                       </span>
@@ -264,7 +283,8 @@ export default function PaymentDetailPage() {
                   </div>
                 )}
               </div>
-            </CollapsibleCard>
+            </div>
+          </CollapsibleCard>
 
             <CollapsibleCard 
               title="Chi tiết khoản mục chi phí" 
@@ -304,7 +324,6 @@ export default function PaymentDetailPage() {
                 </table>
               </div>
             </CollapsibleCard>
-          </Form>
 
           {transactionNodeId && (
             <CollapsibleCard 
