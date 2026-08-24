@@ -3,6 +3,7 @@ import { InjectEntityManager } from '@nestjs/typeorm';
 import { EntityManager, In } from 'typeorm';
 import { User } from '../../../entities/core/User.entity';
 import { Employee } from '../../../entities/master-data/Employee.entity';
+import { resolveEmployeeName } from '../../../utils/identity.util';
 import { TransactionAuditLog } from '../../../entities/transaction/TransactionAuditLog.entity';
 
 export interface AuditLogConfig {

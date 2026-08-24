@@ -1190,6 +1190,20 @@ export class SystemSeedService implements OnApplicationBootstrap {
           type: 'string',
           description: 'Display name in the From header of outbound emails',
         },
+        {
+          id: 'e0000000-0000-0000-0000-000000000030',
+          key: 'EMPLOYEE_REQUIRED_WHITELIST',
+          value: 'ADMIN,SYSTEM',
+          type: 'string',
+          description: 'Roles bypass EMPLOYEE_REQUIRED_ON_WRITE (write guard)',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000031',
+          key: 'EMPLOYEE_REQUIRED_WHITELIST_READ',
+          value: 'ADMIN,CFO',
+          type: 'string',
+          description: 'Roles bypass read block (banner only)',
+        },
       ];
 
       for (const conf of configs) {

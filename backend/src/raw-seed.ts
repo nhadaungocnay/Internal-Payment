@@ -229,6 +229,31 @@ async function seed() {
     }
   }
 
+  // 4.3 Seed Identity whitelist configs (v1.38.0)
+  const identityConfigs = [
+    {
+      id: 'e0000000-0000-0000-0000-000000000030',
+      key: 'EMPLOYEE_REQUIRED_WHITELIST',
+      value: 'ADMIN,SYSTEM',
+      type: 'string',
+      description: 'Roles bypass EMPLOYEE_REQUIRED_ON_WRITE',
+    },
+    {
+      id: 'e0000000-0000-0000-0000-000000000031',
+      key: 'EMPLOYEE_REQUIRED_WHITELIST_READ',
+      value: 'ADMIN,CFO',
+      type: 'string',
+      description: 'Roles bypass read block',
+    },
+  ];
+  for (const conf of identityConfigs) {
+    const exists = db.prepare('SELECT id FROM SystemConfig WHERE ConfigKey = ?').get(conf.key);
+    if (!exists) {
+      db.prepare('INSERT INTO SystemConfig (id, ConfigKey, ConfigValue, DataType, Description) VALUES (?, ?, ?, ?, ?)').run(conf.id, conf.key, conf.value, conf.type, conf.description);
+      console.log(`SystemConfig ${conf.key} created.`);
+    }
+  }
+
   // 5. Seed WorkflowScriptRegistry system rules
   console.log('Seeding workflow script registry...');
   const scriptRegistryItems = [

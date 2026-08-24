@@ -4,7 +4,11 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  ManyToOne,
+  JoinColumn,
+  Index,
 } from 'typeorm';
+import { Employee } from '../master-data/Employee.entity';
 
 @Entity('User')
 export class User {
@@ -23,8 +27,13 @@ export class User {
   @Column({ nullable: true })
   LastLogin: Date;
 
+  @Index('IDX_User_EmployeeID')
   @Column({ type: 'uuid', nullable: true, unique: true })
   EmployeeID: string;
+
+  @ManyToOne(() => Employee, { nullable: true, createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'EmployeeID' })
+  Employee: Employee;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
   Email: string;
