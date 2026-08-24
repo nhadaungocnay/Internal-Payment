@@ -151,6 +151,12 @@ export function PaymentCreateForm({
   // ---- Map Initial Data for Edit Mode ----
   useEffect(() => {
     if (isEditMode && initialData) {
+      const normalizedDetails = (initialData.Details || []).map((d: any) => ({
+        ExpenseID: d.ExpenseID || d.Expense?.id,
+        Description: d.Description || '',
+        EmployeeAmount: Number(d.EmployeeAmount) || 0,
+      }));
+
       form.setFieldsValue({
         Title: initialData.Title,
         TransactionTypeID: initialData.TransactionNode?.TransactionTypeID,
@@ -160,9 +166,7 @@ export function PaymentCreateForm({
         BudgetPeriodID: initialData.BudgetPeriodID,
         Description: initialData.Description,
         IsAdvanceClearing: initialData.AdvanceClearingTransaction,
-        Details: initialData.Details?.length ? initialData.Details : [{}],
-        // Note: Currently backend might not return PaymentRequests in detail API without explicit relation,
-        // Assuming we rely on initialData being complete or falling back
+        Details: normalizedDetails.length ? normalizedDetails : [{}],
       });
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setPaymentType(initialData.PaymentType);
@@ -209,9 +213,11 @@ export function PaymentCreateForm({
 
   useEffect(() => {
     if (!selectedTxType) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setPaymentType(undefined);
-      form.setFieldsValue({ PaymentType: undefined });
+      if (!isEditMode) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setPaymentType(undefined);
+        form.setFieldsValue({ PaymentType: undefined });
+      }
       return;
     }
 
@@ -225,7 +231,7 @@ export function PaymentCreateForm({
       setOpenAdvances([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedTxType, isAdvanceClearing, requesterId, form]);
+  }, [selectedTxType, isAdvanceClearing, requesterId, form, isEditMode]);
 
   // ---- Quick Action auto-fill ----
   useEffect(() => {
@@ -262,7 +268,7 @@ export function PaymentCreateForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const onSave = async (submit: boolean) => {
+  const onSave = async () => {
     try {
       const values = await form.validateFields();
       setLoading(true);
@@ -294,15 +300,25 @@ export function PaymentCreateForm({
           : {}),
       };
 
-      const res = await api.post('/v1/payments', payload, {
-        headers: { 'Idempotency-Key': idempotencyKeyRef.current || makeIdempotencyKey() },
-      });
-      const createdId = res.data?.data?.id || res.data?.id;
+      if (isEditMode && paymentId) {
+        await api.put(`/v1/payments/${paymentId}`, payload);
+        message.success('Cập nhật thành công');
+        if (onSuccess) {
+          onSuccess();
+        } else {
+          router.push(`/payment/${paymentId}`);
+        }
+      } else {
+        const res = await api.post('/v1/payments', payload, {
+          headers: { 'Idempotency-Key': idempotencyKeyRef.current || makeIdempotencyKey() },
+        });
+        const createdId = res.data?.data?.id || res.data?.id;
 
-      message.success(isEditMode ? 'Cập nhật thành công' : 'Đã lưu nháp Phiếu thanh toán thành công');
+        message.success('Đã lưu nháp Phiếu thanh toán thành công');
 
-      if (createdId) router.push(`/payment/${createdId}`);
-      else router.push('/payment');
+        if (createdId) router.push(`/payment/${createdId}`);
+        else router.push('/payment');
+      }
     } catch (err) {
       const e = err as {
         errorFields?: unknown;
@@ -330,11 +346,16 @@ export function PaymentCreateForm({
   }, [paymentType, requests, openAdvances]);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-120px)] max-w-7xl mx-auto overflow-hidden">
+    <div className={isEditMode ? "w-full" : "flex flex-col h-[calc(100vh-120px)] max-w-7xl mx-auto overflow-hidden"}>
       <div className="flex items-center justify-between mb-4 flex-shrink-0">
         <Space>
-          <Button icon={<ArrowLeftOutlined />} onClick={() => router.push('/payment')} />
-          <h1 className="text-2xl font-semibold">Tạo mới Phiếu Thanh toán</h1>
+          <Button
+            icon={<ArrowLeftOutlined />}
+            onClick={isEditMode ? onCancel : () => router.push('/payment')}
+          />
+          <h1 className="text-2xl font-semibold">
+            {isEditMode ? 'Chỉnh sửa Phiếu thanh toán' : 'Tạo mới Phiếu Thanh toán'}
+          </h1>
         </Space>
       </div>
 
@@ -456,17 +477,19 @@ export function PaymentCreateForm({
       </Form>
       </div>
 
-      {/* Fixed Bottom Actions Bar */}
-      <div className={`flex justify-end items-center border-t pt-4 ${!isEditMode ? 'bg-[#f8fafc]' : ''} flex-shrink-0 pr-2`}>
+      {/* Bottom Actions Bar */}
+      <div className={`flex justify-end items-center border-t pt-4 ${!isEditMode ? 'bg-[#f8fafc]' : ''} flex-shrink-0 pr-2 mt-4`}>
         <Space>
-          <Button onClick={() => router.push('/payment')}>Hủy</Button>
+          <Button onClick={isEditMode ? onCancel : () => router.push('/payment')}>
+            {isEditMode ? 'Hủy' : 'Hủy bỏ'}
+          </Button>
           <Button
             type="primary"
             icon={<SendOutlined />}
-            onClick={() => onSave(false)}
+            onClick={onSave}
             loading={loading}
           >
-            Lưu & Xem chi tiết
+            {isEditMode ? 'Lưu thay đổi' : 'Lưu & Xem chi tiết'}
           </Button>
         </Space>
       </div>

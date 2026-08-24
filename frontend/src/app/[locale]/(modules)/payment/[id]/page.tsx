@@ -145,44 +145,46 @@ export default function PaymentDetailPage() {
 
   return (
     <div className="p-6 max-w-6xl mx-auto">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold flex items-center gap-3">
-          Chi tiết Phiếu Thanh Toán
-          {status === 'APPROVED' && <Tag color="green">APPROVED</Tag>}
-          {status === 'DRAFT' && <Tag color="default">DRAFT</Tag>}
-          {status === 'PENDING' && <Tag color="blue">PENDING</Tag>}
-          {status === 'REJECTED' && <Tag color="red">REJECTED</Tag>}
-          {status !== 'N/A' && !['APPROVED', 'DRAFT', 'PENDING', 'REJECTED'].includes(status) && <Tag color="purple">{status}</Tag>}
-        </h1>
-        <Space>
-          {(payment?.TransactionNode?.WorkflowStatusNode?.PropertiesJSON?.editable === true || 
-            payment?.TransactionNode?.WorkflowStatusNode?.PropertiesJSON?.editable === 'true' || 
-            status === 'DRAFT' || 
-            status === 'REJECTED') && !isEditing && (
-            <Button type="default" onClick={() => setIsEditing(true)}>Sửa</Button>
-          )}
-          {!isEditing && availableTransitions.map(t => (
-            <Button
-              key={t.id}
-              type="primary"
-              loading={actionLoading}
-              onClick={() => handleTransition(t.id)}
-            >
-              {t.TransitionName}
-            </Button>
-          ))}
-          {transactionNodeId && (
-            <Button onClick={() => setIsWfOpen(true)}>Sơ đồ Quy trình</Button>
-          )}
-          {transactionNodeId && (
-            <Button type="default" className="border-purple-500 text-purple-600 font-medium" onClick={() => setIsChangeLogOpen(true)}>Nhật ký thay đổi</Button>
-          )}
-          <Button onClick={() => router.push('/payment')}>Quay lại</Button>
-        </Space>
-      </div>
+      {!isEditing && (
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-2xl font-bold flex items-center gap-3">
+            Chi tiết Phiếu Thanh Toán
+            {status === 'APPROVED' && <Tag color="green">APPROVED</Tag>}
+            {status === 'DRAFT' && <Tag color="default">DRAFT</Tag>}
+            {status === 'PENDING' && <Tag color="blue">PENDING</Tag>}
+            {status === 'REJECTED' && <Tag color="red">REJECTED</Tag>}
+            {status !== 'N/A' && !['APPROVED', 'DRAFT', 'PENDING', 'REJECTED'].includes(status) && <Tag color="purple">{status}</Tag>}
+          </h1>
+          <Space>
+            {(payment?.TransactionNode?.WorkflowStatusNode?.PropertiesJSON?.editable === true || 
+              payment?.TransactionNode?.WorkflowStatusNode?.PropertiesJSON?.editable === 'true' || 
+              status === 'DRAFT' || 
+              status === 'REJECTED') && (
+              <Button type="default" onClick={() => setIsEditing(true)}>Sửa</Button>
+            )}
+            {availableTransitions.map(t => (
+              <Button
+                key={t.id}
+                type="primary"
+                loading={actionLoading}
+                onClick={() => handleTransition(t.id)}
+              >
+                {t.TransitionName}
+              </Button>
+            ))}
+            {transactionNodeId && (
+              <Button onClick={() => setIsWfOpen(true)}>Sơ đồ Quy trình</Button>
+            )}
+            {transactionNodeId && (
+              <Button type="default" className="border-purple-500 text-purple-600 font-medium" onClick={() => setIsChangeLogOpen(true)}>Nhật ký thay đổi</Button>
+            )}
+            <Button onClick={() => router.push('/payment')}>Quay lại</Button>
+          </Space>
+        </div>
+      )}
 
       {isEditing ? (
-        <div className="mt-4">
+        <div className="mt-2">
           <PaymentCreateForm 
             isEditMode={true} 
             paymentId={id}

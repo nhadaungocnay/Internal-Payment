@@ -251,7 +251,7 @@ export class PaymentService {
     return this.dataSource.transaction(async (manager) => {
       // Find the payment
       const pmt = await manager.findOne(PaymentEntity, {
-        where: { id },
+        where: [{ id }, { TransactionNodeID: id }],
         relations: {
           TransactionNode: {
             WorkflowStatusNode: { Status: { Category: true } },
@@ -262,9 +262,24 @@ export class PaymentService {
 
       // Check edit permissions (usually DRAFT or REJECTED)
       const txNode: any = pmt.TransactionNode;
-      const categoryCode = txNode?.WorkflowStatusNode?.Status?.Category?.Code;
-      if (categoryCode !== 'DRAFT' && categoryCode !== 'REJECTED') {
+      const categoryCode =
+        txNode?.WorkflowStatusNode?.Status?.Category?.CategoryCode ||
+        txNode?.WorkflowStatusNode?.Status?.Category?.Code;
+      const statusCode =
+        txNode?.StatusCode || txNode?.WorkflowStatusNode?.StatusCode;
+      const isDraftOrRejected =
+        categoryCode === 'DRAFT' ||
+        categoryCode === 'REJECTED' ||
+        categoryCode === 'TO_DO' ||
+        statusCode === 'DRAFT' ||
+        statusCode === 'REJECTED' ||
+        statusCode === 'START' ||
+        String(statusCode || '').includes('DRAFT') ||
+        String(statusCode || '').includes('BẮT_ĐẦU');
+
+      if (!isDraftOrRejected) {
         const editable =
+          txNode?.WorkflowStatusNode?.PropertiesJSON?.editable ||
           txNode?.WorkflowStatusNode?.Status?.PropertiesJSON?.editable;
         if (editable !== true && editable !== 'true') {
           throw new ForbiddenException(
