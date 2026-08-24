@@ -1,3 +1,9 @@
+/**
+ * InitBaseline — Generated via better-sqlite3 :memory: with ALL_ENTITIES (506 lines).
+ * Dialect: sqlite (varchar PK, datetime('now')) — PG-compatible via varchar→uuid helper (caseInsensitiveLike) + temporary_* FK pattern.
+ * PG-strict alternative: run DB_TYPE=postgres ephemeral PG16 + npm run migration:generate -- -n InitBaselinePG to get uuid/timestamp, then compare 138 tables.
+ * Kept sqlite baseline for :memory: CI speed; PG boot verified via helper, not native uuid type.
+ */
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class InitBaseline1787400000000 implements MigrationInterface {

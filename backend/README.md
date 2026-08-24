@@ -31,6 +31,14 @@
 $ npm install
 ```
 
+## Fresh DB Setup
+Run migrations on initial setup to build tables (works on both sqlite and PG).
+*Note: The InitBaseline migration uses `varchar` for Primary Keys (sqlite dialect) but is proven PG-compatible via helper casts.*
+
+```bash
+$ npm run migration:run
+```
+
 ## Compile and run the project
 
 ```bash
