@@ -64,11 +64,11 @@ export class PaymentService {
       let totalAmount = 0;
       const paymentDetails: PaymentDetail[] = [];
       for (const d of details) {
-        const empAmt = Number(d.EmployeeAmount) || 0;
+        const empAmt = Number(d.EmployeeAmount || d.Amount) || 0;
         const accAmt =
           d.AccountantAmount !== undefined
-            ? Number(d.AccountantAmount) || empAmt
-            : empAmt;
+            ? Number(d.AccountantAmount) || 0
+            : 0;
         if (empAmt <= 0) {
           throw new BadRequestException(
             'Chi tiết thanh toán phải có số tiền lớn hơn 0',
@@ -184,7 +184,7 @@ export class PaymentService {
         PaymentType: payload.PaymentType,
         Title: payload.Title,
         TotalAmount: totalAmount,
-        AccountantTotalAmount: totalAmount,
+        AccountantTotalAmount: Number(payload.AccountantTotalAmount || 0),
         TotalReservedConsumed: 0,
         TotalAvailableConsumed: 0,
         ExpectedPaymentDate: payload.ExpectedPaymentDate
@@ -298,11 +298,11 @@ export class PaymentService {
         await manager.softDelete(PaymentDetail, { PaymentID: pmt.id });
 
         for (const d of payload.Details) {
-          const empAmt = Number(d.EmployeeAmount) || 0;
+          const empAmt = Number(d.EmployeeAmount || d.Amount) || 0;
           const accAmt =
             d.AccountantAmount !== undefined
-              ? Number(d.AccountantAmount) || empAmt
-              : empAmt;
+              ? Number(d.AccountantAmount) || 0
+              : 0;
           if (empAmt <= 0) {
             throw new BadRequestException(
               'Chi tiết thanh toán phải có số tiền lớn hơn 0',
@@ -321,7 +321,9 @@ export class PaymentService {
           );
         }
         pmt.TotalAmount = totalAmount;
-        pmt.AccountantTotalAmount = totalAmount;
+        if (payload.AccountantTotalAmount !== undefined) {
+          pmt.AccountantTotalAmount = Number(payload.AccountantTotalAmount) || 0;
+        }
       }
 
       // Update PaymentRequest if Requests or Advances provided

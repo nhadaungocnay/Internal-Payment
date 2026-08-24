@@ -260,7 +260,7 @@ export default function PaymentDetailPage() {
                       {formatCurrency(Number(payment?.TotalAmount || 0))}
                     </span>
                   </div>
-                  {Number(payment?.AccountantTotalAmount || 0) > 0 && (
+                  {Number(payment?.AccountantTotalAmount || 0) > 0 && Boolean(payment?.Details?.some((d: any) => Number(d.AccountantAmount) > 0)) && (
                     <div className="flex items-baseline gap-2">
                       <span className="text-sm font-semibold text-gray-700">Kế toán duyệt:</span>
                       <span className="text-xl font-bold text-blue-600 tabular-nums">
@@ -299,7 +299,9 @@ export default function PaymentDetailPage() {
                       <th className="p-3 border-b border-gray-200 font-medium">Danh mục chi phí</th>
                       <th className="p-3 border-b border-gray-200 font-medium">Diễn giải</th>
                       <th className="p-3 border-b border-gray-200 font-medium text-right">Số tiền</th>
-                      <th className="p-3 border-b border-gray-200 font-medium text-right">Kế toán ghi</th>
+                      {payment?.Details?.some((d: any) => Number(d.AccountantAmount) > 0) && (
+                        <th className="p-3 border-b border-gray-200 font-medium text-right">Kế toán ghi</th>
+                      )}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-150 text-sm">
@@ -307,12 +309,14 @@ export default function PaymentDetailPage() {
                       <tr key={idx} className="hover:bg-gray-50/50">
                         <td className="p-3 text-gray-700">{d.Expense?.ExpenseName || 'N/A'}</td>
                         <td className="p-3 text-gray-600">{d.Description || 'N/A'}</td>
-                        <td className="p-3 text-right text-gray-500 tabular-nums">
+                        <td className="p-3 text-right font-medium text-gray-800 tabular-nums">
                           {formatCurrency(Number(d.EmployeeAmount || 0))}
                         </td>
-                        <td className="p-3 text-right font-semibold text-blue-600 tabular-nums">
-                          {formatCurrency(Number(d.AccountantAmount || 0))}
-                        </td>
+                        {payment?.Details?.some((detailItem: any) => Number(detailItem.AccountantAmount) > 0) && (
+                          <td className="p-3 text-right font-semibold text-blue-600 tabular-nums">
+                            {formatCurrency(Number(d.AccountantAmount || 0))}
+                          </td>
+                        )}
                       </tr>
                     ))}
                     {(!payment?.Details || payment.Details.length === 0) && (
