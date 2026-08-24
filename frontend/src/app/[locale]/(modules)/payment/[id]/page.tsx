@@ -1,4 +1,5 @@
 'use client';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 
 import React, { useEffect, useState } from 'react';
 import Form from 'antd/es/form';
@@ -29,6 +30,7 @@ interface EmployeeOption {
 }
 
 export default function PaymentDetailPage() {
+  const { formatCurrency } = useSystemFormatter();
   const [form] = Form.useForm();
   const router = useRouter();
   const params = useParams();
@@ -242,14 +244,14 @@ export default function PaymentDetailPage() {
                   <div className="flex items-baseline gap-2">
                     <span className="text-sm font-semibold text-gray-700">Tổng tiền:</span>
                     <span className="text-xl font-bold text-gray-800 tabular-nums">
-                      {Number(payment?.TotalAmount || 0).toLocaleString()} VNĐ
+                      {formatCurrency(Number(payment?.TotalAmount || 0))}
                     </span>
                   </div>
                   {payment?.AdvanceClearingTransaction && (
                     <div className="flex items-baseline gap-2">
                       <span className="text-sm font-semibold text-gray-700">Hoàn ứng:</span>
                       <span className="text-xl font-bold text-purple-600 tabular-nums">
-                        {Number(payment?.AdvanceClearingTransaction?.TotalAmount || 0).toLocaleString()} VNĐ
+                        {formatCurrency(Number(payment?.AdvanceClearingTransaction?.TotalAmount || 0))}
                       </span>
                     </div>
                   )}
@@ -284,10 +286,10 @@ export default function PaymentDetailPage() {
                         <td className="p-3 text-gray-700">{d.Expense?.ExpenseName || 'N/A'}</td>
                         <td className="p-3 text-gray-600">{d.Description || 'N/A'}</td>
                         <td className="p-3 text-right text-gray-500 tabular-nums">
-                          {Number(d.EmployeeAmount || 0).toLocaleString()}
+                          {formatCurrency(Number(d.EmployeeAmount || 0))}
                         </td>
                         <td className="p-3 text-right font-semibold text-blue-600 tabular-nums">
-                          {Number(d.AccountantAmount || 0).toLocaleString()}
+                          {formatCurrency(Number(d.AccountantAmount || 0))}
                         </td>
                       </tr>
                     ))}

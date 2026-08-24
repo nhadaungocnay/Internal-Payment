@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Card from 'antd/es/card';
@@ -25,6 +26,7 @@ import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 import { HistoryOutlined, FileTextOutlined, AppstoreOutlined, MessageOutlined, PaperClipOutlined, EyeOutlined } from '@ant-design/icons';
 
 export default function ViewBudgetChangePage() {
+  const { formatCurrency } = useSystemFormatter();
   const [form] = Form.useForm();
   const router = useRouter();
   const params = useParams();
@@ -155,7 +157,7 @@ export default function ViewBudgetChangePage() {
                           const val = Number(item?.Amount || 0);
                           return sum + (item.Calculation === '-' ? -val : val);
                         }, 0);
-                        return `${total.toLocaleString()} VNĐ`;
+                        return `${formatCurrency(total)}`;
                       })()}
                     </div>
                     {changeData?.TotalAmountText && (
@@ -199,7 +201,7 @@ export default function ViewBudgetChangePage() {
                               </Tag>
                             </td>
                             <td className={`p-3 text-right font-medium tabular-nums ${isPlus ? 'text-green-600' : 'text-red-600'}`}>
-                              {isPlus ? '+' : '-'}{Number(d.Amount || 0).toLocaleString()}
+                              {isPlus ? '+' : '-'}{formatCurrency(Number(d.Amount || 0))}
                             </td>
                           </tr>
                         );
@@ -215,7 +217,7 @@ export default function ViewBudgetChangePage() {
                               const val = Number(item?.Amount || 0);
                               return sum + (item.Calculation === '-' ? -val : val);
                             }, 0);
-                            return `${netTotal >= 0 ? '+' : ''}${netTotal.toLocaleString()}`;
+                            return `${netTotal >= 0 ? '+' : ''}${formatCurrency(netTotal)}`;
                           })()}
                         </td>
                       </tr>

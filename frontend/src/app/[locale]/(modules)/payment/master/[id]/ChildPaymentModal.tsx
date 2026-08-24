@@ -1,4 +1,5 @@
 'use client';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 
 import React, { useState, useEffect } from 'react';
 import Modal from 'antd/es/modal';
@@ -30,6 +31,7 @@ export default function ChildPaymentModal({
   remainingAmount,
   employees,
 }: ChildPaymentModalProps) {
+  const { formatCurrency } = useSystemFormatter();
   const [form] = Form.useForm();
   const [submitting, setSubmitting] = useState(false);
   const [currentAmount, setCurrentAmount] = useState<number>(0);
@@ -189,9 +191,9 @@ export default function ChildPaymentModal({
                 message="Cảnh báo Vượt hạn mức Hợp đồng"
                 description={
                   <div>
-                    Số tiền đợt này (<strong>{currentAmount.toLocaleString()} VNĐ</strong>) lớn hơn công nợ còn lại của Hợp đồng (<strong>{remainingAmount.toLocaleString()} VNĐ</strong>).
+                    Số tiền đợt này (<strong>{formatCurrency(currentAmount)}</strong>) lớn hơn công nợ còn lại của Hợp đồng (<strong>{formatCurrency(remainingAmount)}</strong>).
                     <div className="mt-1 text-xs text-yellow-800">
-                      Phần tiền chênh lệch vượt mức (<strong>{overAmount.toLocaleString()} VNĐ</strong>) sẽ được tự động trích tạm giữ trực tiếp từ Ngân sách khả dụng (Available) khi trình duyệt.
+                      Phần tiền chênh lệch vượt mức (<strong>{formatCurrency(overAmount)}</strong>) sẽ được tự động trích tạm giữ trực tiếp từ Ngân sách khả dụng (Available) khi trình duyệt.
                     </div>
                   </div>
                 }

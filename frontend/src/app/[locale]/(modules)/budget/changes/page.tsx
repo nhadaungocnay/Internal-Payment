@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import Table from 'antd/es/table';
 import Card from 'antd/es/card';
 import Button from 'antd/es/button';
@@ -23,6 +24,7 @@ function getPeriodName(periods: any[], id: string): string {
 }
 
 export default function BudgetChangeListPage() {
+  const { formatCurrency } = useSystemFormatter();
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [filterParams, setFilterParams] = useState<any>({ search: '', page: 1, limit: 10, filters: '' });
   const [changeFilterConfig, setChangeFilterConfig] = useState<FilterFieldConfig[]>([]);
@@ -89,7 +91,7 @@ export default function BudgetChangeListPage() {
         const val = Number(d.Amount || 0);
         return sum + (d.Calculation === '-' ? -val : val);
       }, 0);
-      const formatted = Math.abs(total).toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+      const formatted = formatCurrency(Math.abs(total));
       const sign = total < 0 ? '- ' : '+ ';
       return <span className={total < 0 ? 'text-red-600 font-medium' : 'text-green-600 font-medium'}>{sign}{formatted}</span>;
     }},

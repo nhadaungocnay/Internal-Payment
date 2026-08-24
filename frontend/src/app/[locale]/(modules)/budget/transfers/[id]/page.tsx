@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Card from 'antd/es/card';
@@ -24,6 +25,7 @@ import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 import { HistoryOutlined, FileTextOutlined, AppstoreOutlined, MessageOutlined, PaperClipOutlined, EyeOutlined } from '@ant-design/icons';
 
 export default function ViewBudgetTransferPage() {
+  const { formatCurrency } = useSystemFormatter();
   const [form] = Form.useForm();
   const router = useRouter();
   const params = useParams();
@@ -193,7 +195,7 @@ export default function ViewBudgetTransferPage() {
                             <td className="p-3">{toExpense?.ExpenseName || d.ToExpenseID || 'N/A'}</td>
                             <td className="p-3 text-gray-600">{d.Description || '-'}</td>
                             <td className="p-3 text-right font-medium tabular-nums">
-                              {Number(d.Amount || 0).toLocaleString()}
+                              {formatCurrency(Number(d.Amount || 0))}
                             </td>
                           </tr>
                         );
@@ -203,7 +205,7 @@ export default function ViewBudgetTransferPage() {
                       <tr className="bg-gray-50 font-semibold">
                         <td colSpan={3} className="p-3 text-right">Tổng cộng:</td>
                         <td className="p-3 text-right text-blue-600 tabular-nums">
-                          {transferData?.details?.reduce((sum: number, item: any) => sum + (Number(item?.Amount) || 0), 0).toLocaleString()}
+                          {formatCurrency(transferData?.details?.reduce((sum: number, item: any) => sum + (Number(item?.Amount) || 0), 0) || 0)}
                         </td>
                       </tr>
                     </tfoot>

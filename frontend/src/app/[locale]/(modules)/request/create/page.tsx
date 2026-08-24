@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Select from 'antd/es/select';
@@ -21,6 +22,7 @@ const { Option } = Select;
 const { Title, Text } = Typography;
 
 export default function RequestCreatePage() {
+  const { formatCurrency } = useSystemFormatter();
   const router = useRouter();
   const idempotencyKeyRef = useRef('');
   const [form] = Form.useForm();
@@ -254,7 +256,7 @@ export default function RequestCreatePage() {
                     return (
                       <div className="mt-2 text-right">
                         <Text type="secondary" className="mr-2">Tổng tiền đề nghị:</Text>
-                        <Text type="success" strong style={{ fontSize: '16px' }}>{total.toLocaleString()} đ</Text>
+                        <Text type="success" strong style={{ fontSize: '16px' }}>{formatCurrency(total)} đ</Text>
                       </div>
                     );
                   }}
@@ -305,10 +307,10 @@ export default function RequestCreatePage() {
                         <td className="p-3">{expenses.find(e => e.id === d.ExpenseID)?.ExpenseName || d.ExpenseID || 'N/A'}</td>
                         <td className="p-3 text-gray-600 italic">{d.Description || ''}</td>
                         <td className="p-3">{units.find(u => u.id === d.UnitID)?.UnitName || d.UnitID || 'N/A'}</td>
-                        <td className="p-3 text-right">{Number(d.Price || 0).toLocaleString()}</td>
-                        <td className="p-3 text-right">{Number(d.Quantity || 0).toLocaleString()}</td>
+                        <td className="p-3 text-right">{formatCurrency(Number(d.Price || 0))}</td>
+                        <td className="p-3 text-right">{formatCurrency(Number(d.Quantity || 0))}</td>
                         <td className="p-3 text-right font-medium text-blue-600">
-                          {(Number(d.Price || 0) * Number(d.Quantity || 0)).toLocaleString()}
+                          {formatCurrency((Number(d.Price || 0) * Number(d.Quantity || 0)))}
                         </td>
                       </tr>
                     ))}
@@ -317,7 +319,7 @@ export default function RequestCreatePage() {
                     <tr className="bg-gray-50">
                       <td colSpan={7} className="p-3 text-right font-bold text-lg">Tổng cộng:</td>
                       <td colSpan={2} className="p-3 text-right font-bold text-lg text-blue-600">
-                        {details.reduce((acc, item) => acc + (Number(item?.Price || 0) * Number(item?.Quantity || 0)), 0).toLocaleString()} VNĐ
+                        {formatCurrency(details.reduce((acc, item) => acc + (Number(item?.Price || 0) * Number(item?.Quantity || 0)), 0))}
                       </td>
                     </tr>
                   </tfoot>
@@ -397,7 +399,7 @@ export default function RequestCreatePage() {
                       return (
                         <div className="mt-4 p-4 bg-red-50 rounded-lg text-right">
                           <span className="text-gray-500 mr-2">Thành tiền:</span>
-                          <span className="text-red-600 font-bold text-xl">{(price * qty).toLocaleString()} VNĐ</span>
+                          <span className="text-red-600 font-bold text-xl">{formatCurrency(price * qty)}</span>
                         </div>
                       );
                     }}

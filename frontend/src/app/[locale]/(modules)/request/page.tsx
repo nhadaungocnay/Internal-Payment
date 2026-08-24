@@ -1,4 +1,5 @@
 'use client';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 
 import React, { useEffect, useState } from 'react';
 import Table from 'antd/es/table';
@@ -16,6 +17,7 @@ import DynamicFilter, { FilterFieldConfig } from '@/components/shared/DynamicFil
 import { safeJsonParse } from '@/lib/json';
 
 export default function RequestListPage() {
+  const { formatCurrency } = useSystemFormatter();
   const router = useRouter();
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -76,6 +78,7 @@ export default function RequestListPage() {
   }, [filterParams]);
 
   const handleTableChange = (pagination: any) => {
+  const { formatCurrency } = useSystemFormatter();
     setFilterParams({ ...filterParams, page: pagination.current, limit: pagination.pageSize });
   };
 
@@ -90,7 +93,7 @@ export default function RequestListPage() {
       title: 'Tổng tiền', 
       dataIndex: 'TotalAmount', 
       key: 'TotalAmount',
-      render: (val: any) => val ? Number(val).toLocaleString('vi-VN') + ' VNĐ' : '0 VNĐ'
+      render: (val: any) => formatCurrency(Number(val) || 0)
     },
     {
       title: 'Trạng thái', 

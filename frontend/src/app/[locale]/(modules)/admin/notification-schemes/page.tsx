@@ -1,4 +1,5 @@
-"use client";
+'use client';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 
 import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -210,6 +211,7 @@ const getApiErrorMessage = (err: unknown, fallback: string): string =>
   (err as ApiErrorBody)?.response?.data?.message || fallback;
 
 export default function NotificationSchemesPage() {
+  const { formatCurrency } = useSystemFormatter();
   const [activeTab, setActiveTab] = useState('schemes');
 
   // ---------------- STATE: SCHEMES ----------------
@@ -250,6 +252,7 @@ export default function NotificationSchemesPage() {
 
   // Compile template with mock context for live preview
   const compilePreview = (bodyTemplate: string) => {
+  const { formatCurrency } = useSystemFormatter();
     try {
       const compiled = Handlebars.compile(bodyTemplate || '');
       setPreviewHtml(compiled(MOCK_CONTEXT));

@@ -1,4 +1,5 @@
 'use client';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 
 import React, { useEffect, useState } from 'react';
 import Table from 'antd/es/table';
@@ -11,7 +12,6 @@ import Tag from 'antd/es/tag';
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 import { useRouter } from 'next/navigation';
-import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import DynamicFilter, { FilterFieldConfig } from '@/components/shared/DynamicFilter/DynamicFilter';
 import { safeJsonParse } from '@/lib/json';
 
@@ -41,6 +41,7 @@ interface RefundRow {
 }
 
 export default function AdvanceRefundListPage() {
+  const { formatCurrency } = useSystemFormatter();
   const router = useRouter();
   const { formatDateTime } = useSystemFormatter();
   const [data, setData] = useState<RefundRow[]>([]);
@@ -106,6 +107,7 @@ export default function AdvanceRefundListPage() {
   }, [filterParams]);
 
   const handleTableChange = (pagination: { current?: number; pageSize?: number }) => {
+  const { formatCurrency } = useSystemFormatter();
     setFilterParams({ ...filterParams, page: pagination.current || 1, limit: pagination.pageSize || 10 });
   };
 
@@ -130,7 +132,7 @@ export default function AdvanceRefundListPage() {
       title: 'Số tiền',
       dataIndex: 'Amount',
       key: 'Amount',
-      render: (val: number) => <span className="tabular-nums">{Number(val || 0).toLocaleString()} VNĐ</span>,
+      render: (val: number) => <span className="tabular-nums">{formatCurrency(Number(val || 0))}</span>,
     },
     {
       title: 'Trạng thái',

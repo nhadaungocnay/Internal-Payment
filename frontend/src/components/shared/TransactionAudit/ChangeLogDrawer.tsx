@@ -22,7 +22,7 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [workflowHistory, setWorkflowHistory] = useState<any[]>([]);
 
-  const { formatDateTime } = useSystemFormatter();
+  const { formatDateTime, formatCurrency } = useSystemFormatter();
   const [sortDesc, setSortDesc] = useState(true); // default newest first
   const [detailsModalVisible, setDetailsModalVisible] = useState(false);
   const [currentDetails, setCurrentDetails] = useState<{oldData: any[], newData: any[], title: string}|null>(null);
@@ -124,8 +124,8 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
             );
           }
 
-          const displayOld = c.oldValue !== null && c.oldValue !== undefined ? (isCurrency && !isNaN(Number(c.oldValue)) ? Number(c.oldValue).toLocaleString() : String(c.oldValue)) : 'Trống';
-          const displayNew = c.newValue !== null && c.newValue !== undefined ? (isCurrency && !isNaN(Number(c.newValue)) ? Number(c.newValue).toLocaleString() : String(c.newValue)) : 'Trống';
+          const displayOld = c.oldValue !== null && c.oldValue !== undefined ? (isCurrency && !isNaN(Number(c.oldValue)) ? formatCurrency(Number(c.oldValue)) : String(c.oldValue)) : 'Trống';
+          const displayNew = c.newValue !== null && c.newValue !== undefined ? (isCurrency && !isNaN(Number(c.newValue)) ? formatCurrency(Number(c.newValue)) : String(c.newValue)) : 'Trống';
 
           return (
             <div key={i} className="mb-2 last:mb-0">
@@ -271,7 +271,7 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
       return {
         title: key,
         dataIndex: key,
-        render: (val: any) => (isCurrency && !isNaN(Number(val)) ? Number(val).toLocaleString() : val)
+        render: (val: any) => (isCurrency && !isNaN(Number(val)) ? formatCurrency(Number(val)) : val)
       };
     });
   };

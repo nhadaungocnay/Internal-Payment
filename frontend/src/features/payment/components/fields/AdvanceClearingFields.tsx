@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import Select from 'antd/es/select';
 import Row from 'antd/es/row';
 import Col from 'antd/es/col';
@@ -19,6 +20,7 @@ interface Props {
  * matching the backend CreatePaymentDto `Advances[]`.
  */
 export function AdvanceClearingFields({ advances, loading }: Props) {
+  const { formatCurrency } = useSystemFormatter();
   return (
     <Row gutter={24}>
       <Col span={24}>
@@ -36,9 +38,9 @@ export function AdvanceClearingFields({ advances, loading }: Props) {
             optionFilterProp="label"
             options={(advances || []).map((a) => ({
               value: a.id,
-              label: `${a.TransactionNode?.TransactionSEQ || ''} - ${a.Title || ''} (dư ${Number(
+              label: `${a.TransactionNode?.TransactionSEQ || ''} - ${a.Title || ''} (dư ${formatCurrency(Number(
                 a.RemainingClearingAmount || 0,
-              ).toLocaleString()} đ)`,
+              ))} đ)`,
             }))}
           />
         </Form.Item>

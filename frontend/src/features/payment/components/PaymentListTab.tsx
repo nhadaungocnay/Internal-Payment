@@ -39,6 +39,7 @@ interface ListResponse {
  * Note: DynamicFilter config comes from SystemConfig PAYMENT_FILTER (backend).
  */
 export function PaymentListTab() {
+  const { formatCurrency } = useSystemFormatter();
   const router = useRouter();
   const { formatDateTime } = useSystemFormatter();
 
@@ -137,7 +138,7 @@ export function PaymentListTab() {
       title: 'Tổng thanh toán',
       dataIndex: 'TotalAmount',
       key: 'TotalAmount',
-      render: (val: number) => `${Number(val || 0).toLocaleString()} VNĐ`,
+      render: (val: number) => `${formatCurrency(Number(val || 0))} VNĐ`,
     },
     {
       title: 'Trạng thái',

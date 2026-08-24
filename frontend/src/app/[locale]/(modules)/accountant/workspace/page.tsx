@@ -1,4 +1,5 @@
 'use client';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 
 import React, { useState, useEffect } from 'react';
 import Card from 'antd/es/card';
@@ -16,6 +17,7 @@ import { fetcher } from '@/lib/swr-fetcher';
 const { Title, Text } = Typography;
 
 export default function AccountantWorkspacePage() {
+  const { formatCurrency } = useSystemFormatter();
   const { data: res, error, isLoading: loading, mutate: fetchTasks } = useSWR<any>(
     '/v1/payments',
     fetcher
@@ -52,7 +54,7 @@ export default function AccountantWorkspacePage() {
             </div>
             <p className="text-gray-600 text-sm mb-2 line-clamp-2">{item.Title}</p>
             <div className="flex justify-between items-center mt-2 pt-2 border-t border-gray-100">
-              <Text className="text-red-500 font-bold">{item.TotalAmount?.toLocaleString()} VNĐ</Text>
+              <Text className="text-red-500 font-bold">{formatCurrency(item.TotalAmount || 0)}</Text>
               <Button size="small" type="link">Xử lý</Button>
             </div>
           </Card>

@@ -30,6 +30,7 @@ interface ProfileRecord {
  * when the first CONTRACT_INSTALLMENT payment is created (per requirement §4).
  */
 export function PaymentProfileTab() {
+  const { formatCurrency } = useSystemFormatter();
   const router = useRouter();
   const { formatDateTime } = useSystemFormatter();
 
@@ -57,13 +58,13 @@ export function PaymentProfileTab() {
       title: 'Tổng giá trị',
       dataIndex: 'TotalAmount',
       key: 'TotalAmount',
-      render: (val: number) => `${Number(val || 0).toLocaleString()} VNĐ`,
+      render: (val: number) => `${formatCurrency(Number(val || 0))} VNĐ`,
     },
     {
       title: 'Đã thanh toán',
       dataIndex: 'PaidAmount',
       key: 'PaidAmount',
-      render: (val: number) => `${Number(val || 0).toLocaleString()} VNĐ`,
+      render: (val: number) => `${formatCurrency(Number(val || 0))} VNĐ`,
     },
     {
       title: 'Còn lại',
@@ -71,7 +72,7 @@ export function PaymentProfileTab() {
       key: 'RemainingAmount',
       render: (val: number) => (
         <span className={Number(val) > 0 ? 'text-orange-600 font-semibold' : 'text-green-600'}>
-          {Number(val || 0).toLocaleString()} VNĐ
+          {formatCurrency(Number(val || 0))} VNĐ
         </span>
       ),
     },

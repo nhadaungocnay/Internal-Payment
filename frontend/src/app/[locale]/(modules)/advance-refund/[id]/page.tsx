@@ -1,4 +1,5 @@
 'use client';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 
 import React, { useEffect, useState } from 'react';
 import Form from 'antd/es/form';
@@ -71,6 +72,7 @@ const METHOD_LABELS: Record<string, string> = {
 };
 
 export default function AdvanceRefundDetailPage() {
+  const { formatCurrency } = useSystemFormatter();
   const router = useRouter();
   const params = useParams();
   const id = params?.id as string;
@@ -264,7 +266,7 @@ export default function AdvanceRefundDetailPage() {
                 <div className="flex items-baseline gap-2">
                   <span className="text-sm font-semibold text-gray-700">Số tiền hoàn ứng:</span>
                   <span className="text-xl font-bold text-gray-800 tabular-nums">
-                    {Number(refund?.Amount || 0).toLocaleString()} VNĐ
+                    {formatCurrency(Number(refund?.Amount || 0))}
                   </span>
                 </div>
                 {Number(refund?.Amount || 0) > 0 && (

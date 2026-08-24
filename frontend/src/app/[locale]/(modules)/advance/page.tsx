@@ -1,4 +1,5 @@
 'use client';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 
 import React, { useEffect, useState } from 'react';
 import Table from 'antd/es/table';
@@ -13,11 +14,11 @@ import api from '@/lib/axios';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 import { useRouter } from 'next/navigation';
-import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import DynamicFilter, { FilterFieldConfig } from '@/components/shared/DynamicFilter/DynamicFilter';
 import { safeJsonParse } from '@/lib/json';
 
 export default function AdvanceListPage() {
+  const { formatCurrency } = useSystemFormatter();
   const router = useRouter();
   const { formatDateTime } = useSystemFormatter();
   
@@ -82,6 +83,7 @@ export default function AdvanceListPage() {
   
 
   const handleTableChange = (pagination: any) => {
+  const { formatCurrency } = useSystemFormatter();
     setFilterParams({ ...filterParams, page: pagination.current, limit: pagination.pageSize });
   };
 
@@ -108,7 +110,7 @@ export default function AdvanceListPage() {
       title: 'Tạm ứng', 
       dataIndex: 'AdvanceAmount', 
       key: 'AdvanceAmount',
-      render: (val: number) => val ? val.toLocaleString() + ' VNĐ' : '0 VNĐ'
+      render: (val: number) => formatCurrency(Number(val) || 0)
     },
     { 
       title: 'Chờ hoàn ứng', 
@@ -116,7 +118,7 @@ export default function AdvanceListPage() {
       key: 'RemainingClearingAmount',
       render: (val: number) => (
         <span className={val > 0 ? "text-red-500 font-bold" : "text-green-500"}>
-          {val ? val.toLocaleString() + ' VNĐ' : '0 VNĐ'}
+          {formatCurrency(Number(val) || 0)}
         </span>
       )
     },

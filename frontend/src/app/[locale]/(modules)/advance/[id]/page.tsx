@@ -1,4 +1,5 @@
 'use client';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 
 import React, { useEffect, useState } from 'react';
 import Form from 'antd/es/form';
@@ -15,7 +16,6 @@ import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/axios';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
-import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import { CollapsibleCard } from '@/components/shared/CollapsibleCard';
@@ -26,6 +26,7 @@ import { numberToWords } from '@/utils/numberToWords';
 import dayjs from 'dayjs';
 
 export default function AdvanceDetailPage() {
+  const { formatCurrency } = useSystemFormatter();
   const router = useRouter();
   const params = useParams();
   const id = params?.id as string;
@@ -373,7 +374,7 @@ export default function AdvanceDetailPage() {
                     ) : (
                       <div>
                         <div className="text-2xl font-bold text-blue-600 tabular-nums">
-                          {Number(advance?.AdvanceAmount || 0).toLocaleString()} VNĐ
+                          {formatCurrency(Number(advance?.AdvanceAmount || 0))}
                         </div>
                         {Number(advance?.AdvanceAmount || 0) > 0 && (
                           <div className="text-xs text-gray-500 italic mt-1">
@@ -386,7 +387,7 @@ export default function AdvanceDetailPage() {
                   <div className="flex flex-col gap-1">
                     <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Dư nợ hiện tại</span>
                     <div className={`text-2xl font-bold tabular-nums ${advance?.RemainingClearingAmount > 0 ? 'text-red-500' : 'text-green-500'}`}>
-                      {Number(advance?.RemainingClearingAmount || 0).toLocaleString()} VNĐ
+                      {formatCurrency(Number(advance?.RemainingClearingAmount || 0))}
                     </div>
                   </div>
                 </div>
@@ -424,7 +425,7 @@ export default function AdvanceDetailPage() {
                       </td>
                       <td className="p-3 text-gray-700">{item.description}</td>
                       <td className="p-3 text-right font-semibold text-red-600 tabular-nums">
-                        -{item.amount.toLocaleString()}
+                        -{formatCurrency(Number(item.amount) || 0)}
                       </td>
                     </tr>
                   ))}

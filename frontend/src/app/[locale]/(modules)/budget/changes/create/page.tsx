@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Card from 'antd/es/card';
@@ -18,6 +19,7 @@ import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 
 export default function CreateBudgetChangePage() {
+  const { formatCurrency } = useSystemFormatter();
   const [form] = Form.useForm();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -79,7 +81,7 @@ export default function CreateBudgetChangePage() {
                       const val = Number(item?.Amount || 0);
                       return sum + (item?.Calculation === '-' ? -val : val);
                     }, 0);
-                    return <span className="text-lg font-semibold text-blue-600 tabular-nums">{total.toLocaleString()} VNĐ</span>;
+                    return <span className="text-lg font-semibold text-blue-600 tabular-nums">{formatCurrency(total)}</span>;
                   }}
                 </Form.Item>
               </Form.Item>

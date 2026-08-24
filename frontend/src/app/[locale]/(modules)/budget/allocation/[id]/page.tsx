@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import Card from 'antd/es/card';
 import Table from 'antd/es/table';
 import Descriptions from 'antd/es/descriptions';
@@ -15,6 +16,7 @@ import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 
 export default function BudgetPeriodDetailPage() {
+  const { formatCurrency } = useSystemFormatter();
   const params = useParams();
   const router = useRouter();
   const id = params.id as string;
@@ -57,14 +59,14 @@ export default function BudgetPeriodDetailPage() {
       render: (val, record) => {
         const num = Number(val);
         if (record.Status === 'CANCELLED') {
-          return <strong className="text-gray-400 line-through">{num.toLocaleString()} đ</strong>;
+          return <strong className="text-gray-400 line-through">{formatCurrency(num)}</strong>;
         }
         // Backend `Calculation` means bucket math (+/- bucket), NOT cashflow.
         // REFUND_ADVANCE money-back -> show + green; expense/commit/hold -> - red.
         const isInflow = record.Status === 'REFUND_ADVANCE' || (record.Status === 'ADJUSTED' && record.Calculation === '+');
         const sign = isInflow ? '+' : '-';
         const color = isInflow ? 'text-green-600' : 'text-red-600';
-        return <strong className={color}>{sign}{num.toLocaleString()} đ</strong>;
+        return <strong className={color}>{sign}{formatCurrency(num)}</strong>;
       }
     },
     { 
@@ -97,15 +99,15 @@ export default function BudgetPeriodDetailPage() {
           <Descriptions.Item label="Chính sách vượt NS">
             <Tag color="blue">{periodData.OverBudgetPolicy}</Tag>
           </Descriptions.Item>
-          <Descriptions.Item label="Tiền Cấp phát">{allocated.toLocaleString()} đ</Descriptions.Item>
-          <Descriptions.Item label="Điều chỉnh">{adjustment.toLocaleString()} đ</Descriptions.Item>
-          <Descriptions.Item label="Đang Giữ chỗ">{reserved.toLocaleString()} đ</Descriptions.Item>
-          <Descriptions.Item label="Cần thanh toán">{payable.toLocaleString()} đ</Descriptions.Item>
-          <Descriptions.Item label="Tạm ứng">{advanced.toLocaleString()} đ</Descriptions.Item>
-          <Descriptions.Item label="Đã Chi">{committed.toLocaleString()} đ</Descriptions.Item>
+          <Descriptions.Item label="Tiền Cấp phát">{formatCurrency(allocated)}</Descriptions.Item>
+          <Descriptions.Item label="Điều chỉnh">{formatCurrency(adjustment)}</Descriptions.Item>
+          <Descriptions.Item label="Đang Giữ chỗ">{formatCurrency(reserved)}</Descriptions.Item>
+          <Descriptions.Item label="Cần thanh toán">{formatCurrency(payable)}</Descriptions.Item>
+          <Descriptions.Item label="Tạm ứng">{formatCurrency(advanced)}</Descriptions.Item>
+          <Descriptions.Item label="Đã Chi">{formatCurrency(committed)}</Descriptions.Item>
           <Descriptions.Item label="Khả dụng">
             <span className={available < 0 ? 'text-red-600 font-semibold' : 'text-blue-600 font-semibold'}>
-              {available.toLocaleString()} đ
+              {formatCurrency(available)}
             </span>
           </Descriptions.Item>
         </Descriptions>
@@ -113,32 +115,32 @@ export default function BudgetPeriodDetailPage() {
         <div className="mt-8 px-4">
           <h3 className="font-semibold text-lg mb-4">Tiến độ sử dụng ngân sách</h3>
           <div className="flex justify-between mb-2 font-medium">
-            <span>Tổng vốn: {totalFund.toLocaleString()} đ</span>
-            <span className={available < 0 ? 'text-red-600' : 'text-blue-600'}>Khả dụng: {available.toLocaleString()} đ</span>
+            <span>Tổng vốn: {formatCurrency(totalFund)}</span>
+            <span className={available < 0 ? 'text-red-600' : 'text-blue-600'}>Khả dụng: {formatCurrency(available)}</span>
           </div>
           
           <div className="w-full bg-gray-200 rounded-full h-5 flex overflow-hidden my-3">
-            {committedPct > 0 && <div style={{ width: `${committedPct}%` }} className="bg-green-500 h-full" title={`Đã chi: ${committed.toLocaleString()} đ`} />}
-            {reservedPct > 0 && <div style={{ width: `${reservedPct}%` }} className="bg-yellow-500 h-full" title={`Đang giữ chỗ: ${reserved.toLocaleString()} đ`} />}
-            {payablePct > 0 && <div style={{ width: `${payablePct}%` }} className="bg-orange-500 h-full" title={`Cần thanh toán: ${payable.toLocaleString()} đ`} />}
-            {advancedPct > 0 && <div style={{ width: `${advancedPct}%` }} className="bg-purple-500 h-full" title={`Tạm ứng: ${advanced.toLocaleString()} đ`} />}
-            {availablePct > 0 && <div style={{ width: `${availablePct}%` }} className="bg-gray-300 h-full" title={`Khả dụng: ${available.toLocaleString()} đ`} />}
+            {committedPct > 0 && <div style={{ width: `${committedPct}%` }} className="bg-green-500 h-full" title={`Đã chi: ${formatCurrency(committed)}`} />}
+            {reservedPct > 0 && <div style={{ width: `${reservedPct}%` }} className="bg-yellow-500 h-full" title={`Đang giữ chỗ: ${formatCurrency(reserved)}`} />}
+            {payablePct > 0 && <div style={{ width: `${payablePct}%` }} className="bg-orange-500 h-full" title={`Cần thanh toán: ${formatCurrency(payable)}`} />}
+            {advancedPct > 0 && <div style={{ width: `${advancedPct}%` }} className="bg-purple-500 h-full" title={`Tạm ứng: ${formatCurrency(advanced)}`} />}
+            {availablePct > 0 && <div style={{ width: `${availablePct}%` }} className="bg-gray-300 h-full" title={`Khả dụng: ${formatCurrency(available)}`} />}
           </div>
           <div className="flex justify-between text-xs text-gray-500 mt-2">
             <div>
-              <span className="inline-block w-3 h-3 bg-green-500 mr-1 rounded-sm"></span> Đã chi ({committed.toLocaleString()})
+              <span className="inline-block w-3 h-3 bg-green-500 mr-1 rounded-sm"></span> Đã chi ({formatCurrency(committed)})
             </div>
             <div>
-              <span className="inline-block w-3 h-3 bg-yellow-500 mr-1 rounded-sm"></span> Đang giữ chỗ ({reserved.toLocaleString()})
+              <span className="inline-block w-3 h-3 bg-yellow-500 mr-1 rounded-sm"></span> Đang giữ chỗ ({formatCurrency(reserved)})
             </div>
             <div>
-              <span className="inline-block w-3 h-3 bg-orange-500 mr-1 rounded-sm"></span> Cần thanh toán ({payable.toLocaleString()})
+              <span className="inline-block w-3 h-3 bg-orange-500 mr-1 rounded-sm"></span> Cần thanh toán ({formatCurrency(payable)})
             </div>
             <div>
-              <span className="inline-block w-3 h-3 bg-purple-500 mr-1 rounded-sm"></span> Tạm ứng ({advanced.toLocaleString()})
+              <span className="inline-block w-3 h-3 bg-purple-500 mr-1 rounded-sm"></span> Tạm ứng ({formatCurrency(advanced)})
             </div>
             <div>
-              <span className="inline-block w-3 h-3 bg-gray-200 mr-1 rounded-sm"></span> Khả dụng ({available.toLocaleString()})
+              <span className="inline-block w-3 h-3 bg-gray-200 mr-1 rounded-sm"></span> Khả dụng ({formatCurrency(available)})
             </div>
           </div>
         </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Select from 'antd/es/select';
@@ -41,6 +42,7 @@ interface AdvanceOption {
  * this is a draft, no workflow split / budget period needed.
  */
 export function AdvanceRefundCreateForm() {
+  const { formatCurrency } = useSystemFormatter();
   const router = useRouter();
   const [form] = Form.useForm();
   const [advances, setAdvances] = useState<AdvanceOption[]>([]);
@@ -138,7 +140,7 @@ export function AdvanceRefundCreateForm() {
                     onChange={onAdvanceChange}
                     options={advances.map(a => ({
                       value: a.id,
-                      label: `${a.TransactionNode?.TransactionSEQ || ''} — ${a.Title || ''} (còn: ${Number(a.RemainingClearingAmount || 0).toLocaleString()} VNĐ)`,
+                      label: `${a.TransactionNode?.TransactionSEQ || ''} — ${a.Title || ''} (còn: ${formatCurrency(Number(a.RemainingClearingAmount || 0))} VNĐ)`,
                     }))}
                   />
                 </Form.Item>

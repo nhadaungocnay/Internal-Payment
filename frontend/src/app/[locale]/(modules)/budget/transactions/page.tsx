@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import Table from 'antd/es/table';
 import Card from 'antd/es/card';
 import Space from 'antd/es/space';
@@ -19,6 +20,7 @@ import { fetcher } from '@/lib/swr-fetcher';
 const { Option } = Select;
 
 export default function BudgetTransactionsPage() {
+  const { formatCurrency } = useSystemFormatter();
 
 
   const [filterParams, setFilterParams] = useState<any>({ page: 1, limit: 20 });
@@ -67,14 +69,14 @@ export default function BudgetTransactionsPage() {
       render: (val, record) => {
         const num = Number(val);
         if (record.Status === 'CANCELLED') {
-          return <strong className="text-gray-400 line-through">{num.toLocaleString()} đ</strong>;
+          return <strong className="text-gray-400 line-through">{formatCurrency(num)}</strong>;
         }
         // Backend `Calculation` means bucket math (+/- bucket), NOT cashflow.
         // REFUND_ADVANCE money-back -> show + green; expense/commit/hold -> - red.
         const isInflow = record.Status === 'REFUND_ADVANCE' || (record.Status === 'ADJUSTED' && record.Calculation === '+');
         const sign = isInflow ? '+' : '-';
         const color = isInflow ? 'text-green-600' : 'text-red-600';
-        return <strong className={color}>{sign}{num.toLocaleString()} đ</strong>;
+        return <strong className={color}>{sign}{formatCurrency(num)}</strong>;
       }
     },
     { 

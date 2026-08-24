@@ -1,4 +1,5 @@
 'use client';
+import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 
 import React, { useEffect, useState } from 'react';
 import Form from 'antd/es/form';
@@ -33,6 +34,7 @@ const WorkflowProcessModal = dynamic(
 );
 
 export default function PaymentMasterDetailPage() {
+  const { formatCurrency } = useSystemFormatter();
   const [form] = Form.useForm();
   const router = useRouter();
   const params = useParams();
@@ -156,7 +158,7 @@ export default function PaymentMasterDetailPage() {
       align: 'right' as const,
       render: (val: number) => (
         <span className="font-semibold text-gray-800">
-          {Number(val || 0).toLocaleString()} VNĐ
+          {formatCurrency(Number(val || 0))}
         </span>
       ),
     },
