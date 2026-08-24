@@ -4,6 +4,8 @@ import { BudgetHoldService } from './budget-hold.service';
 import { BudgetCommitService } from './budget-commit.service';
 import { BudgetAdjustmentService } from './budget-adjustment.service';
 import { BudgetCronService } from './budget-cron.service';
+import { BudgetAdvanceService } from './budget-advance.service';
+import { BudgetPaymentService } from './budget-payment.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
@@ -21,6 +23,8 @@ describe('BudgetReconcileService (Facade & Domain Integration)', () => {
       providers: [
         BudgetReconcileService,
         BudgetHoldService,
+        BudgetAdvanceService,
+        BudgetPaymentService,
         BudgetCommitService,
         BudgetAdjustmentService,
         BudgetCronService,

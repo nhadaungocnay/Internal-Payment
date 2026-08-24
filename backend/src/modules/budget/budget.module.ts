@@ -38,6 +38,9 @@ import { BudgetApprovalTreeController } from './controllers/budget-approval-tree
 import { TransactionModule } from '../transaction/transaction.module';
 import { WorkflowModule } from '../workflow/workflow.module';
 
+import { BudgetAdvanceService } from './services/budget-advance.service';
+import { BudgetPaymentService } from './services/budget-payment.service';
+
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -71,6 +74,8 @@ import { WorkflowModule } from '../workflow/workflow.module';
     BudgetService,
     OverBudgetPolicyService,
     BudgetHoldService,
+    BudgetAdvanceService,
+    BudgetPaymentService,
     BudgetCommitService,
     BudgetAdjustmentService,
     BudgetCronService,
@@ -84,6 +89,8 @@ import { WorkflowModule } from '../workflow/workflow.module';
   exports: [
     BudgetService,
     BudgetHoldService,
+    BudgetAdvanceService,
+    BudgetPaymentService,
     BudgetCommitService,
     BudgetAdjustmentService,
     BudgetCronService,
