@@ -23,8 +23,11 @@ import { WorkflowEngineService } from '../../workflow/services/workflow-engine.s
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
+import { applyBusinessRls } from '../../../utils/rls.helper';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
 import { UpdatePaymentDto } from '../dto/update-payment.dto';
+import { User } from '../../../entities/core/User.entity';
+import { Employee } from '../../../entities/master-data/Employee.entity';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
 @Injectable()
@@ -45,10 +48,9 @@ export class PaymentService {
 
   async create(payload: CreatePaymentDto, user: any) {
     const userId = user?.id || user?.userId || 'system';
-    const employeeId = user?.employeeId; // TASK-280: no fallback to userId, null if no Employee
-    if (!employeeId && !(user?.roles || []).some((r: string) => ['ADMIN','SYSTEM'].includes(r))) {
-      // double-safe: BE source of truth will also be checked via guard, but here throw explicit
-    }
+    const isWhitelisted = (user?.roles || []).some((r: string) =>
+      ['ADMIN', 'SYSTEM'].includes(r),
+    );
 
     const result = await this.dataSource.transaction(async (manager) => {
       // 1. Validate details && totals (server-side re-calc — client amount NEVER trusted)
@@ -132,11 +134,45 @@ export class PaymentService {
         }
       }
 
-      // 4. Create the Payment (Child) record
+      // 4. Resolve & Validate RequesterID
+      let creatorEmployeeId: string | null = user?.employeeId || null;
+      if (!creatorEmployeeId && userId !== 'system') {
+        try {
+          const dbUser = await manager.findOne(User, {
+            where: { id: userId } as any,
+          });
+          creatorEmployeeId = (dbUser as any)?.EmployeeID || null;
+        } catch {}
+      }
+      const requesterId =
+        sanitizeUuid(payload.RequesterID) || sanitizeUuid(creatorEmployeeId);
+      if (!requesterId && !isWhitelisted) {
+        throw new ForbiddenException({
+          code: 'EMPLOYEE_REQUIRED_ON_WRITE',
+          message: 'Tài khoản chưa được gán nhân viên, vui lòng liên hệ HR',
+          contactHR: true,
+        } as any);
+      }
+      if (requesterId) {
+        const empCheck = await manager.findOne(Employee, {
+          where: { id: requesterId } as any,
+        });
+        if (!empCheck) {
+          throw new BadRequestException({
+            code: 'REQUESTER_MUST_BE_EMPLOYEE',
+            message: 'RequesterID phải là EmployeeID',
+          } as any);
+        }
+        if ((empCheck as any).Active === false) {
+          throw new BadRequestException('Employee inactive');
+        }
+      }
+
+      // 5. Create the Payment (Child) record
       const payment = manager.create(PaymentEntity, {
         TransactionNodeID: txNode.id as any,
         AccountantID: sanitizeUuid(payload.AccountantID) as any,
-        RequesterID: sanitizeUuid(payload.RequesterID) as any,
+        RequesterID: requesterId as any,
         RequestID: (isContract
           ? sanitizeUuid(
               payload.RequestID ||
@@ -574,32 +610,11 @@ export class PaymentService {
    * Refactored to delegate to shared rls.helper (TASK-282).
    */
   private applyRealtimeRls(qb: any, user: any) {
-    // delegate to shared helper for consistency, keep legacy inline as fallback
-    try {
-      const { applyBusinessRls } = require('../../../utils/rls.helper');
-      applyBusinessRls(qb, user, { txAlias: 'tx', ownerColumn: 'AccountantID', ownerAlias: 'pmt' });
-      return;
-    } catch {}
-    const canSeeAll = (user?.roles || []).some((r: string) =>
-      ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r),
-    );
-    if (canSeeAll) return;
-    const userId = user?.id || user?.userId;
-    const employeeId = user?.employeeId || userId;
-    const watcherSub = qb
-      .subQuery()
-      .select('1')
-      .from(TransactionWatcher, 'w')
-      .where('w.TransactionID = tx.id')
-      .andWhere('w.UserID = :uid')
-      .getQuery();
-    qb.andWhere(
-      new Brackets((b) => {
-        b.where('tx.CreatedBy = :uid', { uid: userId })
-          .orWhere('pmt.AccountantID = :employId', { employId: employeeId })
-          .orWhere(`EXISTS ${watcherSub}`, { uid: userId });
-      }),
-    );
+    applyBusinessRls(qb, user, {
+      txAlias: 'tx',
+      ownerColumn: 'AccountantID',
+      ownerAlias: 'pmt',
+    });
   }
 
   async submit(id: string, user: any, payload: any = {}) {
