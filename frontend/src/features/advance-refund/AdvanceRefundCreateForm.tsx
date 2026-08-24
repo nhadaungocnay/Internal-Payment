@@ -16,9 +16,6 @@ import { SendOutlined, ArrowLeftOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 import { useRouter } from 'next/navigation';
 
-// TransactionTypeID for ADVANCE_REFUND (seeded by backend system-seed).
-const ADVANCE_REFUND_TX_TYPE_ID = 'ff000000-0000-0000-0000-000000000021';
-
 const METHOD_OPTIONS = [
   { value: 'CASH', label: 'Tiền mặt' },
   { value: 'BANK', label: 'Chuyển khoản' },
@@ -46,6 +43,7 @@ export function AdvanceRefundCreateForm() {
   const router = useRouter();
   const [form] = Form.useForm();
   const [advances, setAdvances] = useState<AdvanceOption[]>([]);
+  const [txTypeId, setTxTypeId] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
 
   const idempotencyKeyRef = useRef<string | null>(null);
@@ -55,25 +53,35 @@ export function AdvanceRefundCreateForm() {
     }
   }, []);
 
-  const fetchAdvances = async () => {
+  const fetchData = async () => {
     try {
-      const res = await api.get('/v1/advance', { params: { uncleared: true, limit: 100 } });
-      setAdvances(res.data?.data || res.data || []);
+      const [advRes, txRes] = await Promise.all([
+        api.get('/v1/advance', { params: { uncleared: true, limit: 100 } }),
+        api.get('/v1/transaction-types'),
+      ]);
+      setAdvances(advRes.data?.data || advRes.data || []);
+      const txTypes: any[] = txRes.data?.data || txRes.data || [];
+      const refundType = txTypes.find(
+        (t) => t.TransactionTypeCode === 'ADVANCE_REFUND',
+      );
+      if (refundType) {
+        setTxTypeId(refundType.id);
+      }
     } catch (e) {
       console.error(e);
-      message.error('Lỗi khi tải danh sách phiếu tạm ứng');
+      message.error('Lỗi khi tải dữ liệu khởi tạo');
     }
   };
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      void fetchAdvances();
+      void fetchData();
     }, 0);
     return () => clearTimeout(timer);
   }, []);
 
   const onAdvanceChange = (advanceId: string) => {
-    const adv = advances.find(a => a.id === advanceId);
+    const adv = advances.find((a) => a.id === advanceId);
     if (!adv) return;
     form.setFieldsValue({
       Title: `Hoàn tạm ứng ${adv.Title || ''}`.trim(),
@@ -88,7 +96,7 @@ export function AdvanceRefundCreateForm() {
       setLoading(true);
 
       const payload = {
-        TransactionTypeID: ADVANCE_REFUND_TX_TYPE_ID,
+        ...(txTypeId ? { TransactionTypeID: txTypeId } : {}),
         AdvanceID: values.AdvanceID,
         Title: values.Title,
         Amount: Number(values.Amount) || 0,

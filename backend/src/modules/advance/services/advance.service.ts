@@ -19,6 +19,7 @@ import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
 
 @Injectable()
 export class AdvanceService {
@@ -255,8 +256,13 @@ export class AdvanceService {
         creatorEmployeeId = (user as any).EmployeeID;
       }
 
-      const txTypeId =
-        TransactionTypeID || 'ff000000-0000-0000-0000-000000000021';
+      let txTypeId = TransactionTypeID;
+      if (!txTypeId) {
+        const advRefundType = await manager.findOne(TransactionType, {
+          where: { TransactionTypeCode: 'ADVANCE_REFUND' },
+        });
+        txTypeId = advRefundType?.id || 'ff000000-0000-0000-0000-000000000021';
+      }
 
       const txNode = await this.transactionService.createNode(
         txTypeId,
