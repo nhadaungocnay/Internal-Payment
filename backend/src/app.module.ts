@@ -37,6 +37,7 @@ import { WorkflowModule } from './modules/workflow/workflow.module';
 import { RequestModule } from './modules/request/request.module';
 import { AdvanceModule } from './modules/advance/advance.module';
 import { PaymentModule } from './modules/payment/payment.module';
+import { PayrollModule } from './modules/payroll/payroll.module';
 import { RolesModule } from './roles/roles.module';
 import { MenusModule } from './menus/menus.module';
 import { TranslationModule } from './modules/translation/translation.module';
@@ -114,6 +115,7 @@ const dbType = process.env.DB_TYPE || 'better-sqlite3';
     RequestModule,
     AdvanceModule,
     PaymentModule,
+    PayrollModule,
     RolesModule,
     MenusModule,
     TranslationModule,
