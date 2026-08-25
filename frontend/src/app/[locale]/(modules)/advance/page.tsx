@@ -11,8 +11,6 @@ import message from 'antd/es/message';
 import Tag from 'antd/es/tag';
 import { PlusOutlined, SearchOutlined, EyeOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
-import useSWR from 'swr';
-import { fetcher } from '@/lib/swr-fetcher';
 import { useRouter } from 'next/navigation';
 import DynamicFilter, { FilterFieldConfig } from '@/components/shared/DynamicFilter/DynamicFilter';
 import { safeJsonParse } from '@/lib/json';
