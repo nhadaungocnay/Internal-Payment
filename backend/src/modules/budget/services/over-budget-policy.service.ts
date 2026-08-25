@@ -21,17 +21,18 @@ export class OverBudgetPolicyService {
         });
 
       case 'REQUIRE_MANAGER_APPROVAL':
-        if (!bp.BudgetManagerID) {
+        const mgr = bp.BudgetManagerEmployeeID || bp.BudgetManagerID;
+        if (!mgr) {
           throw new BadRequestException(
             'Budget Manager not found for REROUTE policy',
           );
         }
-        return { action: 'REROUTE', approverId: bp.BudgetManagerID };
+        return { action: 'REROUTE', approverId: mgr };
 
       case 'ALLOW_ALL':
         // Placeholder for Email/Notification
         this.logger.warn(
-          `[Budget] Over budget allowed. Sending warning to ${bp.BudgetManagerID}`,
+          `[Budget] Over budget allowed. Sending warning to ${bp.BudgetManagerEmployeeID || bp.BudgetManagerID}`,
         );
         break;
 
