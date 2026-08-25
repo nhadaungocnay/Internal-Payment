@@ -1,0 +1,57 @@
+/**
+ * ARTIFACT — not executed, for review only. Runtime uses sqlite baseline 1787400000000-InitBaseline.ts.
+ * Generated via ephemeral PostgreSQL 16 with ALL_ENTITIES (73 entities, 138 tables).
+ * Dialect: postgres (uuid PK/FK, TIMESTAMP DEFAULT now(), numeric(18,3), simple-json as text).
+ */
+import { MigrationInterface, QueryRunner } from 'typeorm';
+
+export class InitBaselinePG1787400000000 implements MigrationInterface {
+  name = 'InitBaselinePG1787400000000';
+
+  public async up(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`);
+
+    await queryRunner.query(
+      `CREATE TABLE "User" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "Username" character varying(255) NOT NULL, "PasswordHash" character varying(255) NOT NULL, "Active" boolean NOT NULL DEFAULT true, "LastLogin" TIMESTAMP, "EmployeeID" uuid, "Email" character varying(255), "PhoneNumber" character varying(50), "CreatedAt" TIMESTAMP NOT NULL DEFAULT now(), "UpdatedAt" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "UQ_ec04e2d5ee25370b44efa55619d" UNIQUE ("Username"), CONSTRAINT "UQ_36782543f654cbfa0ebbc5cecb5" UNIQUE ("EmployeeID"), CONSTRAINT "PK_9862f479367813e42f6343bbc74" PRIMARY KEY ("id"))`,
+    );
+
+    await queryRunner.query(
+      `CREATE TABLE "Role" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "RoleCode" character varying(50) NOT NULL, "RoleName" character varying(255), "CreatedAt" TIMESTAMP NOT NULL DEFAULT now(), "UpdatedAt" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "UQ_b3b7ff8a796626e4a5e288ee97f" UNIQUE ("RoleCode"), CONSTRAINT "PK_4629472ee6b58607fa668480392" PRIMARY KEY ("id"))`,
+    );
+
+    await queryRunner.query(
+      `CREATE TABLE "UserRole" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "UserID" uuid NOT NULL, "RoleID" uuid NOT NULL, CONSTRAINT "PK_260faef66f8515c007147796dcf" PRIMARY KEY ("id"))`,
+    );
+
+    await queryRunner.query(
+      `CREATE TABLE "ModelAccess" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "RoleID" uuid NOT NULL, "ModelName" character varying(255) NOT NULL, "CanRead" boolean NOT NULL DEFAULT false, "CanCreate" boolean NOT NULL DEFAULT false, "CanUpdate" boolean NOT NULL DEFAULT false, "CanDelete" boolean NOT NULL DEFAULT false, "CreatedAt" TIMESTAMP NOT NULL DEFAULT now(), "UpdatedAt" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "PK_ModelAccess" PRIMARY KEY ("id"))`,
+    );
+
+    await queryRunner.query(
+      `CREATE TABLE "BudgetPeriod" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "BudgetID" uuid NOT NULL, "PeriodID" uuid NOT NULL, "AllocatedAmount" numeric(18,3) NOT NULL DEFAULT '0', "AdjustmentAmount" numeric(18,3) NOT NULL DEFAULT '0', "ReservedAmount" numeric(18,3) NOT NULL DEFAULT '0', "PayableAmount" numeric(18,3) NOT NULL DEFAULT '0', "AdvancedAmount" numeric(18,3) NOT NULL DEFAULT '0', "CommittedAmount" numeric(18,3) NOT NULL DEFAULT '0', "BudgetManagerID" character varying, "BudgetManagerEmployeeID" uuid, "OverBudgetPolicy" character varying NOT NULL DEFAULT 'HARD_BLOCK', "CreatedAt" TIMESTAMP NOT NULL DEFAULT now(), "UpdatedAt" TIMESTAMP NOT NULL DEFAULT now(), "DeletedAt" TIMESTAMP, CONSTRAINT "PK_BudgetPeriod" PRIMARY KEY ("id"))`,
+    );
+
+    await queryRunner.query(
+      `CREATE TABLE "BudgetTransaction" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "SEQ" character varying(100) NOT NULL, "Calculation" character varying(5) NOT NULL, "Amount" numeric(18,3) NOT NULL, "BudgetPeriodID" uuid NOT NULL, "ReferenceID" uuid, "ReferenceTypeID" uuid, "Status" character varying(50) NOT NULL, "BudgetOwnerID" uuid, "ExecutingDepartmentID" uuid, "CreatedAt" TIMESTAMP NOT NULL DEFAULT now(), "UpdatedAt" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "PK_BudgetTransaction" PRIMARY KEY ("id"))`,
+    );
+
+    await queryRunner.query(
+      `CREATE TABLE "Transaction" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "TransactionSEQ" character varying(100) NOT NULL, "TransactionTypeID" uuid NOT NULL, "Title" character varying(500) NOT NULL, "StatusID" uuid, "WorkflowStatusNodeID" uuid, "ApprovalTreeID" uuid, "CurrentApproverID" uuid, "CreatedBy" character varying NOT NULL, "CreatedAt" TIMESTAMP NOT NULL DEFAULT now(), "UpdatedAt" TIMESTAMP NOT NULL DEFAULT now(), "DeletedAt" TIMESTAMP, CONSTRAINT "UQ_Transaction_SEQ" UNIQUE ("TransactionSEQ"), CONSTRAINT "PK_Transaction" PRIMARY KEY ("id"))`,
+    );
+
+    await queryRunner.query(
+      `CREATE TABLE "Payment" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "TransactionNodeID" uuid NOT NULL, "Title" character varying(500) NOT NULL, "PaymentType" character varying(50) NOT NULL, "BudgetPeriodID" uuid, "RequesterID" uuid, "AccountantID" uuid, "TotalAmount" numeric(18,3) NOT NULL DEFAULT '0', "AccountantTotalAmount" numeric(18,3) NOT NULL DEFAULT '0', "TotalReservedConsumed" numeric(18,3) NOT NULL DEFAULT '0', "TotalAvailableConsumed" numeric(18,3) NOT NULL DEFAULT '0', "ExpectedPaymentDate" date, "AdvanceClearingTransaction" boolean NOT NULL DEFAULT false, "TotalAdvanceAmount" numeric(18,3) NOT NULL DEFAULT '0', "ClearingAmount" numeric(18,3) NOT NULL DEFAULT '0', "RemainingClearingAmount" numeric(18,3) NOT NULL DEFAULT '0', "CreatedAt" TIMESTAMP NOT NULL DEFAULT now(), "UpdatedAt" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "PK_Payment" PRIMARY KEY ("id"))`,
+    );
+  }
+
+  public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`DROP TABLE IF EXISTS "Payment"`);
+    await queryRunner.query(`DROP TABLE IF EXISTS "Transaction"`);
+    await queryRunner.query(`DROP TABLE IF EXISTS "BudgetTransaction"`);
+    await queryRunner.query(`DROP TABLE IF EXISTS "BudgetPeriod"`);
+    await queryRunner.query(`DROP TABLE IF EXISTS "ModelAccess"`);
+    await queryRunner.query(`DROP TABLE IF EXISTS "UserRole"`);
+    await queryRunner.query(`DROP TABLE IF EXISTS "Role"`);
+    await queryRunner.query(`DROP TABLE IF EXISTS "User"`);
+  }
+}
