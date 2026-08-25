@@ -9,8 +9,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource, Brackets, EntityManager } from 'typeorm';
 import {
   Payment as PaymentEntity,
-  PaymentType,
 } from '../../../entities/payment/Payment.entity';
+import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
 import { PaymentDetail } from '../../../entities/payment/PaymentDetail.entity';
 import { PaymentProfile } from '../../../entities/payment/PaymentProfile.entity';
 import { PaymentRequest } from '../../../entities/payment/PaymentRequest.entity';
@@ -95,9 +95,20 @@ export class PaymentService {
         { skipTargetEntity: true, ApprovalTreeID: payload.ApprovalTreeID },
       );
 
-      // 3. Master-Child: auto-create PaymentProfile for CONTRACT_FROM_REQUEST if missing
-      const isContract =
-        payload.PaymentType === PaymentType.CONTRACT_FROM_REQUEST;
+      // 3. Resolve TransactionType behavior and Master-Child
+      let behavior: string | undefined;
+      if (payload.TransactionTypeID) {
+        const txType = await manager.findOne(TransactionType, {
+          where: { id: payload.TransactionTypeID },
+        });
+        if (txType) {
+          behavior = txType.PaymentBehavior;
+        }
+      }
+      if (!behavior && payload.PaymentType) {
+        behavior = payload.PaymentType;
+      }
+      const isContract = behavior === 'CONTRACT_FROM_REQUEST';
       let profile: PaymentProfile | null = null;
       if (isContract) {
         const sourceRequestId = sanitizeUuid(
@@ -181,7 +192,7 @@ export class PaymentService {
           : null) as any,
         BudgetPeriodID: sanitizeUuid(payload.BudgetPeriodID) as any,
         PaymentProfileID: (profile ? profile.id : null) as any,
-        PaymentType: payload.PaymentType,
+        PaymentType: (behavior || payload.PaymentType || 'DIRECT_EXPENSE') as any,
         Title: payload.Title,
         TotalAmount: totalAmount,
         AccountantTotalAmount: Number(payload.AccountantTotalAmount || 0),
@@ -352,7 +363,7 @@ export class PaymentService {
           payload.BudgetPeriodID ? sanitizeUuid(payload.BudgetPeriodID) : null
         ) as any;
       if (payload.PaymentType !== undefined)
-        pmt.PaymentType = payload.PaymentType;
+        pmt.PaymentType = payload.PaymentType as any;
       if (payload.ExpectedPaymentDate !== undefined)
         pmt.ExpectedPaymentDate = payload.ExpectedPaymentDate
           ? new Date(payload.ExpectedPaymentDate)

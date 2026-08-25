@@ -6,6 +6,8 @@ import { PaymentDetail } from './PaymentDetail.entity';
 import { PaymentProfile } from './PaymentProfile.entity';
 import { BudgetPeriod } from '../budget/BudgetPeriod.entity';
 
+// [DEBT]: Payment.PaymentType is deprecated for runtime branching; use TransactionType.PaymentBehavior.
+// Kept for audit column persistence and backward compatibility.
 export enum PaymentType {
   CONTRACT_FROM_REQUEST = 'CONTRACT_FROM_REQUEST',
   ONE_OFF_PURCHASE = 'ONE_OFF_PURCHASE',

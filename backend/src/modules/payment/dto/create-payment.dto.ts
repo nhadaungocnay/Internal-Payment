@@ -73,8 +73,9 @@ export class CreatePaymentAdvanceDto {
 }
 
 export class CreatePaymentDto {
-  @IsEnum(PaymentType)
-  PaymentType: PaymentType;
+  @IsOptional()
+  @IsString()
+  PaymentType?: string;
 
   @IsString()
   @IsNotEmpty()
