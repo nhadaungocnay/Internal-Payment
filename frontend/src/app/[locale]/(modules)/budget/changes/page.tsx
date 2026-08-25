@@ -52,16 +52,36 @@ export default function BudgetChangeListPage() {
     }, {})
   ).toString();
 
-  const { data: changes = [], error, isLoading: loading, mutate: fetchChanges } = useSWR<any[]>(
-    `/v1/budgets/changes?${qs}`,
-    fetcher
-  );
+  const [changes, setChanges] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [periods, setPeriods] = useState<any[]>([]);
 
-  const { data: periods = [] } = useSWR<any[]>('/v1/budgets/periods', fetcher);
+  const fetchChanges = async () => {
+    try {
+      setLoading(true);
+      const res = await api.get(`/v1/budgets/changes?${qs}`);
+      setChanges(res.data?.data || res.data || []);
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Lỗi tải danh sách điều chỉnh');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  if (error) {
-    message.error(error.response?.data?.message || 'Lỗi tải danh sách điều chỉnh');
-  }
+  const fetchPeriods = async () => {
+    try {
+      const res = await api.get('/v1/budgets/periods');
+      setPeriods(res.data?.data || res.data || []);
+    } catch {}
+  };
+
+  useEffect(() => {
+    fetchPeriods();
+  }, []);
+
+  useEffect(() => {
+    fetchChanges();
+  }, [qs]);
 
   const handleBulkDelete = async () => {
     try {

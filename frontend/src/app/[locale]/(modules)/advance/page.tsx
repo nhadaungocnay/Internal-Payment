@@ -66,24 +66,29 @@ export default function AdvanceListPage() {
     }, {})
   ).toString();
 
-  const { data: res, error, isLoading: loading, mutate: fetchAdvances } = useSWR<any>(
-    `/v1/advance?${qs}`,
-    fetcher
-  );
+  const [data, setData] = useState<any[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
 
-  const data: any[] = res?.data || [];
-  const total = res?.total || 0;
+  const fetchAdvances = async () => {
+    try {
+      setLoading(true);
+      const res = await api.get(`/v1/advance?${qs}`);
+      const resData = res.data?.data || res.data || [];
+      setData(Array.isArray(resData) ? resData : resData.data || []);
+      setTotal(res.data?.total || res.data?.meta?.total || (Array.isArray(resData) ? resData.length : 0));
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Lỗi khi tải dữ liệu');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  if (error) {
-    message.error(error.response?.data?.message || 'Lỗi khi tải dữ liệu');
-  }
-
-  
-
-  
+  useEffect(() => {
+    fetchAdvances();
+  }, [qs]);
 
   const handleTableChange = (pagination: any) => {
-  const { formatCurrency } = useSystemFormatter();
     setFilterParams({ ...filterParams, page: pagination.current, limit: pagination.pageSize });
   };
 

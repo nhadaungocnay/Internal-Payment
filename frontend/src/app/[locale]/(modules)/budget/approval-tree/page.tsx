@@ -13,20 +13,33 @@ import Popconfirm from 'antd/es/popconfirm';
 import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 
-import useSWR from 'swr';
-import { fetcher } from '@/lib/swr-fetcher';
 export default function BudgetApprovalTreePage() {
-  const { data: data = [], error, isLoading: loading, mutate: fetchData } = useSWR<any[]>(
-    '/v1/budgets/approval-trees',
-    fetcher
-  );
+  const [data, setData] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [budgets, setBudgets] = useState<any[]>([]);
+  const [trees, setTrees] = useState<any[]>([]);
 
-  const { data: budgets = [] } = useSWR<any[]>('/v1/budgets', fetcher);
-  const { data: trees = [] } = useSWR<any[]>('/v1/approval/trees', fetcher);
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      const [resData, resBudgets, resTrees] = await Promise.all([
+        api.get('/v1/budgets/approval-trees'),
+        api.get('/v1/budgets'),
+        api.get('/v1/approval/trees'),
+      ]);
+      setData(resData.data?.data || resData.data || []);
+      setBudgets(resBudgets.data?.data || resBudgets.data || []);
+      setTrees(resTrees.data?.data || resTrees.data || []);
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Lỗi khi tải dữ liệu');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  if (error) {
-    message.error(error.response?.data?.message || 'Lỗi khi tải dữ liệu');
-  }
+  useEffect(() => {
+    fetchData();
+  }, []);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [form] = Form.useForm();
