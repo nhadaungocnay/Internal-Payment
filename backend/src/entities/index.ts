@@ -79,6 +79,10 @@ import { AdvancePayment } from './advance/AdvancePayment.entity';
 import { AdvanceRefund } from './advance/AdvanceRefund.entity';
 import { AccountingCategoryApprover } from './advance/AccountingCategoryApprover.entity';
 
+// Payroll Entities
+import { Payroll } from './payroll/Payroll.entity';
+import { PayrollDetail } from './payroll/PayrollDetail.entity';
+
 // Notification Entities
 import { NotificationEvent } from './notification/NotificationEvent.entity';
 import { NotificationScheme } from './notification/NotificationScheme.entity';
@@ -154,6 +158,8 @@ export {
   AdvancePayment,
   AdvanceRefund,
   AccountingCategoryApprover,
+  Payroll,
+  PayrollDetail,
   NotificationEvent,
   NotificationScheme,
   NotificationRule,
@@ -229,6 +235,8 @@ export const ALL_ENTITIES = [
   AdvancePayment,
   AdvanceRefund,
   AccountingCategoryApprover,
+  Payroll,
+  PayrollDetail,
   NotificationEvent,
   NotificationScheme,
   NotificationRule,

@@ -61,6 +61,11 @@ export class SystemSeedService implements OnApplicationBootstrap {
           RoleCode: 'USER',
           RoleName: 'Nhân viên',
         },
+        {
+          id: '00000000-0000-0000-0000-000000000014',
+          RoleCode: 'HR',
+          RoleName: 'Nhân sự',
+        },
       ];
 
       for (const role of roles) {
@@ -173,6 +178,14 @@ export class SystemSeedService implements OnApplicationBootstrap {
           RoutePath: '/workspace/purchasing',
           RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
           Sequence: 15,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000018',
+          Name: 'Chi lương',
+          Icon: 'DollarOutlined',
+          RoutePath: '/payroll',
+          RolesAllowed: 'ADMIN,HR,CFO,ACCOUNTANT',
+          Sequence: 10,
         },
         {
           id: 'b0000000-0000-0000-0000-000000000011',
@@ -1128,6 +1141,14 @@ export class SystemSeedService implements OnApplicationBootstrap {
           description: 'Filter config for Advance Refund list page',
         },
         {
+          id: 'e0000000-0000-0000-0000-000000000019',
+          key: 'PAYROLL_FILTER',
+          value:
+            '[{"key":"tx.StatusName","label":"Trạng thái","type":"api-select","apiUrl":"/workflow/status","labelField":"StatusName","valueField":"StatusName","defaultOp":"in"},{"key":"payroll.RequesterID","label":"Người đề nghị","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"payroll.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
+          type: 'simple-json',
+          description: 'Filter config for Payroll list page',
+        },
+        {
           id: 'e0000000-0000-0000-0000-000000000009',
           key: 'ATTACHMENT_MAX_SIZE_MB',
           value: '10',
@@ -1416,7 +1437,37 @@ export class SystemSeedService implements OnApplicationBootstrap {
         this.logger.log('Seeded TransactionType ADVANCE_REFUND');
       }
 
-      // 8. Seed Notification Events, Templates, and Default Scheme
+      // 8. Seed Payroll Category & Transaction Type
+      let payrollCat = await manager.findOne(TransactionTypeCategory, {
+        where: { CategoryCode: 'PAYROLL' },
+      });
+      if (!payrollCat) {
+        payrollCat = manager.create(TransactionTypeCategory, {
+          id: 'e0000000-0000-0000-0000-000000000030',
+          CategoryCode: 'PAYROLL',
+          CategoryName: 'Phân hệ Chi lương',
+        });
+        await manager.save(TransactionTypeCategory, payrollCat);
+      }
+
+      const payrollTxTypeExists = await manager.findOne(TransactionType, {
+        where: { TransactionTypeCode: 'PAYROLL' },
+      });
+      if (!payrollTxTypeExists) {
+        const newPayrollType = manager.create(TransactionType, {
+          id: 'ff000000-0000-0000-0000-000000000030',
+          TransactionTypeCode: 'PAYROLL',
+          TransactionTypeName: 'Chi lương trừ ngân sách',
+          CategoryID: payrollCat.id,
+          TargetEntity: 'Payroll',
+          CurrentSEQ: 0,
+          IncrementSEQ: 1,
+        });
+        await manager.save(TransactionType, newPayrollType);
+        this.logger.log('Seeded TransactionType PAYROLL');
+      }
+
+      // 9. Seed Notification Events, Templates, and Default Scheme
       const defaultEvents = [
         {
           id: 'e1000000-0000-0000-0000-000000000001',
