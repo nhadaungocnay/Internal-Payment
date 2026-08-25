@@ -49,6 +49,6 @@ export class PayrollDetail extends BaseEntity {
   @Column({ name: 'BudgetCheckMessage', type: 'text', nullable: true })
   BudgetCheckMessage: string;
 
-  @Column({ name: 'BudgetCheckedAt', type: 'timestamptz', nullable: true })
+  @Column({ name: 'BudgetCheckedAt', type: 'datetime', nullable: true })
   BudgetCheckedAt: Date;
 }
