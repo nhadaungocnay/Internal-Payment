@@ -40,9 +40,23 @@ export class PaymentController {
     return { statusCode: 200, data };
   }
 
+  @Get(':id/summary')
+  async findOneSummaryRoute(@Param('id') id: string, @Req() req: any) {
+    const data = await this.paymentService.findOneSummary(id, req.user);
+    return { statusCode: 200, data };
+  }
+
   @Get(':id')
-  async findOne(@Param('id') id: string, @Req() req: any) {
-    const data = await this.paymentService.findOne(id, req.user);
+  async findOne(
+    @Param('id') id: string,
+    @Query('summary') summary: string,
+    @Req() req: any,
+  ) {
+    if (summary === 'true') {
+      const data = await this.paymentService.findOneSummary(id, req.user);
+      return { statusCode: 200, data };
+    }
+    const data = await this.paymentService.findOneFull(id, req.user);
     return { statusCode: 200, data };
   }
 
