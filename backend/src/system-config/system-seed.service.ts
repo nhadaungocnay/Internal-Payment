@@ -1264,6 +1264,8 @@ export class SystemSeedService implements OnApplicationBootstrap {
           TransactionTypeName: 'Thanh toán Hợp đồng từ Tờ trình (Type 1)',
           CategoryID: payCat.id,
           TargetEntity: 'Payment',
+          PaymentBehavior: 'CONTRACT_FROM_REQUEST',
+          AllowAdvanceClearing: false,
         },
         {
           id: 'ff000000-0000-0000-0000-000000000012',
@@ -1272,6 +1274,8 @@ export class SystemSeedService implements OnApplicationBootstrap {
             'Thanh toán Mua hàng đơn lẻ từ Tờ trình (Type 2)',
           CategoryID: payCat.id,
           TargetEntity: 'Payment',
+          PaymentBehavior: 'ONE_OFF_PURCHASE',
+          AllowAdvanceClearing: true,
         },
         {
           id: 'ff000000-0000-0000-0000-000000000013',
@@ -1280,6 +1284,8 @@ export class SystemSeedService implements OnApplicationBootstrap {
             'Thanh toán Chi phí trực tiếp không qua Tờ trình (Type 3)',
           CategoryID: payCat.id,
           TargetEntity: 'Payment',
+          PaymentBehavior: 'DIRECT_EXPENSE',
+          AllowAdvanceClearing: true,
         },
         {
           id: 'ff000000-0000-0000-0000-000000000014',
@@ -1288,6 +1294,8 @@ export class SystemSeedService implements OnApplicationBootstrap {
             'Thanh toán Hợp đồng trực tiếp không qua Tờ trình (Type 4)',
           CategoryID: payCat.id,
           TargetEntity: 'Payment',
+          PaymentBehavior: 'CONTRACT_DIRECT',
+          AllowAdvanceClearing: false,
         },
       ];
 
@@ -1302,6 +1310,8 @@ export class SystemSeedService implements OnApplicationBootstrap {
             TransactionTypeName: pt.TransactionTypeName,
             CategoryID: pt.CategoryID,
             TargetEntity: pt.TargetEntity,
+            PaymentBehavior: pt.PaymentBehavior,
+            AllowAdvanceClearing: pt.AllowAdvanceClearing,
             CurrentSEQ: 0,
             IncrementSEQ: 1,
           });
