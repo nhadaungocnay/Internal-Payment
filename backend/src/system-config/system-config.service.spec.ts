@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { SystemConfigService } from './system-config.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { SystemConfig } from '../entities/core/SystemConfig.entity';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 describe('SystemConfigService', () => {
   let service: SystemConfigService;
@@ -13,11 +14,17 @@ describe('SystemConfigService', () => {
     delete: jest.fn(),
   };
 
+  const mockEventEmitter = {
+    emit: jest.fn(),
+    emitAsync: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SystemConfigService,
         { provide: getRepositoryToken(SystemConfig), useValue: mockConfigRepo },
+        { provide: EventEmitter2, useValue: mockEventEmitter },
       ],
     }).compile();
 

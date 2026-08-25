@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ApprovalController } from './approval.controller';
 import { ApprovalService } from './approval.service';
 import { WorkflowEngineService } from '../workflow/services/workflow-engine.service';
+import { ThrottlerGuard } from '@nestjs/throttler';
 
 describe('ApprovalController', () => {
   let controller: ApprovalController;
@@ -19,7 +20,10 @@ describe('ApprovalController', () => {
           useValue: {},
         },
       ],
-    }).compile();
+    })
+      .overrideGuard(ThrottlerGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     controller = module.get<ApprovalController>(ApprovalController);
   });
