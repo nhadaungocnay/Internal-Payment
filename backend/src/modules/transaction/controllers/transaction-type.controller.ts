@@ -102,6 +102,9 @@ export class TransactionTypeController {
   async getTypes(
     @Query('categoryCode') categoryCode?: string,
     @Query('TargetEntity') targetEntity?: string,
+    @Query('includeInactive') includeInactive?: string,
+    @Query('Active') activePascal?: string,
+    @Query('active') activeLower?: string,
   ) {
     const query = this.typeRepo
       .createQueryBuilder('t')
@@ -114,6 +117,15 @@ export class TransactionTypeController {
 
     if (targetEntity) {
       query.andWhere('t.TargetEntity = :targetEntity', { targetEntity });
+    }
+
+    if (includeInactive !== 'true') {
+      const activeParam = activePascal ?? activeLower;
+      if (activeParam === 'false') {
+        query.andWhere('t.Active = :active', { active: false });
+      } else {
+        query.andWhere('t.Active = :active', { active: true });
+      }
     }
 
     return query.getMany();
