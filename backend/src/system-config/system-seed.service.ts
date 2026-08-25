@@ -1266,6 +1266,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           TargetEntity: 'Payment',
           PaymentBehavior: 'CONTRACT_FROM_REQUEST',
           AllowAdvanceClearing: false,
+          Active: true,
         },
         {
           id: 'ff000000-0000-0000-0000-000000000012',
@@ -1276,6 +1277,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           TargetEntity: 'Payment',
           PaymentBehavior: 'ONE_OFF_PURCHASE',
           AllowAdvanceClearing: true,
+          Active: true,
         },
         {
           id: 'ff000000-0000-0000-0000-000000000013',
@@ -1286,6 +1288,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           TargetEntity: 'Payment',
           PaymentBehavior: 'DIRECT_EXPENSE',
           AllowAdvanceClearing: true,
+          Active: true,
         },
         {
           id: 'ff000000-0000-0000-0000-000000000014',
@@ -1296,6 +1299,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           TargetEntity: 'Payment',
           PaymentBehavior: 'CONTRACT_DIRECT',
           AllowAdvanceClearing: false,
+          Active: true,
         },
       ];
 
@@ -1312,6 +1316,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
             TargetEntity: pt.TargetEntity,
             PaymentBehavior: pt.PaymentBehavior,
             AllowAdvanceClearing: pt.AllowAdvanceClearing,
+            Active: pt.Active,
             CurrentSEQ: 0,
             IncrementSEQ: 1,
           });
@@ -1437,6 +1442,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           TransactionTypeName: 'Hoàn tạm ứng',
           CategoryID: advanceCat.id,
           TargetEntity: 'AdvanceRefund',
+          Active: true,
           CurrentSEQ: 0,
           IncrementSEQ: 1,
           WorkflowID: refundWorkflowId,
@@ -1470,6 +1476,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           TransactionTypeName: 'Chi lương trừ ngân sách',
           CategoryID: payrollCat.id,
           TargetEntity: 'Payroll',
+          Active: true,
           CurrentSEQ: 0,
           IncrementSEQ: 1,
         });

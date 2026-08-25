@@ -1054,6 +1054,7 @@ export class TestDataService {
           WorkflowCode: 'WF_REQUEST_STD',
           WorkflowName: 'Quy trình Tờ trình mua sắm tiêu chuẩn',
           TargetEntity: 'Request',
+          Active: true,
         },
         {
           id: 'ff000000-0000-0000-0000-000000000002',
@@ -1066,6 +1067,7 @@ export class TestDataService {
           WorkflowCode: 'WF_REQUEST_HIGH',
           WorkflowName: 'Quy trình Tờ trình giá trị lớn',
           TargetEntity: 'Request',
+          Active: true,
         },
         {
           id: 'ff000000-0000-0000-0000-000000000003',
@@ -1078,6 +1080,7 @@ export class TestDataService {
           WorkflowCode: null,
           WorkflowName: null,
           TargetEntity: 'Advance',
+          Active: true,
         },
         {
           id: 'ff000000-0000-0000-0000-000000000004',
@@ -1090,6 +1093,7 @@ export class TestDataService {
           WorkflowCode: null,
           WorkflowName: null,
           TargetEntity: 'Payment',
+          Active: true,
         },
         {
           id: 'ff000000-0000-0000-0000-000000000005',
@@ -1102,6 +1106,7 @@ export class TestDataService {
           WorkflowCode: 'WF_BUDGET_ADJ',
           WorkflowName: 'Quy trình Điều chỉnh / Điều chuyển ngân sách',
           TargetEntity: 'BudgetChange',
+          Active: true,
         },
         {
           id: 'ff000000-0000-0000-0000-000000000006',
@@ -1114,6 +1119,7 @@ export class TestDataService {
           WorkflowCode: 'WF_BUDGET_ADJ',
           WorkflowName: 'Quy trình Điều chỉnh / Điều chuyển ngân sách',
           TargetEntity: 'BudgetTransfer',
+          Active: true,
         },
       ]);
 

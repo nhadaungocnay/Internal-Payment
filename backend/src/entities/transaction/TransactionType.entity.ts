@@ -77,6 +77,9 @@ export class TransactionType {
   @Column({ name: 'AllowAdvanceClearing', type: 'boolean', default: false })
   AllowAdvanceClearing: boolean;
 
+  @Column({ name: 'Active', type: 'boolean', default: true })
+  Active: boolean;
+
   @Column({ name: 'NotificationSchemeID', type: 'uuid', nullable: true })
   NotificationSchemeID: string;
 
