@@ -96,8 +96,7 @@ export class EscalationService {
     let modulePath = 'request';
     if (
       targetEntity === 'Payment' ||
-      targetEntity === 'PaymentRequest' ||
-      String(txType?.TransactionTypeCode || '').includes('PAY')
+      targetEntity === 'PaymentRequest'
     ) {
       modulePath = 'payment';
     } else if (

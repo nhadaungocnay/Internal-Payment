@@ -7,6 +7,7 @@ import {
   Param,
   Body,
   Query,
+  Request,
   BadRequestException,
   ForbiddenException,
   UseGuards,
@@ -100,6 +101,7 @@ export class TransactionTypeController {
   @Permissions({ model: '/transaction/types', action: 'read' })
   @ApiOperation({ summary: 'Lấy danh sách loại giao dịch' })
   async getTypes(
+    @Request() req?: any,
     @Query('categoryCode') categoryCode?: string,
     @Query('TargetEntity') targetEntity?: string,
     @Query('includeInactive') includeInactive?: string,
@@ -119,7 +121,11 @@ export class TransactionTypeController {
       query.andWhere('t.TargetEntity = :targetEntity', { targetEntity });
     }
 
-    if (includeInactive !== 'true') {
+    const roles: string[] = req?.user?.roles || [];
+    const canSeeInactive =
+      includeInactive === 'true' && roles.includes('ADMIN');
+
+    if (!canSeeInactive) {
       const activeParam = activePascal ?? activeLower;
       if (activeParam === 'false') {
         query.andWhere('t.Active = :active', { active: false });
