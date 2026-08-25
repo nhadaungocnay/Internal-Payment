@@ -53,7 +53,7 @@ export default function RequestCreatePage() {
   const fetchLookups = async () => {
     try {
       const [txRes, treeRes, prodRes, expRes, unitRes, empRes] = await Promise.all([
-        api.get('/v1/transaction-types'),
+        api.get('/v1/transaction-types?Active=true'),
         api.get('/approval/trees?active=true&ApprovalTreeType=DEPARTMENT&isTemplate=false'),
         api.get('/product/items?withDeleted=true'),
         api.get('/expense/items?withDeleted=true'),

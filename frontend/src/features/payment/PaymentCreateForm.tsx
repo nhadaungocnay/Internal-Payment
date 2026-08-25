@@ -30,6 +30,7 @@ interface TxTypeOption {
   Name?: string;
   PaymentBehavior?: string;
   AllowAdvanceClearing?: boolean;
+  Active?: boolean;
 }
 
 interface ApprovalTreeOption {
@@ -105,7 +106,7 @@ export function PaymentCreateForm({
   const fetchLookups = async () => {
     try {
       const [txRes, treeRes, empRes, expRes, reqRes] = await Promise.all([
-        api.get('/v1/transaction-types'),
+        api.get('/v1/transaction-types?Active=true&TargetEntity=Payment'),
         api.get('/approval/trees?active=true&ApprovalTreeType=DEPARTMENT&isTemplate=false'),
         api.get('/org/employees', { params: { active: true } }),
         api.get('/expense/items?withDeleted=true'),
@@ -115,8 +116,9 @@ export function PaymentCreateForm({
       setTxTypes(
         txList.filter(
           (t) =>
-            t.TargetEntity === 'Payment' ||
-            t.TargetEntity === 'PaymentRequest', // [DEBT]: remove PaymentRequest after v1.43
+            (t.TargetEntity === 'Payment' ||
+              t.TargetEntity === 'PaymentRequest') &&
+            t.Active !== false,
         ),
       );
       setApprovalTrees(treeRes.data?.data || treeRes.data || []);

@@ -23,12 +23,16 @@ const { Option } = Select;
 export default function TransactionTypesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [includeInactive, setIncludeInactive] = useState(false);
   const [form] = Form.useForm();
   const targetEntity = Form.useWatch('TargetEntity', form);
 
   const { canCreate, canUpdate, canDelete } = usePermissions('/transaction/types');
 
-  const { data: types = [], isLoading: typesLoading, mutate: mutateTypes, error: typesError } = useSWR<any[]>('/v1/transaction-types', fetcher);
+  const { data: types = [], isLoading: typesLoading, mutate: mutateTypes, error: typesError } = useSWR<any[]>(
+    includeInactive ? '/v1/transaction-types?includeInactive=true' : '/v1/transaction-types',
+    fetcher
+  );
   const { data: categories = [] } = useSWR<any[]>('/v1/transaction-types/categories', fetcher);
   const { data: workflows = [] } = useSWR<any[]>('/v1/workflows-crud/workflows', (url: string) => fetcher(url).catch(() => []));
   const { data: schemes = [] } = useSWR<any[]>('/v1/notification-schemes', (url: string) => fetcher(url).catch(() => []));
@@ -42,10 +46,11 @@ export default function TransactionTypesPage() {
   const handleOpenModal = (record?: any) => {
     if (record) {
       setEditingId(record.id);
-      form.setFieldsValue(record);
+      form.setFieldsValue({ ...record, Active: record.Active ?? true });
     } else {
       setEditingId(null);
       form.resetFields();
+      form.setFieldsValue({ Active: true });
     }
     setIsModalOpen(true);
   };
@@ -133,6 +138,18 @@ export default function TransactionTypesPage() {
       }
     },
     {
+      title: 'Trạng thái hoạt động',
+      dataIndex: 'Active',
+      key: 'Active',
+      width: '15%',
+      render: (val: boolean) =>
+        val === false ? (
+          <Tag color="default">Ngưng</Tag>
+        ) : (
+          <Tag color="green">Hoạt động</Tag>
+        ),
+    },
+    {
       title: 'Thao tác',
       key: 'action',
       render: (_: any, record: any) => (
@@ -157,7 +174,26 @@ export default function TransactionTypesPage() {
     <div className="p-6">
       <Card 
         title={<><PartitionOutlined /> Cấu hình Loại Giao dịch</>}
-        extra={canCreate && <Button type="primary" icon={<PlusOutlined />} onClick={() => handleOpenModal()}>Tạo mới</Button>}
+        extra={
+          <Space size="middle">
+            <Space size="small">
+              <span className="text-sm text-gray-600">Hiện cả Ngưng:</span>
+              <Switch
+                checked={includeInactive}
+                onChange={(checked) => setIncludeInactive(checked)}
+              />
+            </Space>
+            {canCreate && (
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => handleOpenModal()}
+              >
+                Tạo mới
+              </Button>
+            )}
+          </Space>
+        }
       >
         <Table 
           columns={columns} 
@@ -276,6 +312,15 @@ export default function TransactionTypesPage() {
               </Form.Item>
             </div>
           )}
+
+          <Form.Item
+            name="Active"
+            label="Trạng thái hoạt động"
+            valuePropName="checked"
+            initialValue={true}
+          >
+            <Switch checkedChildren="Hoạt động" unCheckedChildren="Ngưng" />
+          </Form.Item>
 
           <Form.Item
             name="IncrementSEQ"

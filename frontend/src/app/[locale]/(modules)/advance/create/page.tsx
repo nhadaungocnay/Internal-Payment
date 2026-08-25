@@ -40,7 +40,7 @@ export default function AdvanceCreatePage() {
   const fetchLookups = async () => {
     try {
       const [txRes, treeRes, empRes] = await Promise.all([
-        api.get('/v1/transaction-types'),
+        api.get('/v1/transaction-types?Active=true'),
         api.get('/approval/trees?active=true&ApprovalTreeType=DEPARTMENT&isTemplate=false'),
         api.get('/org/employees')
       ]);

@@ -57,12 +57,12 @@ export function AdvanceRefundCreateForm() {
     try {
       const [advRes, txRes] = await Promise.all([
         api.get('/v1/advance', { params: { uncleared: true, limit: 100 } }),
-        api.get('/v1/transaction-types'),
+        api.get('/v1/transaction-types?Active=true'),
       ]);
       setAdvances(advRes.data?.data || advRes.data || []);
       const txTypes: any[] = txRes.data?.data || txRes.data || [];
       const refundType = txTypes.find(
-        (t) => t.TransactionTypeCode === 'ADVANCE_REFUND',
+        (t) => t.TransactionTypeCode === 'ADVANCE_REFUND' && t.Active !== false,
       );
       if (refundType) {
         setTxTypeId(refundType.id);
