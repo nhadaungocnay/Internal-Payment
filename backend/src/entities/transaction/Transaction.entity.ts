@@ -123,6 +123,7 @@ export class Transaction {
   @JoinColumn({ name: 'CurrentApproverID' })
   CurrentApprover: Employee;
 
+  // alias: joins via StatusID (FK → WorkflowStatus.id, not WorkflowStatus.StatusID)
   @ManyToOne(() => WorkflowStatus, { createForeignKeyConstraints: false })
   @JoinColumn({ name: 'StatusID' })
   WorkflowStatusNode: WorkflowStatus;

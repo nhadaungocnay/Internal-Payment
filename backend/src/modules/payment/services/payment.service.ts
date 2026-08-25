@@ -582,6 +582,25 @@ export class PaymentService {
     return qb.getMany();
   }
 
+  async findOneSummary(id: string, user: any) {
+    const qb = this.paymentRepo
+      .createQueryBuilder('pmt')
+      .leftJoinAndSelect('pmt.TransactionNode', 'tx')
+      .leftJoinAndSelect('tx.WorkflowStatusNode', 'wfs')
+      .leftJoinAndSelect('wfs.Status', 'status')
+      .where('pmt.id = :id OR pmt.TransactionNodeID = :id', { id });
+
+    this.applyRealtimeRls(qb, user);
+
+    const data = await qb.getOne();
+    if (!data) throw new NotFoundException(`Payment ${id} không tồn tại`);
+    return data;
+  }
+
+  async findOneFull(id: string, user: any) {
+    return this.findOne(id, user);
+  }
+
   async findOne(id: string, user: any) {
     const qb = this.paymentRepo
       .createQueryBuilder('pmt')

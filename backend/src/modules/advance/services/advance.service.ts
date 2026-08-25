@@ -464,32 +464,27 @@ export class AdvanceService {
     });
     if (!data) throw new NotFoundException(`Advance ${id} not found`);
 
-    const advancePayments = await this.dataSource
-      .getRepository(AdvancePayment)
-      .find({
+    const [advancePayments, advanceRefunds, wfs] = await Promise.all([
+      this.dataSource.getRepository(AdvancePayment).find({
         where: { AdvanceID: id },
         relations: {
           Payment: { TransactionNode: true },
         },
         order: { CreatedAt: 'DESC' },
-      });
-
-    const advanceRefunds = await this.dataSource
-      .getRepository(AdvanceRefund)
-      .find({
+      }),
+      this.dataSource.getRepository(AdvanceRefund).find({
         where: { AdvanceID: id },
         order: { CreatedAt: 'DESC' },
-      });
+      }),
+      data.TransactionNode?.WorkflowID && data.TransactionNode?.StatusID
+        ? this.dataSource.manager.findOne(WorkflowStatus, {
+            where: { id: data.TransactionNode.StatusID },
+          })
+        : Promise.resolve(null),
+    ]);
 
-    let statusProperties = null;
-    let isFinal = false;
-    if (data.TransactionNode?.WorkflowID && data.TransactionNode?.StatusID) {
-      const wfs = await this.dataSource.manager.findOne(WorkflowStatus, {
-        where: { id: data.TransactionNode.StatusID },
-      });
-      statusProperties = wfs?.PropertiesJSON;
-      isFinal = wfs?.IsFinal || false;
-    }
+    const statusProperties = wfs?.PropertiesJSON || null;
+    const isFinal = wfs?.IsFinal || false;
 
     return {
       ...data,

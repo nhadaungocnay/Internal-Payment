@@ -29,6 +29,11 @@ export interface WorkflowStatusTagProps {
   className?: string;
 }
 
+const isValidColor = (val?: string): boolean => {
+  if (!val || typeof val !== 'string') return false;
+  return /^#[0-9a-fA-F]{3,8}$/.test(val) || /^[a-zA-Z]+$/.test(val) || /^rgba?\([0-9\s,.]+\)$/.test(val);
+};
+
 export function WorkflowStatusTag({
   status,
   statusNode,
@@ -45,18 +50,18 @@ export function WorkflowStatusTag({
     'DRAFT';
 
   // 1. If custom colors configured in StatusCategory from DB
-  if (
-    effectiveCategory?.BackgroundColor ||
-    effectiveCategory?.TextColor ||
-    effectiveCategory?.BorderColor
-  ) {
+  const bgColor = isValidColor(effectiveCategory?.BackgroundColor) ? effectiveCategory?.BackgroundColor : undefined;
+  const txtColor = isValidColor(effectiveCategory?.TextColor) ? effectiveCategory?.TextColor : undefined;
+  const bdColor = isValidColor(effectiveCategory?.BorderColor) ? effectiveCategory?.BorderColor : undefined;
+
+  if (bgColor || txtColor || bdColor) {
     return (
       <Tag
         className={className}
         style={{
-          backgroundColor: effectiveCategory.BackgroundColor || undefined,
-          color: effectiveCategory.TextColor || undefined,
-          borderColor: effectiveCategory.BorderColor || undefined,
+          backgroundColor: bgColor,
+          color: txtColor,
+          borderColor: bdColor,
           fontWeight: 500,
         }}
       >

@@ -27,6 +27,7 @@ export class User {
   @Column({ nullable: true })
   LastLogin: Date;
 
+  // Index also created idempotently in AddUserEmployeeFk migration via getTable().indices guard — single source: migration
   @Index('IDX_User_EmployeeID')
   @Column({ type: 'uuid', nullable: true, unique: true })
   EmployeeID: string;

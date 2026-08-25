@@ -28,7 +28,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
     }
 
     const userId = request.user?.id || request.user?.userId || 'system';
-    const key = `${userId}:${rawKey}`;
+    const routePath = request.route?.path || request.url?.split('?')[0] || '';
+    const key = `${userId}:${request.method}:${routePath}:${rawKey}`;
 
     return from(this.handleIdempotency(key, next));
   }
