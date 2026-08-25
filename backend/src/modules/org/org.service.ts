@@ -6,7 +6,6 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Like, FindOptionsWhere, Equal, Not } from 'typeorm';
 import { Department } from '../../entities/master-data/Department.entity';
-import { caseInsensitiveLike } from '../../utils/db.util';
 import { Employee } from '../../entities/master-data/Employee.entity';
 import { ApprovalPosition } from '../../entities/master-data/ApprovalPosition.entity';
 import { CreateDepartmentDto } from './dto/create-department.dto';

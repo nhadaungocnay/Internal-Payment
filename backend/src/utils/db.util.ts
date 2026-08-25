@@ -1,14 +1,24 @@
 import { Like, ILike, FindOperator } from 'typeorm';
 
-/**
- * Returns a case-insensitive LIKE operator based on the active database driver.
- * Uses ILike for PostgreSQL and Like for others (SQLite, MySQL, etc. which are naturally case-insensitive with Like).
- */
-export function caseInsensitiveLike(value: string): FindOperator<string> {
-  // Check environment DB type
-  const dbType = process.env.DB_TYPE || 'sqlite';
+export interface DatabaseConnectionHolder {
+  connection?: { options?: { type?: any } };
+  options?: { type?: any };
+}
 
-  if (dbType.toLowerCase() === 'postgres') {
+/**
+ * Returns a case-insensitive LIKE operator based on the active database driver connection.
+ * Uses ILike for PostgreSQL and Like for others (SQLite, MySQL, etc.).
+ * Reads manager.connection.options.type or dataSource.options.type (does NOT read process.env.DB_TYPE).
+ */
+export function caseInsensitiveLike(
+  value: string,
+  managerOrDataSource?: DatabaseConnectionHolder | null,
+): FindOperator<string> {
+  const type =
+    managerOrDataSource?.connection?.options?.type ||
+    managerOrDataSource?.options?.type;
+
+  if (type === 'postgres') {
     return ILike(value);
   }
 
@@ -22,7 +32,7 @@ export function caseInsensitiveLike(value: string): FindOperator<string> {
 export function getPessimisticLockOption(manager: {
   connection: { options: { type: any } };
 }) {
-  const type = manager.connection.options.type;
+  const type = manager?.connection?.options?.type;
   const isSqlite = type === 'better-sqlite3' || type === 'sqlite';
   return isSqlite ? {} : { lock: { mode: 'pessimistic_write' as const } };
 }

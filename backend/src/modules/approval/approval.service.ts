@@ -81,7 +81,10 @@ export class ApprovalService {
   async findAllTrees(query?: any) {
     const where: FindOptionsWhere<ApprovalTree> = {};
     if (query?.search) {
-      where.TreeName = caseInsensitiveLike(`%${query.search}%`);
+      where.TreeName = caseInsensitiveLike(
+        `%${query.search}%`,
+        this.treeRepo.manager,
+      );
     }
     if (query?.active !== undefined) {
       where.Active = query.active === 'true' || query.active === true;
@@ -230,7 +233,10 @@ export class ApprovalService {
   async findAllDelegations(query?: any) {
     const where: FindOptionsWhere<ApprovalDelegation> = {};
     if (query?.search) {
-      where.Reason = caseInsensitiveLike(`%${query.search}%`);
+      where.Reason = caseInsensitiveLike(
+        `%${query.search}%`,
+        this.delegationRepo.manager,
+      );
     }
     if (query?.fromEmployeeId) {
       where.FromEmployeeID = query.fromEmployeeId;

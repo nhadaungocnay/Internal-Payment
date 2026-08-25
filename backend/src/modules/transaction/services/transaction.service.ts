@@ -185,7 +185,10 @@ export class TransactionService {
   async findAll(query?: any): Promise<[Transaction[], number]> {
     const where: FindOptionsWhere<Transaction> = {};
     if (query?.search) {
-      where.Title = caseInsensitiveLike(`%${query.search}%`);
+      where.Title = caseInsensitiveLike(
+        `%${query.search}%`,
+        this.txRepo.manager,
+      );
     }
     if (query?.transactionTypeId) {
       where.TransactionTypeID = query.transactionTypeId;

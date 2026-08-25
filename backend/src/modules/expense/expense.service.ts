@@ -45,7 +45,10 @@ export class ExpenseService {
   async findAllCategories(query?: any) {
     const where: FindOptionsWhere<ExpenseCategory> = {};
     if (query?.search) {
-      where.CategoryName = caseInsensitiveLike(`%${query.search}%`);
+      where.CategoryName = caseInsensitiveLike(
+        `%${query.search}%`,
+        this.categoryRepo.manager,
+      );
     }
     if (query?.active !== undefined) {
       where.Active = query.active === 'true';
@@ -98,7 +101,10 @@ export class ExpenseService {
   async findAllSubCategories(query?: any) {
     const where: FindOptionsWhere<ExpenseSubCategory> = {};
     if (query?.search) {
-      where.SubCategoryName = caseInsensitiveLike(`%${query.search}%`);
+      where.SubCategoryName = caseInsensitiveLike(
+        `%${query.search}%`,
+        this.subCategoryRepo.manager,
+      );
     }
     if (query?.active !== undefined) {
       where.Active = query.active === 'true';
@@ -157,7 +163,10 @@ export class ExpenseService {
   async findAllExpenses(query?: any) {
     const where: FindOptionsWhere<Expense> = {};
     if (query?.search) {
-      where.ExpenseName = caseInsensitiveLike(`%${query.search}%`);
+      where.ExpenseName = caseInsensitiveLike(
+        `%${query.search}%`,
+        this.expenseRepo.manager,
+      );
     }
     if (query?.active !== undefined) {
       where.Active = query.active === 'true';
