@@ -25,6 +25,9 @@ import { PaymentRequestStatusUpdateExecutor } from './payment-request-status-upd
 import { PaymentAdvanceClearingExecutor } from './payment-advance-clearing.executor';
 import { AdvanceRefundApproveExecutor } from './advance-refund-approve.executor';
 import { FireEventExecutor } from './fire-event.executor';
+import { PayrollBudgetHoldExecutor } from './payroll-budget-hold.executor';
+import { PayrollBudgetCancelExecutor } from './payroll-budget-cancel.executor';
+import { PayrollBudgetCommitExecutor } from './payroll-budget-commit.executor';
 
 @Injectable()
 export class WorkflowExecutorFactory {
@@ -50,6 +53,9 @@ export class WorkflowExecutorFactory {
     ['PAYMENT_REQUEST_STATUS_UPDATE', PaymentRequestStatusUpdateExecutor],
     ['PAYMENT_ADVANCE_CLEARING', PaymentAdvanceClearingExecutor],
     ['ADVANCE_REFUND_APPROVE', AdvanceRefundApproveExecutor],
+    ['PAYROLL_BUDGET_HOLD', PayrollBudgetHoldExecutor],
+    ['PAYROLL_BUDGET_CANCEL', PayrollBudgetCancelExecutor],
+    ['PAYROLL_BUDGET_COMMIT', PayrollBudgetCommitExecutor],
     ['FIRE_EVENT', FireEventExecutor],
     ['NOTIFICATION_EVENT', FireEventExecutor],
   ]);

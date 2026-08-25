@@ -60,6 +60,10 @@ import { PaymentRequestStatusUpdateExecutor } from './executors/payment-request-
 import { PaymentAdvanceClearingExecutor } from './executors/payment-advance-clearing.executor';
 import { AdvanceRefundApproveExecutor } from './executors/advance-refund-approve.executor';
 import { FireEventExecutor } from './executors/fire-event.executor';
+import { PayrollBudgetValidator } from './validators/payroll-budget.validator';
+import { PayrollBudgetHoldExecutor } from './executors/payroll-budget-hold.executor';
+import { PayrollBudgetCancelExecutor } from './executors/payroll-budget-cancel.executor';
+import { PayrollBudgetCommitExecutor } from './executors/payroll-budget-commit.executor';
 
 @Module({
   imports: [
@@ -121,6 +125,10 @@ import { FireEventExecutor } from './executors/fire-event.executor';
     PaymentAdvanceClearingExecutor,
     AdvanceRefundApproveExecutor,
     FireEventExecutor,
+    PayrollBudgetValidator,
+    PayrollBudgetHoldExecutor,
+    PayrollBudgetCancelExecutor,
+    PayrollBudgetCommitExecutor,
   ],
   exports: [
     WorkflowEngineService,
@@ -158,6 +166,10 @@ import { FireEventExecutor } from './executors/fire-event.executor';
     PaymentAdvanceClearingExecutor,
     AdvanceRefundApproveExecutor,
     FireEventExecutor,
+    PayrollBudgetValidator,
+    PayrollBudgetHoldExecutor,
+    PayrollBudgetCancelExecutor,
+    PayrollBudgetCommitExecutor,
   ],
 })
 export class WorkflowModule {}
