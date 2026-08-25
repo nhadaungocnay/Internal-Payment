@@ -122,10 +122,14 @@ export class TransactionTypeController {
     }
 
     const roles: string[] = req?.user?.roles || [];
-    const canSeeInactive =
-      includeInactive === 'true' && roles.includes('ADMIN');
+    const canSeeInactive = roles.includes('ADMIN');
 
     if (!canSeeInactive) {
+      // Non-admins ALWAYS get Active-only (silent degradation, HTTP 200),
+      // regardless of includeInactive / Active params they pass.
+      query.andWhere('t.Active = :active', { active: true });
+    } else if (includeInactive !== 'true') {
+      // ADMIN without includeInactive keeps explicit Active filtering.
       const activeParam = activePascal ?? activeLower;
       if (activeParam === 'false') {
         query.andWhere('t.Active = :active', { active: false });
