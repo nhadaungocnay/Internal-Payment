@@ -20,6 +20,7 @@ import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity
 import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
+import { RequestContextStorage } from '../../../common/context/request-context.storage';
 
 @Injectable()
 export class AdvanceService {
@@ -36,18 +37,23 @@ export class AdvanceService {
   ) {}
 
   async create(payload: any, userId: string) {
-    const result = await this.dataSource.transaction(async (manager) => {
-      const {
-        TransactionTypeID,
-        Title,
-        Description,
-        BudgetPeriodID,
-        AdvanceAmount,
-        ApprovalTreeID,
-        AccountantID,
-        ExpectedClearingDate,
-        RequesterID,
-      } = payload;
+    const store = RequestContextStorage.getStore();
+    const runInContext = (cb: () => Promise<any>) =>
+      store ? RequestContextStorage.run(store, cb) : cb();
+
+    const result = await runInContext(() =>
+      this.dataSource.transaction(async (manager) => {
+        const {
+          TransactionTypeID,
+          Title,
+          Description,
+          BudgetPeriodID,
+          AdvanceAmount,
+          ApprovalTreeID,
+          AccountantID,
+          ExpectedClearingDate,
+          RequesterID,
+        } = payload;
 
       let bp = null;
       if (BudgetPeriodID) {
@@ -126,7 +132,7 @@ export class AdvanceService {
       );
 
       return { savedAdv, txNode };
-    });
+    }));
 
     // Emit system event for notifications
     this.eventEmitter.emit('notify.SYS_TX_CREATED', {

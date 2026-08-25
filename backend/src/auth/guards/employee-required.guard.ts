@@ -1,5 +1,6 @@
 import { Injectable, CanActivate, ExecutionContext, ForbiddenException, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { OnEvent } from '@nestjs/event-emitter';
 import { SystemConfig } from '../../entities/core/SystemConfig.entity';
 
 @Injectable()
@@ -9,6 +10,14 @@ export class EmployeeRequiredGuard implements CanActivate {
   private readonly CACHE_TTL_MS = 30000; // 30s TTL
 
   constructor(private readonly dataSource: DataSource) {}
+
+  @OnEvent('system-config.updated', { async: false })
+  handleConfigUpdated(payload: { key: string }) {
+    if (payload?.key === 'EMPLOYEE_REQUIRED_WHITELIST') {
+      this.whitelistCache = null;
+      this.logger.log('EMPLOYEE_REQUIRED_WHITELIST cache invalidated via EventEmitter');
+    }
+  }
 
   private async getCachedWhitelist(): Promise<string> {
     const now = Date.now();
