@@ -116,8 +116,7 @@ export function PaymentCreateForm({
         txList.filter(
           (t) =>
             t.TargetEntity === 'Payment' ||
-            String(t.TransactionTypeCode || '').includes('PAY') ||
-            String(t.TransactionTypeCode || '').includes('CLEARANCE'),
+            t.TargetEntity === 'PaymentRequest', // [DEBT]: remove PaymentRequest after v1.43
         ),
       );
       setApprovalTrees(treeRes.data?.data || treeRes.data || []);
@@ -221,9 +220,14 @@ export function PaymentCreateForm({
       return;
     }
 
-    const computedType = selectedTxType.PaymentBehavior as PaymentType;
-    setPaymentType(computedType);
-    form.setFieldsValue({ PaymentType: computedType });
+    const behavior = selectedTxType.PaymentBehavior;
+    if (!behavior) {
+      setPaymentType(undefined);
+      message.warning('Loại chứng từ chưa được thiết lập PaymentBehavior');
+    } else {
+      setPaymentType(behavior as any);
+    }
+    form.setFieldsValue({ PaymentType: behavior });
 
     if (selectedTxType.AllowAdvanceClearing && isAdvanceClearing) {
       void fetchUnclearedAdvances(requesterId);
@@ -332,17 +336,14 @@ export function PaymentCreateForm({
   };
 
   const TypeFields = useMemo(() => {
-    switch (paymentType) {
-      case PaymentType.CONTRACT_FROM_REQUEST:
-        return <ContractInstallmentFields requests={requests} />;
-      case PaymentType.ONE_OFF_PURCHASE:
-        return <OneOffPurchaseFields requests={requests} />;
-      case PaymentType.CONTRACT_DIRECT:
-      case PaymentType.DIRECT_EXPENSE:
-        return <DirectExpenseFields />;
-      default:
-        return null;
-    }
+    if (!paymentType) return null;
+    const BEHAVIOR_COMPONENTS: Record<string, React.ReactNode> = {
+      CONTRACT_FROM_REQUEST: <ContractInstallmentFields requests={requests} />,
+      ONE_OFF_PURCHASE: <OneOffPurchaseFields requests={requests} />,
+      CONTRACT_DIRECT: <DirectExpenseFields />,
+      DIRECT_EXPENSE: <DirectExpenseFields />,
+    };
+    return BEHAVIOR_COMPONENTS[paymentType] ?? <DirectExpenseFields />;
   }, [paymentType, requests, openAdvances]);
 
   return (

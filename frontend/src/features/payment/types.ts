@@ -3,6 +3,8 @@
  * Mirrors backend PaymentType enum + CreatePaymentDto contract.
  */
 
+// [DEBT]: PaymentType enum is deprecated for decision logic; logic uses TransactionType.PaymentBehavior.
+// Kept for display labels and backward compatibility.
 export enum PaymentType {
   CONTRACT_FROM_REQUEST = 'CONTRACT_FROM_REQUEST',
   ONE_OFF_PURCHASE = 'ONE_OFF_PURCHASE',

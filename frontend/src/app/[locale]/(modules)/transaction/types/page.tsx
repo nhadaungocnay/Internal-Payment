@@ -235,27 +235,35 @@ export default function TransactionTypesPage() {
             rules={[{ required: true, message: 'Vui lòng chọn bảng dữ liệu đích' }]}
           >
             <Select placeholder="Chọn bảng dữ liệu đích">
+              <Option value="Payment">Thanh toán (Payment)</Option>
+              <Option value="Payroll">Chi lương (Payroll)</Option>
               <Option value="BudgetTransfer">Chuyển ngân sách (Transfer)</Option>
               <Option value="BudgetChange">Điều chỉnh ngân sách (Change)</Option>
               <Option value="PurchaseRequest">Đề nghị mua hàng (Request)</Option>
-              <Option value="PaymentRequest">Thanh toán (Payment)</Option>
+              <Option value="PaymentRequest">Thanh toán (PaymentRequest - Legacy)</Option>
               <Option value="AdvancePayment">Tạm ứng (Advanced)</Option>
             </Select>
           </Form.Item>
 
-          {targetEntity === 'PaymentRequest' && (
+          {(targetEntity === 'PaymentRequest' || targetEntity === 'Payment') && (
             <div style={{ background: '#f5f5f5', padding: '16px', borderRadius: '8px', marginBottom: '16px', border: '1px solid #e8e8e8' }}>
               <div style={{ fontWeight: 'bold', marginBottom: '12px', color: '#1890ff' }}>Cấu hình luồng Thanh toán</div>
               
               <Form.Item
                 name="PaymentBehavior"
                 label="Hành vi Thanh toán Kỹ thuật (Payment Behavior)"
+                rules={[{ required: true, message: 'Vui lòng chọn hoặc nhập Payment Behavior' }]}
               >
-                <Select placeholder="Chọn hành vi thanh toán">
-                  <Option value="CONTRACT_FROM_REQUEST">Thanh toán có hợp đồng từ Tờ trình gốc</Option>
-                  <Option value="ONE_OFF_PURCHASE">Thanh toán mua hàng một lần</Option>
-                  <Option value="DIRECT_EXPENSE">Chi trực tiếp / Cấn trừ tạm ứng</Option>
-                  <Option value="CONTRACT_DIRECT">Hợp đồng trực tiếp không qua Request</Option>
+                <Select
+                  placeholder="Chọn hoặc nhập hành vi thanh toán (VD: CONTRACT_FROM_REQUEST, CUSTOM...)"
+                  allowClear
+                  showSearch
+                >
+                  <Option value="CONTRACT_FROM_REQUEST">CONTRACT_FROM_REQUEST (Thanh toán có hợp đồng từ Tờ trình)</Option>
+                  <Option value="ONE_OFF_PURCHASE">ONE_OFF_PURCHASE (Thanh toán mua hàng một lần)</Option>
+                  <Option value="DIRECT_EXPENSE">DIRECT_EXPENSE (Chi trực tiếp / Cấn trừ tạm ứng)</Option>
+                  <Option value="CONTRACT_DIRECT">CONTRACT_DIRECT (Hợp đồng trực tiếp không qua Request)</Option>
+                  <Option value="CUSTOM">CUSTOM (Tùy chỉnh - Dùng luồng chi trực tiếp mặc định)</Option>
                 </Select>
               </Form.Item>
 
