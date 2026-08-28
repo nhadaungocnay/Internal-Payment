@@ -394,7 +394,7 @@ export default function PayrollDetailPage() {
         {/* Right 8: Progress + Dynamic Actions + Watchers */}
         <Col xs={24} lg={8}>
           {/* Dynamic Workflow Actions */}
-          <Card title="Thao tác Phê duyệt / Chuyển bước" bordered={false}>
+          <Card title="Thao tác Phê duyệt / Chuyển bước" variant="borderless">
             {availableTransitions.length === 0 ? (
               <p style={{ color: '#8c8c8c', margin: 0 }}>
                 Không có thao tác nào khả dụng cho trạng thái hiện tại hoặc bạn không có quyền phê duyệt.

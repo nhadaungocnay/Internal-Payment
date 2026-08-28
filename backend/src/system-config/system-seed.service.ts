@@ -90,7 +90,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
         {
           id: 'b0000000-0000-0000-0000-000000000001',
           Name: 'Không gian làm việc',
-          RoutePath: '/workspace/requester',
+          RoutePath: 'workspace',
           RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
           Sequence: 1,
         },

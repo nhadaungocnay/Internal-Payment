@@ -197,8 +197,8 @@ export default function PayrollListPage() {
   ];
 
   return (
-    <div style={{ padding: 24 }}>
-      <Card bordered={false}>
+    <div className="p-6">
+      <Card variant="borderless">
         <div
           style={{
             display: 'flex',

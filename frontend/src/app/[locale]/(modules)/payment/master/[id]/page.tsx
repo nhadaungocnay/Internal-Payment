@@ -246,7 +246,7 @@ export default function PaymentMasterDetailPage() {
           <Card title="Tổng quan Công nợ Hợp đồng" className="mb-6 shadow-sm">
             <Row gutter={16}>
               <Col span={8}>
-                <Card bordered={false} className="bg-blue-50/50">
+                <Card variant="borderless" className="bg-blue-50/50">
                   <Statistic
                     title="Tổng giá trị Hợp đồng"
                     value={totalAmount}
@@ -257,7 +257,7 @@ export default function PaymentMasterDetailPage() {
                 </Card>
               </Col>
               <Col span={8}>
-                <Card bordered={false} className="bg-green-50/50">
+                <Card variant="borderless" className="bg-green-50/50">
                   <Statistic
                     title="Đã thanh toán"
                     value={paidAmount}
@@ -268,7 +268,7 @@ export default function PaymentMasterDetailPage() {
                 </Card>
               </Col>
               <Col span={8}>
-                <Card bordered={false} className="bg-orange-50/50">
+                <Card variant="borderless" className="bg-orange-50/50">
                   <Statistic
                     title="Công nợ còn lại"
                     value={remainingAmount}

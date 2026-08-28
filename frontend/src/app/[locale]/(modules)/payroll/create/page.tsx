@@ -519,7 +519,7 @@ export default function PayrollCreatePage() {
 
           {/* Right Action Column */}
           <Col xs={24} lg={8}>
-            <Card title="Hành động" bordered={false}>
+            <Card title="Hành động" variant="borderless">
               <p style={{ color: '#8c8c8c', fontSize: 13 }}>
                 Phiếu lương sau khi tạo sẽ được lưu ở trạng thái <strong>Nháp (Draft)</strong>. Bạn có thể kiểm tra ngân sách và gửi duyệt trên màn hình chi tiết.
               </p>
