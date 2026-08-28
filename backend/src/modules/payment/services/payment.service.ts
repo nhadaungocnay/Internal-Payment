@@ -540,6 +540,7 @@ export class PaymentService {
       .leftJoinAndSelect('tx.WorkflowStatusNode', 'wfs')
       .leftJoinAndSelect('wfs.Status', 'status')
       .leftJoinAndSelect('status.Category', 'category')
+      .leftJoinAndSelect('tx.CurrentAssignee', 'assignee')
       .leftJoinAndSelect('pmt.PaymentProfile', 'profile')
       .leftJoinAndSelect('pmt.Request', 'req')
       .leftJoinAndSelect('req.TransactionNode', 'reqtx')
