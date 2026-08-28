@@ -1,4 +1,4 @@
-import { MigrationInterface, QueryRunner, TableColumn } from 'typeorm';
+import { MigrationInterface, QueryRunner } from 'typeorm';
 import { Logger } from '@nestjs/common';
 
 export class FixPayrollDetailBudgetCheckedAtType1787600000005
@@ -10,19 +10,12 @@ export class FixPayrollDetailBudgetCheckedAtType1787600000005
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     this.logger.log(
-      'Up: changing PayrollDetail.BudgetCheckedAt column type to cross-RDBMS datetime',
+      'Up: changing PayrollDetail.BudgetCheckedAt column type to cross-RDBMS timestamp',
     );
-    const table = await queryRunner.getTable('PayrollDetail');
-    const column = table?.findColumnByName('BudgetCheckedAt');
-    if (column) {
-      await queryRunner.changeColumn(
-        'PayrollDetail',
-        'BudgetCheckedAt',
-        new TableColumn({
-          name: 'BudgetCheckedAt',
-          type: 'datetime',
-          isNullable: true,
-        }),
+    const isPostgres = queryRunner.connection.options.type === 'postgres';
+    if (isPostgres) {
+      await queryRunner.query(
+        `ALTER TABLE "PayrollDetail" ALTER COLUMN "BudgetCheckedAt" TYPE timestamp without time zone;`,
       );
     }
   }
@@ -32,17 +25,9 @@ export class FixPayrollDetailBudgetCheckedAtType1787600000005
       'Down: reverting PayrollDetail.BudgetCheckedAt column type',
     );
     const isPostgres = queryRunner.connection.options.type === 'postgres';
-    const table = await queryRunner.getTable('PayrollDetail');
-    const column = table?.findColumnByName('BudgetCheckedAt');
-    if (column) {
-      await queryRunner.changeColumn(
-        'PayrollDetail',
-        'BudgetCheckedAt',
-        new TableColumn({
-          name: 'BudgetCheckedAt',
-          type: isPostgres ? 'timestamptz' : 'datetime',
-          isNullable: true,
-        }),
+    if (isPostgres) {
+      await queryRunner.query(
+        `ALTER TABLE "PayrollDetail" ALTER COLUMN "BudgetCheckedAt" TYPE timestamptz;`,
       );
     }
   }

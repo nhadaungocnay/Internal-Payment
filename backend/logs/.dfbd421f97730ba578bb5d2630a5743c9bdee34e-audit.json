@@ -6,31 +6,6 @@
     "auditLog": "logs/.dfbd421f97730ba578bb5d2630a5743c9bdee34e-audit.json",
     "files": [
         {
-            "date": 1786349781488,
-            "name": "logs/application-2026-08-10.log",
-            "hash": "47908f38a196c52340140aac5125c1513304eaa078fee2019dc8d95480905dbb"
-        },
-        {
-            "date": 1786418393665,
-            "name": "logs/application-2026-08-11.log",
-            "hash": "e92e76a34f494a5b62486dc44b3b376782a94d28a536f12c16cc27ea9f9e93f2"
-        },
-        {
-            "date": 1786502050484,
-            "name": "logs/application-2026-08-12.log",
-            "hash": "36a1c0c1c5f7483e10bad95eefbd7201006e3a45edc93b91efc15ad587ed8db5"
-        },
-        {
-            "date": 1786587693757,
-            "name": "logs/application-2026-08-13.log",
-            "hash": "d556932d8c9e70d9b258566a70b51f4b0cd5c517fa201779fed3b0b037ff11f9"
-        },
-        {
-            "date": 1786679572804,
-            "name": "logs/application-2026-08-14.log",
-            "hash": "d0eb5f8daf7f2686b9f5cf7d4ff93a6aa0e4c662e296e95bef2f2851eb8d10f7"
-        },
-        {
             "date": 1786768903309,
             "name": "logs/application-2026-08-15.log",
             "hash": "68bf91a11777c1cd59b9aa14921bf455a31125712f6358391df13f673bc8bf1c"
@@ -59,6 +34,21 @@
             "date": 1787303742302,
             "name": "logs/application-2026-08-21.log",
             "hash": "268fc1aeb7bc5c8a895392c13c654bed453c032f14da9033b9f68cfcb98af2d0"
+        },
+        {
+            "date": 1787558731689,
+            "name": "logs/application-2026-08-24.log",
+            "hash": "d75ed7373c622380bef714021effc4b9d5dcdc741386ac8c14300d1899e188eb"
+        },
+        {
+            "date": 1787726623493,
+            "name": "logs/application-2026-08-26.log",
+            "hash": "2f78a10578fa78caf451ea86fac0b53c45bf1859f1407ab53e8263d198db833c"
+        },
+        {
+            "date": 1787924521773,
+            "name": "logs/application-2026-08-28.log",
+            "hash": "0887e7b4a79b5d26dcb9247ff6fd0c5f5bef44a5d5df230a0ba475d9705a852d"
         }
     ],
     "hashType": "sha256"
