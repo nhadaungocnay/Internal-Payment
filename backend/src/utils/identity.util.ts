@@ -45,7 +45,7 @@ export async function resolveEmployeeName(
   const emp = await manager.findOne(Employee, {
     where: { id: employeeId } as any,
     withDeleted: withDeleted as any,
-  } as any);
+  });
   return (emp as any)?.EmployeeName ?? null;
 }
 

@@ -18,7 +18,7 @@ export class ApprovalInboxService {
    */
   async getInboxForUser(user: any): Promise<Transaction[]> {
     // TASK-281: prefer employeeId, fallback with warn for ADMIN whitelist
-    const approverId = (user as any).employeeId || (user as any).EmployeeID;
+    const approverId = user.employeeId || user.EmployeeID;
     const fallbackId = approverId || user.id;
     if (!approverId) {
       this.logger.warn(

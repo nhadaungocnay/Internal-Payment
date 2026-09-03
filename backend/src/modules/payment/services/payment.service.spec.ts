@@ -39,9 +39,7 @@ describe('PaymentService', () => {
     };
 
     mockDataSource = {
-      transaction: jest
-        .fn()
-        .mockImplementation(async (cb) => cb(mockManager as EntityManager)),
+      transaction: jest.fn().mockImplementation(async (cb) => cb(mockManager)),
     };
 
     mockTxService = {
@@ -49,7 +47,9 @@ describe('PaymentService', () => {
     };
 
     const mockEventEmitter = { emit: jest.fn() };
-    const mockAuditLogService = { compareAndLog: jest.fn().mockResolvedValue({}) };
+    const mockAuditLogService = {
+      compareAndLog: jest.fn().mockResolvedValue({}),
+    };
     const mockProfileRepo = {
       createQueryBuilder: jest.fn().mockReturnValue({
         leftJoinAndSelect: jest.fn().mockReturnThis(),
@@ -276,7 +276,9 @@ describe('PaymentService', () => {
       });
 
       const user = { id: 'user-2', roles: ['USER'], employeeId: 'emp-acc-1' };
-      const result = await service.submit('pmt-1', user, { transitionId: 'trans-1' });
+      const result = await service.submit('pmt-1', user, {
+        transitionId: 'trans-1',
+      });
       expect(result.success).toBe(true);
     });
 
@@ -288,7 +290,11 @@ describe('PaymentService', () => {
         TransactionNode: { CreatedBy: 'creator-user' },
       });
 
-      const user = { id: 'random-user', roles: ['USER'], employeeId: 'other-emp' };
+      const user = {
+        id: 'random-user',
+        roles: ['USER'],
+        employeeId: 'other-emp',
+      };
       await expect(
         service.submit('pmt-1', user, { transitionId: 'trans-1' }),
       ).rejects.toThrow(ForbiddenException);

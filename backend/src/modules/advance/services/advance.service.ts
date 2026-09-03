@@ -177,7 +177,11 @@ export class AdvanceService {
       .orderBy('adv.CreatedAt', 'DESC');
 
     if (user) {
-      applyBusinessRls(qb as any, user, { txAlias: 'tx', ownerColumn: 'RequesterID', ownerAlias: 'adv' });
+      applyBusinessRls(qb as any, user, {
+        txAlias: 'tx',
+        ownerColumn: 'RequesterID',
+        ownerAlias: 'adv',
+      });
     }
 
     if (query.search) {

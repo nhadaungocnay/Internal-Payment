@@ -12,7 +12,9 @@ export function applyBusinessRls(
   opts: { txAlias?: string; ownerColumn?: string; ownerAlias?: string },
 ): void {
   const roles: string[] = user?.roles || user?.Roles || [];
-  const canSeeAll = roles.some((r: string) => ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(String(r).toUpperCase()));
+  const canSeeAll = roles.some((r: string) =>
+    ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(String(r).toUpperCase()),
+  );
   if (canSeeAll) return;
 
   const userId = user?.id || user?.userId;

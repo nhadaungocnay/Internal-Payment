@@ -286,16 +286,21 @@ export class NotificationListenerService {
         // TASK-281: only where id = CreatedBy (CreatedBy always UserID), no triple-try
         if (txn.CreatedBy) {
           const user = await this.userRepo.findOne({
-            where: { id: txn.CreatedBy } as any,
+            where: { id: txn.CreatedBy },
           });
           if (user) userIds.add(user.id);
           // tạo hộ: also resolve Requester employee -> user via identity helper
           try {
             const manager = this.dataSource.manager;
-            const req = await manager.findOne('Request' as any, { where: { TransactionNodeID: txn.id } as any });
+            const req = await manager.findOne('Request', {
+              where: { TransactionNodeID: txn.id } as any,
+            });
             const requesterEmployeeId = (req as any)?.RequesterID;
             if (requesterEmployeeId && requesterEmployeeId !== txn.CreatedBy) {
-              const reqUserId = await resolveUserIdByEmployeeId(requesterEmployeeId, manager);
+              const reqUserId = await resolveUserIdByEmployeeId(
+                requesterEmployeeId,
+                manager,
+              );
               if (reqUserId) userIds.add(reqUserId);
             }
           } catch {}
@@ -311,7 +316,7 @@ export class NotificationListenerService {
             if (uid) userIds.add(uid);
           } catch {
             const user = await this.userRepo.findOne({
-              where: { id: assigneeId } as any,
+              where: { id: assigneeId },
             });
             if (user) userIds.add(user.id);
           }

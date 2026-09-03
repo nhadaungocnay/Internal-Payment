@@ -31,7 +31,10 @@ export class User {
   @Column({ type: 'uuid', nullable: true, unique: true })
   EmployeeID: string;
 
-  @ManyToOne(() => Employee, { nullable: true, createForeignKeyConstraints: false })
+  @ManyToOne(() => Employee, {
+    nullable: true,
+    createForeignKeyConstraints: false,
+  })
   @JoinColumn({ name: 'EmployeeID' })
   Employee: Employee;
 

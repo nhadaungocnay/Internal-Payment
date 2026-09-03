@@ -1,4 +1,9 @@
-import { MigrationInterface, QueryRunner, TableForeignKey, TableIndex } from 'typeorm';
+import {
+  MigrationInterface,
+  QueryRunner,
+  TableForeignKey,
+  TableIndex,
+} from 'typeorm';
 
 export class AddUserEmployeeFk1787600000000 implements MigrationInterface {
   name = 'AddUserEmployeeFk1787600000000';
@@ -9,7 +14,9 @@ export class AddUserEmployeeFk1787600000000 implements MigrationInterface {
     if (!table) return;
 
     // Create index if not exists (Data-Agnostic via queryRunner.createIndex)
-    const hasIndex = table.indices.some((i) => i.name === 'IDX_User_EmployeeID');
+    const hasIndex = table.indices.some(
+      (i) => i.name === 'IDX_User_EmployeeID',
+    );
     if (!hasIndex) {
       await queryRunner.createIndex(
         'User',
@@ -21,7 +28,9 @@ export class AddUserEmployeeFk1787600000000 implements MigrationInterface {
     }
 
     // Create FK if not exists
-    const hasFk = table.foreignKeys.some((fk) => fk.columnNames.includes('EmployeeID'));
+    const hasFk = table.foreignKeys.some((fk) =>
+      fk.columnNames.includes('EmployeeID'),
+    );
     if (!hasFk) {
       // Clean orphan before FK is safe, but migration runs FK SET NULL so orphans would block.
       // For cross-DB, use queryRunner.query with ANSI-SQL (no CAST)

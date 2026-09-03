@@ -839,6 +839,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'CONDITION_APPROVAL_APPROVE',
           ScriptName: 'Điều kiện phê duyệt đạt',
           ScriptType: 'CONDITION',
+          Category: 'APPROVAL',
+          Tags: ['COMMON'],
+          RecipeGroup: 'APPROVAL_FLOW',
+          RecipeRole: 'REQUIRED',
           Description:
             'Kiểm tra xem nút bấm phê duyệt (Approve) có được nhấn và thỏa mãn số lượng/chức danh người duyệt hay không.',
         },
@@ -847,6 +851,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'CONDITION_APPROVAL_REJECT',
           ScriptName: 'Điều kiện phê duyệt không đạt',
           ScriptType: 'CONDITION',
+          Category: 'APPROVAL',
+          Tags: ['COMMON'],
+          RecipeGroup: 'APPROVAL_FLOW',
+          RecipeRole: 'REQUIRED',
           Description: 'Kiểm tra xem hành động là Từ chối (Reject) phê duyệt.',
         },
         // Validators
@@ -855,6 +863,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'BUDGET_REMAINING_VALIDATOR',
           ScriptName: 'Kiểm tra ngân sách còn lại',
           ScriptType: 'VALIDATOR',
+          Category: 'BUDGET',
+          Tags: ['PAY-TYPE2', 'PAY-TYPE3', 'PAY-TYPE4', 'ADV'],
+          RecipeGroup: 'BUDGET_CHECK_FLOW',
+          RecipeRole: 'REQUIRED',
           Description:
             'Kiểm tra ngân sách còn lại (Khả dụng) của kỳ ngân sách có đủ để thực hiện giao dịch hay không.',
         },
@@ -864,6 +876,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'BUDGET_HOLD',
           ScriptName: 'Giữ ngân sách',
           ScriptType: 'POST_FUNCTION',
+          Category: 'BUDGET',
+          Tags: ['COMMON'],
+          RecipeGroup: 'BUDGET_HOLD_FLOW',
+          RecipeRole: 'REQUIRED',
           Description: 'Tăng số tiền vào cột ReservedAmount của BudgetPeriod.',
         },
         {
@@ -871,6 +887,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'MASTER_TYPE1_LOCK',
           ScriptName: 'Khóa Master Type 1',
           ScriptType: 'POST_FUNCTION',
+          Category: 'PAYMENT',
+          Tags: ['PAY-TYPE1'],
+          RecipeGroup: 'MASTER_LOCK_FLOW',
+          RecipeRole: 'REQUIRED',
           Description:
             'Khóa dữ liệu của thanh toán Master (Type 1: Lô Thanh toán nhiều Tờ trình, Type 4: Master Tạm ứng) không cho phép sửa/xóa các child requests bên trong khi bắt đầu trình duyệt.',
         },
@@ -879,6 +899,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'MASTER_TYPE4_LOCK',
           ScriptName: 'Khóa Master Type 4',
           ScriptType: 'POST_FUNCTION',
+          Category: 'PAYMENT',
+          Tags: ['PAY-TYPE4'],
+          RecipeGroup: 'MASTER_LOCK_FLOW',
+          RecipeRole: 'REQUIRED',
           Description:
             'Khóa dữ liệu của thanh toán Master (Type 1: Lô Thanh toán nhiều Tờ trình, Type 4: Master Tạm ứng) không cho phép sửa/xóa các child requests bên trong khi bắt đầu trình duyệt.',
         },
@@ -887,6 +911,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'CHILD_PAYMENT_HOLD',
           ScriptName: 'Hold ngân sách thanh toán con',
           ScriptType: 'POST_FUNCTION',
+          Category: 'BUDGET',
+          Tags: ['PAY-TYPE1'],
+          RecipeGroup: 'BUDGET_HOLD_FLOW',
+          RecipeRole: 'REQUIRED',
           Description:
             'Thực hiện giữ (Hold) ngân sách tương ứng với từng loại thanh toán (Thanh toán con, Thanh toán Type 2 - Đề nghị trực tiếp, Type 3 - Theo hợp đồng).',
         },
@@ -895,6 +923,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'PAYMENT_TYPE2_HOLD',
           ScriptName: 'Hold ngân sách thanh toán Type 2',
           ScriptType: 'POST_FUNCTION',
+          Category: 'BUDGET',
+          Tags: ['PAY-TYPE2'],
+          RecipeGroup: 'BUDGET_HOLD_FLOW',
+          RecipeRole: 'REQUIRED',
           Description:
             'Thực hiện giữ (Hold) ngân sách tương ứng với từng loại thanh toán (Thanh toán con, Thanh toán Type 2 - Đề nghị trực tiếp, Type 3 - Theo hợp đồng).',
         },
@@ -903,6 +935,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'PAYMENT_TYPE3_HOLD',
           ScriptName: 'Hold ngân sách thanh toán Type 3',
           ScriptType: 'POST_FUNCTION',
+          Category: 'BUDGET',
+          Tags: ['PAY-TYPE3'],
+          RecipeGroup: 'BUDGET_HOLD_FLOW',
+          RecipeRole: 'REQUIRED',
           Description:
             'Thực hiện giữ (Hold) ngân sách tương ứng với từng loại thanh toán (Thanh toán con, Thanh toán Type 2 - Đề nghị trực tiếp, Type 3 - Theo hợp đồng).',
         },
@@ -911,6 +947,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'PAYMENT_BUDGET_COMMIT',
           ScriptName: 'Commit chi ngân sách thanh toán',
           ScriptType: 'POST_FUNCTION',
+          Category: 'BUDGET',
+          Tags: ['PAY-TYPE2', 'PAY-TYPE3'],
+          RecipeGroup: 'BUDGET_COMMIT_FLOW',
+          RecipeRole: 'REQUIRED',
           Description:
             'Thực chi ngân sách chuyên biệt dành riêng cho module Payment (thay thế/bổ sung cho BUDGET_COMMIT chung).',
         },
@@ -919,6 +959,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'CHILD_PAYMENT_CANCEL',
           ScriptName: 'Hủy hold ngân sách thanh toán con',
           ScriptType: 'POST_FUNCTION',
+          Category: 'BUDGET',
+          Tags: ['PAY-TYPE1'],
+          RecipeGroup: 'BUDGET_CANCEL_FLOW',
+          RecipeRole: 'REQUIRED',
           Description:
             'Các nghiệp vụ Hủy giữ ngân sách (Cancel) tương ứng với từng cấu trúc thanh toán.',
         },
@@ -927,6 +971,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'PAYMENT_TYPE2_CANCEL',
           ScriptName: 'Hủy hold ngân sách thanh toán Type 2',
           ScriptType: 'POST_FUNCTION',
+          Category: 'BUDGET',
+          Tags: ['PAY-TYPE2'],
+          RecipeGroup: 'BUDGET_CANCEL_FLOW',
+          RecipeRole: 'REQUIRED',
           Description:
             'Các nghiệp vụ Hủy giữ ngân sách (Cancel) tương ứng với từng cấu trúc thanh toán.',
         },
@@ -935,6 +983,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'PAYMENT_STANDARD_CANCEL',
           ScriptName: 'Hủy hold ngân sách thanh toán chuẩn',
           ScriptType: 'POST_FUNCTION',
+          Category: 'BUDGET',
+          Tags: ['PAY-TYPE3', 'PAY-TYPE4'],
+          RecipeGroup: 'BUDGET_CANCEL_FLOW',
+          RecipeRole: 'REQUIRED',
           Description:
             'Các nghiệp vụ Hủy giữ ngân sách (Cancel) tương ứng với từng cấu trúc thanh toán.',
         },
@@ -943,6 +995,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'PAYMENT_PROFILE_UPDATE',
           ScriptName: 'Cập nhật trạng thái hồ sơ thanh toán',
           ScriptType: 'POST_FUNCTION',
+          Category: 'PAYMENT',
+          Tags: ['PAY-TYPE2', 'PAY-TYPE3'],
+          RecipeGroup: null,
+          RecipeRole: null,
           Description:
             'Cập nhật trạng thái Hồ sơ thanh toán (Payment Profile) khi quy trình hoàn tất hoặc thay đổi.',
         },
@@ -951,6 +1007,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'PAYMENT_REQUEST_STATUS_UPDATE',
           ScriptName: 'Đồng bộ trạng thái tờ trình',
           ScriptType: 'POST_FUNCTION',
+          Category: 'PAYMENT',
+          Tags: ['PAY-TYPE1'],
+          RecipeGroup: null,
+          RecipeRole: null,
           Description:
             'Đồng bộ/Cập nhật lại trạng thái của các Tờ trình (Request) liên kết khi Thanh toán Master được duyệt.',
         },
@@ -959,6 +1019,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'PAYMENT_ADVANCE_CLEARING',
           ScriptName: 'Cấn trừ / hoàn ứng',
           ScriptType: 'POST_FUNCTION',
+          Category: 'PAYMENT',
+          Tags: ['PAY-TYPE4'],
+          RecipeGroup: 'ADVANCE_CLEARING_FLOW',
+          RecipeRole: 'REQUIRED',
           Description:
             'Xử lý nghiệp vụ hoàn ứng/cấn trừ tạm ứng (Clearing) khi thanh toán được chi thực tế.',
         },
@@ -967,6 +1031,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'ADVANCE_REFUND_APPROVE',
           ScriptName: 'Duyệt phiếu hoàn tạm ứng',
           ScriptType: 'POST_FUNCTION',
+          Category: 'PAYMENT',
+          Tags: ['ADV-REFUND'],
+          RecipeGroup: null,
+          RecipeRole: null,
           Description:
             'Khi phiếu Hoàn tạm ứng (AdvanceRefund) được duyệt: trừ RemainingClearingAmount của Tạm ứng gốc và nhả quỹ HOLD_ADVANCE tương ứng.',
         },
@@ -975,6 +1043,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'BUDGET_COMMIT',
           ScriptName: 'Chi ngân sách',
           ScriptType: 'POST_FUNCTION',
+          Category: 'BUDGET',
+          Tags: ['COMMON'],
+          RecipeGroup: 'BUDGET_COMMIT_FLOW',
+          RecipeRole: 'REQUIRED',
           Description:
             'Ghi nhận đã chi tiền (thực chi). Tăng CommittedAmount và giảm các quỹ tạm giữ tương ứng.',
         },
@@ -983,6 +1055,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'BUDGET_CANCEL',
           ScriptName: 'Hủy ngân sách',
           ScriptType: 'POST_FUNCTION',
+          Category: 'BUDGET',
+          Tags: ['COMMON'],
+          RecipeGroup: 'BUDGET_CANCEL_FLOW',
+          RecipeRole: 'REQUIRED',
           Description:
             'Giải phóng ngân sách đã giữ (giảm ReservedAmount). Thường dùng ở các nút Hủy/Từ chối.',
         },
@@ -991,6 +1067,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'BUDGET_CANCEL_ADJUST',
           ScriptName: 'Hủy điều chỉnh/điều chuyển ngân sách',
           ScriptType: 'POST_FUNCTION',
+          Category: 'BUDGET',
+          Tags: ['BUDGET-ADJ'],
+          RecipeGroup: null,
+          RecipeRole: null,
           Description:
             'Các nghiệp vụ cộng/trừ trực tiếp ngân sách (dành riêng cho phân hệ Điều chỉnh & Điều chuyển).',
         },
@@ -999,6 +1079,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'BUDGET_ADJUST',
           ScriptName: 'Điều chỉnh ngân sách',
           ScriptType: 'POST_FUNCTION',
+          Category: 'BUDGET',
+          Tags: ['BUDGET-ADJ'],
+          RecipeGroup: 'BUDGET_ADJUST_FLOW',
+          RecipeRole: 'REQUIRED',
           Description:
             'Các nghiệp vụ cộng/trừ trực tiếp ngân sách (dành riêng cho phân hệ Điều chỉnh & Điều chuyển).',
         },
@@ -1007,6 +1091,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'BUDGET_TRANSFER',
           ScriptName: 'Điều chuyển ngân sách',
           ScriptType: 'POST_FUNCTION',
+          Category: 'BUDGET',
+          Tags: ['BUDGET-TRANSFER'],
+          RecipeGroup: 'BUDGET_TRANSFER_FLOW',
+          RecipeRole: 'REQUIRED',
           Description:
             'Các nghiệp vụ cộng/trừ trực tiếp ngân sách (dành riêng cho phân hệ Điều chỉnh & Điều chuyển).',
         },
@@ -1015,6 +1103,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'ASSIGN_TO_FIELD',
           ScriptName: 'Gán người duyệt',
           ScriptType: 'POST_FUNCTION',
+          Category: 'SYSTEM',
+          Tags: ['COMMON'],
+          RecipeGroup: null,
+          RecipeRole: null,
           Description:
             'Tự động gán một UserID cụ thể vào một trường trên phiếu (Ví dụ: Gán Kế toán thanh toán vào lúc chuyển trạng thái).',
         },
@@ -1023,6 +1115,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'APPROVAL_TRANSITION',
           ScriptName: 'Chuyển bước phê duyệt',
           ScriptType: 'POST_FUNCTION',
+          Category: 'APPROVAL',
+          Tags: ['COMMON'],
+          RecipeGroup: 'APPROVAL_FLOW',
+          RecipeRole: 'REQUIRED',
           Description:
             'Đẩy trạng thái của quy trình nội bộ Approval Tree lên bước tiếp theo. Thường chạy ở nút Duyệt của các cấp trung gian.',
         },
@@ -1031,6 +1127,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'NOTIFICATION_EVENT',
           ScriptName: 'Kích hoạt Sự kiện Thông báo',
           ScriptType: 'POST_FUNCTION',
+          Category: 'SYSTEM',
+          Tags: ['COMMON'],
+          RecipeGroup: null,
+          RecipeRole: null,
           Description:
             'Bắn sự kiện thông báo (Notification Scheme) để gửi tin nhắn In-App / Email theo cấu hình quy tắc khi chuyển trạng thái.',
         },
@@ -1039,6 +1139,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ScriptCode: 'FIRE_EVENT',
           ScriptName: 'Kích hoạt Sự kiện (FIRE_EVENT legacy)',
           ScriptType: 'POST_FUNCTION',
+          Category: 'SYSTEM',
+          Tags: ['COMMON'],
+          RecipeGroup: null,
+          RecipeRole: null,
           Description:
             'Bắn sự kiện hệ thống hoặc workflow qua Pub/Sub EventEmitter2.',
         },
@@ -1054,12 +1158,26 @@ export class SystemSeedService implements OnApplicationBootstrap {
             ScriptCode: item.ScriptCode,
             ScriptName: item.ScriptName,
             ScriptType: item.ScriptType,
+            Category: item.Category || null,
+            Tags: item.Tags || null,
+            RecipeGroup: item.RecipeGroup || null,
+            RecipeRole: item.RecipeRole || null,
             Description: (item as any).Description || null,
             IsSystem: true,
             Active: true,
-          });
+          } as any);
           await manager.save(WorkflowScriptRegistry, newItem);
           this.logger.log(`Seeded WorkflowScriptRegistry: ${item.ScriptCode}`);
+        } else {
+          // Update metadata if missing/updated
+          exists.Category = item.Category || null;
+          exists.Tags = item.Tags || null;
+          exists.RecipeGroup = item.RecipeGroup || null;
+          exists.RecipeRole = item.RecipeRole || null;
+          if (item.ScriptName) exists.ScriptName = item.ScriptName;
+          if ((item as any).Description)
+            exists.Description = (item as any).Description;
+          await manager.save(WorkflowScriptRegistry, exists);
         }
       }
 

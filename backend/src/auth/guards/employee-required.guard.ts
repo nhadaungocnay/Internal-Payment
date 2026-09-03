@@ -1,4 +1,10 @@
-import { Injectable, CanActivate, ExecutionContext, ForbiddenException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Logger,
+} from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { SystemConfig } from '../../entities/core/SystemConfig.entity';
 
@@ -15,11 +21,18 @@ export class EmployeeRequiredGuard implements CanActivate {
     // whitelist read from SystemConfig with fallback
     let whitelist = 'ADMIN,SYSTEM';
     try {
-      const cfg = await this.dataSource.getRepository(SystemConfig).findOne({ where: { ConfigKey: 'EMPLOYEE_REQUIRED_WHITELIST' } as any });
+      const cfg = await this.dataSource.getRepository(SystemConfig).findOne({
+        where: { ConfigKey: 'EMPLOYEE_REQUIRED_WHITELIST' },
+      });
       if (cfg?.ConfigValue) whitelist = cfg.ConfigValue;
     } catch {}
-    const allowed = whitelist.split(',').map((s) => s.trim()).filter(Boolean);
-    const isWhitelisted = (user.roles || []).some((r: string) => allowed.includes(r));
+    const allowed = whitelist
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const isWhitelisted = (user.roles || []).some((r: string) =>
+      allowed.includes(r),
+    );
     if (isWhitelisted) return true;
 
     const method = request.method;

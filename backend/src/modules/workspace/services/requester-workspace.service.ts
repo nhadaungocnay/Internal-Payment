@@ -315,7 +315,12 @@ export class RequesterWorkspaceService {
     return this.advanceRepo
       .createQueryBuilder('adv')
       .leftJoin('adv.TransactionNode', 'tx')
-      .leftJoin('Employee', 'emp', 'emp.id = adv.RequesterID AND emp.Active = :activeEmp', { activeEmp: true })
+      .leftJoin(
+        'Employee',
+        'emp',
+        'emp.id = adv.RequesterID AND emp.Active = :activeEmp',
+        { activeEmp: true },
+      )
       .leftJoin(
         TransactionType,
         'ttype',

@@ -25,4 +25,16 @@ export class WorkflowScriptRegistry {
 
   @Column({ name: 'IsSystem', type: 'boolean', default: false, nullable: true })
   IsSystem: boolean;
+
+  @Column({ name: 'Category', type: 'varchar', length: 100, nullable: true })
+  Category?: string | null;
+
+  @Column({ name: 'Tags', type: 'simple-json', nullable: true })
+  Tags?: string[] | null;
+
+  @Column({ name: 'RecipeGroup', type: 'varchar', length: 100, nullable: true })
+  RecipeGroup?: string | null;
+
+  @Column({ name: 'RecipeRole', type: 'varchar', length: 50, nullable: true })
+  RecipeRole?: string | null;
 }

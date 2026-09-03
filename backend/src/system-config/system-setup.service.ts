@@ -115,8 +115,16 @@ export class SystemSetupService {
             '[{"key":"tx.StatusName","label":"Trạng thái","type":"select","options":[{"label":"MUA HÀNG","value":"MUA HÀNG"},{"label":"Đã duyệt hoàn thành","value":"Đã duyệt hoàn thành"},{"label":"Từ chối","value":"Từ Chối"}],"defaultOp":"in"},{"key":"refund.AdvanceID","label":"Phiếu tạm ứng","type":"api-select","apiUrl":"/v1/advance","labelField":"Title","valueField":"id","defaultOp":"in"},{"key":"refund.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"refund.Amount","label":"Số tiền (>=)","type":"number","defaultOp":"gte"}]',
           type: 'JSON',
         },
-        { key: 'EMPLOYEE_REQUIRED_WHITELIST', value: 'ADMIN,SYSTEM', type: 'string' },
-        { key: 'EMPLOYEE_REQUIRED_WHITELIST_READ', value: 'ADMIN,CFO', type: 'string' },
+        {
+          key: 'EMPLOYEE_REQUIRED_WHITELIST',
+          value: 'ADMIN,SYSTEM',
+          type: 'string',
+        },
+        {
+          key: 'EMPLOYEE_REQUIRED_WHITELIST_READ',
+          value: 'ADMIN,CFO',
+          type: 'string',
+        },
       ];
 
       for (const conf of configs) {

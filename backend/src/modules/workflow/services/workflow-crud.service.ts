@@ -1,6 +1,5 @@
 import {
   Injectable,
-  NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -84,8 +83,26 @@ export class WorkflowCrudService {
   }
 
   // --- SCRIPT ---
-  async findAllScripts() {
-    return this.scriptRepo.find();
+  async findAllScripts(filters?: { tags?: string; category?: string }) {
+    if (!filters?.tags && !filters?.category) {
+      return this.scriptRepo.find();
+    }
+    const qb = this.scriptRepo.createQueryBuilder('s');
+    if (filters.category) {
+      qb.andWhere('s.Category = :category', { category: filters.category });
+    }
+    if (filters.tags) {
+      const tagList = filters.tags
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
+      for (let i = 0; i < tagList.length; i++) {
+        qb.andWhere(`s.Tags LIKE :tag_${i}`, {
+          [`tag_${i}`]: `%"${tagList[i]}"%`,
+        });
+      }
+    }
+    return qb.getMany();
   }
   async createScript(data: Partial<WorkflowScriptRegistry>) {
     const s = this.scriptRepo.create(data);

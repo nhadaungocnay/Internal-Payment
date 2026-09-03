@@ -109,17 +109,31 @@ export class RequestService {
       // TASK-280: unified fallback via creatorEmployeeId, never sanitizeUuid(RequesterID || userId)
       let creatorEmployeeId: string | null = null;
       try {
-        const dbUser = await manager.findOne(User, { where: { id: userId } as any });
+        const dbUser = await manager.findOne(User, {
+          where: { id: userId } as any,
+        });
         creatorEmployeeId = (dbUser as any)?.EmployeeID || null;
       } catch {}
-      const requesterId = sanitizeUuid(RequesterID) || sanitizeUuid(creatorEmployeeId);
+      const requesterId =
+        sanitizeUuid(RequesterID) || sanitizeUuid(creatorEmployeeId);
       if (!requesterId) {
-        throw new ForbiddenException({ code: 'EMPLOYEE_REQUIRED_ON_WRITE', message: 'Tài khoản chưa được gán nhân viên, vui lòng liên hệ HR', contactHR: true } as any);
+        throw new ForbiddenException({
+          code: 'EMPLOYEE_REQUIRED_ON_WRITE',
+          message: 'Tài khoản chưa được gán nhân viên, vui lòng liên hệ HR',
+          contactHR: true,
+        } as any);
       }
       // validator: RequesterID must be Employee Active
-      const empCheck = await manager.findOne(Employee, { where: { id: requesterId } as any });
-      if (!empCheck) throw new BadRequestException({ code: 'REQUESTER_MUST_BE_EMPLOYEE', message: 'RequesterID phải là EmployeeID' } as any);
-      if ((empCheck as any).Active === false) throw new BadRequestException('Employee inactive');
+      const empCheck = await manager.findOne(Employee, {
+        where: { id: requesterId } as any,
+      });
+      if (!empCheck)
+        throw new BadRequestException({
+          code: 'REQUESTER_MUST_BE_EMPLOYEE',
+          message: 'RequesterID phải là EmployeeID',
+        } as any);
+      if ((empCheck as any).Active === false)
+        throw new BadRequestException('Employee inactive');
 
       const request = manager.create(RequestEntity, {
         TransactionNodeID: txNode.id,
@@ -216,7 +230,11 @@ export class RequestService {
 
     // TASK-282: RLS dual-track
     if (user) {
-      applyBusinessRls(qb as any, user, { txAlias: 'tx', ownerColumn: 'RequesterID', ownerAlias: 'req' });
+      applyBusinessRls(qb as any, user, {
+        txAlias: 'tx',
+        ownerColumn: 'RequesterID',
+        ownerAlias: 'req',
+      });
     }
 
     if (query.search) {
@@ -268,7 +286,7 @@ export class RequestService {
       let emp = await this.dataSource.manager.findOne(Employee, {
         where: { id: req.RequesterID } as any,
         withDeleted: true,
-      } as any);
+      });
       if (emp) {
         requesterName = emp.EmployeeName;
       } else {
@@ -294,7 +312,7 @@ export class RequestService {
       const emp = await this.dataSource.manager.findOne(Employee, {
         where: { id: req.BuyerID } as any,
         withDeleted: true,
-      } as any);
+      });
       if (emp) {
         buyerName = emp.EmployeeName;
       }

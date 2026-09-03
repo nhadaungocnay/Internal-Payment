@@ -6,6 +6,7 @@ import {
   Delete,
   Body,
   Param,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
@@ -54,8 +55,11 @@ export class WorkflowCrudController {
 
   // --- SCRIPT ---
   @Get('scripts')
-  getScripts() {
-    return this.workflowCrudService.findAllScripts();
+  getScripts(
+    @Query('tags') tags?: string,
+    @Query('category') category?: string,
+  ) {
+    return this.workflowCrudService.findAllScripts({ tags, category });
   }
   @Post('scripts')
   createScript(@Body() body: any) {
