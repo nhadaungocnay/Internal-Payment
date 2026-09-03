@@ -101,12 +101,13 @@ export default function AdvanceCreatePage() {
       const res = await api.post('/v1/advance', payload, {
         headers: { 'Idempotency-Key': idempotencyKeyRef.current }
       });
-      const createdId = res.data?.data?.id || res.data?.id;
+      const createdData = res.data?.data || res.data;
+      const target = createdData?.TransactionNode?.TransactionSEQ || createdData?.id;
 
       message.success('Đã lưu nháp Tạm ứng thành công');
 
-      if (createdId) {
-        router.push(`/advance/${createdId}`);
+      if (target) {
+        router.push(`/advance/${target}`);
       } else {
         router.push('/advance');
       }

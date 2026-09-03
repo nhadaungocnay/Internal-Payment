@@ -176,7 +176,10 @@ export default function AdvanceListPage() {
           onChange={handleTableChange}
           scroll={{ x: 1200 }}
           onRow={(record) => ({
-            onClick: () => router.push(`/advance/${record.id}`),
+            onClick: () => {
+              const target = record.TransactionNode?.TransactionSEQ || record.id;
+              router.push(`/advance/${target}`);
+            },
             className: "cursor-pointer hover:bg-gray-50",
           })}
         />

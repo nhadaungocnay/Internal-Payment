@@ -108,11 +108,12 @@ export function AdvanceRefundCreateForm() {
       const res = await api.post('/v1/advance-refund', payload, {
         headers: { 'Idempotency-Key': idempotencyKeyRef.current },
       });
-      const createdId = res.data?.data?.id || res.data?.id;
+      const createdData = res.data?.data || res.data;
+      const target = createdData?.TransactionNode?.TransactionSEQ || createdData?.id;
 
       message.success('Đã lưu nháp Phiếu thu hồi tạm ứng thành công');
 
-      if (createdId) router.push(`/advance-refund/${createdId}`);
+      if (target) router.push(`/advance-refund/${target}`);
       else router.push('/advance-refund');
     } catch (err) {
       const e = err as {
