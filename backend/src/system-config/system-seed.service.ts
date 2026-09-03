@@ -1672,7 +1672,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
 
       const payType3Transitions = [
         {
-          id: 'fff00000-0000-0000-0000-0000000000t1',
+          id: 'fff00000-0000-0000-0000-000000000041',
           WorkflowID: payType3WorkflowId,
           FromStatusID: payType3StatusDraft,
           ToStatusID: payType3StatusCheckBudget,
@@ -1689,7 +1689,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           },
         },
         {
-          id: 'fff00000-0000-0000-0000-0000000000t2',
+          id: 'fff00000-0000-0000-0000-000000000042',
           WorkflowID: payType3WorkflowId,
           FromStatusID: payType3StatusCheckBudget,
           ToStatusID: payType3StatusInProgress,
@@ -1705,7 +1705,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           },
         },
         {
-          id: 'fff00000-0000-0000-0000-0000000000t3',
+          id: 'fff00000-0000-0000-0000-000000000043',
           WorkflowID: payType3WorkflowId,
           FromStatusID: payType3StatusCheckBudget,
           ToStatusID: payType3StatusWaitBudgetApproval,
@@ -1732,7 +1732,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           },
         },
         {
-          id: 'fff00000-0000-0000-0000-0000000000t4',
+          id: 'fff00000-0000-0000-0000-000000000044',
           WorkflowID: payType3WorkflowId,
           FromStatusID: payType3StatusWaitBudgetApproval,
           ToStatusID: payType3StatusInProgress,
@@ -1749,7 +1749,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           },
         },
         {
-          id: 'fff00000-0000-0000-0000-0000000000t5',
+          id: 'fff00000-0000-0000-0000-000000000045',
           WorkflowID: payType3WorkflowId,
           FromStatusID: payType3StatusInProgress,
           ToStatusID: payType3StatusApproved,
@@ -1772,7 +1772,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           },
         },
         {
-          id: 'fff00000-0000-0000-0000-0000000000t6',
+          id: 'fff00000-0000-0000-0000-000000000046',
           WorkflowID: payType3WorkflowId,
           FromStatusID: payType3StatusInProgress,
           ToStatusID: payType3StatusRejected,
