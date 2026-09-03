@@ -257,32 +257,33 @@ export class NotificationContextResolverService {
   buildActionUrl(txn: Transaction): string {
     const target = (txn.TransactionType?.TargetEntity || '').toLowerCase();
     const code = (txn.TransactionTypeCode || '').toLowerCase();
+    const seq = txn.TransactionSEQ || txn.id;
 
     if (
       target.includes('advancerefund') ||
       code.includes('advance_refund') ||
       code.includes('hoan_ung')
     ) {
-      return `/advance-refund/${txn.id}`;
+      return `/advance-refund/${seq}`;
     }
     if (target.includes('advance') || code.includes('tam_ung')) {
-      return `/advance/${txn.id}`;
+      return `/advance/${seq}`;
     }
     if (target.includes('payment') || code.includes('thanh_toan')) {
-      return `/payment/${txn.id}`;
+      return `/payment/${seq}`;
     }
     if (
       target.includes('request') ||
       code.includes('to_trinh') ||
       code.includes('de_nghi')
     ) {
-      return `/request/${txn.id}`;
+      return `/request/${seq}`;
     }
     if (target.includes('budgettransfer') || code.includes('dieu_chuyen')) {
-      return `/budget/transfers/${txn.ReferenceID || txn.id}`;
+      return `/budget/transfers/${seq}`;
     }
     if (target.includes('budgetchange') || code.includes('dieu_chinh')) {
-      return `/budget/changes/${txn.ReferenceID || txn.id}`;
+      return `/budget/changes/${seq}`;
     }
     return `/workspace/requester`;
   }

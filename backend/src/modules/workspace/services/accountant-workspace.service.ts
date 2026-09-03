@@ -369,7 +369,7 @@ export class AccountantWorkspaceService {
       status: row.status || null,
       stageCode: row.stageCode || null,
       assigneeChangedAt: row.assigneeChangedAt || null,
-      targetUrl: resolveTargetUrl(row.typeCode, row.targetEntity, row.id),
+      targetUrl: resolveTargetUrl(row.typeCode, row.targetEntity, row.code || row.id),
     };
   }
 }

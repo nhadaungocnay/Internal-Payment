@@ -29,20 +29,21 @@ export default function TransactionDispatcherPage() {
         return;
       }
 
-      const payloadId = tx.Payload.id;
+      const target = tx.TransactionSEQ || tx.Payload?.id;
+      const type = (tx.TransactionTypeCode || '').toUpperCase();
 
-      switch (tx.TransactionTypeCode.toUpperCase()) {
-        case 'REQ':
-          router.replace(`/request/${payloadId}`);
-          break;
-        case 'ADV':
-          router.replace(`/advance/${payloadId}`);
-          break;
-        case 'PAY':
-          router.replace(`/payment/${payloadId}`);
-          break;
-        default:
-          setInternalError(`Loại giao dịch không hỗ trợ: ${tx.TransactionTypeCode}`);
+      if (type.startsWith('REQ')) {
+        router.replace(`/request/${target}`);
+      } else if (type.startsWith('ADV')) {
+        router.replace(`/advance/${target}`);
+      } else if (type.startsWith('PAY')) {
+        router.replace(`/payment/${target}`);
+      } else if (type.startsWith('BG_TXR') || type.includes('TRANSFER')) {
+        router.replace(`/budget/transfers/${target}`);
+      } else if (type.startsWith('BG_CHG') || type.includes('CHANGE')) {
+        router.replace(`/budget/changes/${target}`);
+      } else {
+        setInternalError(`Loại giao dịch không hỗ trợ: ${tx.TransactionTypeCode}`);
       }
     }
   }, [tx, router]);
