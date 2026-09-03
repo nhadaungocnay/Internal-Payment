@@ -176,10 +176,10 @@ export default function RequestCreatePage() {
         headers: { 'Idempotency-Key': idempotencyKeyRef.current }
       });
       message.success('Đã lưu Tờ trình thành công');
-      // res.data should have the created request (id)
-      const createdId = res.data?.data?.id || res.data?.id;
-      if (createdId) {
-        router.push(`/request/${createdId}`);
+      const createdData = res.data?.data || res.data;
+      const target = createdData?.TransactionNode?.TransactionSEQ || createdData?.id;
+      if (target) {
+        router.push(`/request/${target}`);
       } else {
         router.push('/request');
       }

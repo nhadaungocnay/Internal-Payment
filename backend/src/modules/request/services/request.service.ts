@@ -242,7 +242,11 @@ export class RequestService {
 
   async findOne(id: string) {
     const req = await this.requestRepo.findOne({
-      where: [{ id: id }, { TransactionNodeID: id }],
+      where: [
+        { id: id },
+        { TransactionNodeID: id },
+        { TransactionNode: { TransactionSEQ: id } },
+      ],
       relations: {
         TransactionNode: {
           WorkflowStatusNode: {
