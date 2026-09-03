@@ -291,7 +291,7 @@ export default function TransactionTypesPage() {
                 rules={[{ required: true, message: 'Vui lòng chọn hoặc nhập Payment Behavior' }]}
               >
                 <Select
-                  placeholder="Chọn hoặc nhập hành vi thanh toán (VD: CONTRACT_FROM_REQUEST, CUSTOM...)"
+                  placeholder="Chọn hành vi thanh toán (VD: CONTRACT_FROM_REQUEST, ONE_OFF_PURCHASE...)"
                   allowClear
                   showSearch
                 >
@@ -299,7 +299,6 @@ export default function TransactionTypesPage() {
                   <Option value="ONE_OFF_PURCHASE">ONE_OFF_PURCHASE (Thanh toán mua hàng một lần)</Option>
                   <Option value="DIRECT_EXPENSE">DIRECT_EXPENSE (Chi trực tiếp / Cấn trừ tạm ứng)</Option>
                   <Option value="CONTRACT_DIRECT">CONTRACT_DIRECT (Hợp đồng trực tiếp không qua Request)</Option>
-                  <Option value="CUSTOM">CUSTOM (Tùy chỉnh - Dùng luồng chi trực tiếp mặc định)</Option>
                 </Select>
               </Form.Item>
 

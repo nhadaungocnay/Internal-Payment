@@ -1276,7 +1276,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           CategoryID: payCat.id,
           TargetEntity: 'Payment',
           PaymentBehavior: 'ONE_OFF_PURCHASE',
-          AllowAdvanceClearing: true,
+          AllowAdvanceClearing: false,
           Active: true,
         },
         {
@@ -1307,7 +1307,12 @@ export class SystemSeedService implements OnApplicationBootstrap {
         const exists = await manager.findOne(TransactionType, {
           where: { TransactionTypeCode: pt.TransactionTypeCode },
         });
-        if (!exists) {
+        if (exists) {
+          exists.PaymentBehavior = pt.PaymentBehavior;
+          exists.AllowAdvanceClearing = pt.AllowAdvanceClearing;
+          exists.Active = pt.Active !== false;
+          await manager.save(TransactionType, exists);
+        } else {
           const newType = manager.create(TransactionType, {
             id: pt.id,
             TransactionTypeCode: pt.TransactionTypeCode,
