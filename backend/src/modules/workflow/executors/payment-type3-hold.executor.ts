@@ -17,7 +17,11 @@ export class PaymentType3HoldExecutor implements WorkflowElementExecutor {
     manager: EntityManager,
     txn: Transaction,
     payload: any,
+    context?: any,
   ): Promise<void> {
+    if (context) {
+      context.needsFollowUp = true;
+    }
     const dbType = manager.connection.options.type as string;
     if (dbType === 'postgres') {
       await manager.query("SET lock_timeout = '2s'");

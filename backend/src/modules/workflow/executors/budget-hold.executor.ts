@@ -23,7 +23,11 @@ export class BudgetHoldExecutor implements WorkflowElementExecutor {
     manager: EntityManager,
     txn: Transaction,
     payload: any,
+    context?: any,
   ): Promise<void> {
+    if (context) {
+      context.needsFollowUp = true;
+    }
     const handleHoldResult = async (result: any) => {
       if (result && result.action === 'REROUTE') {
         txn.CurrentApproverID = result.approverId;

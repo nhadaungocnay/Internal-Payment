@@ -39,7 +39,7 @@ export class AssignToFieldExecutor implements WorkflowElementExecutor {
         where: { TransactionNodeID: txn.id },
       });
       if (pay && (pay as any)[fieldName]) targetId = (pay as any)[fieldName];
-    } else if (sourceEntity === 'Budget') {
+    } else if (sourceEntity === 'Budget' || sourceEntity === 'BudgetPeriod') {
       let periodId: string | null = null;
       const req = await manager.findOne(RequestEntity, {
         where: { TransactionNodeID: txn.id },
@@ -53,34 +53,43 @@ export class AssignToFieldExecutor implements WorkflowElementExecutor {
         relations: { Request: true },
       });
 
-      if (pay) periodId = pay.Request?.BudgetPeriodID || null;
-      else if (adv) periodId = adv.BudgetPeriodID || null;
-      else if (req) periodId = req.BudgetPeriodID;
+      if (pay) {
+        periodId = pay.BudgetPeriodID || pay.Request?.BudgetPeriodID || null;
+      } else if (adv) {
+        periodId = adv.BudgetPeriodID || null;
+      } else if (req) {
+        periodId = req.BudgetPeriodID || null;
+      }
 
       if (periodId) {
         const bp = await manager.findOne(BudgetPeriod, {
           where: { id: periodId },
           relations: { Budget: true },
         });
-        if (bp && bp.Budget && (bp.Budget as any)[fieldName]) {
-          targetId = (bp.Budget as any)[fieldName];
+        if (bp) {
+          if (
+            fieldName === 'BudgetManagerID' ||
+            fieldName === 'BudgetManagerEmployeeID' ||
+            fieldName === 'DefaultBudgetManagerID'
+          ) {
+            targetId =
+              bp.BudgetManagerID ||
+              bp.Budget?.DefaultBudgetManagerID ||
+              null;
+          } else if ((bp as any)[fieldName]) {
+            targetId = (bp as any)[fieldName];
+          } else if (bp.Budget && (bp.Budget as any)[fieldName]) {
+            targetId = (bp.Budget as any)[fieldName];
+          }
         }
       }
     }
 
     if (targetId) {
       txn.CurrentAssigneeID = targetId;
-      txn.CurrentApproverID = null as any;
+      txn.CurrentApproverID = targetId;
       txn.AssigneeChangedAt = new Date();
-      await manager.update(
-        Transaction,
-        { id: txn.id },
-        {
-          CurrentAssigneeID: targetId,
-          CurrentApproverID: null as any,
-          AssigneeChangedAt: txn.AssigneeChangedAt,
-        },
-      );
+      await manager.save(Transaction, txn);
       this.logger.log(
         `ASSIGN_TO_FIELD: Assigned ${targetId} from ${sourceEntity}.${fieldName}`,
       );
