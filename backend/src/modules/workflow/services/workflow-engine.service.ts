@@ -107,7 +107,11 @@ export class WorkflowEngineService {
             txn.CurrentApproverID,
             ...(txn.AdditionalApprovers || []),
           ].filter((id) => id && id !== '');
-          if (!user || !approvers.includes(user.EmployeeID)) {
+          if (
+            !user ||
+            (!approvers.includes(user.EmployeeID) &&
+              !approvers.includes(user.id))
+          ) {
             throw new ForbiddenException(
               'Bạn không phải là người duyệt hiện tại của tờ trình này',
             );
@@ -420,7 +424,8 @@ export class WorkflowEngineService {
           await this.approvalRouter.findNextApprover(txn, manager);
         }
 
-        finalStatusCode = nextStatus.StatusCode;
+        finalStatusCode =
+          nextStatus.Status?.StatusCode || nextStatus.StatusCode;
 
         // Auto follow-up if needsFollowUp was set
         if (needsFollowUp) {
@@ -446,6 +451,7 @@ export class WorkflowEngineService {
                 tProps.conditions,
                 txn,
                 currentUser,
+                manager,
               );
               if (met) {
                 autoTransition = t;
@@ -463,7 +469,11 @@ export class WorkflowEngineService {
         }
       }
 
-      return { success: true, nextStatus: finalStatusCode };
+      return {
+        success: true,
+        nextStatus: finalStatusCode,
+        finalStatusCode,
+      };
     });
   }
 

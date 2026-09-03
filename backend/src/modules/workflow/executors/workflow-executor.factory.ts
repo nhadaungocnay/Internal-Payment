@@ -37,6 +37,7 @@ export class WorkflowExecutorFactory {
     ['BUDGET_TRANSFER', BudgetTransferExecutor],
     ['ASSIGN_TO_FIELD', AssignToFieldExecutor],
     ['APPROVAL_TRANSITION', ApprovalTransitionExecutor],
+    ['APPROVAL_TRANSITION_EXECUTOR', ApprovalTransitionExecutor],
     ['MASTER_TYPE1_LOCK', MasterType1LockExecutor],
     ['MASTER_TYPE4_LOCK', MasterType4LockExecutor],
     ['CHILD_PAYMENT_HOLD', ChildPaymentHoldExecutor],

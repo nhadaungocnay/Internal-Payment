@@ -167,12 +167,18 @@ export class ConditionEvaluatorService {
     const available =
       allocated + adjustment - (reserved + payable + advanced + committed);
 
+    const consumedByThisTxn = Number(
+      payment?.TotalAvailableConsumed || payment?.TotalReservedConsumed || 0,
+    );
+    const availableBeforeTxn = available + consumedByThisTxn;
+
     const policy =
       bp.OverBudgetPolicy ||
       bp.Budget?.DefaultOverBudgetPolicy ||
       'HARD_BLOCK';
 
-    const isSufficient = available >= requestedAmount;
+    const isSufficient =
+      availableBeforeTxn >= requestedAmount && available >= 0;
 
     if (conditionType === 'PASS') {
       // Pass if: available >= amount AND policy != 'ALWAYS_REQUIRE_APPROVAL'
