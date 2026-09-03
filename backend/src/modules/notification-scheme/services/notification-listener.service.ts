@@ -349,6 +349,35 @@ export class NotificationListenerService {
         }
         break;
       }
+      case 'BUDGET_MANAGER': {
+        try {
+          const manager = this.dataSource.manager;
+          let periodId: string | null = null;
+          const req = await manager.findOne('Request' as any, { where: { TransactionNodeID: txn.id } as any });
+          const adv = await manager.findOne('Advance' as any, { where: { TransactionNodeID: txn.id } as any });
+          const pay = await manager.findOne('Payment' as any, { where: { TransactionNodeID: txn.id } as any, relations: { Request: true } as any });
+
+          if (pay?.Request?.BudgetPeriodID) {
+            periodId = pay.Request.BudgetPeriodID;
+          } else if (req?.BudgetPeriodID) {
+            periodId = req.BudgetPeriodID;
+          } else if (adv?.BudgetPeriodID) {
+            periodId = adv.BudgetPeriodID;
+          }
+
+          if (periodId) {
+            const bp = await manager.findOne('BudgetPeriod' as any, { where: { id: periodId } as any });
+            const mgrEmpId = bp?.BudgetManagerEmployeeID || bp?.BudgetManagerID;
+            if (mgrEmpId) {
+              const uid = await resolveUserIdByEmployeeId(mgrEmpId, manager);
+              if (uid) userIds.add(uid);
+            }
+          }
+        } catch (e: any) {
+          this.logger.warn(`Failed to resolve BUDGET_MANAGER for Transaction ${txn.id}: ${e?.message}`);
+        }
+        break;
+      }
     }
 
     return Array.from(userIds);

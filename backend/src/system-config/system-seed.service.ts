@@ -1533,6 +1533,20 @@ export class SystemSeedService implements OnApplicationBootstrap {
           Type: 'WORKFLOW' as const,
           Description: 'Sự kiện hủy giao dịch.',
         },
+        {
+          id: 'e1000000-0000-0000-0000-000000000007',
+          EventCode: 'SYS_OVER_BUDGET_WARNING',
+          EventName: 'Cảnh báo chi tiêu vượt ngân sách (ALLOW_ALL)',
+          Type: 'SYSTEM' as const,
+          Description: 'Phát cảnh báo khi giao dịch chi tiêu vượt số dư ngân sách.',
+        },
+        {
+          id: 'e1000000-0000-0000-0000-000000000008',
+          EventCode: 'SYS_OVER_BUDGET_APPROVAL_REQUIRED',
+          EventName: 'Yêu cầu duyệt vượt ngân sách',
+          Type: 'WORKFLOW' as const,
+          Description: 'Phát yêu cầu phê duyệt chuyển đến Quản lý ngân sách khi vượt quỹ.',
+        },
       ];
 
       for (const ev of defaultEvents) {
@@ -1574,6 +1588,42 @@ export class SystemSeedService implements OnApplicationBootstrap {
           BodyTemplate:
             '{{AuthorName}} đã bình luận trên giao dịch {{TransactionSEQ}}.',
         },
+        {
+          TemplateCode: 'TPL_OVER_BUDGET_WARNING_INAPP',
+          TemplateName: 'Cảnh báo chi tiêu vượt ngân sách (In-app)',
+          Channel: 'IN_APP' as const,
+          IsPreset: true,
+          TitleTemplate: '[Cảnh báo] {{TransactionSEQ}} chi vượt ngân sách',
+          BodyTemplate:
+            'Chứng từ {{TransactionSEQ}} ({{Title}}) vừa trình duyệt vượt số dư khả dụng.',
+        },
+        {
+          TemplateCode: 'TPL_OVER_BUDGET_WARNING_EMAIL',
+          TemplateName: 'Cảnh báo chi tiêu vượt ngân sách (Email)',
+          Channel: 'EMAIL' as const,
+          IsPreset: true,
+          TitleTemplate: '[Cảnh báo Ngân sách] {{TransactionSEQ}} chi vượt ngân sách',
+          BodyTemplate:
+            '<p>Kính gửi Quản lý ngân sách,</p><p>Chứng từ <b>{{TransactionSEQ}}</b> ({{Title}}) do <b>{{RequesterName}}</b> tạo vừa được trình duyệt vượt số dư khả dụng.</p>',
+        },
+        {
+          TemplateCode: 'TPL_OVER_BUDGET_APPROVAL_INAPP',
+          TemplateName: 'Yêu cầu duyệt vượt ngân sách (In-app)',
+          Channel: 'IN_APP' as const,
+          IsPreset: true,
+          TitleTemplate: '[Yêu cầu duyệt] {{TransactionSEQ}} cần duyệt vượt ngân sách',
+          BodyTemplate:
+            'Chứng từ {{TransactionSEQ}} ({{Title}}) cần bạn phê duyệt bước vượt quỹ ngân sách.',
+        },
+        {
+          TemplateCode: 'TPL_OVER_BUDGET_APPROVAL_EMAIL',
+          TemplateName: 'Yêu cầu duyệt vượt ngân sách (Email)',
+          Channel: 'EMAIL' as const,
+          IsPreset: true,
+          TitleTemplate: '[Yêu cầu duyệt] {{TransactionSEQ}} cần phê duyệt vượt ngân sách',
+          BodyTemplate:
+            '<p>Kính gửi Quản lý ngân sách,</p><p>Chứng từ <b>{{TransactionSEQ}}</b> ({{Title}}) với số tiền <b>{{TotalAmount}}</b> cần bạn xem xét và phê duyệt bước vượt quỹ.</p>',
+        },
       ];
 
       for (const tpl of defaultTemplates) {
@@ -1601,40 +1651,61 @@ export class SystemSeedService implements OnApplicationBootstrap {
         });
         await manager.save(NotificationScheme, defaultScheme);
         this.logger.log('Seeded default NotificationScheme');
+      }
 
-        // Seed default rules
-        const defaultRules = [
-          {
-            id: 'e2000000-0000-0000-0000-000000000001',
-            SchemeID: defaultSchemeId,
-            EventCode: 'SYS_TX_COMMENTED',
-            RecipientType: 'WATCHERS' as const,
-            Channel: 'IN_APP' as const,
-            TemplateCode: 'TPL_COMMENT_INAPP',
-          },
-          {
-            id: 'e2000000-0000-0000-0000-000000000002',
-            SchemeID: defaultSchemeId,
-            EventCode: 'WF_TX_APPROVED',
-            RecipientType: 'REQUESTER' as const,
-            Channel: 'IN_APP' as const,
-            TemplateCode: 'TPL_DEFAULT_INAPP',
-          },
-          {
-            id: 'e2000000-0000-0000-0000-000000000003',
-            SchemeID: defaultSchemeId,
-            EventCode: 'WF_TX_REJECTED',
-            RecipientType: 'REQUESTER' as const,
-            Channel: 'IN_APP' as const,
-            TemplateCode: 'TPL_DEFAULT_INAPP',
-          },
-        ];
+      // Seed / Ensure default rules
+      const defaultRules = [
+        {
+          id: 'e2000000-0000-0000-0000-000000000001',
+          SchemeID: defaultSchemeId,
+          EventCode: 'SYS_TX_COMMENTED',
+          RecipientType: 'WATCHERS' as const,
+          Channel: 'IN_APP' as const,
+          TemplateCode: 'TPL_COMMENT_INAPP',
+        },
+        {
+          id: 'e2000000-0000-0000-0000-000000000002',
+          SchemeID: defaultSchemeId,
+          EventCode: 'WF_TX_APPROVED',
+          RecipientType: 'REQUESTER' as const,
+          Channel: 'IN_APP' as const,
+          TemplateCode: 'TPL_DEFAULT_INAPP',
+        },
+        {
+          id: 'e2000000-0000-0000-0000-000000000003',
+          SchemeID: defaultSchemeId,
+          EventCode: 'WF_TX_REJECTED',
+          RecipientType: 'REQUESTER' as const,
+          Channel: 'IN_APP' as const,
+          TemplateCode: 'TPL_DEFAULT_INAPP',
+        },
+        {
+          id: 'e2000000-0000-0000-0000-000000000004',
+          SchemeID: defaultSchemeId,
+          EventCode: 'SYS_OVER_BUDGET_WARNING',
+          RecipientType: 'BUDGET_MANAGER' as const,
+          Channel: 'IN_APP' as const,
+          TemplateCode: 'TPL_OVER_BUDGET_WARNING_INAPP',
+        },
+        {
+          id: 'e2000000-0000-0000-0000-000000000005',
+          SchemeID: defaultSchemeId,
+          EventCode: 'SYS_OVER_BUDGET_APPROVAL_REQUIRED',
+          RecipientType: 'BUDGET_MANAGER' as const,
+          Channel: 'IN_APP' as const,
+          TemplateCode: 'TPL_OVER_BUDGET_APPROVAL_INAPP',
+        },
+      ];
 
-        for (const rule of defaultRules) {
+      for (const rule of defaultRules) {
+        const ruleExists = await manager.findOne(NotificationRule, {
+          where: { SchemeID: rule.SchemeID, EventCode: rule.EventCode, RecipientType: rule.RecipientType },
+        });
+        if (!ruleExists) {
           const newRule = manager.create(NotificationRule, rule);
           await manager.save(NotificationRule, newRule);
+          this.logger.log(`Seeded default NotificationRule: ${rule.EventCode}`);
         }
-        this.logger.log('Seeded default NotificationRules');
       }
 
       // Link any TransactionType without NotificationSchemeID to defaultScheme
