@@ -285,6 +285,30 @@ async function seed() {
       RecipeRole: 'REQUIRED',
       Description: 'Kiểm tra xem hành động là Từ chối (Reject) phê duyệt.',
     },
+    {
+      id: 'd0000000-0000-0000-0000-000000000019',
+      ScriptCode: 'CONDITION_BUDGET_PASS',
+      ScriptName: 'Điều kiện ngân sách hợp lệ (Pass)',
+      ScriptType: 'CONDITION',
+      Category: 'BUDGET',
+      Tags: JSON.stringify(['PAY-TYPE2', 'PAY-TYPE3', 'PAY-TYPE4', 'ADV', 'COMMON']),
+      RecipeGroup: 'BUDGET_BRANCHING_FLOW',
+      RecipeRole: 'REQUIRED',
+      Description:
+        'Kiểm tra số dư khả dụng đủ cho giao dịch và chính sách ngân sách không bắt buộc phê duyệt quản lý quỹ.',
+    },
+    {
+      id: 'd0000000-0000-0000-0000-00000000001a',
+      ScriptCode: 'CONDITION_BUDGET_FAIL',
+      ScriptName: 'Điều kiện vượt ngân sách (Fail)',
+      ScriptType: 'CONDITION',
+      Category: 'BUDGET',
+      Tags: JSON.stringify(['PAY-TYPE2', 'PAY-TYPE3', 'PAY-TYPE4', 'ADV', 'COMMON']),
+      RecipeGroup: 'BUDGET_BRANCHING_FLOW',
+      RecipeRole: 'REQUIRED',
+      Description:
+        'Kiểm tra khi số dư khả dụng không đủ (chính sách REQUIRE_MANAGER_APPROVAL) hoặc chính sách ALWAYS_REQUIRE_APPROVAL.',
+    },
     // Validators
     {
       id: 'd0000000-0000-0000-0000-000000000003',
