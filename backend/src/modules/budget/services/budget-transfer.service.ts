@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Like, DataSource } from 'typeorm';
+import { isUUID } from 'class-validator';
 import { BudgetTransfer } from '../../../entities/budget/BudgetTransfer.entity';
 import { BudgetTransferDetail } from '../../../entities/budget/BudgetTransferDetail.entity';
 import { BudgetReconcileService } from './budget-reconcile.service';
@@ -39,13 +40,11 @@ export class BudgetTransferService {
   }
 
   async findOne(id: string): Promise<BudgetTransfer> {
+    const isIdUuid = isUUID(id);
     const transfer = await this.repo.findOne({
-      where: [
-        { id: id },
-        { TransactionNodeID: id },
-        { TransactionSEQ: id },
-        { transactionNode: { TransactionSEQ: id } },
-      ],
+      where: isIdUuid
+        ? [{ id: id }, { TransactionNodeID: id }]
+        : [{ transactionNode: { TransactionSEQ: id } }],
       relations: { details: true, transactionNode: true },
     });
     if (!transfer) throw new NotFoundException('BudgetTransfer not found');

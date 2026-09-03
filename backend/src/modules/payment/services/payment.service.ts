@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource, Brackets, EntityManager } from 'typeorm';
+import { isUUID } from 'class-validator';
 import {
   Payment as PaymentEntity,
 } from '../../../entities/payment/Payment.entity';
@@ -261,8 +262,11 @@ export class PaymentService {
 
     return this.dataSource.transaction(async (manager) => {
       // Find the payment
+      const isIdUuid = isUUID(id);
       const pmt = await manager.findOne(PaymentEntity, {
-        where: [{ id }, { TransactionNodeID: id }],
+        where: isIdUuid
+          ? [{ id }, { TransactionNodeID: id }]
+          : [{ TransactionNode: { TransactionSEQ: id } }],
         relations: {
           TransactionNode: {
             WorkflowStatusNode: { Status: { Category: true } },
@@ -595,12 +599,18 @@ export class PaymentService {
   }
 
   async findOneSummary(id: string, user: any) {
+    const isIdUuid = isUUID(id);
     const qb = this.paymentRepo
       .createQueryBuilder('pmt')
       .leftJoinAndSelect('pmt.TransactionNode', 'tx')
       .leftJoinAndSelect('tx.WorkflowStatusNode', 'wfs')
-      .leftJoinAndSelect('wfs.Status', 'status')
-      .where('pmt.id = :id OR pmt.TransactionNodeID = :id OR tx.TransactionSEQ = :id', { id });
+      .leftJoinAndSelect('wfs.Status', 'status');
+
+    if (isIdUuid) {
+      qb.where('pmt.id = :id OR pmt.TransactionNodeID = :id', { id });
+    } else {
+      qb.where('tx.TransactionSEQ = :id', { id });
+    }
 
     this.applyRealtimeRls(qb, user);
 
@@ -614,6 +624,7 @@ export class PaymentService {
   }
 
   async findOne(id: string, user: any) {
+    const isIdUuid = isUUID(id);
     const qb = this.paymentRepo
       .createQueryBuilder('pmt')
       .leftJoinAndSelect('pmt.TransactionNode', 'tx')
@@ -634,8 +645,13 @@ export class PaymentService {
       .leftJoinAndSelect('pmt.Request', 'req')
       .leftJoinAndSelect('req.TransactionNode', 'reqtx')
       .leftJoinAndSelect('pmt.Details', 'details')
-      .leftJoinAndSelect('details.Expense', 'expense')
-      .where('pmt.id = :id OR pmt.TransactionNodeID = :id OR tx.TransactionSEQ = :id', { id });
+      .leftJoinAndSelect('details.Expense', 'expense');
+
+    if (isIdUuid) {
+      qb.where('pmt.id = :id OR pmt.TransactionNodeID = :id', { id });
+    } else {
+      qb.where('tx.TransactionSEQ = :id', { id });
+    }
 
     this.applyRealtimeRls(qb, user);
 
@@ -658,8 +674,11 @@ export class PaymentService {
 
   async submit(id: string, user: any, payload: any = {}) {
     return this.dataSource.transaction(async (manager) => {
+      const isIdUuid = isUUID(id);
       const pmt = await manager.findOne(PaymentEntity, {
-        where: [{ id }, { TransactionNodeID: id }],
+        where: isIdUuid
+          ? [{ id }, { TransactionNodeID: id }]
+          : [{ TransactionNode: { TransactionSEQ: id } }],
         relations: { TransactionNode: true },
       });
       if (!pmt) throw new NotFoundException(`Payment ${id} không tồn tại`);

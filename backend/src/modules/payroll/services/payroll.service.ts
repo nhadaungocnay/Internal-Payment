@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
+import { isUUID } from 'class-validator';
 import * as exceljs from 'exceljs';
 import { Payroll } from '../../../entities/payroll/Payroll.entity';
 import { PayrollDetail } from '../../../entities/payroll/PayrollDetail.entity';
@@ -164,6 +165,7 @@ export class PayrollService {
   }
 
   async findOne(id: string, user: any) {
+    const isIdUuid = isUUID(id);
     const qb = this.payrollRepo
       .createQueryBuilder('payroll')
       .leftJoinAndSelect('payroll.Details', 'details')
@@ -176,11 +178,13 @@ export class PayrollService {
       .leftJoinAndSelect('st.Category', 'stCat')
       .leftJoinAndSelect('tx.CurrentAssignee', 'assignee')
       .leftJoinAndSelect('payroll.Requester', 'emp')
-      .where(
-        'payroll.id = :id OR payroll.TransactionNodeID = :id OR tx.TransactionSEQ = :id',
-        { id },
-      )
       .orderBy('details.SortOrder', 'ASC');
+
+    if (isIdUuid) {
+      qb.where('payroll.id = :id OR payroll.TransactionNodeID = :id', { id });
+    } else {
+      qb.where('tx.TransactionSEQ = :id', { id });
+    }
 
     applyBusinessRls(qb, user, {
       txAlias: 'tx',
@@ -206,12 +210,11 @@ export class PayrollService {
   }
 
   async update(id: string, payload: UpdatePayrollDto, user: any) {
+    const isIdUuid = isUUID(id);
     const existing = await this.payrollRepo.findOne({
-      where: [
-        { id },
-        { TransactionNodeID: id },
-        { TransactionNode: { TransactionSEQ: id } },
-      ],
+      where: isIdUuid
+        ? [{ id }, { TransactionNodeID: id }]
+        : [{ TransactionNode: { TransactionSEQ: id } }],
       relations: { TransactionNode: { WorkflowStatusNode: true } },
     });
 
@@ -227,7 +230,9 @@ export class PayrollService {
       : {};
 
     if (props.editable === false) {
-      throw new BadRequestException('Phiếu lương ở trạng thái không thể chỉnh sửa');
+      throw new BadRequestException(
+        'Phiếu lương ở trạng thái không thể chỉnh sửa',
+      );
     }
 
     const store = RequestContextStorage.getStore();
@@ -259,47 +264,48 @@ export class PayrollService {
               BudgetPeriodID: d.BudgetPeriodID,
               Amount: Number(d.Amount) || 0,
               SortOrder: d.SortOrder !== undefined ? d.SortOrder : index + 1,
-              BudgetCheckStatus: 'PENDING',
             }),
           );
           await manager.save(PayrollDetail, newDetails);
         }
 
-        const saved = await manager.save(Payroll, existing);
-        return saved;
+        return manager.save(Payroll, existing);
       }),
     );
   }
 
-  async submit(id: string, payload: any, user: any) {
-    const existing = await this.payrollRepo.findOne({
-      where: [
-        { id },
-        { TransactionNodeID: id },
-        { TransactionNode: { TransactionSEQ: id } },
-      ],
-      relations: { TransactionNode: true },
+  async submit(id: string, transitionId: string, user: any) {
+    const isIdUuid = isUUID(id);
+    const payroll = await this.payrollRepo.findOne({
+      where: isIdUuid
+        ? [{ id }, { TransactionNodeID: id }]
+        : [{ TransactionNode: { TransactionSEQ: id } }],
     });
 
-    if (!existing || !existing.TransactionNodeID) {
-      throw new NotFoundException('Transaction node not found');
+    if (!payroll) {
+      throw new NotFoundException('Payroll record not found');
     }
 
-    return this.transactionService.submitTransition(
-      existing.TransactionNodeID,
-      payload.transitionId,
-      user,
-      payload.comment,
+    const result = await this.workflowEngineService.executeTransition(
+      payroll.TransactionNodeID,
+      transitionId,
+      user.id,
+      {},
     );
+
+    return {
+      statusCode: 200,
+      message: 'Gửi duyệt bảng lương thành công',
+      data: result,
+    };
   }
 
   async delete(id: string, user: any) {
+    const isIdUuid = isUUID(id);
     const payroll = await this.payrollRepo.findOne({
-      where: [
-        { id },
-        { TransactionNodeID: id },
-        { TransactionNode: { TransactionSEQ: id } },
-      ],
+      where: isIdUuid
+        ? [{ id }, { TransactionNodeID: id }]
+        : [{ TransactionNode: { TransactionSEQ: id } }],
     });
 
     if (!payroll) {

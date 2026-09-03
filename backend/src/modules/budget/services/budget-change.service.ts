@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Like, DataSource } from 'typeorm';
+import { isUUID } from 'class-validator';
 import { BudgetChange } from '../../../entities/budget/BudgetChange.entity';
 import { BudgetChangeDetail } from '../../../entities/budget/BudgetChangeDetail.entity';
 import { TransactionService } from '../../transaction/services/transaction.service';
@@ -42,13 +43,14 @@ export class BudgetChangeService {
   }
 
   async findOne(id: string): Promise<BudgetChange> {
+    const isIdUuid = isUUID(id);
     const change = await this.repo.findOne({
-      where: [
-        { id: id },
-        { TransactionNodeID: id },
-        { TransactionSEQ: id },
-        { transactionNode: { TransactionSEQ: id } },
-      ],
+      where: isIdUuid
+        ? [{ id: id }, { TransactionNodeID: id }]
+        : [
+            { TransactionSEQ: id },
+            { transactionNode: { TransactionSEQ: id } },
+          ],
       relations: { details: true, transactionNode: true },
     });
     if (!change) throw new NotFoundException('BudgetChange not found');
