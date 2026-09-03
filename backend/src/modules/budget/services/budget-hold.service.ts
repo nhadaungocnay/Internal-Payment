@@ -49,13 +49,14 @@ export class BudgetHoldService {
       Number(bp.PayableAmount) -
       Number(bp.AdvancedAmount) -
       Number(bp.CommittedAmount);
-    if (available < amount) {
-      const policy = bp.OverBudgetPolicy || 'HARD_BLOCK';
+    const policy = bp.OverBudgetPolicy || 'HARD_BLOCK';
+    if (policy === 'ALWAYS_REQUIRE_APPROVAL' || available < amount) {
       const policyResult = await this.policyService.handle(
         policy,
         bp,
         amount,
         available,
+        { transactionId: referenceId },
       );
       if (policyResult?.action === 'REROUTE') {
         return policyResult;

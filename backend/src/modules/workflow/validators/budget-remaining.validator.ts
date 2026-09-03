@@ -64,10 +64,17 @@ export class BudgetRemainingValidator implements WorkflowElementValidator {
       allocated + adjustment - (reserved + payable + advanced + committed);
 
     if (amount > available) {
-      const policy = bp.Budget?.DefaultOverBudgetPolicy || 'HARD_BLOCK';
+      const policy =
+        bp.OverBudgetPolicy ||
+        bp.Budget?.DefaultOverBudgetPolicy ||
+        'HARD_BLOCK';
 
-      if (policy === 'REQUIRE_MANAGER_APPROVAL' || policy === 'ALLOW_ALL') {
-        return; // Cho phép đi tiếp để Post-Function xử lý duyệt hoặc cho qua luôn
+      if (
+        policy === 'REQUIRE_MANAGER_APPROVAL' ||
+        policy === 'ALLOW_ALL' ||
+        policy === 'ALWAYS_REQUIRE_APPROVAL'
+      ) {
+        return; // Cho phép đi tiếp để BudgetHoldService / Executor xử lý chuyển hướng hoặc cảnh báo
       }
 
       throw new BadRequestException(
