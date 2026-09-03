@@ -176,7 +176,10 @@ export class PayrollService {
       .leftJoinAndSelect('st.Category', 'stCat')
       .leftJoinAndSelect('tx.CurrentAssignee', 'assignee')
       .leftJoinAndSelect('payroll.Requester', 'emp')
-      .where('payroll.id = :id OR payroll.TransactionNodeID = :id', { id })
+      .where(
+        'payroll.id = :id OR payroll.TransactionNodeID = :id OR tx.TransactionSEQ = :id',
+        { id },
+      )
       .orderBy('details.SortOrder', 'ASC');
 
     applyBusinessRls(qb, user, {
@@ -204,7 +207,11 @@ export class PayrollService {
 
   async update(id: string, payload: UpdatePayrollDto, user: any) {
     const existing = await this.payrollRepo.findOne({
-      where: [{ id }, { TransactionNodeID: id }],
+      where: [
+        { id },
+        { TransactionNodeID: id },
+        { TransactionNode: { TransactionSEQ: id } },
+      ],
       relations: { TransactionNode: { WorkflowStatusNode: true } },
     });
 
@@ -264,32 +271,35 @@ export class PayrollService {
     );
   }
 
-  async submit(id: string, transitionId: string, user: any) {
-    const payroll = await this.payrollRepo.findOne({
-      where: [{ id }, { TransactionNodeID: id }],
+  async submit(id: string, payload: any, user: any) {
+    const existing = await this.payrollRepo.findOne({
+      where: [
+        { id },
+        { TransactionNodeID: id },
+        { TransactionNode: { TransactionSEQ: id } },
+      ],
+      relations: { TransactionNode: true },
     });
 
-    if (!payroll) {
-      throw new NotFoundException('Payroll record not found');
+    if (!existing || !existing.TransactionNodeID) {
+      throw new NotFoundException('Transaction node not found');
     }
 
-    const result = await this.workflowEngineService.executeTransition(
-      payroll.TransactionNodeID,
-      transitionId,
-      user.id,
-      {},
+    return this.transactionService.submitTransition(
+      existing.TransactionNodeID,
+      payload.transitionId,
+      user,
+      payload.comment,
     );
-
-    return {
-      statusCode: 200,
-      message: 'Gửi duyệt bảng lương thành công',
-      data: result,
-    };
   }
 
   async delete(id: string, user: any) {
     const payroll = await this.payrollRepo.findOne({
-      where: [{ id }, { TransactionNodeID: id }],
+      where: [
+        { id },
+        { TransactionNodeID: id },
+        { TransactionNode: { TransactionSEQ: id } },
+      ],
     });
 
     if (!payroll) {

@@ -40,7 +40,12 @@ export class BudgetTransferService {
 
   async findOne(id: string): Promise<BudgetTransfer> {
     const transfer = await this.repo.findOne({
-      where: { id: id },
+      where: [
+        { id: id },
+        { TransactionNodeID: id },
+        { TransactionSEQ: id },
+        { transactionNode: { TransactionSEQ: id } },
+      ],
       relations: { details: true, transactionNode: true },
     });
     if (!transfer) throw new NotFoundException('BudgetTransfer not found');

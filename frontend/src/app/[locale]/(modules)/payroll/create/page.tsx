@@ -213,11 +213,11 @@ export default function PayrollCreatePage() {
       };
 
       const res = await api.post('/v1/payroll', payload);
-      if (res.data?.statusCode === 201) {
-        message.success('Tạo phiếu lương thành công');
-        const createdId = res.data.data?.id;
-        router.push(`/payroll/${createdId}`);
-      }
+      const createdData = res.data?.data || res.data;
+      const target = createdData?.TransactionNode?.TransactionSEQ || createdData?.id;
+      message.success('Tạo phiếu lương thành công');
+      if (target) router.push(`/payroll/${target}`);
+      else router.push('/payroll');
     } catch (err: any) {
       message.error(
         err.response?.data?.message || 'Lỗi khi lưu phiếu lương',

@@ -123,7 +123,10 @@ export default function PayrollListPage() {
       key: 'Title',
       render: (text: string, record: any) => (
         <a
-          onClick={() => router.push(`/payroll/${record.id}`)}
+          onClick={() => {
+            const target = record.TransactionNode?.TransactionSEQ || record.id;
+            router.push(`/payroll/${target}`);
+          }}
           style={{ fontWeight: 500 }}
         >
           {text}
@@ -190,7 +193,10 @@ export default function PayrollListPage() {
         <Button
           type="text"
           icon={<EyeOutlined />}
-          onClick={() => router.push(`/payroll/${record.id}`)}
+          onClick={() => {
+            const target = record.TransactionNode?.TransactionSEQ || record.id;
+            router.push(`/payroll/${target}`);
+          }}
         />
       ),
     },
@@ -260,7 +266,10 @@ export default function PayrollListPage() {
               setFilterParams({ ...filterParams, page, limit }),
           }}
           onRow={(record) => ({
-            onClick: () => router.push(`/payroll/${record.id}`),
+            onClick: () => {
+              const target = record.TransactionNode?.TransactionSEQ || record.id;
+              router.push(`/payroll/${target}`);
+            },
             style: { cursor: 'pointer' },
           })}
         />

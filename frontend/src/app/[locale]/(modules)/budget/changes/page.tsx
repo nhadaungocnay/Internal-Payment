@@ -148,7 +148,10 @@ export default function BudgetChangeListPage() {
           loading={loading}
           rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
           onRow={(record) => ({
-            onClick: () => router.push(`/budget/changes/${record.id}`),
+            onClick: () => {
+              const target = record.TransactionSEQ || record.transactionNode?.TransactionSEQ || record.id;
+              router.push(`/budget/changes/${target}`);
+            },
             style: { cursor: 'pointer' },
           })}
         />

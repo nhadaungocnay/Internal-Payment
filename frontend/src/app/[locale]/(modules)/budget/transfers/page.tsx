@@ -120,7 +120,10 @@ export default function BudgetTransferListPage() {
           loading={loading}
           rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
           onRow={(record) => ({
-            onClick: () => router.push(`/budget/transfers/${record.id}`),
+            onClick: () => {
+              const target = record.TransactionSEQ || record.transactionNode?.TransactionSEQ || record.id;
+              router.push(`/budget/transfers/${target}`);
+            },
             style: { cursor: 'pointer' },
           })}
         />
