@@ -17,6 +17,10 @@ export default function ScriptRegistryPage() {
   const [scriptCode, setScriptCode] = useState('');
   const [scriptName, setScriptName] = useState('');
   const [scriptType, setScriptType] = useState('VALIDATOR');
+  const [category, setCategory] = useState('BUDGET');
+  const [tags, setTags] = useState<string[]>([]);
+  const [recipeGroup, setRecipeGroup] = useState('');
+  const [recipeRole, setRecipeRole] = useState('REQUIRED');
   const [code, setCode] = useState('// Viết Validator hoặc Post-Function bằng JS/TS\n\nfunction validate() {\n  return true;\n}');
   
   const [testResult, setTestResult] = useState('');
@@ -45,6 +49,10 @@ export default function ScriptRegistryPage() {
     setScriptCode(record.ScriptCode || '');
     setScriptName(record.ScriptName || '');
     setScriptType(record.ScriptType || 'VALIDATOR');
+    setCategory(record.Category || 'BUDGET');
+    setTags(Array.isArray(record.Tags) ? record.Tags : typeof record.Tags === 'string' ? JSON.parse(record.Tags || '[]') : []);
+    setRecipeGroup(record.RecipeGroup || '');
+    setRecipeRole(record.RecipeRole || 'REQUIRED');
     setCode(record.ScriptContent || '');
     setIsEditing(true);
   };
@@ -54,6 +62,10 @@ export default function ScriptRegistryPage() {
     setScriptCode('');
     setScriptName('');
     setScriptType('VALIDATOR');
+    setCategory('BUDGET');
+    setTags([]);
+    setRecipeGroup('');
+    setRecipeRole('REQUIRED');
     setCode('// Viết Validator hoặc Post-Function bằng JS/TS\n\nfunction validate() {\n  return true;\n}');
     setIsEditing(true);
   };
@@ -75,6 +87,10 @@ export default function ScriptRegistryPage() {
         ScriptCode: scriptCode,
         ScriptName: scriptName,
         ScriptType: scriptType,
+        Category: category,
+        Tags: tags,
+        RecipeGroup: recipeGroup || null,
+        RecipeRole: recipeGroup ? recipeRole : null,
         ScriptContent: code,
         Active: true,
       };
@@ -91,12 +107,22 @@ export default function ScriptRegistryPage() {
     }
   };
 
+  const getCategoryColor = (cat: string) => {
+    switch (cat) {
+      case 'BUDGET': return 'green';
+      case 'APPROVAL': return 'blue';
+      case 'PAYMENT': return 'purple';
+      case 'SYSTEM': return 'geekblue';
+      default: return 'default';
+    }
+  };
+
   const columns = [
     {
       title: 'Mã Script',
       dataIndex: 'ScriptCode',
       key: 'ScriptCode',
-      render: (text: string) => <span className="font-mono">{text}</span>,
+      render: (text: string) => <span className="font-mono font-medium text-xs text-gray-800">{text}</span>,
     },
     {
       title: 'Loại Script',
@@ -115,9 +141,42 @@ export default function ScriptRegistryPage() {
       }
     },
     {
+      title: 'Danh mục',
+      dataIndex: 'Category',
+      key: 'Category',
+      render: (cat: string) => cat ? <Tag color={getCategoryColor(cat)}>{cat}</Tag> : <span className="text-gray-300">-</span>,
+    },
+    {
+      title: 'Tags',
+      dataIndex: 'Tags',
+      key: 'Tags',
+      render: (tagsVal: any) => {
+        const tagList = Array.isArray(tagsVal) ? tagsVal : typeof tagsVal === 'string' ? JSON.parse(tagsVal || '[]') : [];
+        if (!tagList.length) return <span className="text-gray-300">-</span>;
+        return (
+          <Space wrap size={[0, 4]}>
+            {tagList.map((t: string) => (
+              <Tag key={t} className="text-[11px]">{t}</Tag>
+            ))}
+          </Space>
+        );
+      }
+    },
+    {
       title: 'Mô tả (Tên)',
       dataIndex: 'ScriptName',
       key: 'ScriptName',
+      render: (text: string, record: any) => (
+        <div>
+          <div className="font-semibold text-gray-800">{text}</div>
+          {record.Description && <div className="text-xs text-gray-500 line-clamp-1">{record.Description}</div>}
+          {record.RecipeGroup && (
+            <div className="mt-0.5">
+              <Tag color="gold" className="text-[10px]">📦 Luồng: {record.RecipeGroup} ({record.RecipeRole})</Tag>
+            </div>
+          )}
+        </div>
+      )
     },
     {
       title: 'Hành động',
@@ -171,22 +230,55 @@ export default function ScriptRegistryPage() {
           </div>
           <div className="col-span-1 space-y-4 flex flex-col">
             <Card title="Thông tin Script">
-              <div className="space-y-4">
+              <div className="space-y-3">
                 <div>
                   <label className="text-sm text-gray-500">Mã Script</label>
-                  <input className="w-full border p-2 rounded mt-1" value={scriptCode} onChange={(e) => setScriptCode(e.target.value)} />
+                  <input className="w-full border p-2 rounded mt-1 text-sm font-mono" value={scriptCode} onChange={(e) => setScriptCode(e.target.value)} />
                 </div>
                 <div>
                   <label className="text-sm text-gray-500">Tên/Mô tả</label>
-                  <input className="w-full border p-2 rounded mt-1" value={scriptName} onChange={(e) => setScriptName(e.target.value)} />
+                  <input className="w-full border p-2 rounded mt-1 text-sm" value={scriptName} onChange={(e) => setScriptName(e.target.value)} />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-sm text-gray-500">Loại Script</label>
+                    <select className="w-full border p-2 rounded mt-1 text-sm" value={scriptType} onChange={(e) => setScriptType(e.target.value)}>
+                      <option value="VALIDATOR">VALIDATOR</option>
+                      <option value="POST_FUNCTION">POST_FUNCTION</option>
+                      <option value="CONDITION">CONDITION</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-sm text-gray-500">Danh mục</label>
+                    <select className="w-full border p-2 rounded mt-1 text-sm" value={category} onChange={(e) => setCategory(e.target.value)}>
+                      <option value="BUDGET">BUDGET</option>
+                      <option value="APPROVAL">APPROVAL</option>
+                      <option value="PAYMENT">PAYMENT</option>
+                      <option value="SYSTEM">SYSTEM</option>
+                    </select>
+                  </div>
                 </div>
                 <div>
-                  <label className="text-sm text-gray-500">Loại Script</label>
-                  <select className="w-full border p-2 rounded mt-1" value={scriptType} onChange={(e) => setScriptType(e.target.value)}>
-                    <option value="VALIDATOR">VALIDATOR</option>
-                    <option value="POST_FUNCTION">POST_FUNCTION</option>
-                    <option value="CONDITION">CONDITION</option>
-                  </select>
+                  <label className="text-sm text-gray-500">Tags (cách nhau bởi dấu phẩy)</label>
+                  <input 
+                    className="w-full border p-2 rounded mt-1 text-sm" 
+                    placeholder="VD: PAY-TYPE3, COMMON" 
+                    value={tags.join(', ')} 
+                    onChange={(e) => setTags(e.target.value.split(',').map(t => t.trim()).filter(Boolean))} 
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-sm text-gray-500">Recipe Group</label>
+                    <input className="w-full border p-2 rounded mt-1 text-sm" placeholder="VD: BUDGET_HOLD_FLOW" value={recipeGroup} onChange={(e) => setRecipeGroup(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="text-sm text-gray-500">Recipe Role</label>
+                    <select className="w-full border p-2 rounded mt-1 text-sm" value={recipeRole} onChange={(e) => setRecipeRole(e.target.value)}>
+                      <option value="REQUIRED">REQUIRED</option>
+                      <option value="OPTIONAL">OPTIONAL</option>
+                    </select>
+                  </div>
                 </div>
               </div>
             </Card>

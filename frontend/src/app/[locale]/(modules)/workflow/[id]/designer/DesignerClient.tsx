@@ -19,8 +19,8 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { Panel, Group as PanelGroup, Separator as PanelResizeHandle } from 'react-resizable-panels';
-import { Button, Switch, Card, Select, Modal, Form, Input, Tabs, message, Collapse, Space, Dropdown } from 'antd';
-import { DeleteOutlined, PlusOutlined, MoreOutlined, CheckCircleOutlined, RightCircleOutlined, LayoutOutlined, EditOutlined, DownOutlined, RightOutlined } from '@ant-design/icons';
+import { Button, Switch, Card, Select, Modal, Form, Input, Tabs, message, Collapse, Space, Dropdown, Tag, Alert, Badge, Tooltip } from 'antd';
+import { DeleteOutlined, PlusOutlined, MoreOutlined, CheckCircleOutlined, RightCircleOutlined, LayoutOutlined, EditOutlined, DownOutlined, RightOutlined, WarningOutlined, FilterOutlined, TagOutlined, AppstoreOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 
 const KeyValueEditor = ({ value, onChange }: { value: any, onChange: (val: any) => void }) => {
@@ -239,6 +239,18 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
   const [scriptList, setScriptList] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [notificationEvents, setNotificationEvents] = useState<any[]>([]);
+  const [currentWorkflow, setCurrentWorkflow] = useState<any>(null);
+
+  const autoDetectTagsFromWorkflow = (wf: any) => {
+    if (!wf?.WorkflowCode) return [];
+    const code = wf.WorkflowCode.toUpperCase();
+    if (code.includes('TYPE1')) return ['PAY-TYPE1'];
+    if (code.includes('TYPE2')) return ['PAY-TYPE2'];
+    if (code.includes('TYPE3')) return ['PAY-TYPE3'];
+    if (code.includes('TYPE4')) return ['PAY-TYPE4'];
+    if (code.includes('ADV')) return ['ADV'];
+    return [];
+  };
 
   useEffect(() => {
     fetchMetadata().then(({ categoriesObj, statusesObj }) => {
@@ -250,17 +262,28 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
 
   const fetchMetadata = async () => {
     try {
-      const [resStatus, resScripts, resCategories, resEvents] = await Promise.all([
+      const [resStatus, resScripts, resCategories, resEvents, resWorkflows] = await Promise.all([
         api.get('/v1/workflows-crud/status').catch(() => ({ data: [] })),
         api.get('/v1/workflows-crud/scripts').catch(() => ({ data: [] })),
         api.get('/v1/workflows-crud/categories').catch(() => ({ data: [] })),
-        api.get('/v1/notification-schemes/events').catch(() => ({ data: [] }))
+        api.get('/v1/notification-schemes/events').catch(() => ({ data: [] })),
+        api.get('/v1/workflows-crud/workflows').catch(() => ({ data: [] })),
       ]);
 
       const statusesObj = Array.isArray(resStatus.data) ? resStatus.data : [];
       const scriptsObj = Array.isArray(resScripts.data) ? resScripts.data : [];
       const categoriesObj = Array.isArray(resCategories.data) ? resCategories.data : [];
       const eventsObj = Array.isArray(resEvents.data) ? resEvents.data : [];
+      const workflowsList = Array.isArray(resWorkflows.data) ? resWorkflows.data : [];
+
+      const wf = workflowsList.find((w: any) => w.id === workflowId);
+      if (wf) {
+        setCurrentWorkflow(wf);
+        const autoTags = autoDetectTagsFromWorkflow(wf);
+        if (autoTags.length > 0) {
+          setSelectedTags(autoTags);
+        }
+      }
 
       setStatusList(statusesObj);
       setScriptList(scriptsObj);
@@ -594,6 +617,48 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
   const [isAddRuleModalOpen, setIsAddRuleModalOpen] = useState(false);
   const [addRuleTarget, setAddRuleTarget] = useState<((script: any) => void) | null>(null);
   const [selectedRuleCategory, setSelectedRuleCategory] = useState('All rules');
+  const [selectedDomainCategory, setSelectedDomainCategory] = useState('All categories');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [searchRuleText, setSearchRuleText] = useState('');
+
+  const getCategoryColor = (cat: string) => {
+    switch (cat) {
+      case 'BUDGET': return 'green';
+      case 'APPROVAL': return 'blue';
+      case 'PAYMENT': return 'purple';
+      case 'SYSTEM': return 'geekblue';
+      default: return 'default';
+    }
+  };
+
+  const getIncompleteRecipes = () => {
+    const assignedCodes = new Set<string>();
+    edges.forEach((e: any) => {
+      const conds = e.data?.conditions;
+      const condRules = Array.isArray(conds) ? conds : (conds?.rules || []);
+      condRules.forEach((s: any) => s?.ScriptCode && assignedCodes.add(s.ScriptCode));
+      (e.data?.validators || []).forEach((s: any) => s?.ScriptCode && assignedCodes.add(s.ScriptCode));
+      (e.data?.postFunctions || []).forEach((s: any) => s?.ScriptCode && assignedCodes.add(s.ScriptCode));
+    });
+
+    const groups = new Map<string, any[]>();
+    scriptList.forEach((s: any) => {
+      if (s.RecipeGroup && s.RecipeRole === 'REQUIRED') {
+        if (!groups.has(s.RecipeGroup)) groups.set(s.RecipeGroup, []);
+        groups.get(s.RecipeGroup)!.push(s);
+      }
+    });
+
+    const warnings: { group: string; assigned: any[]; missing: any[] }[] = [];
+    groups.forEach((members, group) => {
+      const assigned = members.filter((m) => assignedCodes.has(m.ScriptCode));
+      const missing = members.filter((m) => !assignedCodes.has(m.ScriptCode));
+      if (assigned.length > 0 && missing.length > 0) {
+        warnings.push({ group, assigned, missing });
+      }
+    });
+    return warnings;
+  };
 
   const [isEditRuleModalOpen, setIsEditRuleModalOpen] = useState(false);
   const [editingRule, setEditingRule] = useState<{ script: any, onSave: (updatedScript: any) => void } | null>(null);
@@ -1047,6 +1112,50 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
                         <h4 className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Rules</h4>
                         <Button type="text" size="small" icon={<PlusOutlined />} className="text-gray-500 hover:text-gray-900" onClick={() => setIsAddRuleModalOpen(true)} />
                       </div>
+
+                      {(() => {
+                        const incomplete = getIncompleteRecipes();
+                        if (incomplete.length === 0) return null;
+                        return (
+                          <div className="mb-3 space-y-2">
+                            {incomplete.map((item, i) => (
+                              <Alert
+                                key={i}
+                                type="warning"
+                                showIcon
+                                message={<span className="font-semibold text-xs">Cảnh báo ghép cặp: {item.group}</span>}
+                                description={
+                                  <div className="text-[11px] space-y-1 mt-1">
+                                    <div>Luồng này cần đủ các quy tắc đi kèm:</div>
+                                    <div className="space-y-0.5">
+                                      {item.assigned.map((a: any) => (
+                                        <div key={a.ScriptCode} className="text-green-700">✓ {a.ScriptName || a.ScriptCode} <span className="text-[10px] text-gray-500">({a.ScriptType})</span></div>
+                                      ))}
+                                      {item.missing.map((m: any) => (
+                                        <div key={m.ScriptCode} className="text-amber-800 font-medium">✗ {m.ScriptName || m.ScriptCode} <span className="text-[10px] text-gray-500">({m.ScriptType})</span> - Thiếu</div>
+                                      ))}
+                                    </div>
+                                    <div className="pt-1">
+                                      <Button 
+                                        size="small" 
+                                        type="primary" 
+                                        ghost 
+                                        className="text-xs h-6 px-2"
+                                        onClick={() => {
+                                          item.missing.forEach((m: any) => handleAddRule(m));
+                                          message.success(`Đã thêm ${item.missing.length} rule còn thiếu vào transition`);
+                                        }}
+                                      >
+                                        + Thêm rule còn thiếu vào đây
+                                      </Button>
+                                    </div>
+                                  </div>
+                                }
+                              />
+                            ))}
+                          </div>
+                        );
+                      })()}
                       
                       <Collapse 
                         defaultActiveKey={['conditions', 'validators', 'postFunctions']} 
@@ -1293,55 +1402,242 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
       </Modal>
 
       <Modal
-        title="Add rule"
+        title="Add rule to Transition"
         open={isAddRuleModalOpen}
         onCancel={() => { setIsAddRuleModalOpen(false); setAddRuleTarget(null); }}
         footer={null}
-        width={800}
+        width={880}
         styles={{ body: { padding: 0 } }}
       >
-        <div className="flex border-t h-[500px]">
-          <div className="w-1/3 border-r bg-gray-50 p-4">
-            <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">Rule Types</h4>
-            <div className="space-y-1">
-              <div 
-                className={`p-2 rounded cursor-pointer text-sm font-semibold ${selectedRuleCategory === 'All rules' ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
-                onClick={() => setSelectedRuleCategory('All rules')}
-              >
-                All rules
-              </div>
-              {RULE_CATEGORIES.map(cat => (
-                <div 
-                  key={cat.type}
-                  className={`p-2 rounded cursor-pointer text-sm font-semibold ${selectedRuleCategory === cat.type ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
-                  onClick={() => setSelectedRuleCategory(cat.type)}
-                >
-                  {cat.label}
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="w-2/3 p-4 overflow-y-auto bg-white">
-            <Input.Search placeholder="Search rules" className="mb-4" />
-            <p className="text-gray-500 text-sm mb-4">Select a script to add to this transition.</p>
-            
-            <div className="space-y-3">
-              {scriptList.filter((r: any) => selectedRuleCategory === 'All rules' || r.ScriptType === selectedRuleCategory).map((r: any) => (
-                <div key={r.id} className="p-3 border rounded hover:border-blue-500 cursor-pointer flex gap-3 transition-colors" onClick={() => handleAddRule(r)}>
-                  <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
-                    <CheckCircleOutlined className="text-blue-600" />
-                  </div>
+        {(() => {
+          const knownCategories = ['BUDGET', 'APPROVAL', 'PAYMENT', 'SYSTEM'];
+          const otherCategories = Array.from(new Set(scriptList.map((s: any) => s.Category).filter((c: any) => c && !knownCategories.includes(c))));
+          const allDomainCategories = [...knownCategories, ...otherCategories];
+
+          const uniqueTags: string[] = Array.from(new Set(scriptList.flatMap((s: any) => {
+            if (Array.isArray(s.Tags)) return s.Tags;
+            if (typeof s.Tags === 'string') {
+              try { return JSON.parse(s.Tags); } catch { return []; }
+            }
+            return [];
+          }))).filter(Boolean);
+
+          const filteredScripts = scriptList.filter((r: any) => {
+            // Rule type filter
+            if (selectedRuleCategory !== 'All rules' && r.ScriptType !== selectedRuleCategory) return false;
+            // Domain category filter
+            if (selectedDomainCategory !== 'All categories' && r.Category !== selectedDomainCategory) return false;
+            // Tags filter (AND/OR logic)
+            if (selectedTags.length > 0) {
+              const rTags: string[] = Array.isArray(r.Tags) ? r.Tags : typeof r.Tags === 'string' ? (() => { try { return JSON.parse(r.Tags); } catch { return []; } })() : [];
+              const hasTag = selectedTags.some(t => rTags.includes(t));
+              if (!hasTag) return false;
+            }
+            // Search text filter
+            if (searchRuleText.trim()) {
+              const q = searchRuleText.trim().toLowerCase();
+              const rTags: string[] = Array.isArray(r.Tags) ? r.Tags : typeof r.Tags === 'string' ? (() => { try { return JSON.parse(r.Tags); } catch { return []; } })() : [];
+              const matchCode = (r.ScriptCode || '').toLowerCase().includes(q);
+              const matchName = (r.ScriptName || '').toLowerCase().includes(q);
+              const matchDesc = (r.Description || '').toLowerCase().includes(q);
+              const matchCat = (r.Category || '').toLowerCase().includes(q);
+              const matchTag = rTags.some((t: string) => t.toLowerCase().includes(q));
+              if (!matchCode && !matchName && !matchDesc && !matchCat && !matchTag) return false;
+            }
+            return true;
+          });
+
+          return (
+            <div className="flex border-t h-[560px]">
+              {/* Left Sidebar */}
+              <div className="w-[240px] border-r bg-gray-50 p-4 flex flex-col justify-between shrink-0 overflow-y-auto">
+                <div className="space-y-4">
+                  {/* Section 1: Rule Types */}
                   <div>
-                    <div className="font-semibold text-sm text-gray-800 mb-1">{r.ScriptName}</div>
-                    <div className="text-xs text-gray-500">{r.Description}</div>
-                    <div className="text-[10px] uppercase font-bold text-gray-400 mt-1">{r.ScriptType}</div>
+                    <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Rule Types</h4>
+                    <div className="space-y-1">
+                      <div 
+                        className={`px-3 py-1.5 rounded cursor-pointer text-xs font-semibold flex items-center justify-between transition-colors ${selectedRuleCategory === 'All rules' ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:bg-gray-200'}`}
+                        onClick={() => setSelectedRuleCategory('All rules')}
+                      >
+                        <span>All rules</span>
+                        <span className="text-[10px] opacity-70">({scriptList.length})</span>
+                      </div>
+                      {RULE_CATEGORIES.map(cat => {
+                        const count = scriptList.filter((s: any) => s.ScriptType === cat.type).length;
+                        return (
+                          <div 
+                            key={cat.type}
+                            className={`px-3 py-1.5 rounded cursor-pointer text-xs font-semibold flex items-center justify-between transition-colors ${selectedRuleCategory === cat.type ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:bg-gray-200'}`}
+                            onClick={() => setSelectedRuleCategory(cat.type)}
+                          >
+                            <span>{cat.label}</span>
+                            <span className="text-[10px] opacity-70">({count})</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Section 2: Domain Categories */}
+                  <div>
+                    <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Categories</h4>
+                    <div className="space-y-1">
+                      <div 
+                        className={`px-3 py-1.5 rounded cursor-pointer text-xs font-semibold flex items-center justify-between transition-colors ${selectedDomainCategory === 'All categories' ? 'bg-emerald-100 text-emerald-800' : 'text-gray-600 hover:bg-gray-200'}`}
+                        onClick={() => setSelectedDomainCategory('All categories')}
+                      >
+                        <span>All categories</span>
+                        <span className="text-[10px] opacity-70">({scriptList.length})</span>
+                      </div>
+                      {allDomainCategories.map(cat => {
+                        const count = scriptList.filter((s: any) => s.Category === cat).length;
+                        const icon = cat === 'BUDGET' ? '🏦' : cat === 'APPROVAL' ? '👥' : cat === 'PAYMENT' ? '💳' : cat === 'SYSTEM' ? '⚡' : '📁';
+                        return (
+                          <div 
+                            key={cat}
+                            className={`px-3 py-1.5 rounded cursor-pointer text-xs font-semibold flex items-center justify-between transition-colors ${selectedDomainCategory === cat ? 'bg-emerald-100 text-emerald-800' : 'text-gray-600 hover:bg-gray-200'}`}
+                            onClick={() => setSelectedDomainCategory(cat)}
+                          >
+                            <span className="truncate">{icon} {cat}</span>
+                            <span className="text-[10px] opacity-70">({count})</span>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
-              ))}
-              {scriptList.length === 0 && <div className="text-center text-gray-400 mt-10 text-sm">No scripts found in DB.</div>}
+
+                {currentWorkflow && (
+                  <div className="pt-3 border-t text-[11px] text-gray-500">
+                    <div className="font-semibold text-gray-700 truncate">{currentWorkflow.WorkflowName}</div>
+                    <div className="font-mono text-[10px] text-gray-400 truncate">{currentWorkflow.WorkflowCode}</div>
+                  </div>
+                )}
+              </div>
+
+              {/* Right Main Pane */}
+              <div className="flex-1 p-4 overflow-y-auto bg-white flex flex-col">
+                {/* Search & Tags Bar */}
+                <div className="mb-3 space-y-2">
+                  <Input.Search 
+                    placeholder="Tìm theo tên, mã rule, mô tả, danh mục hoặc tag..." 
+                    value={searchRuleText}
+                    onChange={(e) => setSearchRuleText(e.target.value)}
+                    allowClear
+                  />
+
+                  {/* Tag filter chips */}
+                  {uniqueTags.length > 0 && (
+                    <div className="flex items-center gap-1.5 flex-wrap pt-1 text-xs">
+                      <span className="text-gray-500 font-medium text-[11px] flex items-center gap-1"><TagOutlined /> Tags:</span>
+                      {uniqueTags.map((tag: string) => {
+                        const isChecked = selectedTags.includes(tag);
+                        return (
+                          <Tag.CheckableTag
+                            key={tag}
+                            checked={isChecked}
+                            onChange={(checked) => {
+                              if (checked) {
+                                setSelectedTags([...selectedTags, tag]);
+                              } else {
+                                setSelectedTags(selectedTags.filter(t => t !== tag));
+                              }
+                            }}
+                            className={`text-[11px] border cursor-pointer ${isChecked ? 'bg-blue-500 text-white' : 'bg-gray-50 text-gray-700'}`}
+                          >
+                            {tag}
+                          </Tag.CheckableTag>
+                        );
+                      })}
+                      {selectedTags.length > 0 && (
+                        <Button 
+                          type="link" 
+                          size="small" 
+                          className="text-[11px] p-0 h-auto text-gray-400 hover:text-red-500"
+                          onClick={() => setSelectedTags([])}
+                        >
+                          Xoá lọc tag ({selectedTags.length})
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="text-[11px] text-gray-400 mb-2 flex justify-between items-center">
+                  <span>Hiển thị {filteredScripts.length} / {scriptList.length} quy tắc</span>
+                  {(selectedRuleCategory !== 'All rules' || selectedDomainCategory !== 'All categories' || selectedTags.length > 0 || searchRuleText) && (
+                    <Button 
+                      type="link" 
+                      size="small" 
+                      className="text-[11px] p-0 h-auto"
+                      onClick={() => {
+                        setSelectedRuleCategory('All rules');
+                        setSelectedDomainCategory('All categories');
+                        setSelectedTags([]);
+                        setSearchRuleText('');
+                      }}
+                    >
+                      Đặt lại bộ lọc
+                    </Button>
+                  )}
+                </div>
+
+                {/* Script Cards List */}
+                <div className="space-y-2.5 flex-1 overflow-y-auto pr-1">
+                  {filteredScripts.map((r: any) => {
+                    const rTags: string[] = Array.isArray(r.Tags) ? r.Tags : typeof r.Tags === 'string' ? (() => { try { return JSON.parse(r.Tags); } catch { return []; } })() : [];
+                    const isPF = r.ScriptType === 'POST_FUNCTION';
+                    return (
+                      <div 
+                        key={r.id} 
+                        className="p-3 border rounded-lg hover:border-blue-500 hover:shadow-sm cursor-pointer flex gap-3 transition-all bg-white hover:bg-blue-50/20" 
+                        onClick={() => handleAddRule(r)}
+                      >
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${isPF ? 'bg-blue-100 text-blue-600' : 'bg-green-100 text-green-600'}`}>
+                          {isPF ? <RightCircleOutlined className="text-base" /> : <CheckCircleOutlined className="text-base" />}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-semibold text-sm text-gray-800">{r.ScriptName || r.ScriptCode}</span>
+                            <span className="font-mono text-[11px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">{r.ScriptCode}</span>
+                          </div>
+                          {r.Description && <div className="text-xs text-gray-500 mt-0.5 leading-relaxed">{r.Description}</div>}
+                          
+                          <div className="flex items-center gap-1.5 flex-wrap mt-2">
+                            <Tag color={isPF ? 'purple' : r.ScriptType === 'CONDITION' ? 'orange' : 'blue'} className="text-[10px] m-0">
+                              {r.ScriptType}
+                            </Tag>
+                            {r.Category && (
+                              <Tag color={getCategoryColor(r.Category)} className="text-[10px] m-0 font-medium">
+                                {r.Category}
+                              </Tag>
+                            )}
+                            {rTags.map((t: string) => (
+                              <Tag key={t} className="text-[10px] m-0 bg-slate-100 text-slate-700 border-slate-200">
+                                {t}
+                              </Tag>
+                            ))}
+                            {r.RecipeGroup && (
+                              <Tag color="gold" className="text-[10px] m-0">
+                                📦 Luồng: {r.RecipeGroup} ({r.RecipeRole || 'REQUIRED'})
+                              </Tag>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {filteredScripts.length === 0 && (
+                    <div className="text-center text-gray-400 py-12 text-sm">
+                      Không tìm thấy quy tắc nào khớp với bộ lọc hiện tại.
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          );
+        })()}
       </Modal>
 
       <Modal
