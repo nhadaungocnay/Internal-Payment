@@ -318,11 +318,12 @@ export function PaymentCreateForm({
         const res = await api.post('/v1/payments', payload, {
           headers: { 'Idempotency-Key': idempotencyKeyRef.current || makeIdempotencyKey() },
         });
-        const createdId = res.data?.data?.id || res.data?.id;
+        const createdData = res.data?.data || res.data;
+        const target = createdData?.TransactionNode?.TransactionSEQ || createdData?.id;
 
         message.success('Đã lưu nháp Phiếu thanh toán thành công');
 
-        if (createdId) router.push(`/payment/${createdId}`);
+        if (target) router.push(`/payment/${target}`);
         else router.push('/payment');
       }
     } catch (err) {

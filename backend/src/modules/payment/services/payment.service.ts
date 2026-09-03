@@ -600,7 +600,7 @@ export class PaymentService {
       .leftJoinAndSelect('pmt.TransactionNode', 'tx')
       .leftJoinAndSelect('tx.WorkflowStatusNode', 'wfs')
       .leftJoinAndSelect('wfs.Status', 'status')
-      .where('pmt.id = :id OR pmt.TransactionNodeID = :id', { id });
+      .where('pmt.id = :id OR pmt.TransactionNodeID = :id OR tx.TransactionSEQ = :id', { id });
 
     this.applyRealtimeRls(qb, user);
 
@@ -635,7 +635,7 @@ export class PaymentService {
       .leftJoinAndSelect('req.TransactionNode', 'reqtx')
       .leftJoinAndSelect('pmt.Details', 'details')
       .leftJoinAndSelect('details.Expense', 'expense')
-      .where('pmt.id = :id OR pmt.TransactionNodeID = :id', { id });
+      .where('pmt.id = :id OR pmt.TransactionNodeID = :id OR tx.TransactionSEQ = :id', { id });
 
     this.applyRealtimeRls(qb, user);
 

@@ -197,7 +197,8 @@ export function PaymentListTab() {
         scroll={{ x: 1100 }}
         onRow={(record) => ({
           onClick: () => {
-            router.push(`/payment/${record.id}`);
+            const target = record.TransactionNode?.TransactionSEQ || record.id;
+            router.push(`/payment/${target}`);
           },
           style: { cursor: 'pointer' },
         })}
