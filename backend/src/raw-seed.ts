@@ -269,8 +269,8 @@ async function seed() {
       ScriptType: 'CONDITION',
       Category: 'APPROVAL',
       Tags: JSON.stringify(['COMMON']),
-      RecipeGroup: 'APPROVAL_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_APPROVAL',
+      RecipeRole: 'APPROVE_CONDITION',
       Description:
         'Kiểm tra xem nút bấm phê duyệt (Approve) có được nhấn và thỏa mãn số lượng/chức danh người duyệt hay không.',
     },
@@ -281,8 +281,8 @@ async function seed() {
       ScriptType: 'CONDITION',
       Category: 'APPROVAL',
       Tags: JSON.stringify(['COMMON']),
-      RecipeGroup: 'APPROVAL_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_APPROVAL',
+      RecipeRole: 'REJECT_CONDITION',
       Description: 'Kiểm tra xem hành động là Từ chối (Reject) phê duyệt.',
     },
     {
@@ -292,8 +292,8 @@ async function seed() {
       ScriptType: 'CONDITION',
       Category: 'BUDGET',
       Tags: JSON.stringify(['PAY-TYPE2', 'PAY-TYPE3', 'PAY-TYPE4', 'ADV', 'COMMON']),
-      RecipeGroup: 'BUDGET_BRANCHING_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_PAY_TYPE3',
+      RecipeRole: 'BRANCH_PASS',
       Description:
         'Kiểm tra số dư khả dụng đủ cho giao dịch và chính sách ngân sách không bắt buộc phê duyệt quản lý quỹ.',
     },
@@ -304,8 +304,8 @@ async function seed() {
       ScriptType: 'CONDITION',
       Category: 'BUDGET',
       Tags: JSON.stringify(['PAY-TYPE2', 'PAY-TYPE3', 'PAY-TYPE4', 'ADV', 'COMMON']),
-      RecipeGroup: 'BUDGET_BRANCHING_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_PAY_TYPE3',
+      RecipeRole: 'BRANCH_FAIL',
       Description:
         'Kiểm tra khi số dư khả dụng không đủ (chính sách REQUIRE_MANAGER_APPROVAL) hoặc chính sách ALWAYS_REQUIRE_APPROVAL.',
     },
@@ -317,8 +317,8 @@ async function seed() {
       ScriptType: 'VALIDATOR',
       Category: 'BUDGET',
       Tags: JSON.stringify(['PAY-TYPE2', 'PAY-TYPE3', 'PAY-TYPE4', 'ADV']),
-      RecipeGroup: 'BUDGET_CHECK_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_BUDGET_GENERAL',
+      RecipeRole: 'VALIDATOR',
       Description:
         'Kiểm tra ngân sách còn lại (Khả dụng) của kỳ ngân sách có đủ để thực hiện giao dịch hay không.',
     },
@@ -330,8 +330,8 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'BUDGET',
       Tags: JSON.stringify(['COMMON']),
-      RecipeGroup: 'BUDGET_HOLD_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_BUDGET_GENERAL',
+      RecipeRole: 'SUBMIT_HOLD',
       Description: 'Tăng số tiền vào cột ReservedAmount của BudgetPeriod.',
     },
     {
@@ -341,8 +341,8 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'PAYMENT',
       Tags: JSON.stringify(['PAY-TYPE1']),
-      RecipeGroup: 'MASTER_LOCK_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_PAY_TYPE1',
+      RecipeRole: 'SUBMIT_LOCK',
       Description:
         'Khóa dữ liệu của thanh toán Master (Type 1: Lô Thanh toán nhiều Tờ trình, Type 4: Master Tạm ứng) không cho phép sửa/xóa các child requests bên trong khi bắt đầu trình duyệt.',
     },
@@ -353,8 +353,8 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'PAYMENT',
       Tags: JSON.stringify(['PAY-TYPE4']),
-      RecipeGroup: 'MASTER_LOCK_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_ADVANCE',
+      RecipeRole: 'SUBMIT_LOCK',
       Description:
         'Khóa dữ liệu của thanh toán Master (Type 1: Lô Thanh toán nhiều Tờ trình, Type 4: Master Tạm ứng) không cho phép sửa/xóa các child requests bên trong khi bắt đầu trình duyệt.',
     },
@@ -365,8 +365,8 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'BUDGET',
       Tags: JSON.stringify(['PAY-TYPE1']),
-      RecipeGroup: 'BUDGET_HOLD_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_PAY_TYPE1',
+      RecipeRole: 'CHILD_HOLD',
       Description:
         'Thực hiện giữ (Hold) ngân sách tương ứng với từng loại thanh toán (Thanh toán con, Thanh toán Type 2 - Đề nghị trực tiếp, Type 3 - Theo hợp đồng).',
     },
@@ -377,8 +377,8 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'BUDGET',
       Tags: JSON.stringify(['PAY-TYPE2']),
-      RecipeGroup: 'BUDGET_HOLD_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_PAY_TYPE2',
+      RecipeRole: 'SUBMIT_HOLD',
       Description:
         'Thực hiện giữ (Hold) ngân sách tương ứng với từng loại thanh toán (Thanh toán con, Thanh toán Type 2 - Đề nghị trực tiếp, Type 3 - Theo hợp đồng).',
     },
@@ -389,8 +389,8 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'BUDGET',
       Tags: JSON.stringify(['PAY-TYPE3']),
-      RecipeGroup: 'BUDGET_HOLD_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_PAY_TYPE3',
+      RecipeRole: 'SUBMIT_HOLD',
       Description:
         'Thực hiện giữ (Hold) ngân sách tương ứng với từng loại thanh toán (Thanh toán con, Thanh toán Type 2 - Đề nghị trực tiếp, Type 3 - Theo hợp đồng).',
     },
@@ -401,8 +401,8 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'BUDGET',
       Tags: JSON.stringify(['PAY-TYPE2', 'PAY-TYPE3']),
-      RecipeGroup: 'BUDGET_COMMIT_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_PAY_TYPE3',
+      RecipeRole: 'APPROVE_COMMIT',
       Description:
         'Thực chi ngân sách chuyên biệt dành riêng cho module Payment (thay thế/bổ sung cho BUDGET_COMMIT chung).',
     },
@@ -413,8 +413,8 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'BUDGET',
       Tags: JSON.stringify(['PAY-TYPE1']),
-      RecipeGroup: 'BUDGET_CANCEL_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_PAY_TYPE1',
+      RecipeRole: 'CHILD_CANCEL',
       Description:
         'Các nghiệp vụ Hủy giữ ngân sách (Cancel) tương ứng với từng cấu trúc thanh toán.',
     },
@@ -425,8 +425,8 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'BUDGET',
       Tags: JSON.stringify(['PAY-TYPE2']),
-      RecipeGroup: 'BUDGET_CANCEL_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_PAY_TYPE2',
+      RecipeRole: 'REJECT_CANCEL',
       Description:
         'Các nghiệp vụ Hủy giữ ngân sách (Cancel) tương ứng với từng cấu trúc thanh toán.',
     },
@@ -437,8 +437,8 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'BUDGET',
       Tags: JSON.stringify(['PAY-TYPE3', 'PAY-TYPE4']),
-      RecipeGroup: 'BUDGET_CANCEL_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_PAY_TYPE3',
+      RecipeRole: 'REJECT_CANCEL',
       Description:
         'Các nghiệp vụ Hủy giữ ngân sách (Cancel) tương ứng với từng cấu trúc thanh toán.',
     },
@@ -449,8 +449,8 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'PAYMENT',
       Tags: JSON.stringify(['PAY-TYPE2', 'PAY-TYPE3']),
-      RecipeGroup: null,
-      RecipeRole: null,
+      RecipeGroup: 'RECIPE_PAYMENT_LIFECYCLE',
+      RecipeRole: 'PROFILE_UPDATE',
       Description:
         'Cập nhật trạng thái Hồ sơ thanh toán (Payment Profile) khi quy trình hoàn tất hoặc thay đổi.',
     },
@@ -461,8 +461,8 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'PAYMENT',
       Tags: JSON.stringify(['PAY-TYPE1']),
-      RecipeGroup: null,
-      RecipeRole: null,
+      RecipeGroup: 'RECIPE_PAY_TYPE1',
+      RecipeRole: 'SYNC_REQUEST',
       Description:
         'Đồng bộ/Cập nhật lại trạng thái của các Tờ trình (Request) liên kết khi Thanh toán Master được duyệt.',
     },
@@ -473,10 +473,22 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'PAYMENT',
       Tags: JSON.stringify(['PAY-TYPE4']),
-      RecipeGroup: 'ADVANCE_CLEARING_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_PAY_TYPE2',
+      RecipeRole: 'CLEARING',
       Description:
         'Xử lý nghiệp vụ hoàn ứng/cấn trừ tạm ứng (Clearing) khi thanh toán được chi thực tế.',
+    },
+    {
+      id: 'd0000000-0000-0000-0000-000000000018',
+      ScriptCode: 'ADVANCE_REFUND_APPROVE',
+      ScriptName: 'Duyệt phiếu hoàn tạm ứng',
+      ScriptType: 'POST_FUNCTION',
+      Category: 'PAYMENT',
+      Tags: JSON.stringify(['ADV-REFUND']),
+      RecipeGroup: 'RECIPE_ADVANCE',
+      RecipeRole: 'REFUND_APPROVE',
+      Description:
+        'Khi phiếu Hoàn tạm ứng (AdvanceRefund) được duyệt: trừ RemainingClearingAmount của Tạm ứng gốc và nhả quỹ HOLD_ADVANCE tương ứng.',
     },
     {
       id: 'd0000000-0000-0000-0000-000000000005',
@@ -485,8 +497,8 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'BUDGET',
       Tags: JSON.stringify(['COMMON']),
-      RecipeGroup: 'BUDGET_COMMIT_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_BUDGET_GENERAL',
+      RecipeRole: 'APPROVE_COMMIT',
       Description:
         'Ghi nhận đã chi tiền (thực chi). Tăng CommittedAmount và giảm các quỹ tạm giữ tương ứng.',
     },
@@ -497,8 +509,8 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'BUDGET',
       Tags: JSON.stringify(['COMMON']),
-      RecipeGroup: 'BUDGET_CANCEL_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_BUDGET_GENERAL',
+      RecipeRole: 'REJECT_CANCEL',
       Description:
         'Giải phóng ngân sách đã giữ (giảm ReservedAmount). Thường dùng ở các nút Hủy/Từ chối.',
     },
@@ -509,8 +521,8 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'BUDGET',
       Tags: JSON.stringify(['BUDGET-ADJ']),
-      RecipeGroup: null,
-      RecipeRole: null,
+      RecipeGroup: 'RECIPE_BUDGET_ADJUST',
+      RecipeRole: 'CANCEL',
       Description:
         'Các nghiệp vụ cộng/trừ trực tiếp ngân sách (dành riêng cho phân hệ Điều chỉnh & Điều chuyển).',
     },
@@ -521,8 +533,8 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'BUDGET',
       Tags: JSON.stringify(['BUDGET-ADJ']),
-      RecipeGroup: 'BUDGET_ADJUST_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_BUDGET_ADJUST',
+      RecipeRole: 'EXECUTE',
       Description:
         'Các nghiệp vụ cộng/trừ trực tiếp ngân sách (dành riêng cho phân hệ Điều chỉnh & Điều chuyển).',
     },
@@ -533,8 +545,8 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'BUDGET',
       Tags: JSON.stringify(['BUDGET-TRANSFER']),
-      RecipeGroup: 'BUDGET_TRANSFER_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_BUDGET_TRANSFER',
+      RecipeRole: 'EXECUTE',
       Description:
         'Các nghiệp vụ cộng/trừ trực tiếp ngân sách (dành riêng cho phân hệ Điều chỉnh & Điều chuyển).',
     },
@@ -545,8 +557,8 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'SYSTEM',
       Tags: JSON.stringify(['COMMON']),
-      RecipeGroup: null,
-      RecipeRole: null,
+      RecipeGroup: 'RECIPE_SYSTEM',
+      RecipeRole: 'ASSIGNMENT',
       Description:
         'Tự động gán một UserID cụ thể vào một trường trên phiếu (Ví dụ: Gán Kế toán thanh toán vào lúc chuyển trạng thái).',
     },
@@ -557,10 +569,34 @@ async function seed() {
       ScriptType: 'POST_FUNCTION',
       Category: 'APPROVAL',
       Tags: JSON.stringify(['COMMON']),
-      RecipeGroup: 'APPROVAL_FLOW',
-      RecipeRole: 'REQUIRED',
+      RecipeGroup: 'RECIPE_APPROVAL',
+      RecipeRole: 'ROUTER',
       Description:
         'Đẩy trạng thái của quy trình nội bộ Approval Tree lên bước tiếp theo. Thường chạy ở nút Duyệt của các cấp trung gian.',
+    },
+    {
+      id: 'd0000000-0000-0000-0000-00000000000b',
+      ScriptCode: 'NOTIFICATION_EVENT',
+      ScriptName: 'Kích hoạt Sự kiện Thông báo',
+      ScriptType: 'POST_FUNCTION',
+      Category: 'SYSTEM',
+      Tags: JSON.stringify(['COMMON']),
+      RecipeGroup: 'RECIPE_NOTIFICATION',
+      RecipeRole: 'EVENT_DISPATCHER',
+      Description:
+        'Bắn sự kiện thông báo (Notification Scheme) để gửi tin nhắn In-App / Email theo cấu hình quy tắc khi chuyển trạng thái.',
+    },
+    {
+      id: 'd0000000-0000-0000-0000-00000000000c',
+      ScriptCode: 'FIRE_EVENT',
+      ScriptName: 'Kích hoạt Sự kiện (FIRE_EVENT legacy)',
+      ScriptType: 'POST_FUNCTION',
+      Category: 'SYSTEM',
+      Tags: JSON.stringify(['COMMON']),
+      RecipeGroup: 'RECIPE_NOTIFICATION',
+      RecipeRole: 'EVENT_DISPATCHER',
+      Description:
+        'Bắn sự kiện hệ thống hoặc workflow qua Pub/Sub EventEmitter2.',
     },
   ];
 
@@ -582,6 +618,10 @@ async function seed() {
         item.RecipeRole || null,
       );
       console.log(`WorkflowScriptRegistry ${item.ScriptCode} created.`);
+    } else {
+      db.prepare(
+        'UPDATE WorkflowScriptRegistry SET RecipeGroup = ?, RecipeRole = ? WHERE ScriptCode = ?',
+      ).run(item.RecipeGroup || null, item.RecipeRole || null, item.ScriptCode);
     }
   }
 
