@@ -20,7 +20,7 @@ import {
 import '@xyflow/react/dist/style.css';
 import { Panel, Group as PanelGroup, Separator as PanelResizeHandle } from 'react-resizable-panels';
 import { Button, Switch, Card, Select, Modal, Form, Input, Tabs, message, Collapse, Space, Dropdown, Tag, Alert, Badge, Tooltip } from 'antd';
-import { DeleteOutlined, PlusOutlined, MoreOutlined, CheckCircleOutlined, RightCircleOutlined, LayoutOutlined, EditOutlined, DownOutlined, RightOutlined, WarningOutlined, FilterOutlined, TagOutlined, AppstoreOutlined } from '@ant-design/icons';
+import { DeleteOutlined, PlusOutlined, MoreOutlined, CheckCircleOutlined, RightCircleOutlined, LayoutOutlined, EditOutlined, DownOutlined, RightOutlined, WarningOutlined, FilterOutlined, TagOutlined, AppstoreOutlined, SafetyCertificateOutlined, InfoCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 
 const KeyValueEditor = ({ value, onChange }: { value: any, onChange: (val: any) => void }) => {
@@ -631,34 +631,163 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
     }
   };
 
-  const getIncompleteRecipes = () => {
+  const [isHealthCheckModalOpen, setIsHealthCheckModalOpen] = useState(false);
+
+  const runWorkflowAudit = useCallback(() => {
     const assignedCodes = new Set<string>();
+    const assignedByEdge = new Map<string, Set<string>>();
+
     edges.forEach((e: any) => {
+      const edgeCodes = new Set<string>();
       const conds = e.data?.conditions;
       const condRules = Array.isArray(conds) ? conds : (conds?.rules || []);
-      condRules.forEach((s: any) => s?.ScriptCode && assignedCodes.add(s.ScriptCode));
-      (e.data?.validators || []).forEach((s: any) => s?.ScriptCode && assignedCodes.add(s.ScriptCode));
-      (e.data?.postFunctions || []).forEach((s: any) => s?.ScriptCode && assignedCodes.add(s.ScriptCode));
+      condRules.forEach((s: any) => s?.ScriptCode && (assignedCodes.add(s.ScriptCode), edgeCodes.add(s.ScriptCode)));
+      (e.data?.validators || []).forEach((s: any) => s?.ScriptCode && (assignedCodes.add(s.ScriptCode), edgeCodes.add(s.ScriptCode)));
+      (e.data?.postFunctions || []).forEach((s: any) => s?.ScriptCode && (assignedCodes.add(s.ScriptCode), edgeCodes.add(s.ScriptCode)));
+      assignedByEdge.set(e.id, edgeCodes);
     });
 
-    const groups = new Map<string, any[]>();
-    scriptList.forEach((s: any) => {
-      if (s.RecipeGroup && s.RecipeRole === 'REQUIRED') {
-        if (!groups.has(s.RecipeGroup)) groups.set(s.RecipeGroup, []);
-        groups.get(s.RecipeGroup)!.push(s);
+    const items: {
+      id: string;
+      level: 'error' | 'warning' | 'info' | 'success';
+      category: 'BUDGET' | 'APPROVAL' | 'TOPOLOGY';
+      title: string;
+      description: string;
+      targetHint?: string;
+    }[] = [];
+
+    // 1. Budget Lifecycle Checks
+    const hasHoldType3 = assignedCodes.has('PAYMENT_TYPE3_HOLD');
+    const hasHoldType2 = assignedCodes.has('PAYMENT_TYPE2_HOLD');
+    const hasHoldChild = assignedCodes.has('CHILD_PAYMENT_HOLD');
+    const hasHoldGeneral = assignedCodes.has('BUDGET_HOLD');
+
+    if (hasHoldType3) {
+      if (!assignedCodes.has('PAYMENT_BUDGET_COMMIT')) {
+        items.push({
+          id: 'pay3-missing-commit',
+          level: 'warning',
+          category: 'BUDGET',
+          title: 'Thiếu quy tắc Trừ thực chi ngân sách (PAYMENT_BUDGET_COMMIT)',
+          description: 'Quy trình đã có bước Giữ ngân sách loại 3 (Hold) nhưng chưa cấu hình Trừ thực chi khi phê duyệt hoàn tất.',
+          targetHint: 'Gắn postFunction "PAYMENT_BUDGET_COMMIT" tại Transition chuyển sang trạng thái ĐÃ DUYỆT (Approved).',
+        });
+      }
+      if (!assignedCodes.has('PAYMENT_TYPE3_CANCEL')) {
+        items.push({
+          id: 'pay3-missing-cancel',
+          level: 'warning',
+          category: 'BUDGET',
+          title: 'Thiếu quy tắc Huỷ giữ ngân sách (PAYMENT_TYPE3_CANCEL)',
+          description: 'Quy trình có bước Giữ ngân sách nhưng chưa cấu hình Huỷ giữ chỗ để hoàn trả hạn mức khi hồ sơ bị từ chối.',
+          targetHint: 'Gắn postFunction "PAYMENT_TYPE3_CANCEL" tại Transition chuyển sang trạng thái TỪ CHỐI (Rejected).',
+        });
+      }
+      if (assignedCodes.has('PAYMENT_BUDGET_COMMIT') && assignedCodes.has('PAYMENT_TYPE3_CANCEL')) {
+        items.push({
+          id: 'pay3-complete',
+          level: 'success',
+          category: 'BUDGET',
+          title: 'Vòng đời ngân sách Loại 3 hoàn chỉnh',
+          description: 'Đã cấu hình đủ: Giữ ngân sách (Hold) → Trừ thực chi (Commit) → Huỷ giữ (Cancel).',
+        });
+      }
+    }
+
+    if (hasHoldType2) {
+      if (!assignedCodes.has('PAYMENT_TYPE2_CANCEL')) {
+        items.push({
+          id: 'pay2-missing-cancel',
+          level: 'warning',
+          category: 'BUDGET',
+          title: 'Thiếu quy tắc Huỷ giữ ngân sách Type 2 (PAYMENT_TYPE2_CANCEL)',
+          description: 'Quy trình có giữ ngân sách Type 2 nhưng chưa cấu hình Huỷ giữ khi từ chối hồ sơ.',
+          targetHint: 'Gắn postFunction "PAYMENT_TYPE2_CANCEL" tại Transition Từ chối.',
+        });
+      }
+    }
+
+    if (hasHoldGeneral) {
+      if (!assignedCodes.has('BUDGET_COMMIT')) {
+        items.push({
+          id: 'general-missing-commit',
+          level: 'warning',
+          category: 'BUDGET',
+          title: 'Thiếu quy tắc Trừ thực chi ngân sách (BUDGET_COMMIT)',
+          description: 'Quy trình có Giữ ngân sách chung nhưng chưa có bước Trừ thực chi khi hoàn tất.',
+          targetHint: 'Gắn "BUDGET_COMMIT" tại Transition Hoàn tất.',
+        });
+      }
+      if (!assignedCodes.has('BUDGET_CANCEL')) {
+        items.push({
+          id: 'general-missing-cancel',
+          level: 'warning',
+          category: 'BUDGET',
+          title: 'Thiếu quy tắc Huỷ giữ ngân sách (BUDGET_CANCEL)',
+          description: 'Quy trình có Giữ ngân sách chung nhưng chưa có bước Huỷ giữ khi từ chối.',
+          targetHint: 'Gắn "BUDGET_CANCEL" tại Transition Từ chối.',
+        });
+      }
+    }
+
+    // 2. Approval Routing Checks
+    const hasApprovalConditions = assignedCodes.has('CONDITION_APPROVAL_APPROVE') || assignedCodes.has('CONDITION_APPROVAL_REJECT');
+    const hasApprovalExecutor = assignedCodes.has('APPROVAL_TRANSITION') || assignedCodes.has('APPROVAL_TRANSITION_EXECUTOR') || assignedCodes.has('ASSIGN_TO_FIELD');
+
+    if (hasApprovalConditions && !hasApprovalExecutor) {
+      items.push({
+        id: 'approval-missing-router',
+        level: 'info',
+        category: 'APPROVAL',
+        title: 'Lưu ý về Phê duyệt phân cấp',
+        description: 'Quy trình có điều kiện kiểm tra quyền duyệt nhưng chưa gắn bước tìm người duyệt tiếp theo.',
+        targetHint: 'Gắn "APPROVAL_TRANSITION" hoặc "ASSIGN_TO_FIELD" tại bước chuyển tiếp duyệt.',
+      });
+    }
+
+    // 3. Topology Checks
+    nodes.forEach((node: any) => {
+      const isInitial = node.data?.isInitial;
+      const isFinal = node.data?.isFinal;
+      const outgoing = edges.filter((e: any) => e.source === node.id);
+      const incoming = edges.filter((e: any) => e.target === node.id);
+
+      if (!isInitial && incoming.length === 0) {
+        items.push({
+          id: `topo-orphan-${node.id}`,
+          level: 'warning',
+          category: 'TOPOLOGY',
+          title: `Trạng thái "${node.data?.label || node.id}" không có luồng dẫn đến`,
+          description: 'Node này chưa có transition nào kết nối vào, người dùng sẽ không thể chuyển tới trạng thái này.',
+          targetHint: `Tạo một Transition có đích đến là "${node.data?.label}".`,
+        });
+      }
+
+      if (!isFinal && outgoing.length === 0) {
+        items.push({
+          id: `topo-deadend-${node.id}`,
+          level: 'warning',
+          category: 'TOPOLOGY',
+          title: `Trạng thái "${node.data?.label || node.id}" bị cụt luồng (Dead-end)`,
+          description: 'Trạng thái này không phải trạng thái Kết thúc nhưng lại không có bất kỳ transition nào đi ra.',
+          targetHint: `Tạo ít nhất 1 Transition đi ra từ "${node.data?.label}".`,
+        });
       }
     });
 
-    const warnings: { group: string; assigned: any[]; missing: any[] }[] = [];
-    groups.forEach((members, group) => {
-      const assigned = members.filter((m) => assignedCodes.has(m.ScriptCode));
-      const missing = members.filter((m) => !assignedCodes.has(m.ScriptCode));
-      if (assigned.length > 0 && missing.length > 0) {
-        warnings.push({ group, assigned, missing });
-      }
-    });
-    return warnings;
-  };
+    if (items.length === 0) {
+      items.push({
+        id: 'all-clear',
+        level: 'success',
+        category: 'TOPOLOGY',
+        title: 'Quy trình đạt chuẩn',
+        description: 'Đồ thị quy trình liền mạch, không có trạng thái cụt và các quy tắc nghiệp vụ đã được ghép nối hợp lệ.',
+      });
+    }
+
+    const warningCount = items.filter((i) => i.level === 'warning' || i.level === 'error').length;
+    return { items, warningCount };
+  }, [nodes, edges]);
 
   const [isEditRuleModalOpen, setIsEditRuleModalOpen] = useState(false);
   const [editingRule, setEditingRule] = useState<{ script: any, onSave: (updatedScript: any) => void } | null>(null);
@@ -791,6 +920,7 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
   };
 
   const [viewMode, setViewMode] = useState<'diagram' | 'text'>('diagram');
+  const auditResult = runWorkflowAudit();
 
   return (
     <div className="h-[800px] flex flex-col space-y-4">
@@ -811,7 +941,16 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
               onClick={() => setViewMode('text')}
             >Text</Button>
           </div>
-          <div className="space-x-2">
+          <div className="space-x-2 flex items-center">
+            <Badge count={auditResult.warningCount} size="small" offset={[-2, 2]}>
+              <Button 
+                icon={<SafetyCertificateOutlined className={auditResult.warningCount > 0 ? "text-amber-500" : "text-emerald-500"} />} 
+                onClick={() => setIsHealthCheckModalOpen(true)}
+                className={auditResult.warningCount > 0 ? "border-amber-300 bg-amber-50/50 text-amber-800 hover:bg-amber-100 font-medium" : "text-gray-700 font-medium"}
+              >
+                Kiểm tra quy trình
+              </Button>
+            </Badge>
             <Button icon={<PlusOutlined />} onClick={() => setIsCreateStatusModalOpen(true)}>Add status</Button>
             <Button icon={<PlusOutlined />} onClick={() => setIsCreateTransitionModalOpen(true)}>Add transition</Button>
             <Button type="primary" icon={<CheckCircleOutlined />} onClick={handleSave} loading={loading}>Save Workflow</Button>
@@ -1113,50 +1252,6 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
                         <Button type="text" size="small" icon={<PlusOutlined />} className="text-gray-500 hover:text-gray-900" onClick={() => setIsAddRuleModalOpen(true)} />
                       </div>
 
-                      {(() => {
-                        const incomplete = getIncompleteRecipes();
-                        if (incomplete.length === 0) return null;
-                        return (
-                          <div className="mb-3 space-y-2">
-                            {incomplete.map((item, i) => (
-                              <Alert
-                                key={i}
-                                type="warning"
-                                showIcon
-                                message={<span className="font-semibold text-xs">Cảnh báo ghép cặp: {item.group}</span>}
-                                description={
-                                  <div className="text-[11px] space-y-1 mt-1">
-                                    <div>Luồng này cần đủ các quy tắc đi kèm:</div>
-                                    <div className="space-y-0.5">
-                                      {item.assigned.map((a: any) => (
-                                        <div key={a.ScriptCode} className="text-green-700">✓ {a.ScriptName || a.ScriptCode} <span className="text-[10px] text-gray-500">({a.ScriptType})</span></div>
-                                      ))}
-                                      {item.missing.map((m: any) => (
-                                        <div key={m.ScriptCode} className="text-amber-800 font-medium">✗ {m.ScriptName || m.ScriptCode} <span className="text-[10px] text-gray-500">({m.ScriptType})</span> - Thiếu</div>
-                                      ))}
-                                    </div>
-                                    <div className="pt-1">
-                                      <Button 
-                                        size="small" 
-                                        type="primary" 
-                                        ghost 
-                                        className="text-xs h-6 px-2"
-                                        onClick={() => {
-                                          item.missing.forEach((m: any) => handleAddRule(m));
-                                          message.success(`Đã thêm ${item.missing.length} rule còn thiếu vào transition`);
-                                        }}
-                                      >
-                                        + Thêm rule còn thiếu vào đây
-                                      </Button>
-                                    </div>
-                                  </div>
-                                }
-                              />
-                            ))}
-                          </div>
-                        );
-                      })()}
-                      
                       <Collapse 
                         defaultActiveKey={['conditions', 'validators', 'postFunctions']} 
                         ghost 
@@ -1756,6 +1851,100 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
             </Form.Item>
           </Form>
         )}
+      </Modal>
+
+      {/* Workflow Health Check Modal */}
+      <Modal
+        title={
+          <div className="flex items-center gap-2 pb-1">
+            <SafetyCertificateOutlined className="text-blue-600 text-lg" />
+            <span className="font-bold text-base text-gray-800">Kiểm Tra Tính Toàn Vẹn Quy Trình (Health Check)</span>
+          </div>
+        }
+        open={isHealthCheckModalOpen}
+        onCancel={() => setIsHealthCheckModalOpen(false)}
+        footer={[
+          <Button key="close" type="primary" onClick={() => setIsHealthCheckModalOpen(false)}>
+            Đã hiểu
+          </Button>
+        ]}
+        width={680}
+        destroyOnHidden
+      >
+        <div className="space-y-4 py-2">
+          {/* Summary Stats */}
+          <div className="grid grid-cols-3 gap-3 p-3 bg-gray-50 border rounded-lg text-center">
+            <div>
+              <div className="text-xs text-gray-500 font-medium">Trạng thái (Nodes)</div>
+              <div className="text-xl font-bold text-gray-800 mt-0.5">{nodes.length}</div>
+            </div>
+            <div>
+              <div className="text-xs text-gray-500 font-medium">Chuyển trạng thái (Transitions)</div>
+              <div className="text-xl font-bold text-gray-800 mt-0.5">{edges.length}</div>
+            </div>
+            <div>
+              <div className="text-xs text-gray-500 font-medium">Đánh giá chung</div>
+              <div className="mt-0.5">
+                {auditResult.warningCount === 0 ? (
+                  <Tag color="success" className="font-semibold text-xs py-0.5 px-2">✓ Hoàn hảo</Tag>
+                ) : (
+                  <Tag color="warning" className="font-semibold text-xs py-0.5 px-2">{auditResult.warningCount} lưu ý</Tag>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="text-xs text-gray-500 leading-relaxed">
+            Hệ thống tự động kiểm tra toàn bộ đồ thị để đảm bảo các chu trình tài chính (Hold → Commit → Cancel), phân quyền duyệt và liên kết trạng thái không bị đứt gãy.
+          </div>
+
+          {/* Audit List Items */}
+          <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+            {auditResult.items.map((item) => {
+              const isWarning = item.level === 'warning';
+              const isSuccess = item.level === 'success';
+              const isInfo = item.level === 'info';
+              const isError = item.level === 'error';
+
+              const borderClass = isWarning 
+                ? 'border-amber-200 bg-amber-50/40' 
+                : isSuccess 
+                ? 'border-emerald-200 bg-emerald-50/40'
+                : isError
+                ? 'border-red-200 bg-red-50/40'
+                : 'border-blue-200 bg-blue-50/40';
+
+              const icon = isWarning ? (
+                <WarningOutlined className="text-amber-500 text-base shrink-0 mt-0.5" />
+              ) : isSuccess ? (
+                <CheckCircleOutlined className="text-emerald-600 text-base shrink-0 mt-0.5" />
+              ) : isError ? (
+                <CloseCircleOutlined className="text-red-500 text-base shrink-0 mt-0.5" />
+              ) : (
+                <InfoCircleOutlined className="text-blue-500 text-base shrink-0 mt-0.5" />
+              );
+
+              return (
+                <div key={item.id} className={`p-3 border rounded-lg flex gap-3 transition-all ${borderClass}`}>
+                  {icon}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-semibold text-sm text-gray-800">{item.title}</span>
+                      <Tag className="text-[10px] m-0 font-medium">{item.category}</Tag>
+                    </div>
+                    <div className="text-xs text-gray-600 mt-1 leading-relaxed">{item.description}</div>
+                    {item.targetHint && (
+                      <div className="mt-2 text-xs bg-white/80 p-2 rounded border border-gray-200 text-gray-700 flex items-start gap-1.5">
+                        <span className="font-semibold text-blue-600 shrink-0">💡 Gợi ý:</span>
+                        <span>{item.targetHint}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </Modal>
     </div>
   );
