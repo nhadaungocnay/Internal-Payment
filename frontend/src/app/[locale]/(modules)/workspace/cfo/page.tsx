@@ -459,34 +459,64 @@ export default function CfoWorkspacePage() {
             {drawerDept && <Tag color={healthTag(drawerDept.health).color}>{healthTag(drawerDept.health).label}</Tag>}
           </span>
         }
-        width={480}
+        size={480}
       >
         {drawerDept && (
           <>
-            <Descriptions column={1} size="small" bordered className="mb-4">
-              <Descriptions.Item label="Giới hạn ròng">
-                <span className="tabular-nums">
-                  {formatCurrency(drawerDept.allocated + drawerDept.adjustment)}
-                </span>
-              </Descriptions.Item>
-              <Descriptions.Item label="Đặt trước">
-                <span className="tabular-nums">{formatCurrency(drawerDept.reserved)}</span>
-              </Descriptions.Item>
-              <Descriptions.Item label="Phải thanh toán">
-                <span className="tabular-nums">{formatCurrency(drawerDept.payable)}</span>
-              </Descriptions.Item>
-              <Descriptions.Item label="Tạm ứng">
-                <span className="tabular-nums">{formatCurrency(drawerDept.advanced)}</span>
-              </Descriptions.Item>
-              <Descriptions.Item label="Cam kết">
-                <span className="tabular-nums">{formatCurrency(drawerDept.committed)}</span>
-              </Descriptions.Item>
-              <Descriptions.Item label="Khả dụng">
-                <span className="tabular-nums font-semibold">
-                  {formatCurrency(drawerDept.available)}
-                </span>
-              </Descriptions.Item>
-            </Descriptions>
+            <Descriptions
+              column={1}
+              size="small"
+              bordered
+              className="mb-4"
+              items={[
+                {
+                  key: 'netAlloc',
+                  label: 'Giới hạn ròng',
+                  children: (
+                    <span className="tabular-nums">
+                      {formatCurrency(drawerDept.allocated + drawerDept.adjustment)}
+                    </span>
+                  ),
+                },
+                {
+                  key: 'reserved',
+                  label: 'Đặt trước',
+                  children: (
+                    <span className="tabular-nums">{formatCurrency(drawerDept.reserved)}</span>
+                  ),
+                },
+                {
+                  key: 'payable',
+                  label: 'Phải thanh toán',
+                  children: (
+                    <span className="tabular-nums">{formatCurrency(drawerDept.payable)}</span>
+                  ),
+                },
+                {
+                  key: 'advanced',
+                  label: 'Tạm ứng',
+                  children: (
+                    <span className="tabular-nums">{formatCurrency(drawerDept.advanced)}</span>
+                  ),
+                },
+                {
+                  key: 'committed',
+                  label: 'Cam kết',
+                  children: (
+                    <span className="tabular-nums">{formatCurrency(drawerDept.committed)}</span>
+                  ),
+                },
+                {
+                  key: 'available',
+                  label: 'Khả dụng',
+                  children: (
+                    <span className="tabular-nums font-semibold">
+                      {formatCurrency(drawerDept.available)}
+                    </span>
+                  ),
+                },
+              ]}
+            />
             {/* [DEBT]: top-3 expense list needs a per-department expense endpoint.
                 Upgrade: extend GET /v1/workspace/cfo/summary with deptTopExpenses. */}
             <Title level={5}>Đánh giá tài chính hệ thống</Title>

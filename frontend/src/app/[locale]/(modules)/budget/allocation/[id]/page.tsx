@@ -90,27 +90,82 @@ export default function BudgetPeriodDetailPage() {
       </div>
 
       <Card title="Thông tin tổng quan" className="mb-6">
-        <Descriptions column={2} bordered size="small">
-          <Descriptions.Item label="Quỹ">{budgets.find((b: any) => b.id === periodData.BudgetID)?.BudgetName || periodData.BudgetID}</Descriptions.Item>
-          <Descriptions.Item label="Kỳ">{periods.find((p: any) => p.id === periodData.PeriodID)?.PeriodName || periodData.PeriodID}</Descriptions.Item>
-          <Descriptions.Item label="Ngày Bắt đầu">{periodData.BeginDate}</Descriptions.Item>
-          <Descriptions.Item label="Ngày Kết thúc">{periodData.EndDate}</Descriptions.Item>
-          <Descriptions.Item label="Người quản lý">{employees.find((e: any) => e.id === periodData.BudgetManagerID)?.EmployeeName || periodData.BudgetManagerID}</Descriptions.Item>
-          <Descriptions.Item label="Chính sách vượt NS">
-            <Tag color="blue">{periodData.OverBudgetPolicy}</Tag>
-          </Descriptions.Item>
-          <Descriptions.Item label="Tiền Cấp phát">{formatCurrency(allocated)}</Descriptions.Item>
-          <Descriptions.Item label="Điều chỉnh">{formatCurrency(adjustment)}</Descriptions.Item>
-          <Descriptions.Item label="Đang Giữ chỗ">{formatCurrency(reserved)}</Descriptions.Item>
-          <Descriptions.Item label="Cần thanh toán">{formatCurrency(payable)}</Descriptions.Item>
-          <Descriptions.Item label="Tạm ứng">{formatCurrency(advanced)}</Descriptions.Item>
-          <Descriptions.Item label="Đã Chi">{formatCurrency(committed)}</Descriptions.Item>
-          <Descriptions.Item label="Khả dụng">
-            <span className={available < 0 ? 'text-red-600 font-semibold' : 'text-blue-600 font-semibold'}>
-              {formatCurrency(available)}
-            </span>
-          </Descriptions.Item>
-        </Descriptions>
+        <Descriptions
+          column={2}
+          bordered
+          size="small"
+          items={[
+            {
+              key: 'budget',
+              label: 'Quỹ',
+              children: budgets.find((b: any) => b.id === periodData.BudgetID)?.BudgetName || periodData.BudgetID,
+            },
+            {
+              key: 'period',
+              label: 'Kỳ',
+              children: periods.find((p: any) => p.id === periodData.PeriodID)?.PeriodName || periodData.PeriodID,
+            },
+            {
+              key: 'beginDate',
+              label: 'Ngày Bắt đầu',
+              children: periodData.BeginDate,
+            },
+            {
+              key: 'endDate',
+              label: 'Ngày Kết thúc',
+              children: periodData.EndDate,
+            },
+            {
+              key: 'manager',
+              label: 'Người quản lý',
+              children: employees.find((e: any) => e.id === periodData.BudgetManagerID)?.EmployeeName || periodData.BudgetManagerID,
+            },
+            {
+              key: 'overBudgetPolicy',
+              label: 'Chính sách vượt NS',
+              children: <Tag color="blue">{periodData.OverBudgetPolicy}</Tag>,
+            },
+            {
+              key: 'allocated',
+              label: 'Tiền Cấp phát',
+              children: formatCurrency(allocated),
+            },
+            {
+              key: 'adjustment',
+              label: 'Điều chỉnh',
+              children: formatCurrency(adjustment),
+            },
+            {
+              key: 'reserved',
+              label: 'Đang Giữ chỗ',
+              children: formatCurrency(reserved),
+            },
+            {
+              key: 'payable',
+              label: 'Cần thanh toán',
+              children: formatCurrency(payable),
+            },
+            {
+              key: 'advanced',
+              label: 'Tạm ứng',
+              children: formatCurrency(advanced),
+            },
+            {
+              key: 'committed',
+              label: 'Đã Chi',
+              children: formatCurrency(committed),
+            },
+            {
+              key: 'available',
+              label: 'Khả dụng',
+              children: (
+                <span className={available < 0 ? 'text-red-600 font-semibold' : 'text-blue-600 font-semibold'}>
+                  {formatCurrency(available)}
+                </span>
+              ),
+            },
+          ]}
+        />
 
         <div className="mt-8 px-4">
           <h3 className="font-semibold text-lg mb-4">Tiến độ sử dụng ngân sách</h3>

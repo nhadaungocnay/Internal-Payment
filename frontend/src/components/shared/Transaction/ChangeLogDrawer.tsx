@@ -62,7 +62,7 @@ export default function ChangeLogDrawer({ open, onClose, logs = [] }: ChangeLogD
       placement="right"
       onClose={onClose}
       open={open}
-      width={500}
+      size={500}
       extra={<span className="text-gray-500 cursor-pointer text-sm">↑↓ Sắp xếp</span>}
     >
       <Tabs
