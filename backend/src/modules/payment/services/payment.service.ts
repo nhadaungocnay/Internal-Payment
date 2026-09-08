@@ -534,9 +534,22 @@ export class PaymentService {
         'tx.CreatedBy',
       ])
       .addSelect(['wfs.id', 'wfs.PropertiesJSON'])
-      .addSelect(['status.id', 'status.StatusName', 'status.ColorCode'])
-      .addSelect(['category.id', 'category.Code', 'category.Name'])
-      .addSelect(['profile.id', 'profile.ContractNo', 'profile.SupplierName'])
+      .addSelect(['status.id', 'status.StatusCode', 'status.StatusName'])
+      .addSelect([
+        'category.id',
+        'category.CategoryCode',
+        'category.CategoryName',
+        'category.BackgroundColor',
+        'category.TextColor',
+      ])
+      .addSelect([
+        'profile.id',
+        'profile.ContractID',
+        'profile.Status',
+        'profile.TotalAmount',
+        'profile.PaidAmount',
+        'profile.RemainingAmount',
+      ])
       .addSelect(['req.id', 'req.Title', 'req.TotalAmount'])
       .addSelect(['reqtx.id', 'reqtx.TransactionSEQ', 'reqtx.StatusName'])
       .orderBy('pmt.CreatedAt', 'DESC');
