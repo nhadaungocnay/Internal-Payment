@@ -65,7 +65,7 @@ export default function PayrollCreatePage() {
       const [empRes, treeRes, bpRes] = await Promise.all([
         api.get('/org/employees'),
         api.get('/approval/trees'),
-        api.get('/budget/periods'),
+        api.get('/v1/budgets/periods'),
       ]);
       setEmployees(empRes.data?.data || empRes.data || []);
       setApprovalTrees(treeRes.data?.data || treeRes.data || []);
