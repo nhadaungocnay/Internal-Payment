@@ -36,7 +36,7 @@ To maintain a clean and standardized workspace, all Agent Skills must follow the
 1. `_sub_[name]`: **Internal Sub-Workflows** (e.g., `core-preflight`, `core-post-execution`). These are never triggered directly by the user.
 2. `domain_[name]`: **Domain Checklists** (e.g., `domain_ui_standard`, `domain_api_standard`). These enforce strict rules for specific coding tasks.
 3. `util_[name]`: **Utility Skills** (e.g., `util_persistent_memory`, `util_mermaid_diagrams`). These provide general tools and helper functions across multiple domains.
-4. `.agents/workflows/[name].md`: **Workflows** (e.g., `discuss.md`, `run-queue.md`). These are mapped directly to `/slash` commands.
+4. `.agents/skills/WF_[name].md`: **Workflows** (e.g., `discuss.md`, `run_queue/SKILL.md`). These are mapped directly to `/slash` commands.
 
 ### Layer 1: Shared Sub-Skills (Internal — NOT triggered by keywords)
 These are reusable building blocks called by Layer 2 skills:
@@ -47,18 +47,18 @@ These are reusable building blocks called by Layer 2 skills:
 ### Layer 2: Workflow Skills
 | Keyword | Workflow File | Mode |
 |---------|-------|------|
-| `/chat`| `.agents/workflows/chat.md` | 💬 CHAT |
-| `/design-ui` | `.agents/workflows/design-ui.md` | 📝 PLAN-ONLY |
-| `/discuss` | `.agents/workflows/discuss.md` | 📝 PLAN-ONLY |
-| `/log-bug` | `.agents/workflows/log-bug.md` | 📝 PLAN-ONLY |
-| `/log-task` | `.agents/workflows/log-task.md` | 📝 PLAN-ONLY |
-| `/plan-feature` | `.agents/workflows/plan-feature.md` | 📝 PLAN-ONLY |
-| `/review-task` | `.agents/workflows/review-task.md` | 🔒 READ-ONLY |
-| `/run-queue` | `.agents/workflows/run-queue.md` | 🔧 WRITE |
-| `/start` | `.agents/workflows/start.md` | 🔧 COMMAND |
-| `/shutdown` | `.agents/workflows/shutdown.md` | 🔧 COMMAND |
-| `/sync-tasks` | `.agents/workflows/sync-tasks.md` | 📦 SYNC |
-| `/audit` | `.agents/workflows/audit.md` | 🔒 READ-ONLY |
+| `/chat`| `.agents/skills/WF_chat/SKILL.md` | 💬 CHAT |
+| `/design-ui` | `.agents/skills/WF_design_ui/SKILL.md` | 📝 PLAN-ONLY |
+| `/discuss` | `.agents/skills/WF_discuss/SKILL.md` | 📝 PLAN-ONLY |
+| `/log-bug` | `.agents/skills/WF_log_bug/SKILL.md` | 📝 PLAN-ONLY |
+| `/log-task` | `.agents/skills/WF_log_task/SKILL.md` | 📝 PLAN-ONLY |
+| `/plan-feature` | `.agents/skills/WF_plan_feature/SKILL.md` | 📝 PLAN-ONLY |
+| `/review-task` | `.agents/skills/WF_review_task/SKILL.md` | 🔒 READ-ONLY |
+| `/run-queue` | `.agents/skills/WF_run_queue/SKILL.md` | 🔧 WRITE |
+| `/start` | `.agents/skills/WF_start/SKILL.md` | 🔧 COMMAND |
+| `/shutdown` | `.agents/skills/WF_shutdown/SKILL.md` | 🔧 COMMAND |
+| `/sync-tasks` | `.agents/skills/WF_sync_tasks/SKILL.md` | 📦 SYNC |
+| `/audit` | `.agents/skills/WF_audit/SKILL.md` | 🔒 READ-ONLY |
 | `[DOC_SYNC]` / `[GIT]` | Legacy Sync | 📦 SYNC |
 
 ### Layer 3: Domain Checklists (Called by Layer 2 when relevant)
@@ -90,3 +90,6 @@ To execute tasks, read your specific Persona constraints from `.agents/knowledge
 - `frontend_engineer_persona.md`: UI Components, State Management.
 - `qa_tester_persona.md`: Test scripts, Quality Assurance (triggered by `[QuA]`, `[TEST]`).
 - `ui_ux_designer_persona.md`: Design System, UX decisions.
+## 4. SEMANTIC ROUTING RULES (For Upcoming IDE Updates)
+- Khi người dùng sử dụng các lệnh dạng gạch chéo `/[tên_lệnh]` (ví dụ `/plan-feature`), Orchestrator phải ngầm định tra cứu và gọi Master Skill tương ứng (ví dụ `WF_plan_feature`) thay vì tìm kiếm workflow macro tĩnh.
+- Tuyệt đối tuân thủ chỉ dẫn trong các file `SKILL.md` thuộc nhóm `WF_` khi được kích hoạt.
