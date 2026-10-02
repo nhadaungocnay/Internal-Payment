@@ -1,6 +1,8 @@
 'use client';
-import React, { useEffect, useState } from 'react';
+
+import React, { useState } from 'react';
 import Table from 'antd/es/table';
+import Card from 'antd/es/card';
 import Button from 'antd/es/button';
 import Space from 'antd/es/space';
 import Modal from 'antd/es/modal';
@@ -11,26 +13,26 @@ import Popconfirm from 'antd/es/popconfirm';
 import Drawer from 'antd/es/drawer';
 import message from 'antd/es/message';
 import Switch from 'antd/es/switch';
+import Tag from 'antd/es/tag';
 import { PlusOutlined, EditOutlined, DeleteOutlined, FilterOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 import { ExcelToolbar } from '@/components/common/ExcelToolbar';
+import StandardPageHeader from '@/components/shared/StandardPageHeader';
 
 export default function Products() {
-  
-  const [subCategories, setSubCategories] = useState<any[]>([]);
-  const [expenses, setExpenses] = useState<any[]>([]);
-  const [units, setUnits] = useState<any[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form] = Form.useForm();
+  
   // Bulk Delete
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
 
   // Filter
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [filterParams, setFilterParams] = useState<any>({});
+  const [filterForm] = Form.useForm();
 
   const qs = new URLSearchParams(
     Object.entries(filterParams || {}).reduce((acc: Record<string, string>, [key, value]) => {
@@ -39,23 +41,24 @@ export default function Products() {
     }, {})
   ).toString();
 
-  const { data: data = [], error, isLoading: loading, mutate: fetchData } = useSWR<any[]>(
+  const { data = [], error, isLoading: loading, mutate: fetchData } = useSWR<any[]>(
     `/product/items?${qs}`,
     fetcher
   );
 
+  const { data: subCategories = [] } = useSWR<any[]>('/product/subcategories', fetcher);
+  const { data: expenses = [] } = useSWR<any[]>('/expense/items', fetcher);
+  const { data: units = [] } = useSWR<any[]>('/product/units', fetcher);
+
   if (error) {
     message.error(error.response?.data?.message || 'Lỗi khi tải dữ liệu');
   }
-  const [filterForm] = Form.useForm();
-  
-  
-  
 
   const onFinish = async (values: any) => {
     if (editingId) await api.patch(`/product/items/${editingId}`, values);
     else await api.post('/product/items', values);
-    setIsModalOpen(false); fetchData();
+    setIsModalOpen(false); 
+    fetchData();
   };
 
   const handleBulkDelete = async () => {
@@ -71,19 +74,58 @@ export default function Products() {
   };
 
   const columns = [
-    { title: 'SubCategory', dataIndex: ['SubCategory', 'SubCategoryName'] },
-    { title: 'Code', dataIndex: 'ProductCode' },
-    { title: 'Name', dataIndex: 'ProductName' },
-    { title: 'Default Expense', dataIndex: ['DefaultExpense', 'ExpenseName'] },
-    { title: 'Default Unit', dataIndex: ['DefaultUnit', 'UnitName'] },
-    { title: 'Active', dataIndex: 'Active', render: (val: boolean) => (val ? 'Yes' : 'No') },
+    { 
+      title: 'Danh mục', 
+      dataIndex: ['SubCategory', 'SubCategoryName'],
+      width: 180,
+      render: (val: string) => <span className="font-medium text-slate-700">{val || 'N/A'}</span>
+    },
+    { 
+      title: 'Mã sản phẩm', 
+      dataIndex: 'ProductCode',
+      width: 150,
+      render: (val: string) => <span className="font-mono text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">{val}</span>
+    },
+    { 
+      title: 'Tên sản phẩm / Dịch vụ', 
+      dataIndex: 'ProductName',
+      render: (val: string) => <span className="font-semibold text-slate-900">{val}</span>
+    },
+    { 
+      title: 'Khoản chi mặc định', 
+      dataIndex: ['DefaultExpense', 'ExpenseName'],
+      width: 200,
+      render: (val: string) => <span className="text-xs text-slate-600">{val || '—'}</span>
+    },
+    { 
+      title: 'Đơn vị tính', 
+      dataIndex: ['DefaultUnit', 'UnitName'],
+      width: 120,
+      align: 'center' as const,
+      render: (val: string) => <Tag>{val || 'N/A'}</Tag>
+    },
+    { 
+      title: 'Trạng thái', 
+      dataIndex: 'Active', 
+      width: 120,
+      align: 'center' as const,
+      render: (val: boolean) => (
+        val ? <Tag color="success">Hoạt động</Tag> : <Tag color="default">Ngừng</Tag>
+      ) 
+    },
     {
-      title: 'Actions',
+      title: 'Thao tác',
+      width: 120,
+      align: 'center' as const,
       render: (_: any, record: any) => (
-        <Space>
-          <Button icon={<EditOutlined />} onClick={() => { setEditingId(record.id); form.setFieldsValue(record); setIsModalOpen(true); }} />
-          <Popconfirm title="Delete?" onConfirm={async () => { await api.delete(`/product/items/${record.id}`); fetchData(); }}>
-            <Button danger icon={<DeleteOutlined />} />
+        <Space size="small">
+          <Button 
+            size="small" 
+            icon={<EditOutlined />} 
+            onClick={() => { setEditingId(record.id); form.setFieldsValue(record); setIsModalOpen(true); }} 
+          />
+          <Popconfirm title="Bạn có chắc muốn xóa?" onConfirm={async () => { await api.delete(`/product/items/${record.id}`); fetchData(); }}>
+            <Button size="small" danger icon={<DeleteOutlined />} />
           </Popconfirm>
         </Space>
       ),
@@ -91,53 +133,68 @@ export default function Products() {
   ];
 
   return (
-    <div>
-      <div className="flex justify-between mb-4">
-        <h1 className="text-2xl font-semibold">Products</h1>
-        <Space>
-          <Input.Search 
-            placeholder="Tìm kiếm..." 
-            onSearch={val => setFilterParams({ ...filterParams, search: val })} 
-            allowClear 
-            style={{ width: 250 }}
-          />
-          <Button icon={<FilterOutlined />} onClick={() => setIsFilterOpen(true)}>Lọc</Button>
-          <ExcelToolbar model="product" onImportSuccess={fetchData} />
-          {selectedRowKeys.length > 0 && (
-            <Popconfirm title={`Bạn có chắc muốn xóa ${selectedRowKeys.length} mục đã chọn?`} onConfirm={handleBulkDelete}>
-              <Button danger icon={<DeleteOutlined />}>Xóa đã chọn</Button>
-            </Popconfirm>
-          )}
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingId(null); form.resetFields(); setIsModalOpen(true); }}>
-            Add Product
-          </Button>
-        </Space>
-      </div>
-      <Table 
-        columns={columns} 
-        dataSource={data} 
-        rowKey="id" 
-        loading={loading}
-        rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
+    <div className="space-y-4">
+      <StandardPageHeader
+        title="Danh mục Hàng hóa & Dịch vụ (Products)"
+        description="Quản lý danh sách sản phẩm, dịch vụ và đơn vị tính phục vụ yêu cầu mua sắm và thanh toán"
+        badgeCount={data.length}
+        breadcrumbs={[
+          { title: 'Trang chủ', href: '/' },
+          { title: 'Danh mục sản phẩm', href: '/product/categories' },
+          { title: 'Sản phẩm & Dịch vụ' },
+        ]}
+        extra={
+          <Space>
+            <Input.Search 
+              placeholder="Tìm kiếm sản phẩm..." 
+              onSearch={val => setFilterParams({ ...filterParams, search: val })} 
+              allowClear 
+              style={{ width: 240 }}
+            />
+            <Button icon={<FilterOutlined />} onClick={() => setIsFilterOpen(true)}>Lọc</Button>
+            <ExcelToolbar model="product" onImportSuccess={fetchData} />
+            {selectedRowKeys.length > 0 && (
+              <Popconfirm title={`Bạn có chắc muốn xóa ${selectedRowKeys.length} mục đã chọn?`} onConfirm={handleBulkDelete}>
+                <Button danger icon={<DeleteOutlined />}>Xóa ({selectedRowKeys.length})</Button>
+              </Popconfirm>
+            )}
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingId(null); form.resetFields(); setIsModalOpen(true); }}>
+              Thêm mới
+            </Button>
+          </Space>
+        }
       />
-      <Modal title={editingId ? 'Edit' : 'Add'} open={isModalOpen} onCancel={() => setIsModalOpen(false)} onOk={() => form.submit()}>
+
+      <Card styles={{ body: { padding: 0 } }} className="shadow-sm border-slate-100 overflow-hidden">
+        <Table 
+          columns={columns} 
+          dataSource={data} 
+          rowKey="id" 
+          loading={loading}
+          scroll={{ x: 'max-content' }}
+          rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
+          pagination={{ pageSize: 15, showSizeChanger: true }}
+        />
+      </Card>
+
+      <Modal title={editingId ? 'Chỉnh sửa Sản phẩm' : 'Thêm mới Sản phẩm'} open={isModalOpen} onCancel={() => setIsModalOpen(false)} onOk={() => form.submit()}>
         <Form form={form} layout="vertical" onFinish={onFinish}>
-          <Form.Item name="SubCategoryID" label="SubCategory" rules={[{ required: true }]}>
+          <Form.Item name="SubCategoryID" label="Danh mục con" rules={[{ required: true, message: 'Vui lòng chọn danh mục con' }]}>
             <Select>{subCategories.map((c: any) => <Select.Option key={c.id} value={c.id}>{c.SubCategoryName}</Select.Option>)}</Select>
           </Form.Item>
-          <Form.Item name="ProductCode" label="Code" rules={[{ required: true }]}><Input /></Form.Item>
-          <Form.Item name="ProductName" label="Name" rules={[{ required: true }]}><Input /></Form.Item>
-          <Form.Item name="DefaultExpenseID" label="Default Expense">
+          <Form.Item name="ProductCode" label="Mã sản phẩm" rules={[{ required: true, message: 'Vui lòng nhập mã sản phẩm' }]}><Input /></Form.Item>
+          <Form.Item name="ProductName" label="Tên sản phẩm" rules={[{ required: true, message: 'Vui lòng nhập tên sản phẩm' }]}><Input /></Form.Item>
+          <Form.Item name="DefaultExpenseID" label="Khoản chi mặc định">
             <Select allowClear showSearch optionFilterProp="children">
               {expenses.map((e: any) => <Select.Option key={e.id} value={e.id}>{e.ExpenseName} ({e.ExpenseCode})</Select.Option>)}
             </Select>
           </Form.Item>
-          <Form.Item name="DefaultUnitID" label="Default Unit">
+          <Form.Item name="DefaultUnitID" label="Đơn vị tính mặc định">
             <Select allowClear showSearch optionFilterProp="children">
               {units.map((u: any) => <Select.Option key={u.id} value={u.id}>{u.UnitName} ({u.UnitCode})</Select.Option>)}
             </Select>
           </Form.Item>
-          <Form.Item name="Active" label="Active" valuePropName="checked"><Switch /></Form.Item>
+          <Form.Item name="Active" label="Kích hoạt" valuePropName="checked" initialValue={true}><Switch /></Form.Item>
         </Form>
       </Modal>
 

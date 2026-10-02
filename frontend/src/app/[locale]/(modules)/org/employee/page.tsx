@@ -1,12 +1,15 @@
 'use client';
-import React, { useEffect, useState } from 'react';
+
+import React, { useState } from 'react';
 import Table from 'antd/es/table';
+import Card from 'antd/es/card';
 import Button from 'antd/es/button';
 import Space from 'antd/es/space';
 import Modal from 'antd/es/modal';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Switch from 'antd/es/switch';
+import Tag from 'antd/es/tag';
 import message from 'antd/es/message';
 import Popconfirm from 'antd/es/popconfirm';
 import Select from 'antd/es/select';
@@ -16,9 +19,9 @@ import api from '@/lib/axios';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';
 import { ExcelToolbar } from '@/components/common/ExcelToolbar';
+import StandardPageHeader from '@/components/shared/StandardPageHeader';
 
 export default function EmployeePage() {
-
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form] = Form.useForm();
@@ -67,10 +70,10 @@ export default function EmployeePage() {
   const handleDelete = async (id: string) => {
     try {
       await api.delete(`/org/employees/${id}`);
-      message.success('Employee deleted');
+      message.success('Đã xóa nhân viên');
       fetchEmployees();
     } catch (error: any) {
-      const errorMessage = error.response?.data?.message || 'Delete failed';
+      const errorMessage = error.response?.data?.message || 'Xóa thất bại';
       message.error(errorMessage);
     }
   };
@@ -79,15 +82,15 @@ export default function EmployeePage() {
     try {
       if (editingId) {
         await api.patch(`/org/employees/${editingId}`, values);
-        message.success('Employee updated');
+        message.success('Cập nhật nhân viên thành công');
       } else {
         await api.post('/org/employees', values);
-        message.success('Employee created');
+        message.success('Thêm nhân viên thành công');
       }
       setIsModalOpen(false);
       fetchEmployees();
     } catch (error: any) {
-      const errorMessage = error.response?.data?.message || 'Save failed';
+      const errorMessage = error.response?.data?.message || 'Lưu thất bại';
       message.error(errorMessage);
     }
   };
@@ -105,20 +108,60 @@ export default function EmployeePage() {
   };
 
   const columns = [
-    { title: 'Code', dataIndex: 'EmployeeCode', key: 'EmployeeCode' },
-    { title: 'Name', dataIndex: 'EmployeeName', key: 'EmployeeName' },
-    { title: 'Department', dataIndex: ['Department', 'DepartmentName'], key: 'Department' },
-    { title: 'Email', dataIndex: 'Email', key: 'Email' },
-    { title: 'Phone Number', dataIndex: 'PhoneNumber', key: 'PhoneNumber' },
-    { title: 'Active', dataIndex: 'Active', key: 'Active', render: (val: boolean) => (val ? 'Yes' : 'No') },
+    { 
+      title: 'Mã NV', 
+      dataIndex: 'EmployeeCode', 
+      key: 'EmployeeCode',
+      width: 140,
+      render: (val: string) => <span className="font-mono text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">{val}</span>
+    },
+    { 
+      title: 'Họ và tên', 
+      dataIndex: 'EmployeeName', 
+      key: 'EmployeeName',
+      render: (val: string) => <span className="font-semibold text-slate-900">{val}</span>
+    },
+    { 
+      title: 'Phòng ban', 
+      dataIndex: ['Department', 'DepartmentName'], 
+      key: 'Department',
+      width: 220,
+      render: (val: string) => <span className="text-slate-700">{val || '—'}</span>
+    },
+    { 
+      title: 'Email', 
+      dataIndex: 'Email', 
+      key: 'Email',
+      width: 200,
+      render: (val: string) => <span className="text-slate-600 font-mono text-xs">{val || '—'}</span>
+    },
+    { 
+      title: 'Số điện thoại', 
+      dataIndex: 'PhoneNumber', 
+      key: 'PhoneNumber',
+      width: 140,
+      render: (val: string) => <span className="tabular-nums text-slate-600">{val || '—'}</span>
+    },
+    { 
+      title: 'Trạng thái', 
+      dataIndex: 'Active', 
+      key: 'Active', 
+      width: 120,
+      align: 'center' as const,
+      render: (val: boolean) => (
+        val ? <Tag color="success">Hoạt động</Tag> : <Tag color="default">Nghỉ</Tag>
+      ) 
+    },
     {
-      title: 'Actions',
+      title: 'Thao tác',
       key: 'actions',
+      width: 120,
+      align: 'center' as const,
       render: (_: any, record: any) => (
-        <Space>
-          <Button icon={<EditOutlined />} onClick={() => handleEdit(record)} />
-          <Popconfirm title="Delete this employee?" onConfirm={() => handleDelete(record.id)}>
-            <Button danger icon={<DeleteOutlined />} />
+        <Space size="small">
+          <Button size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
+          <Popconfirm title="Bạn có chắc muốn xóa nhân viên này?" onConfirm={() => handleDelete(record.id)}>
+            <Button size="small" danger icon={<DeleteOutlined />} />
           </Popconfirm>
         </Space>
       ),
@@ -126,52 +169,65 @@ export default function EmployeePage() {
   ];
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between mb-4">
-        <h1 className="text-2xl font-semibold">Employees</h1>
-        <Space>
-          <Input.Search 
-            placeholder="Tìm kiếm nhân viên..." 
-            onSearch={val => setFilterParams({ ...filterParams, search: val })} 
-            allowClear 
-            style={{ width: 250 }}
-          />
-          <Button icon={<FilterOutlined />} onClick={() => setIsFilterOpen(true)}>Lọc</Button>
-          <ExcelToolbar model="employee" onImportSuccess={fetchEmployees} />
-          {selectedRowKeys.length > 0 && (
-            <Popconfirm title={`Bạn có chắc muốn xóa ${selectedRowKeys.length} mục đã chọn?`} onConfirm={handleBulkDelete}>
-              <Button danger icon={<DeleteOutlined />}>Xóa đã chọn</Button>
-            </Popconfirm>
-          )}
-          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
-            Add Employee
-          </Button>
-        </Space>
-      </div>
-
-      <Table 
-        columns={columns} 
-        dataSource={data} 
-        rowKey="id" 
-        loading={loading}
-        rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
+    <div className="space-y-4">
+      <StandardPageHeader
+        title="Danh sách Nhân sự (Employees)"
+        description="Quản lý hồ sơ nhân viên, chức danh, phòng ban và tài khoản liên kết trong hệ thống"
+        badgeCount={Array.isArray(data) ? data.length : 0}
+        breadcrumbs={[
+          { title: 'Trang chủ', href: '/' },
+          { title: 'Cơ cấu tổ chức', href: '/org/department' },
+          { title: 'Nhân viên' },
+        ]}
+        extra={
+          <Space>
+            <Input.Search 
+              placeholder="Tìm kiếm nhân viên..." 
+              onSearch={val => setFilterParams({ ...filterParams, search: val })} 
+              allowClear 
+              style={{ width: 240 }}
+            />
+            <Button icon={<FilterOutlined />} onClick={() => setIsFilterOpen(true)}>Lọc</Button>
+            <ExcelToolbar model="employee" onImportSuccess={fetchEmployees} />
+            {selectedRowKeys.length > 0 && (
+              <Popconfirm title={`Bạn có chắc muốn xóa ${selectedRowKeys.length} mục đã chọn?`} onConfirm={handleBulkDelete}>
+                <Button danger icon={<DeleteOutlined />}>Xóa ({selectedRowKeys.length})</Button>
+              </Popconfirm>
+            )}
+            <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
+              Thêm nhân viên
+            </Button>
+          </Space>
+        }
       />
 
+      <Card styles={{ body: { padding: 0 } }} className="shadow-sm border-slate-100 overflow-hidden">
+        <Table 
+          columns={columns} 
+          dataSource={data} 
+          rowKey="id" 
+          loading={loading}
+          scroll={{ x: 'max-content' }}
+          rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
+          pagination={{ pageSize: 15, showSizeChanger: true }}
+        />
+      </Card>
+
       <Modal
-        title={editingId ? 'Edit Employee' : 'Add Employee'}
+        title={editingId ? 'Chỉnh sửa thông tin Nhân viên' : 'Thêm mới Nhân viên'}
         open={isModalOpen}
         onCancel={() => setIsModalOpen(false)}
         onOk={() => form.submit()}
       >
         <Form form={form} layout="vertical" onFinish={onFinish} initialValues={{ Active: true }}>
-          <Form.Item name="EmployeeCode" label="Code" rules={[{ required: true }]}>
-            <Input />
+          <Form.Item name="EmployeeCode" label="Mã nhân viên" rules={[{ required: true, message: 'Vui lòng nhập mã NV' }]}>
+            <Input placeholder="Ví dụ: NV-001" />
           </Form.Item>
-          <Form.Item name="EmployeeName" label="Name" rules={[{ required: true }]}>
-            <Input />
+          <Form.Item name="EmployeeName" label="Họ và tên" rules={[{ required: true, message: 'Vui lòng nhập họ tên' }]}>
+            <Input placeholder="Ví dụ: Nguyễn Văn A" />
           </Form.Item>
-          <Form.Item name="DepartmentID" label="Department" rules={[{ required: true }]}>
-            <Select>
+          <Form.Item name="DepartmentID" label="Phòng ban" rules={[{ required: true, message: 'Vui lòng chọn phòng ban' }]}>
+            <Select showSearch optionFilterProp="children">
               {departments.map((d: any) => (
                 <Select.Option key={d.id} value={d.id}>
                   {d.DepartmentName}
@@ -179,14 +235,14 @@ export default function EmployeePage() {
               ))}
             </Select>
           </Form.Item>
-          <Form.Item name="Email" label="Email" rules={[{ type: 'email' }]}>
-            <Input />
+          <Form.Item name="Email" label="Email công việc" rules={[{ type: 'email', message: 'Email không hợp lệ' }]}>
+            <Input placeholder="name@company.com" />
           </Form.Item>
-          <Form.Item name="PhoneNumber" label="Phone Number">
-            <Input />
+          <Form.Item name="PhoneNumber" label="Số điện thoại">
+            <Input placeholder="0901234567" />
           </Form.Item>
-          <Form.Item name="Active" label="Active" valuePropName="checked">
-            <Switch />
+          <Form.Item name="Active" label="Trạng thái làm việc" valuePropName="checked">
+            <Switch checkedChildren="Hoạt động" unCheckedChildren="Nghỉ việc" />
           </Form.Item>
         </Form>
       </Modal>
@@ -211,7 +267,7 @@ export default function EmployeePage() {
             </Select>
           </Form.Item>
           <Form.Item name="departmentId" label="Phòng ban">
-            <Select allowClear>
+            <Select allowClear showSearch optionFilterProp="children">
               {departments.map((d: any) => (
                 <Select.Option key={d.id} value={d.id}>
                   {d.DepartmentName}
