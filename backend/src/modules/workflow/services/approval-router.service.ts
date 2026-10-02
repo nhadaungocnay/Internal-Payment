@@ -9,6 +9,8 @@ import { Notification } from '../../../entities/core/Notification.entity';
 import { User } from '../../../entities/core/User.entity';
 import { Employee } from '../../../entities/master-data/Employee.entity';
 import { Department } from '../../../entities/master-data/Department.entity';
+import { WorkflowHistory } from '../../../entities/workflow/WorkflowHistory.entity';
+import { TransactionAuditLog } from '../../../entities/transaction/TransactionAuditLog.entity';
 import { resolveUserIdByEmployeeId } from '../../../utils/identity.util';
 
 @Injectable()
@@ -115,6 +117,79 @@ export class ApprovalRouterService {
     return '';
   }
 
+  private async isCreatorApprover(
+    targetEmployeeId: string,
+    txn: Transaction,
+    manager: EntityManager,
+  ): Promise<boolean> {
+    if (!targetEmployeeId || !txn.CreatedBy) return false;
+
+    if (txn.CreatedBy === targetEmployeeId) return true;
+
+    const creatorUser = await manager.findOne(User, {
+      where: [{ id: txn.CreatedBy }, { Username: txn.CreatedBy }],
+    });
+    if (
+      creatorUser?.EmployeeID &&
+      creatorUser.EmployeeID === targetEmployeeId
+    ) {
+      return true;
+    }
+
+    const targetUserId = await resolveUserIdByEmployeeId(
+      targetEmployeeId,
+      manager,
+    );
+    if (
+      targetUserId &&
+      (targetUserId === txn.CreatedBy || targetUserId === creatorUser?.id)
+    ) {
+      return true;
+    }
+
+    return false;
+  }
+
+  private async recordAutoSkipHistory(
+    currentDetail: ApprovalDetail,
+    targetApproverId: string,
+    stepIndex: number,
+    txn: Transaction,
+    manager: EntityManager,
+  ): Promise<void> {
+    try {
+      const history = manager.create(WorkflowHistory, {
+        TransactionID: txn.id,
+        FromStatusID: txn.StatusID,
+        ToStatusID: txn.StatusID,
+        FromStatusName: txn.StatusName,
+        ToStatusName: txn.StatusName,
+        TransitionName: 'Tự động thông qua (Auto-Skip)',
+        Comment: `Hệ thống tự động thông qua bước duyệt cấp ${currentDetail?.Priority || stepIndex} do Người duyệt trùng Người đề xuất.`,
+        CreatedBy: txn.CreatedBy || 'SYSTEM',
+        CreatedByName: 'System Auto-Skip',
+      });
+      await manager.save(WorkflowHistory, history);
+
+      const auditLog = manager.create(TransactionAuditLog, {
+        TransactionID: txn.id,
+        EntityType: 'Transaction',
+        ActionType: 'AUTO_SKIP_SELF_APPROVER',
+        ActionByName: 'System',
+        ChangesJSON: [
+          {
+            field: 'CurrentApproverID',
+            oldValue: targetApproverId,
+            newValue: 'AUTO_SKIPPED',
+          },
+        ],
+      });
+      await manager.save(TransactionAuditLog, auditLog);
+    } catch (err) {
+      this.logger.warn(`Failed to record auto-skip audit log: ${err}`);
+    }
+  }
+
   async findNextApprover(
     txn: Transaction,
     manager: EntityManager,
@@ -146,7 +221,7 @@ export class ApprovalRouterService {
       return;
     }
 
-    const currentIndex = txn.CurrentPriority || 0;
+    let currentIndex = txn.CurrentPriority || 0;
 
     if (currentIndex === -1) {
       txn.CurrentPriority = 0;
@@ -170,7 +245,24 @@ export class ApprovalRouterService {
           txn,
           manager,
         );
-        if (targetId && !targetIds.includes(targetId)) targetIds.push(targetId);
+        if (targetId && !targetIds.includes(targetId)) {
+          const isCreator = await this.isCreatorApprover(
+            targetId,
+            txn,
+            manager,
+          );
+          if (isCreator) {
+            await this.recordAutoSkipHistory(
+              currentDetail,
+              targetId,
+              1,
+              txn,
+              manager,
+            );
+          } else {
+            targetIds.push(targetId);
+          }
+        }
       }
 
       if (targetIds.length > 0) {
@@ -185,57 +277,64 @@ export class ApprovalRouterService {
       } else {
         txn.CurrentApproverID = null as any;
         txn.AdditionalApprovers = null as any;
+        txn.ApprovalResult = 'APPROVED';
         txn.AssigneeChangedAt = new Date();
         await manager.save(Transaction, txn);
       }
     } else if (approvalType === 'ALL') {
-      if (currentIndex >= details.length) {
-        txn.CurrentApproverID = null as any;
-        txn.AdditionalApprovers = null as any;
-        txn.AssigneeChangedAt = new Date();
-        await manager.save(Transaction, txn);
-        return;
-      }
-      const currentDetail = details[currentIndex];
-      txn.CurrentPriority = currentIndex + 1;
-      const targetId = await this.resolveTargetId(currentDetail, txn, manager);
-      txn.CurrentApproverID = targetId;
-      txn.AdditionalApprovers = null as any;
-      txn.AssigneeChangedAt = new Date();
-      await manager.save(Transaction, txn);
-      if (targetId) await this.sendNotification(targetId, txn, manager);
-    } else {
-      // ORG mode
-      if (currentIndex >= details.length) {
-        this.logger.log(`No more approvers for ORG. Flow ended.`);
-        txn.CurrentApproverID = null as any;
-        txn.AdditionalApprovers = null as any;
-        txn.AssigneeChangedAt = new Date();
-        await manager.save(Transaction, txn);
-        return;
-      }
-
-      const hasLimit = details.some((d) => Number(d.Limit) > 0);
-      const amount = await this.getTransactionAmount(txn, manager);
-
-      if (!hasLimit) {
-        // Rule 1: Không có Limit -> Chạy tuần tự tất cả từ nhỏ đến lớn
+      while (currentIndex < details.length) {
         const currentDetail = details[currentIndex];
-        txn.CurrentPriority = currentIndex + 1;
         const targetId = await this.resolveTargetId(
           currentDetail,
           txn,
           manager,
         );
-        txn.CurrentApproverID = targetId;
-        txn.AdditionalApprovers = null as any;
-        txn.AssigneeChangedAt = new Date();
-        await manager.save(Transaction, txn);
-        if (targetId) await this.sendNotification(targetId, txn, manager);
-      } else {
-        // Rule 2: Có Limit -> So sánh Limit
-        // Check if the previous level's limit was already enough to finalize the transaction
-        if (currentIndex > 0) {
+
+        if (
+          targetId &&
+          (await this.isCreatorApprover(targetId, txn, manager))
+        ) {
+          this.logger.log(
+            `Transaction ${txn.id}: Auto-skipping ALL-step ${currentIndex + 1} (${targetId}) because approver is creator`,
+          );
+          await this.recordAutoSkipHistory(
+            currentDetail,
+            targetId,
+            currentIndex + 1,
+            txn,
+            manager,
+          );
+          currentIndex++;
+          txn.CurrentPriority = currentIndex;
+          continue;
+        }
+
+        if (targetId) {
+          txn.CurrentPriority = currentIndex + 1;
+          txn.CurrentApproverID = targetId;
+          txn.AdditionalApprovers = null as any;
+          txn.AssigneeChangedAt = new Date();
+          await manager.save(Transaction, txn);
+          await this.sendNotification(targetId, txn, manager);
+          return;
+        }
+
+        currentIndex++;
+        txn.CurrentPriority = currentIndex;
+      }
+
+      txn.CurrentApproverID = null as any;
+      txn.AdditionalApprovers = null as any;
+      txn.ApprovalResult = 'APPROVED';
+      txn.AssigneeChangedAt = new Date();
+      await manager.save(Transaction, txn);
+    } else {
+      // ORG mode
+      const hasLimit = details.some((d) => Number(d.Limit) > 0);
+      const amount = await this.getTransactionAmount(txn, manager);
+
+      while (currentIndex < details.length) {
+        if (hasLimit && currentIndex > 0) {
           const lastDetail = details[currentIndex - 1];
           if (
             Number(lastDetail.Limit) > 0 &&
@@ -244,28 +343,56 @@ export class ApprovalRouterService {
             this.logger.log(
               `Amount ${amount} was fully covered by last priority ${lastDetail.Priority} limit ${lastDetail.Limit}. Flow ended.`,
             );
-            txn.CurrentApproverID = null as any;
-            txn.AdditionalApprovers = null as any;
-            txn.AssigneeChangedAt = new Date();
-            await manager.save(Transaction, txn);
-            return;
+            break;
           }
         }
 
         const currentDetail = details[currentIndex];
-        txn.CurrentPriority = currentIndex + 1;
-
         const targetId = await this.resolveTargetId(
           currentDetail,
           txn,
           manager,
         );
-        txn.CurrentApproverID = targetId;
-        txn.AdditionalApprovers = null as any;
-        txn.AssigneeChangedAt = new Date();
-        await manager.save(Transaction, txn);
-        if (targetId) await this.sendNotification(targetId, txn, manager);
+
+        if (
+          targetId &&
+          (await this.isCreatorApprover(targetId, txn, manager))
+        ) {
+          this.logger.log(
+            `Transaction ${txn.id}: Auto-skipping ORG-step ${currentIndex + 1} (${targetId}) because approver is creator`,
+          );
+          await this.recordAutoSkipHistory(
+            currentDetail,
+            targetId,
+            currentIndex + 1,
+            txn,
+            manager,
+          );
+          currentIndex++;
+          txn.CurrentPriority = currentIndex;
+          continue;
+        }
+
+        if (targetId) {
+          txn.CurrentPriority = currentIndex + 1;
+          txn.CurrentApproverID = targetId;
+          txn.AdditionalApprovers = null as any;
+          txn.AssigneeChangedAt = new Date();
+          await manager.save(Transaction, txn);
+          await this.sendNotification(targetId, txn, manager);
+          return;
+        }
+
+        currentIndex++;
+        txn.CurrentPriority = currentIndex;
       }
+
+      this.logger.log(`No more approvers for ORG. Flow ended.`);
+      txn.CurrentApproverID = null as any;
+      txn.AdditionalApprovers = null as any;
+      txn.ApprovalResult = 'APPROVED';
+      txn.AssigneeChangedAt = new Date();
+      await manager.save(Transaction, txn);
     }
   }
 

@@ -5,6 +5,10 @@ import { ApprovalDelegation } from '../../../entities/master-data/ApprovalDelega
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { ApprovalTree } from '../../../entities/master-data/ApprovalTree.entity';
 import { ApprovalDetail } from '../../../entities/master-data/ApprovalDetail.entity';
+import { User } from '../../../entities/core/User.entity';
+import { Employee } from '../../../entities/master-data/Employee.entity';
+import { WorkflowHistory } from '../../../entities/workflow/WorkflowHistory.entity';
+import { TransactionAuditLog } from '../../../entities/transaction/TransactionAuditLog.entity';
 
 describe('ApprovalRouterService', () => {
   let service: ApprovalRouterService;
@@ -51,20 +55,36 @@ describe('ApprovalRouterService', () => {
     it('should assign CurrentApproverID and advance CurrentPriority if next approver exists', async () => {
       const txn = new Transaction();
       txn.id = 'tx-1';
+      txn.CreatedBy = 'user-requester-1';
       txn.ApprovalTreeID = 'tree-1';
       txn.CurrentPriority = 0;
 
       const tree = new ApprovalTree();
       tree.id = 'tree-1';
-      tree.ApprovalType = 'ANY';
+      tree.ApprovalType = 'ORG';
 
       const detail1 = new ApprovalDetail();
       detail1.Priority = 1;
       detail1.ApproverType = 'EMPLOYEE';
-      detail1.ApproverID = 'emp-1';
+      detail1.ApproverID = 'emp-manager-2';
 
-      mockManager.findOne.mockImplementation((entity) => {
+      mockManager.findOne.mockImplementation((entity, opts) => {
         if (entity === ApprovalTree) return tree;
+        if (entity === User) {
+          const where = opts?.where;
+          if (Array.isArray(where)) {
+            if (where.some((w) => w.id === 'user-requester-1' || w.Username === 'user-requester-1')) {
+              return { id: 'user-requester-1', EmployeeID: 'emp-requester-1' };
+            }
+          }
+          if (where?.EmployeeID === 'emp-manager-2') {
+            return { id: 'user-manager-2', EmployeeID: 'emp-manager-2' };
+          }
+          if (where?.id === 'user-requester-1') {
+            return { id: 'user-requester-1', EmployeeID: 'emp-requester-1' };
+          }
+          return null;
+        }
         return null;
       });
 
@@ -76,39 +96,113 @@ describe('ApprovalRouterService', () => {
       await service.findNextApprover(txn, mockManager);
 
       expect(txn.CurrentPriority).toEqual(1);
-      expect(txn.CurrentApproverID).toEqual('emp-1');
+      expect(txn.CurrentApproverID).toEqual('emp-manager-2');
       expect(mockManager.save).toHaveBeenCalledWith(Transaction, txn);
     });
 
-    it('should set CurrentApproverID to empty string if no more approvers', async () => {
+    it('should auto-skip Step 1 if Creator is Step 1 Approver and route to Step 2 in 2-tier tree', async () => {
       const txn = new Transaction();
       txn.id = 'tx-1';
-      txn.ApprovalTreeID = 'tree-1';
-      txn.CurrentPriority = 1; // Already at index 1
+      txn.CreatedBy = 'user-head-1';
+      txn.ApprovalTreeID = 'tree-org';
+      txn.CurrentPriority = 0;
+      txn.StatusID = 'status-in-progress';
+      txn.StatusName = 'Đang xử lý';
 
       const tree = new ApprovalTree();
-      tree.id = 'tree-1';
-      tree.ApprovalType = 'ANY';
+      tree.id = 'tree-org';
+      tree.ApprovalType = 'ORG';
 
       const detail1 = new ApprovalDetail();
       detail1.Priority = 1;
       detail1.ApproverType = 'EMPLOYEE';
-      detail1.ApproverID = 'emp-1';
+      detail1.ApproverID = 'emp-head-1'; // Matches creator
 
-      mockManager.findOne.mockImplementation((entity) => {
+      const detail2 = new ApprovalDetail();
+      detail2.Priority = 2;
+      detail2.ApproverType = 'EMPLOYEE';
+      detail2.ApproverID = 'emp-director-2'; // Higher level
+
+      mockManager.findOne.mockImplementation((entity, opts) => {
         if (entity === ApprovalTree) return tree;
+        if (entity === User) {
+          const where = opts?.where;
+          if (Array.isArray(where)) {
+            if (where.some((w) => w.id === 'user-head-1' || w.Username === 'user-head-1')) {
+              return { id: 'user-head-1', EmployeeID: 'emp-head-1' };
+            }
+          }
+          if (where?.EmployeeID === 'emp-head-1') {
+            return { id: 'user-head-1', EmployeeID: 'emp-head-1' };
+          }
+          if (where?.EmployeeID === 'emp-director-2') {
+            return { id: 'user-director-2', EmployeeID: 'emp-director-2' };
+          }
+          if (where?.id === 'user-head-1') {
+            return { id: 'user-head-1', EmployeeID: 'emp-head-1' };
+          }
+          return null;
+        }
         return null;
       });
 
       mockManager.find.mockImplementation((entity) => {
-        if (entity === ApprovalDetail) return [detail1]; // Only 1 detail
+        if (entity === ApprovalDetail) return [detail1, detail2];
         return [];
       });
 
       await service.findNextApprover(txn, mockManager);
 
-      // It should realize no more details
-      expect(txn.CurrentApproverID).toEqual(null);
+      // Should have auto-skipped Step 1 and landed on Step 2
+      expect(txn.CurrentPriority).toEqual(2);
+      expect(txn.CurrentApproverID).toEqual('emp-director-2');
+      expect(mockManager.save).toHaveBeenCalledWith(
+        WorkflowHistory,
+        expect.objectContaining({
+          TransactionID: 'tx-1',
+          TransitionName: 'Tự động thông qua (Auto-Skip)',
+        }),
+      );
+      expect(mockManager.save).toHaveBeenCalledWith(
+        TransactionAuditLog,
+        expect.objectContaining({
+          TransactionID: 'tx-1',
+          ActionType: 'AUTO_SKIP_SELF_APPROVER',
+        }),
+      );
+    });
+
+    it('should auto-skip and mark ApprovalResult = APPROVED if Creator is the sole approver in tree', async () => {
+      const txn = new Transaction();
+      txn.id = 'tx-ceo';
+      txn.CreatedBy = 'user-ceo';
+      txn.ApprovalTreeID = 'tree-ceo';
+      txn.CurrentPriority = 0;
+
+      const tree = new ApprovalTree();
+      tree.id = 'tree-ceo';
+      tree.ApprovalType = 'ORG';
+
+      const detail1 = new ApprovalDetail();
+      detail1.Priority = 1;
+      detail1.ApproverType = 'EMPLOYEE';
+      detail1.ApproverID = 'emp-ceo';
+
+      mockManager.findOne.mockImplementation((entity) => {
+        if (entity === ApprovalTree) return tree;
+        if (entity === User) return { id: 'user-ceo', EmployeeID: 'emp-ceo' };
+        return null;
+      });
+
+      mockManager.find.mockImplementation((entity) => {
+        if (entity === ApprovalDetail) return [detail1];
+        return [];
+      });
+
+      await service.findNextApprover(txn, mockManager);
+
+      expect(txn.CurrentApproverID).toBeNull();
+      expect(txn.ApprovalResult).toEqual('APPROVED');
       expect(mockManager.save).toHaveBeenCalledWith(Transaction, txn);
     });
   });
