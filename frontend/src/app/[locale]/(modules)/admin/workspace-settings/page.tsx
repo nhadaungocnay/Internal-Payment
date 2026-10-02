@@ -273,7 +273,7 @@ export default function WorkspaceSettingsPage() {
         <Alert
           type="warning"
           showIcon
-          message="Chỉ ADMIN mới có quyền lưu cấu hình Workspace."
+          title="Chỉ ADMIN mới có quyền lưu cấu hình Workspace."
           style={{ marginBottom: 16 }}
         />
       )}

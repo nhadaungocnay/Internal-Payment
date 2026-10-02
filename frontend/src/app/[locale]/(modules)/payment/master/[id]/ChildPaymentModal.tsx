@@ -188,7 +188,7 @@ export default function ChildPaymentModal({
                 type="warning"
                 showIcon
                 className="mb-4"
-                message="Cảnh báo Vượt hạn mức Hợp đồng"
+                title="Cảnh báo Vượt hạn mức Hợp đồng"
                 description={
                   <div>
                     Số tiền đợt này (<strong>{formatCurrency(currentAmount)}</strong>) lớn hơn công nợ còn lại của Hợp đồng (<strong>{formatCurrency(remainingAmount)}</strong>).

@@ -249,7 +249,7 @@ export default function PaymentMasterDetailPage() {
                     title="Tổng giá trị Hợp đồng"
                     value={totalAmount}
                     precision={0}
-                    valueStyle={{ color: '#1677ff', fontWeight: 700 }}
+                    styles={{ content: { color: '#1677ff', fontWeight: 700 } }}
                     suffix="VNĐ"
                   />
                 </Card>
@@ -260,7 +260,7 @@ export default function PaymentMasterDetailPage() {
                     title="Đã thanh toán"
                     value={paidAmount}
                     precision={0}
-                    valueStyle={{ color: '#52c41a', fontWeight: 700 }}
+                    styles={{ content: { color: '#52c41a', fontWeight: 700 } }}
                     suffix="VNĐ"
                   />
                 </Card>
@@ -271,7 +271,7 @@ export default function PaymentMasterDetailPage() {
                     title="Công nợ còn lại"
                     value={remainingAmount}
                     precision={0}
-                    valueStyle={{ color: '#fa8c16', fontWeight: 700 }}
+                    styles={{ content: { color: '#fa8c16', fontWeight: 700 } }}
                     suffix="VNĐ"
                   />
                 </Card>

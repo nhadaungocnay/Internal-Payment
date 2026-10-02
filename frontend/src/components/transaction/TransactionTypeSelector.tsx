@@ -40,7 +40,7 @@ export default function TransactionTypeSelector({ open, categoryCode, onCancel, 
     >
       {error && (
         <Alert
-          message="Lỗi lấy dữ liệu"
+          title="Lỗi lấy dữ liệu"
           description="Không thể tải danh sách loại giao dịch. Vui lòng thử lại sau."
           type="error"
           showIcon

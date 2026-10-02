@@ -17,7 +17,7 @@ export default function ApprovalInboxPage() {
   ];
 
   const renderCard = (item: any) => (
-    <Card key={item.id} className="mb-3 cursor-pointer hover:shadow-md transition-shadow" bodyStyle={{ padding: '16px' }}>
+    <Card key={item.id} className="mb-3 cursor-pointer hover:shadow-md transition-shadow" styles={{ body: { padding: '16px' } }}>
       <div className="space-y-2">
         <div className="flex justify-between items-start">
           <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2 py-1 rounded">{item.type}</span>

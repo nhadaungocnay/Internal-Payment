@@ -194,8 +194,8 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
             items.push({
               key: `group-${gIdx}`,
               color: 'blue',
-              dot: <div className="w-2 h-2 rounded-full border-2 border-blue-500 bg-white" />,
-              children: (
+              icon: <div className="w-2 h-2 rounded-full border-2 border-blue-500 bg-white" />,
+              content: (
                 <div className="font-bold text-gray-800 mb-2 bg-gray-100 p-2 rounded inline-block">
                   Giai đoạn: {group.status}
                 </div>
@@ -206,7 +206,7 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
               items.push({
                 key: `history-${gIdx}-${i}`,
                 color: h.ActionName === 'Từ chối' || h.ActionName === 'TREE_VOTE_REJECT' ? 'red' : 'green',
-                children: (
+                content: (
                   <div>
                     <div className="flex justify-between items-start mb-1">
                       <Text strong className={h.ActionName === 'Từ chối' || h.ActionName === 'TREE_VOTE_REJECT' ? 'text-red-600' : 'text-green-600'}>
@@ -244,7 +244,7 @@ export const ChangeLogDrawer: React.FC<ChangeLogDrawerProps> = ({ transactionId,
           items={sortedAuditLogs.map((log, i) => ({
             key: `audit-${i}`,
             color: 'purple',
-            children: (
+            content: (
               <div>
                 <div className="flex justify-between items-start mb-1">
                   <Text strong>{log.ActionByName || 'Hệ thống'}</Text>

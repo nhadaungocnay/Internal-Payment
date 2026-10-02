@@ -12,7 +12,7 @@ export function DirectExpenseFields() {
     <Alert
       type="info"
       showIcon
-      message="Chi trực tiếp"
+      title="Chi trực tiếp"
       description="Phiếu chi trực tiếp không tham chiếu Request hay Tạm ứng. Tiền được rút thẳng từ Hạn mức khả dụng của phòng ban."
     />
   );

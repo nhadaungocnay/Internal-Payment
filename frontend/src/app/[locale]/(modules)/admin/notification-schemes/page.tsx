@@ -915,7 +915,7 @@ export default function NotificationSchemesPage() {
                   <Alert
                     type="success"
                     showIcon
-                    message="Kết nối SMTP thành công"
+                    title="Kết nối SMTP thành công"
                     description={
                       smtpTestDetail?.timeMs
                         ? `Phản hồi trong ${smtpTestDetail.timeMs}ms`
@@ -1182,7 +1182,7 @@ export default function NotificationSchemesPage() {
           <Alert
             type="info"
             showIcon
-            message="Xem trước (mock data)"
+            title="Xem trước (mock data)"
             description={
               previewError ? (
                 <Text type="danger">{previewError}</Text>
@@ -1247,7 +1247,7 @@ export default function NotificationSchemesPage() {
         <Alert
           type="error"
           showIcon
-          message={smtpTestDetail?.message || 'Không thể kết nối đến máy chủ SMTP'}
+          title={smtpTestDetail?.message || 'Không thể kết nối đến máy chủ SMTP'}
           description={
             <div>
               {smtpTestDetail?.code && (

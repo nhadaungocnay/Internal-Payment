@@ -340,7 +340,7 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
             <Alert
               type="warning"
               showIcon
-              message={
+              title={
                 banner ||
                 'Tài khoản ADMIN chưa gán NV — một số báo cáo theo phòng ban sẽ thiếu'
               }

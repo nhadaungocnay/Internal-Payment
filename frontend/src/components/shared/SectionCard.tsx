@@ -12,7 +12,7 @@ export default function SectionCard({ title, children, className = '' }: Section
     <Card 
       title={<span className="font-bold text-gray-800">{title}</span>} 
       className={`shadow-sm border-gray-200 mb-6 ${className}`}
-      bodyStyle={{ padding: '24px' }}
+      styles={{ body: { padding: '24px' } }}
     >
       {children}
     </Card>

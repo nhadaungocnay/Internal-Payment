@@ -481,7 +481,7 @@ export default function AccountingApprovalTreePage() {
             <Input.TextArea rows={2} placeholder="Nhập mô tả cho cây duyệt..." />
           </Form.Item>
 
-          <Card title="Thiết lập bậc duyệt (Step-by-step Builder)" className="mt-6 border-dashed" bodyStyle={{ padding: '12px' }}>
+          <Card title="Thiết lập bậc duyệt (Step-by-step Builder)" className="mt-6 border-dashed" styles={{ body: { padding: '12px' } }}>
             {steps.length === 0 ? (
               <div className="text-center py-8 text-gray-400">
                 Chưa có bậc duyệt nào. Hãy bấm nút &quot;+ Thêm bậc duyệt&quot; bên dưới.

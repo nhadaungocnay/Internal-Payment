@@ -385,7 +385,6 @@ export default function CfoWorkspacePage() {
               title={<span className="font-semibold">{card.title}</span>}
               value={card.count}
               suffix="kế hoạch chi"
-              valueStyle={{ color: undefined }}
             />
             <div className={`text-lg font-bold tabular-nums ${card.valueClass}`}>
               {formatCurrency(card.amount)}

@@ -13,7 +13,7 @@ export default function ChangeLogDrawer({ open, onClose, logs = [] }: ChangeLogD
       items={[
         {
           color: 'green',
-          children: (
+          content: (
             <div className="mb-4">
               <div className="flex justify-between items-start">
                 <span className="font-bold text-gray-800">Trần Văn Trưởng Phòng IT</span>
@@ -35,7 +35,7 @@ export default function ChangeLogDrawer({ open, onClose, logs = [] }: ChangeLogD
         },
         {
           color: 'blue',
-          children: (
+          content: (
             <div>
               <div className="flex justify-between items-start">
                 <span className="font-bold text-gray-800">Trần Văn Trưởng Phòng IT</span>
