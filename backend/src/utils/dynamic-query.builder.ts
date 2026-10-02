@@ -62,6 +62,9 @@ export function applyDynamicFilters<T extends ObjectLiteral>(
   try {
     let filters: FilterCondition[] = [];
     if (typeof filtersParam === 'string') {
+      if (filtersParam.length > 8192) {
+        throw new BadRequestException('filters too large');
+      }
       filters = JSON.parse(decodeURIComponent(filtersParam));
     } else if (Array.isArray(filtersParam)) {
       filters = filtersParam;

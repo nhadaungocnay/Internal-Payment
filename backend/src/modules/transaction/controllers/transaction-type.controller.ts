@@ -7,7 +7,9 @@ import {
   Param,
   Body,
   Query,
+  Request,
   BadRequestException,
+  ForbiddenException,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
@@ -98,14 +100,42 @@ export class TransactionTypeController {
   @Get()
   @Permissions({ model: '/transaction/types', action: 'read' })
   @ApiOperation({ summary: 'Lấy danh sách loại giao dịch' })
-  async getTypes(@Query('categoryCode') categoryCode?: string) {
+  async getTypes(
+    @Request() req?: any,
+    @Query('categoryCode') categoryCode?: string,
+    @Query('TargetEntity') targetEntity?: string,
+    @Query('includeInactive') includeInactive?: string,
+    @Query('Active') activePascal?: string,
+    @Query('active') activeLower?: string,
+  ) {
     const query = this.typeRepo
       .createQueryBuilder('t')
       .leftJoinAndSelect('t.Category', 'c')
       .leftJoinAndSelect('t.NotificationScheme', 'ns');
 
     if (categoryCode) {
-      query.where('c.CategoryCode = :code', { code: categoryCode });
+      query.andWhere('c.CategoryCode = :code', { code: categoryCode });
+    }
+
+    if (targetEntity) {
+      query.andWhere('t.TargetEntity = :targetEntity', { targetEntity });
+    }
+
+    const roles: string[] = req?.user?.roles || [];
+    const canSeeInactive = roles.includes('ADMIN');
+
+    if (!canSeeInactive) {
+      // Non-admins ALWAYS get Active-only (silent degradation, HTTP 200),
+      // regardless of includeInactive / Active params they pass.
+      query.andWhere('t.Active = :active', { active: true });
+    } else if (includeInactive !== 'true') {
+      // ADMIN without includeInactive keeps explicit Active filtering.
+      const activeParam = activePascal ?? activeLower;
+      if (activeParam === 'false') {
+        query.andWhere('t.Active = :active', { active: false });
+      } else {
+        query.andWhere('t.Active = :active', { active: true });
+      }
     }
 
     return query.getMany();
@@ -151,6 +181,22 @@ export class TransactionTypeController {
   @Permissions({ model: '/transaction/types', action: 'delete' })
   @ApiOperation({ summary: 'Xóa loại giao dịch' })
   async deleteType(@Param('id') id: string) {
+    const existing = await this.typeRepo.findOne({ where: { id } });
+    if (!existing) {
+      return { affected: 0 };
+    }
+    if (
+      existing.TransactionTypeCode &&
+      (existing.TransactionTypeCode.startsWith('PAY_') ||
+        existing.TransactionTypeCode === 'PAYROLL' ||
+        existing.TransactionTypeCode.startsWith('ADV_') ||
+        existing.TransactionTypeCode.startsWith('REQ_') ||
+        existing.TransactionTypeCode.startsWith('BDG_'))
+    ) {
+      throw new ForbiddenException(
+        `Không thể xóa loại giao dịch hệ thống: ${existing.TransactionTypeCode}`,
+      );
+    }
     return this.typeRepo.delete(id);
   }
 }

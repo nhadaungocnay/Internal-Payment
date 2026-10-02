@@ -364,7 +364,7 @@ export class PurchaserWorkspaceService {
       stageCode: row.stageCode || null,
       assigneeChangedAt: row.assigneeChangedAt || null,
       waitingHours,
-      targetUrl: resolveTargetUrl(row.typeCode, row.targetEntity, row.id),
+      targetUrl: resolveTargetUrl(row.typeCode, row.targetEntity, row.code || row.id),
     };
   }
 }

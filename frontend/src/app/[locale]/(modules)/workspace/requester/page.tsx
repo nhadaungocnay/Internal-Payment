@@ -404,7 +404,7 @@ export default function RequesterWorkspacePage() {
           locale={{ emptyText: 'Không có giao dịch nào khớp bộ lọc' }}
           rowClassName={() => 'cursor-pointer'}
           onRow={(record: WorkspaceTransactionRow) => ({
-            onClick: () => router.push(record.targetUrl || `/transaction/${record.id}`),
+            onClick: () => router.push(record.targetUrl || `/transaction/${record.code || record.id}`),
           })}
         />
       </Card>

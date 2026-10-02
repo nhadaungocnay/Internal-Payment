@@ -10,6 +10,7 @@ import { WorkflowEngineService } from '../../workflow/services/workflow-engine.s
 import { DataSource } from 'typeorm';
 import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { NotFoundException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 describe('AdvanceService', () => {
   let service: AdvanceService;
@@ -58,6 +59,7 @@ describe('AdvanceService', () => {
         { provide: BudgetReconcileService, useValue: {} },
         { provide: WorkflowEngineService, useValue: {} },
         { provide: AuditLogService, useValue: { compareAndLog: jest.fn() } },
+        { provide: EventEmitter2, useValue: { emit: jest.fn() } },
         { provide: DataSource, useValue: mockDataSource },
       ],
     }).compile();

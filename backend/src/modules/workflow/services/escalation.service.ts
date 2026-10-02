@@ -6,6 +6,7 @@ import { ApprovalDetail } from '../../../entities/master-data/ApprovalDetail.ent
 import { ApprovalRouterService } from './approval-router.service';
 import { Notification } from '../../../entities/core/Notification.entity';
 import * as nodemailer from 'nodemailer';
+import { resolveUserIdByEmployeeId } from '../../../utils/identity.util';
 
 @Injectable()
 export class EscalationService {
@@ -78,18 +79,51 @@ export class EscalationService {
     txn: Transaction,
     manager: EntityManager,
   ): Promise<void> {
+    const userId = await resolveUserIdByEmployeeId(targetApproverId, manager);
+    if (!userId) {
+      this.logger.warn(
+        `Cannot send reminder for Transaction ${txn.id}: No linked User found for Employee ${targetApproverId}`,
+      );
+      return;
+    }
+
+    const txType = txn.TransactionTypeID
+      ? ((await manager.findOne('TransactionType', {
+          where: { id: txn.TransactionTypeID },
+        })) as any)
+      : null;
+    const targetEntity = txType?.TargetEntity || '';
+    let modulePath = 'request';
+    if (
+      targetEntity === 'Payment' ||
+      targetEntity === 'PaymentRequest'
+    ) {
+      modulePath = 'payment';
+    } else if (
+      targetEntity === 'Advance' ||
+      targetEntity === 'AdvanceRequest' ||
+      String(txType?.TransactionTypeCode || '').includes('ADVANCE')
+    ) {
+      modulePath = 'advance';
+    } else if (targetEntity === 'BudgetTransfer') {
+      modulePath = 'budget/transfers';
+    } else if (targetEntity === 'BudgetChange') {
+      modulePath = 'budget/changes';
+    }
+    const actionUrl = `/${modulePath}/${txn.id}`;
+
     const notif = manager.create(Notification, {
-      UserID: targetApproverId,
+      UserID: userId,
       Title: `Nhắc nhở phê duyệt quá hạn`,
       Message: `Chứng từ ${txn.TransactionSEQ || ''} - ${txn.Title || ''} đang quá hạn phê duyệt. Vui lòng xử lý gấp.`,
       IsRead: false,
-      ActionUrl: `/request/${txn.id}`,
+      ActionUrl: actionUrl,
     });
     await manager.save(Notification, notif);
 
     try {
       const user = (await manager.findOne('User', {
-        where: { id: targetApproverId },
+        where: { id: userId },
       })) as any;
       if (user && user.Email) {
         const transporter = nodemailer.createTransport({

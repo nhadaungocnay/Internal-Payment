@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, IsOptional, IsBoolean } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsBoolean, Matches } from 'class-validator';
 
 export class CreateStatusCategoryDto {
   @ApiProperty({ description: 'Mã phân loại trạng thái', example: 'TO_DO' })
@@ -18,16 +18,19 @@ export class CreateStatusCategoryDto {
   @ApiProperty({ description: 'Màu nền', example: '#f4f5f7' })
   @IsString()
   @IsOptional()
+  @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'Color must be hex #RRGGBB' })
   BackgroundColor: string;
 
   @ApiProperty({ description: 'Màu viền', example: '#dfe1e6' })
   @IsString()
   @IsOptional()
+  @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'Color must be hex #RRGGBB' })
   BorderColor: string;
 
   @ApiProperty({ description: 'Màu chữ', example: '#42526e' })
   @IsString()
   @IsOptional()
+  @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'Color must be hex #RRGGBB' })
   TextColor: string;
 
   @ApiProperty({ description: 'Kích hoạt', example: true, required: false })
@@ -50,16 +53,19 @@ export class UpdateStatusCategoryDto {
   @ApiProperty({ description: 'Màu nền', required: false })
   @IsString()
   @IsOptional()
+  @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'Color must be hex #RRGGBB' })
   BackgroundColor?: string;
 
   @ApiProperty({ description: 'Màu viền', required: false })
   @IsString()
   @IsOptional()
+  @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'Color must be hex #RRGGBB' })
   BorderColor?: string;
 
   @ApiProperty({ description: 'Màu chữ', required: false })
   @IsString()
   @IsOptional()
+  @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'Color must be hex #RRGGBB' })
   TextColor?: string;
 
   @ApiProperty({ description: 'Kích hoạt', required: false })

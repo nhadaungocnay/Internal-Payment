@@ -7,10 +7,11 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource, Brackets, EntityManager } from 'typeorm';
+import { isUUID } from 'class-validator';
 import {
   Payment as PaymentEntity,
-  PaymentType,
 } from '../../../entities/payment/Payment.entity';
+import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
 import { PaymentDetail } from '../../../entities/payment/PaymentDetail.entity';
 import { PaymentProfile } from '../../../entities/payment/PaymentProfile.entity';
 import { PaymentRequest } from '../../../entities/payment/PaymentRequest.entity';
@@ -64,11 +65,11 @@ export class PaymentService {
       let totalAmount = 0;
       const paymentDetails: PaymentDetail[] = [];
       for (const d of details) {
-        const empAmt = Number(d.EmployeeAmount) || 0;
+        const empAmt = Number(d.EmployeeAmount || d.Amount) || 0;
         const accAmt =
           d.AccountantAmount !== undefined
-            ? Number(d.AccountantAmount) || empAmt
-            : empAmt;
+            ? Number(d.AccountantAmount) || 0
+            : 0;
         if (empAmt <= 0) {
           throw new BadRequestException(
             'Chi tiết thanh toán phải có số tiền lớn hơn 0',
@@ -95,9 +96,20 @@ export class PaymentService {
         { skipTargetEntity: true, ApprovalTreeID: payload.ApprovalTreeID },
       );
 
-      // 3. Master-Child: auto-create PaymentProfile for CONTRACT_FROM_REQUEST if missing
-      const isContract =
-        payload.PaymentType === PaymentType.CONTRACT_FROM_REQUEST;
+      // 3. Resolve TransactionType behavior and Master-Child
+      let behavior: string | undefined;
+      if (payload.TransactionTypeID) {
+        const txType = await manager.findOne(TransactionType, {
+          where: { id: payload.TransactionTypeID },
+        });
+        if (txType) {
+          behavior = txType.PaymentBehavior;
+        }
+      }
+      if (!behavior && payload.PaymentType) {
+        behavior = payload.PaymentType;
+      }
+      const isContract = behavior === 'CONTRACT_FROM_REQUEST';
       let profile: PaymentProfile | null = null;
       if (isContract) {
         const sourceRequestId = sanitizeUuid(
@@ -181,10 +193,10 @@ export class PaymentService {
           : null) as any,
         BudgetPeriodID: sanitizeUuid(payload.BudgetPeriodID) as any,
         PaymentProfileID: (profile ? profile.id : null) as any,
-        PaymentType: payload.PaymentType,
+        PaymentType: (behavior || payload.PaymentType || 'DIRECT_EXPENSE') as any,
         Title: payload.Title,
         TotalAmount: totalAmount,
-        AccountantTotalAmount: totalAmount,
+        AccountantTotalAmount: Number(payload.AccountantTotalAmount || 0),
         TotalReservedConsumed: 0,
         TotalAvailableConsumed: 0,
         ExpectedPaymentDate: payload.ExpectedPaymentDate
@@ -250,8 +262,11 @@ export class PaymentService {
 
     return this.dataSource.transaction(async (manager) => {
       // Find the payment
+      const isIdUuid = isUUID(id);
       const pmt = await manager.findOne(PaymentEntity, {
-        where: { id },
+        where: isIdUuid
+          ? [{ id }, { TransactionNodeID: id }]
+          : [{ TransactionNode: { TransactionSEQ: id } }],
         relations: {
           TransactionNode: {
             WorkflowStatusNode: { Status: { Category: true } },
@@ -262,9 +277,26 @@ export class PaymentService {
 
       // Check edit permissions (usually DRAFT or REJECTED)
       const txNode: any = pmt.TransactionNode;
-      const categoryCode = txNode?.WorkflowStatusNode?.Status?.Category?.Code;
-      if (categoryCode !== 'DRAFT' && categoryCode !== 'REJECTED') {
+      const categoryCode =
+        txNode?.WorkflowStatusNode?.Status?.Category?.CategoryCode ||
+        txNode?.WorkflowStatusNode?.Status?.Category?.Code;
+      const isInitial = txNode?.WorkflowStatusNode?.IsInitial === true;
+      const statusCode =
+        txNode?.StatusCode || txNode?.WorkflowStatusNode?.StatusCode;
+      const isDraftOrRejected =
+        categoryCode === 'DRAFT' ||
+        categoryCode === 'REJECTED' ||
+        categoryCode === 'TO_DO' ||
+        isInitial ||
+        statusCode === 'DRAFT' ||
+        statusCode === 'REJECTED' ||
+        statusCode === 'START' ||
+        String(statusCode || '').includes('DRAFT') ||
+        String(statusCode || '').includes('BẮT_ĐẦU');
+
+      if (!isDraftOrRejected) {
         const editable =
+          txNode?.WorkflowStatusNode?.PropertiesJSON?.editable ||
           txNode?.WorkflowStatusNode?.Status?.PropertiesJSON?.editable;
         if (editable !== true && editable !== 'true') {
           throw new ForbiddenException(
@@ -281,11 +313,11 @@ export class PaymentService {
         await manager.softDelete(PaymentDetail, { PaymentID: pmt.id });
 
         for (const d of payload.Details) {
-          const empAmt = Number(d.EmployeeAmount) || 0;
+          const empAmt = Number(d.EmployeeAmount || d.Amount) || 0;
           const accAmt =
             d.AccountantAmount !== undefined
-              ? Number(d.AccountantAmount) || empAmt
-              : empAmt;
+              ? Number(d.AccountantAmount) || 0
+              : 0;
           if (empAmt <= 0) {
             throw new BadRequestException(
               'Chi tiết thanh toán phải có số tiền lớn hơn 0',
@@ -304,7 +336,9 @@ export class PaymentService {
           );
         }
         pmt.TotalAmount = totalAmount;
-        pmt.AccountantTotalAmount = totalAmount;
+        if (payload.AccountantTotalAmount !== undefined) {
+          pmt.AccountantTotalAmount = Number(payload.AccountantTotalAmount) || 0;
+        }
       }
 
       // Update PaymentRequest if Requests or Advances provided
@@ -333,7 +367,7 @@ export class PaymentService {
           payload.BudgetPeriodID ? sanitizeUuid(payload.BudgetPeriodID) : null
         ) as any;
       if (payload.PaymentType !== undefined)
-        pmt.PaymentType = payload.PaymentType;
+        pmt.PaymentType = payload.PaymentType as any;
       if (payload.ExpectedPaymentDate !== undefined)
         pmt.ExpectedPaymentDate = payload.ExpectedPaymentDate
           ? new Date(payload.ExpectedPaymentDate)
@@ -506,52 +540,16 @@ export class PaymentService {
   async findAll(query: any, user: any) {
     const qb = this.paymentRepo
       .createQueryBuilder('pmt')
-      .leftJoin('pmt.TransactionNode', 'tx')
-      .leftJoin('tx.WorkflowStatusNode', 'wfs')
-      .leftJoin('wfs.Status', 'status')
-      .leftJoin('status.Category', 'category')
-      .leftJoin('pmt.PaymentProfile', 'profile')
-      .leftJoin('pmt.Request', 'req')
-      .leftJoin('req.TransactionNode', 'reqtx')
-      .select([
-        'pmt.id',
-        'pmt.Title',
-        'pmt.PaymentType',
-        'pmt.TotalAmount',
-        'pmt.AccountantTotalAmount',
-        'pmt.CreatedAt',
-        'pmt.ExpectedPaymentDate',
-        'pmt.BudgetPeriodID',
-        'pmt.RequesterID',
-        'pmt.AccountantID',
-        'pmt.TransactionNodeID',
-      ])
-      .addSelect([
-        'tx.id',
-        'tx.TransactionSEQ',
-        'tx.StatusName',
-        'tx.CreatedAt',
-        'tx.CreatedBy',
-      ])
-      .addSelect(['wfs.id', 'wfs.PropertiesJSON'])
-      .addSelect(['status.id', 'status.StatusCode', 'status.StatusName'])
-      .addSelect([
-        'category.id',
-        'category.CategoryCode',
-        'category.CategoryName',
-        'category.BackgroundColor',
-        'category.TextColor',
-      ])
-      .addSelect([
-        'profile.id',
-        'profile.ContractID',
-        'profile.Status',
-        'profile.TotalAmount',
-        'profile.PaidAmount',
-        'profile.RemainingAmount',
-      ])
-      .addSelect(['req.id', 'req.Title', 'req.TotalAmount'])
-      .addSelect(['reqtx.id', 'reqtx.TransactionSEQ', 'reqtx.StatusName'])
+      .leftJoinAndSelect('pmt.TransactionNode', 'tx')
+      .leftJoinAndSelect('tx.WorkflowStatusNode', 'wfs')
+      .leftJoinAndSelect('wfs.Status', 'status')
+      .leftJoinAndSelect('status.Category', 'category')
+      .leftJoinAndSelect('tx.CurrentAssignee', 'assignee')
+      .leftJoinAndSelect('pmt.PaymentProfile', 'profile')
+      .leftJoinAndSelect('pmt.Request', 'req')
+      .leftJoinAndSelect('req.TransactionNode', 'reqtx')
+      .leftJoinAndSelect('pmt.Requester', 'requester')
+      .leftJoinAndSelect('pmt.Accountant', 'accountant')
       .orderBy('pmt.CreatedAt', 'DESC');
 
     this.applyRealtimeRls(qb, user);
@@ -600,22 +598,60 @@ export class PaymentService {
     return qb.getMany();
   }
 
-  async findOne(id: string, user: any) {
+  async findOneSummary(id: string, user: any) {
+    const isIdUuid = isUUID(id);
     const qb = this.paymentRepo
       .createQueryBuilder('pmt')
       .leftJoinAndSelect('pmt.TransactionNode', 'tx')
+      .leftJoinAndSelect('tx.WorkflowStatusNode', 'wfs')
+      .leftJoinAndSelect('wfs.Status', 'status');
+
+    if (isIdUuid) {
+      qb.where('pmt.id = :id OR pmt.TransactionNodeID = :id', { id });
+    } else {
+      qb.where('tx.TransactionSEQ = :id', { id });
+    }
+
+    this.applyRealtimeRls(qb, user);
+
+    const data = await qb.getOne();
+    if (!data) throw new NotFoundException(`Payment ${id} không tồn tại`);
+    return data;
+  }
+
+  async findOneFull(id: string, user: any) {
+    return this.findOne(id, user);
+  }
+
+  async findOne(id: string, user: any) {
+    const isIdUuid = isUUID(id);
+    const qb = this.paymentRepo
+      .createQueryBuilder('pmt')
+      .leftJoinAndSelect('pmt.TransactionNode', 'tx')
+      .leftJoinAndSelect('tx.TransactionType', 'txType')
+      .leftJoinAndSelect('tx.ApprovalTree', 'approvalTree')
       .leftJoinAndSelect('tx.WorkflowStatusNode', 'wfs')
       .leftJoinAndSelect('wfs.Status', 'status')
       .leftJoinAndSelect('status.Category', 'category')
       .leftJoinAndSelect('tx.CurrentAssignee', 'assignee')
       .leftJoinAndSelect('tx.CurrentApprover', 'approver')
       .leftJoinAndSelect('tx.Watchers', 'watchers')
+      .leftJoinAndSelect('pmt.Requester', 'requester')
+      .leftJoinAndSelect('pmt.Accountant', 'accountant')
+      .leftJoinAndSelect('pmt.BudgetPeriod', 'budgetPeriod')
+      .leftJoinAndSelect('budgetPeriod.Budget', 'budget')
+      .leftJoinAndSelect('budgetPeriod.Period', 'period')
       .leftJoinAndSelect('pmt.PaymentProfile', 'profile')
       .leftJoinAndSelect('pmt.Request', 'req')
       .leftJoinAndSelect('req.TransactionNode', 'reqtx')
       .leftJoinAndSelect('pmt.Details', 'details')
-      .leftJoinAndSelect('details.Expense', 'expense')
-      .where('pmt.id = :id OR pmt.TransactionNodeID = :id', { id });
+      .leftJoinAndSelect('details.Expense', 'expense');
+
+    if (isIdUuid) {
+      qb.where('pmt.id = :id OR pmt.TransactionNodeID = :id', { id });
+    } else {
+      qb.where('tx.TransactionSEQ = :id', { id });
+    }
 
     this.applyRealtimeRls(qb, user);
 
@@ -638,8 +674,11 @@ export class PaymentService {
 
   async submit(id: string, user: any, payload: any = {}) {
     return this.dataSource.transaction(async (manager) => {
+      const isIdUuid = isUUID(id);
       const pmt = await manager.findOne(PaymentEntity, {
-        where: { id },
+        where: isIdUuid
+          ? [{ id }, { TransactionNodeID: id }]
+          : [{ TransactionNode: { TransactionSEQ: id } }],
         relations: { TransactionNode: true },
       });
       if (!pmt) throw new NotFoundException(`Payment ${id} không tồn tại`);

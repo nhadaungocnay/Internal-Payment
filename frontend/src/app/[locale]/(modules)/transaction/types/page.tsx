@@ -23,12 +23,16 @@ const { Option } = Select;
 export default function TransactionTypesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [includeInactive, setIncludeInactive] = useState(false);
   const [form] = Form.useForm();
   const targetEntity = Form.useWatch('TargetEntity', form);
 
   const { canCreate, canUpdate, canDelete } = usePermissions('/transaction/types');
 
-  const { data: types = [], isLoading: typesLoading, mutate: mutateTypes, error: typesError } = useSWR<any[]>('/v1/transaction-types', fetcher);
+  const { data: types = [], isLoading: typesLoading, mutate: mutateTypes, error: typesError } = useSWR<any[]>(
+    includeInactive ? '/v1/transaction-types?includeInactive=true' : '/v1/transaction-types',
+    fetcher
+  );
   const { data: categories = [] } = useSWR<any[]>('/v1/transaction-types/categories', fetcher);
   const { data: workflows = [] } = useSWR<any[]>('/v1/workflows-crud/workflows', (url: string) => fetcher(url).catch(() => []));
   const { data: schemes = [] } = useSWR<any[]>('/v1/notification-schemes', (url: string) => fetcher(url).catch(() => []));
@@ -42,10 +46,11 @@ export default function TransactionTypesPage() {
   const handleOpenModal = (record?: any) => {
     if (record) {
       setEditingId(record.id);
-      form.setFieldsValue(record);
+      form.setFieldsValue({ ...record, Active: record.Active ?? true });
     } else {
       setEditingId(null);
       form.resetFields();
+      form.setFieldsValue({ Active: true });
     }
     setIsModalOpen(true);
   };
@@ -133,6 +138,18 @@ export default function TransactionTypesPage() {
       }
     },
     {
+      title: 'Trạng thái hoạt động',
+      dataIndex: 'Active',
+      key: 'Active',
+      width: '15%',
+      render: (val: boolean) =>
+        val === false ? (
+          <Tag color="default">Ngưng</Tag>
+        ) : (
+          <Tag color="green">Hoạt động</Tag>
+        ),
+    },
+    {
       title: 'Thao tác',
       key: 'action',
       render: (_: any, record: any) => (
@@ -157,7 +174,26 @@ export default function TransactionTypesPage() {
     <div className="p-6">
       <Card 
         title={<><PartitionOutlined /> Cấu hình Loại Giao dịch</>}
-        extra={canCreate && <Button type="primary" icon={<PlusOutlined />} onClick={() => handleOpenModal()}>Tạo mới</Button>}
+        extra={
+          <Space size="middle">
+            <Space size="small">
+              <span className="text-sm text-gray-600">Hiện cả Ngưng:</span>
+              <Switch
+                checked={includeInactive}
+                onChange={(checked) => setIncludeInactive(checked)}
+              />
+            </Space>
+            {canCreate && (
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => handleOpenModal()}
+              >
+                Tạo mới
+              </Button>
+            )}
+          </Space>
+        }
       >
         <Table 
           columns={columns} 
@@ -235,27 +271,34 @@ export default function TransactionTypesPage() {
             rules={[{ required: true, message: 'Vui lòng chọn bảng dữ liệu đích' }]}
           >
             <Select placeholder="Chọn bảng dữ liệu đích">
+              <Option value="Payment">Thanh toán (Payment)</Option>
+              <Option value="Payroll">Chi lương (Payroll)</Option>
               <Option value="BudgetTransfer">Chuyển ngân sách (Transfer)</Option>
               <Option value="BudgetChange">Điều chỉnh ngân sách (Change)</Option>
               <Option value="PurchaseRequest">Đề nghị mua hàng (Request)</Option>
-              <Option value="PaymentRequest">Thanh toán (Payment)</Option>
+              <Option value="PaymentRequest">Thanh toán (PaymentRequest - Legacy)</Option>
               <Option value="AdvancePayment">Tạm ứng (Advanced)</Option>
             </Select>
           </Form.Item>
 
-          {targetEntity === 'PaymentRequest' && (
+          {(targetEntity === 'PaymentRequest' || targetEntity === 'Payment') && (
             <div style={{ background: '#f5f5f5', padding: '16px', borderRadius: '8px', marginBottom: '16px', border: '1px solid #e8e8e8' }}>
               <div style={{ fontWeight: 'bold', marginBottom: '12px', color: '#1890ff' }}>Cấu hình luồng Thanh toán</div>
               
               <Form.Item
                 name="PaymentBehavior"
                 label="Hành vi Thanh toán Kỹ thuật (Payment Behavior)"
+                rules={[{ required: true, message: 'Vui lòng chọn hoặc nhập Payment Behavior' }]}
               >
-                <Select placeholder="Chọn hành vi thanh toán">
-                  <Option value="CONTRACT_FROM_REQUEST">Thanh toán có hợp đồng từ Tờ trình gốc</Option>
-                  <Option value="ONE_OFF_PURCHASE">Thanh toán mua hàng một lần</Option>
-                  <Option value="DIRECT_EXPENSE">Chi trực tiếp / Cấn trừ tạm ứng</Option>
-                  <Option value="CONTRACT_DIRECT">Hợp đồng trực tiếp không qua Request</Option>
+                <Select
+                  placeholder="Chọn hành vi thanh toán (VD: CONTRACT_FROM_REQUEST, ONE_OFF_PURCHASE...)"
+                  allowClear
+                  showSearch
+                >
+                  <Option value="CONTRACT_FROM_REQUEST">CONTRACT_FROM_REQUEST (Thanh toán có hợp đồng từ Tờ trình)</Option>
+                  <Option value="ONE_OFF_PURCHASE">ONE_OFF_PURCHASE (Thanh toán mua hàng một lần)</Option>
+                  <Option value="DIRECT_EXPENSE">DIRECT_EXPENSE (Chi trực tiếp / Cấn trừ tạm ứng)</Option>
+                  <Option value="CONTRACT_DIRECT">CONTRACT_DIRECT (Hợp đồng trực tiếp không qua Request)</Option>
                 </Select>
               </Form.Item>
 
@@ -268,6 +311,15 @@ export default function TransactionTypesPage() {
               </Form.Item>
             </div>
           )}
+
+          <Form.Item
+            name="Active"
+            label="Trạng thái hoạt động"
+            valuePropName="checked"
+            initialValue={true}
+          >
+            <Switch checkedChildren="Hoạt động" unCheckedChildren="Ngưng" />
+          </Form.Item>
 
           <Form.Item
             name="IncrementSEQ"

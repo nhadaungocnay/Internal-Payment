@@ -1,5 +1,6 @@
 import { Logger, Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
 import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.entity';
@@ -17,6 +18,7 @@ export class BudgetHoldExecutor implements WorkflowElementExecutor {
   constructor(
     private readonly budgetReconcileService: BudgetReconcileService,
     private readonly moduleRef: ModuleRef,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async execute(
@@ -34,18 +36,17 @@ export class BudgetHoldExecutor implements WorkflowElementExecutor {
         txn.AdditionalApprovers = null as any;
         txn.AssigneeChangedAt = new Date();
         txn.CurrentPriority = -1;
-        txn.StatusName = 'Chờ duyệt vượt ngân sách';
         await manager.save(Transaction, txn);
-        const notif = manager.create(Notification, {
-          UserID: result.approverId,
-          Title: 'Yêu cầu duyệt vượt ngân sách',
-          Content: `Chứng từ ${txn.TransactionSEQ || ''} yêu cầu duyệt vượt ngân sách.`,
-          Type: 'APPROVAL',
-          ReferenceID: txn.id,
-          ReferenceType: 'TRANSACTION',
-          IsRead: false,
+
+        this.eventEmitter.emit('notify.SYS_OVER_BUDGET_APPROVAL_REQUIRED', {
+          eventCode: 'SYS_OVER_BUDGET_APPROVAL_REQUIRED',
+          transactionId: txn.id,
+          transaction: txn,
+          context: {
+            approverId: result.approverId,
+            policy: result.policy,
+          },
         });
-        await manager.save(Notification, notif);
       } else if (result && result.action === 'PASS') {
         if (payload?.passTransitionCode) {
           setTimeout(async () => {

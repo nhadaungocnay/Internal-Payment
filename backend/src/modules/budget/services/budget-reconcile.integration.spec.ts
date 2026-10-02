@@ -45,7 +45,8 @@ describe('BudgetReconcileService (Integration - Race & Bucket Math)', () => {
       }),
     );
 
-    const policyService = new OverBudgetPolicyService();
+    const eventEmitter = { emit: jest.fn() } as any;
+    const policyService = new OverBudgetPolicyService(eventEmitter);
     // Circular dependency simulation for testing
     const holdService = {} as BudgetHoldService;
     const paymentService = new BudgetPaymentService(holdService);

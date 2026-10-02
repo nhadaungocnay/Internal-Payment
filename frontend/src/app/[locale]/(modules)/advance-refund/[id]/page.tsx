@@ -22,6 +22,7 @@ import { FileTextOutlined, InfoCircleOutlined, MessageOutlined, PaperClipOutline
 import { AttachmentManager } from '@/components/shared/AttachmentManager';
 import { CommentBox } from '@/components/shared/CommentBox';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
+import { WorkflowStatusTag } from '@/components/workflow/WorkflowStatusTag';
 import { numberToWords } from '@/utils/numberToWords';
 
 interface EmployeeOption {
@@ -53,6 +54,7 @@ interface RefundDetail {
     AssigneeChangedAt?: string;
     TransactionType?: { TransactionTypeName?: string };
     ApprovalTree?: { TreeName?: string };
+    WorkflowStatusNode?: any;
   };
 }
 
@@ -192,19 +194,15 @@ export default function AdvanceRefundDetailPage() {
     );
   }
 
-  const statusTagColor =
-    status === 'APPROVED' ? 'green'
-    : status === 'DRAFT' ? 'default'
-    : status === 'PENDING' ? 'blue'
-    : status === 'REJECTED' ? 'red'
-    : 'purple';
-
   return (
     <div className="p-6 max-w-6xl mx-auto">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold flex items-center gap-3">
           Chi tiết Phiếu Thu hồi Tạm ứng
-          {status !== 'N/A' && <Tag color={statusTagColor}>{statusName}</Tag>}
+          <WorkflowStatusTag
+            status={status}
+            statusNode={refund?.TransactionNode?.WorkflowStatusNode}
+          />
         </h1>
         <Space>
           {availableTransitions.map(t => (

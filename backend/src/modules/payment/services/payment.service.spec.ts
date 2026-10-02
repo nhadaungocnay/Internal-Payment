@@ -300,4 +300,30 @@ describe('PaymentService', () => {
       ).rejects.toThrow(ForbiddenException);
     });
   });
+
+  describe('findAll', () => {
+    it('should build query and return data and total with bounded pagination', async () => {
+      const mockQb: any = {
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        skip: jest.fn().mockReturnThis(),
+        take: jest.fn().mockReturnThis(),
+        getManyAndCount: jest.fn().mockResolvedValue([[{ id: 'pmt-1', Title: 'Payment 1' }], 1]),
+      };
+      (service as any).paymentRepo = {
+        createQueryBuilder: jest.fn().mockReturnValue(mockQb),
+      };
+
+      const user = { id: 'admin-1', roles: ['ADMIN'] };
+      const query = { page: '1', limit: '20', search: 'Pmt' };
+      const result = await service.findAll(query, user);
+
+      expect(result.data).toHaveLength(1);
+      expect(result.total).toBe(1);
+      expect(mockQb.skip).toHaveBeenCalledWith(0);
+      expect(mockQb.take).toHaveBeenCalledWith(20);
+      expect(mockQb.leftJoinAndSelect).toHaveBeenCalledWith('pmt.PaymentProfile', 'profile');
+    });
+  });
 });

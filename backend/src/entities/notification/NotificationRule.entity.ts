@@ -32,7 +32,8 @@ export class NotificationRule {
     | 'CURRENT_ASSIGNEES'
     | 'WATCHERS'
     | 'SPECIFIC_ROLE'
-    | 'SPECIFIC_USER';
+    | 'SPECIFIC_USER'
+    | 'BUDGET_MANAGER';
 
   @Column({ type: 'varchar', length: 255, nullable: true })
   RecipientValue: string;

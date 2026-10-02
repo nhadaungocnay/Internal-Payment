@@ -404,7 +404,7 @@ export default function PurchaserWorkspacePage() {
           locale={{ emptyText: 'Không có giao dịch nào trong hàng chờ' }}
           rowClassName={() => 'cursor-pointer'}
           onRow={(record: QueueRow) => ({
-            onClick: () => router.push(record.targetUrl || `/transaction/${record.id}`),
+            onClick: () => router.push(record.targetUrl || `/transaction/${record.code || record.id}`),
           })}
         />
       </Card>

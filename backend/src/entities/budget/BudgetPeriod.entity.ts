@@ -52,8 +52,10 @@ export class BudgetPeriod extends BaseEntity {
   @Column({ type: 'decimal', precision: 18, scale: 3, default: 0 })
   CommittedAmount: number;
 
+  // deprecated: use BudgetManagerEmployeeID — removal after v1.42, do not read in new code
+  // [DEBT]: remove column after backfill verified
   @Column({ type: 'uuid', nullable: true })
-  BudgetManagerID: string; // deprecated: use BudgetManagerEmployeeID
+  BudgetManagerID: string;
 
   @Column({ name: 'BudgetManagerEmployeeID', type: 'uuid', nullable: true })
   BudgetManagerEmployeeID: string;

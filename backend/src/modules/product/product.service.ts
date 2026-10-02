@@ -53,7 +53,10 @@ export class ProductService {
   async findAllCategories(query?: any) {
     const where: FindOptionsWhere<ProductCategory> = {};
     if (query?.search) {
-      where.CategoryName = caseInsensitiveLike(`%${query.search}%`);
+      where.CategoryName = caseInsensitiveLike(
+        `%${query.search}%`,
+        this.categoryRepo.manager,
+      );
     }
     if (query?.active !== undefined) {
       where.Active = query.active === 'true';
@@ -100,7 +103,10 @@ export class ProductService {
   async findAllSubCategories(query?: any) {
     const where: FindOptionsWhere<ProductSubCategory> = {};
     if (query?.search) {
-      where.SubCategoryName = caseInsensitiveLike(`%${query.search}%`);
+      where.SubCategoryName = caseInsensitiveLike(
+        `%${query.search}%`,
+        this.subCategoryRepo.manager,
+      );
     }
     if (query?.active !== undefined) {
       where.Active = query.active === 'true';
@@ -153,7 +159,10 @@ export class ProductService {
   async findAllProducts(query?: any) {
     const where: FindOptionsWhere<Product> = {};
     if (query?.search) {
-      where.ProductName = caseInsensitiveLike(`%${query.search}%`);
+      where.ProductName = caseInsensitiveLike(
+        `%${query.search}%`,
+        this.productRepo.manager,
+      );
     }
     if (query?.active !== undefined) {
       where.Active = query.active === 'true';
@@ -206,7 +215,10 @@ export class ProductService {
   async findAllUnits(query?: any) {
     const where: FindOptionsWhere<Unit> = {};
     if (query?.search) {
-      where.UnitName = caseInsensitiveLike(`%${query.search}%`);
+      where.UnitName = caseInsensitiveLike(
+        `%${query.search}%`,
+        this.unitRepo.manager,
+      );
     }
     if (query?.active !== undefined) {
       where.Active = query.active === 'true';

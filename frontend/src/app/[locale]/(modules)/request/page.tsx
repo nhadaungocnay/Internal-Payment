@@ -173,7 +173,10 @@ export default function RequestListPage() {
           onChange={handleTableChange}
           scroll={{ x: 1000 }}
           onRow={(record) => ({
-            onClick: () => router.push(`/request/${record.id}`),
+            onClick: () => {
+              const target = record.TransactionNode?.TransactionSEQ || record.id;
+              router.push(`/request/${target}`);
+            },
             className: 'cursor-pointer hover:bg-gray-50'
           })}
         />

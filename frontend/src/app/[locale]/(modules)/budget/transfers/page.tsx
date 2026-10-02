@@ -10,8 +10,6 @@ import Tag from 'antd/es/tag';
 import { PlusOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/axios';
-import useSWR from 'swr';
-import { fetcher } from '@/lib/swr-fetcher';
 import DynamicFilter, { FilterFieldConfig } from '@/components/shared/DynamicFilter/DynamicFilter';
 import { safeJsonParse } from '@/lib/json';
 
@@ -49,16 +47,36 @@ export default function BudgetTransferListPage() {
     }, {})
   ).toString();
 
-  const { data: transfers = [], error, isLoading: loading, mutate: fetchTransfers } = useSWR<any[]>(
-    `/v1/budgets/transfers?${qs}`,
-    fetcher
-  );
+  const [transfers, setTransfers] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [periods, setPeriods] = useState<any[]>([]);
 
-  const { data: periods = [] } = useSWR<any[]>('/v1/budgets/periods', fetcher);
+  const fetchTransfers = async () => {
+    try {
+      setLoading(true);
+      const res = await api.get(`/v1/budgets/transfers?${qs}`);
+      setTransfers(res.data?.data || res.data || []);
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Lỗi khi tải dữ liệu');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  if (error) {
-    message.error(error.response?.data?.message || 'Lỗi khi tải dữ liệu');
-  }
+  const fetchPeriods = async () => {
+    try {
+      const res = await api.get('/v1/budgets/periods');
+      setPeriods(res.data?.data || res.data || []);
+    } catch {}
+  };
+
+  useEffect(() => {
+    fetchPeriods();
+  }, []);
+
+  useEffect(() => {
+    fetchTransfers();
+  }, [qs]);
 
   const columns = [
     { title: 'Mã giao dịch', key: 'TransactionSEQ', render: (_: any, record: any) => record.transactionNode?.TransactionSEQ || 'N/A' },
@@ -102,7 +120,10 @@ export default function BudgetTransferListPage() {
           loading={loading}
           rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
           onRow={(record) => ({
-            onClick: () => router.push(`/budget/transfers/${record.id}`),
+            onClick: () => {
+              const target = record.TransactionSEQ || record.transactionNode?.TransactionSEQ || record.id;
+              router.push(`/budget/transfers/${target}`);
+            },
             style: { cursor: 'pointer' },
           })}
         />

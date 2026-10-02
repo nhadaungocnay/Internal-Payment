@@ -28,9 +28,15 @@ export class CreatePaymentDetailDto {
   @IsString()
   Description?: string;
 
+  @IsOptional()
   @IsNumber()
   @Min(0.01)
-  EmployeeAmount: number;
+  EmployeeAmount?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0.01)
+  Amount?: number;
 
   @IsOptional()
   @IsNumber()
@@ -67,8 +73,9 @@ export class CreatePaymentAdvanceDto {
 }
 
 export class CreatePaymentDto {
-  @IsEnum(PaymentType)
-  PaymentType: PaymentType;
+  @IsOptional()
+  @IsString()
+  PaymentType?: string;
 
   @IsString()
   @IsNotEmpty()
@@ -133,6 +140,9 @@ export class CreatePaymentDto {
   @IsOptional()
   @IsDateString()
   ExpectedPaymentDate?: string | null;
+
+  @IsOptional()
+  AccountantTotalAmount?: number;
 
   @IsOptional()
   AdvanceClearingTransaction?: boolean;

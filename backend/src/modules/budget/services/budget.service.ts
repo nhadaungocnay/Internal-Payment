@@ -138,9 +138,10 @@ export class BudgetService {
     if (query?.budgetId)
       qb.andWhere('bp.BudgetID = :budgetId', { budgetId: query.budgetId });
     if (query?.managerId)
-      qb.andWhere('bp.BudgetManagerID = :managerId', {
-        managerId: query.managerId,
-      });
+      qb.andWhere(
+        '(bp.BudgetManagerEmployeeID = :managerId OR bp.BudgetManagerID = :managerId)',
+        { managerId: query.managerId },
+      );
     if (query?.policy)
       qb.andWhere('bp.OverBudgetPolicy = :policy', { policy: query.policy });
 
@@ -216,12 +217,15 @@ export class BudgetService {
     }
     // Kế thừa policy từ Budget gốc nếu ko truyền vào
     const budget = await this.findBudgetById(payload.BudgetID);
-    if (!payload.OverBudgetPolicy || !payload.BudgetManagerID) {
-      if (!payload.OverBudgetPolicy)
-        payload.OverBudgetPolicy = budget.DefaultOverBudgetPolicy;
-      if (!payload.BudgetManagerID)
-        payload.BudgetManagerID = budget.DefaultBudgetManagerID;
+    if (!payload.OverBudgetPolicy) {
+      payload.OverBudgetPolicy = budget.DefaultOverBudgetPolicy;
     }
+    const mgrId =
+      payload.BudgetManagerEmployeeID ||
+      payload.BudgetManagerID ||
+      budget.DefaultBudgetManagerID;
+    payload.BudgetManagerEmployeeID = mgrId;
+    payload.BudgetManagerID = mgrId;
 
     if (payload.PeriodID) {
       const period = await this.periodRepo.findOne({
@@ -297,8 +301,14 @@ export class BudgetService {
     if (payload.BeginDate !== undefined) bp.BeginDate = payload.BeginDate;
     if (payload.EndDate !== undefined) bp.EndDate = payload.EndDate;
     if (payload.BudgetID !== undefined) bp.BudgetID = payload.BudgetID;
-    if (payload.BudgetManagerID !== undefined)
-      bp.BudgetManagerID = payload.BudgetManagerID;
+    if (
+      payload.BudgetManagerEmployeeID !== undefined ||
+      payload.BudgetManagerID !== undefined
+    ) {
+      const mgrId = payload.BudgetManagerEmployeeID || payload.BudgetManagerID;
+      bp.BudgetManagerEmployeeID = mgrId as string;
+      bp.BudgetManagerID = mgrId as string;
+    }
     if (payload.OverBudgetPolicy !== undefined)
       bp.OverBudgetPolicy = payload.OverBudgetPolicy;
     if (payload.Active !== undefined) bp.Active = payload.Active;

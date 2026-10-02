@@ -48,18 +48,14 @@ async function bootstrap() {
       origin: string,
       callback: (err: Error | null, allow?: boolean) => void,
     ) => {
-      if (!origin || process.env.NODE_ENV !== 'production') {
-        // Trong môi trường dev, cho phép mọi origin để tránh lỗi CORS khó chịu
+      const allowedOrigins = process.env.CORS_ORIGIN
+        ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim())
+        : ['http://localhost:3000', 'http://localhost:3001', 'http://127.0.0.1:3000', 'http://127.0.0.1:3001'];
+
+      if (!origin || origin.includes('localhost') || origin.includes('127.0.0.1') || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
-      const allowedOrigins = process.env.CORS_ORIGIN
-        ? process.env.CORS_ORIGIN.split(',')
-        : ['http://localhost:3001', 'http://127.0.0.1:3001'];
-      if (allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error('Not allowed by CORS'));
-      }
+      callback(new Error('Not allowed by CORS'));
     },
     credentials: true,
   });

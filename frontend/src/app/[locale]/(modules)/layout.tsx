@@ -146,8 +146,9 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
       new Map((dbMenus || []).map((m: any) => [m.id, m])).values(),
     );
 
+    const globalSeenKeys = new Set<string>();
+
     const buildMenuTree = (list: any[], parentId: string | null = null): any[] => {
-      const seenKeys = new Set<string>();
       return list
         .filter(item => {
           if (parentId === null) {
@@ -156,29 +157,30 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
           return item.ParentID === parentId;
         })
         .sort((a, b) => (a.Sequence || 0) - (b.Sequence || 0))
-        .filter(item => {
-          const path = item.RoutePath;
-          const key = path?.startsWith('/') ? path : `/${path}`;
-          if (seenKeys.has(key)) {
-            return false;
-          }
-          seenKeys.add(key);
-          return true;
-        })
         .map(item => {
           const children = buildMenuTree(list, item.id);
           
           const path = item.RoutePath;
-          const isFolder = children.length > 0 || path === 'expense-group' || path === 'product-group' || path === 'system-config-group' || path === 'org' || path === 'master-data' || path === 'approval' || path === 'budget' || path === 'transaction' || path === 'workflow';
+          const isFolder = children.length > 0 || path === 'expense-group' || path === 'product-group' || path === 'system-config-group' || path === 'org' || path === 'master-data' || path === 'approval' || path === 'budget' || path === 'transaction' || path === 'workflow' || path === 'workspace';
           
-          const key = isFolder ? path : (path?.startsWith('/') ? path : `/${path}`);
+          let key = item.id;
+          if (!isFolder && path) {
+            key = path.startsWith('/') ? path : `/${path}`;
+          } else if (isFolder && path) {
+            key = path.startsWith('/') ? `folder-${path.replace(/^\//, '')}` : path;
+          }
+
+          if (globalSeenKeys.has(key)) {
+            key = `${key}-${item.id}`;
+          }
+          globalSeenKeys.add(key);
           
           return {
             key: key || item.id,
             icon: getIconElement(item.Icon),
             label: item.Name,
             children: children.length > 0 ? children : undefined,
-            onClick: (!isFolder && path) ? () => router.push(key) : undefined
+            onClick: (!isFolder && path) ? () => router.push(path.startsWith('/') ? path : `/${path}`) : undefined
           };
         });
     };
@@ -205,6 +207,7 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
   }, [pathname, menuItems]);
 
   const rootSubmenuKeys = [
+    'workspace',
     '/org/department', 
     'master-data', 
     'approval', 

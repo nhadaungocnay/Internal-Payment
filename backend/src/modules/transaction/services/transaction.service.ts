@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  BadRequestException,
 } from '@nestjs/common';
 import { EntityManager, Repository, FindOptionsWhere, In } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -51,6 +52,12 @@ export class TransactionService {
     if (!txType) {
       throw new NotFoundException(
         `TransactionType with ID ${transactionTypeId} not found`,
+      );
+    }
+
+    if (txType.Active === false) {
+      throw new BadRequestException(
+        `Loại giao dịch ${txType.TransactionTypeCode || txType.TransactionTypeName || transactionTypeId} đã ngưng sử dụng (inactive)`,
       );
     }
 
@@ -190,7 +197,10 @@ export class TransactionService {
   async findAll(query?: any): Promise<[Transaction[], number]> {
     const where: FindOptionsWhere<Transaction> = {};
     if (query?.search) {
-      where.Title = caseInsensitiveLike(`%${query.search}%`);
+      where.Title = caseInsensitiveLike(
+        `%${query.search}%`,
+        this.txRepo.manager,
+      );
     }
     if (query?.transactionTypeId) {
       where.TransactionTypeID = query.transactionTypeId;

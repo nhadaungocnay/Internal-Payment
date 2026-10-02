@@ -20,15 +20,19 @@ const SENSITIVE_FIELDS = [
   'token',
 ] as const;
 
-function sanitizeForAudit(entity: any): any {
+function sanitizeForAudit<T extends Record<string, unknown>>(entity: T): T {
   if (!entity || typeof entity !== 'object') return entity;
-  const copy = Array.isArray(entity) ? [...entity] : { ...entity };
+  // shallow copy sufficient: entities are flat (no nested PasswordHash)
+  const copy = (Array.isArray(entity) ? [...entity] : { ...entity }) as Record<
+    string,
+    unknown
+  >;
   for (const field of SENSITIVE_FIELDS) {
     if (field in copy) {
       delete copy[field];
     }
   }
-  return copy;
+  return copy as T;
 }
 
 @EventSubscriber()

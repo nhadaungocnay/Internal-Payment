@@ -61,6 +61,11 @@ export class SystemSeedService implements OnApplicationBootstrap {
           RoleCode: 'USER',
           RoleName: 'Nhân viên',
         },
+        {
+          id: '00000000-0000-0000-0000-000000000014',
+          RoleCode: 'HR',
+          RoleName: 'Nhân sự',
+        },
       ];
 
       for (const role of roles) {
@@ -85,7 +90,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
         {
           id: 'b0000000-0000-0000-0000-000000000001',
           Name: 'Không gian làm việc',
-          RoutePath: '/workspace/requester',
+          RoutePath: 'workspace',
           RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
           Sequence: 1,
         },
@@ -173,6 +178,14 @@ export class SystemSeedService implements OnApplicationBootstrap {
           RoutePath: '/workspace/purchasing',
           RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
           Sequence: 15,
+        },
+        {
+          id: 'b0000000-0000-0000-0000-000000000018',
+          Name: 'Chi lương',
+          Icon: 'DollarOutlined',
+          RoutePath: '/payroll',
+          RolesAllowed: 'ADMIN,HR,CFO,ACCOUNTANT',
+          Sequence: 10,
         },
         {
           id: 'b0000000-0000-0000-0000-000000000011',
@@ -1249,7 +1262,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           id: 'e0000000-0000-0000-0000-000000000006',
           key: 'PAYMENT_FILTER',
           value:
-            '[{"key":"tx.StatusName","label":"Trạng thái","type":"api-select","apiUrl":"/workflow/status","labelField":"StatusName","valueField":"StatusName","defaultOp":"in"},{"key":"pmt.PaymentType","label":"Loại thanh toán","type":"select","options":[{"label":"Hợp đồng từ Tờ trình","value":"CONTRACT_FROM_REQUEST"},{"label":"Mua hàng đơn lẻ","value":"ONE_OFF_PURCHASE"},{"label":"Chi trực tiếp","value":"DIRECT_EXPENSE"},{"label":"Hợp đồng trực tiếp","value":"CONTRACT_DIRECT"}],"defaultOp":"in"},{"key":"pmt.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"pmt.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
+            '[{"key":"tx.StatusName","label":"Trạng thái","type":"api-select","apiUrl":"/workflow/status","labelField":"StatusName","valueField":"StatusName","defaultOp":"in"},{"key":"pmt.PaymentType","label":"Loại thanh toán","type":"api-select","apiUrl":"/v1/transaction-types?TargetEntity=Payment&includeInactive=true","labelField":"PaymentBehavior","valueField":"PaymentBehavior","defaultOp":"in"},{"key":"pmt.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"pmt.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
           type: 'simple-json',
           description: 'Filter config for Payment list page',
         },
@@ -1268,6 +1281,14 @@ export class SystemSeedService implements OnApplicationBootstrap {
             '[{"key":"tx.StatusName","label":"Trạng thái","type":"api-select","apiUrl":"/workflow/status","labelField":"StatusName","valueField":"StatusName","defaultOp":"in"},{"key":"refund.AdvanceID","label":"Phiếu tạm ứng","type":"api-select","apiUrl":"/v1/advance","labelField":"Title","valueField":"id","defaultOp":"in"},{"key":"refund.RequesterID","label":"Người đề xuất","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"refund.Amount","label":"Số tiền (>=)","type":"number","defaultOp":"gte"}]',
           type: 'simple-json',
           description: 'Filter config for Advance Refund list page',
+        },
+        {
+          id: 'e0000000-0000-0000-0000-000000000019',
+          key: 'PAYROLL_FILTER',
+          value:
+            '[{"key":"tx.StatusName","label":"Trạng thái","type":"api-select","apiUrl":"/workflow/status","labelField":"StatusName","valueField":"StatusName","defaultOp":"in"},{"key":"payroll.RequesterID","label":"Người đề nghị","type":"api-select","apiUrl":"/org/employees","labelField":"EmployeeName","valueField":"id","defaultOp":"in"},{"key":"payroll.TotalAmount","label":"Tổng tiền (>=)","type":"number","defaultOp":"gte"}]',
+          type: 'simple-json',
+          description: 'Filter config for Payroll list page',
         },
         {
           id: 'e0000000-0000-0000-0000-000000000009',
@@ -1385,6 +1406,9 @@ export class SystemSeedService implements OnApplicationBootstrap {
           TransactionTypeName: 'Thanh toán Hợp đồng từ Tờ trình (Type 1)',
           CategoryID: payCat.id,
           TargetEntity: 'Payment',
+          PaymentBehavior: 'CONTRACT_FROM_REQUEST',
+          AllowAdvanceClearing: false,
+          Active: true,
         },
         {
           id: 'ff000000-0000-0000-0000-000000000012',
@@ -1393,6 +1417,9 @@ export class SystemSeedService implements OnApplicationBootstrap {
             'Thanh toán Mua hàng đơn lẻ từ Tờ trình (Type 2)',
           CategoryID: payCat.id,
           TargetEntity: 'Payment',
+          PaymentBehavior: 'ONE_OFF_PURCHASE',
+          AllowAdvanceClearing: false,
+          Active: true,
         },
         {
           id: 'ff000000-0000-0000-0000-000000000013',
@@ -1401,6 +1428,9 @@ export class SystemSeedService implements OnApplicationBootstrap {
             'Thanh toán Chi phí trực tiếp không qua Tờ trình (Type 3)',
           CategoryID: payCat.id,
           TargetEntity: 'Payment',
+          PaymentBehavior: 'DIRECT_EXPENSE',
+          AllowAdvanceClearing: true,
+          Active: true,
         },
         {
           id: 'ff000000-0000-0000-0000-000000000014',
@@ -1409,6 +1439,9 @@ export class SystemSeedService implements OnApplicationBootstrap {
             'Thanh toán Hợp đồng trực tiếp không qua Tờ trình (Type 4)',
           CategoryID: payCat.id,
           TargetEntity: 'Payment',
+          PaymentBehavior: 'CONTRACT_DIRECT',
+          AllowAdvanceClearing: false,
+          Active: true,
         },
       ];
 
@@ -1416,13 +1449,21 @@ export class SystemSeedService implements OnApplicationBootstrap {
         const exists = await manager.findOne(TransactionType, {
           where: { TransactionTypeCode: pt.TransactionTypeCode },
         });
-        if (!exists) {
+        if (exists) {
+          exists.PaymentBehavior = pt.PaymentBehavior;
+          exists.AllowAdvanceClearing = pt.AllowAdvanceClearing;
+          exists.Active = pt.Active !== false;
+          await manager.save(TransactionType, exists);
+        } else {
           const newType = manager.create(TransactionType, {
             id: pt.id,
             TransactionTypeCode: pt.TransactionTypeCode,
             TransactionTypeName: pt.TransactionTypeName,
             CategoryID: pt.CategoryID,
             TargetEntity: pt.TargetEntity,
+            PaymentBehavior: pt.PaymentBehavior,
+            AllowAdvanceClearing: pt.AllowAdvanceClearing,
+            Active: pt.Active,
             CurrentSEQ: 0,
             IncrementSEQ: 1,
           });
@@ -1548,6 +1589,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
           TransactionTypeName: 'Hoàn tạm ứng',
           CategoryID: advanceCat.id,
           TargetEntity: 'AdvanceRefund',
+          Active: true,
           CurrentSEQ: 0,
           IncrementSEQ: 1,
           WorkflowID: refundWorkflowId,
@@ -1834,7 +1876,38 @@ export class SystemSeedService implements OnApplicationBootstrap {
         this.logger.log('Seeded TransactionType PAY_DIRECT');
       }
 
-      // 8. Seed Notification Events, Templates, and Default Scheme
+      // 8. Seed Payroll Category & Transaction Type
+      let payrollCat = await manager.findOne(TransactionTypeCategory, {
+        where: { CategoryCode: 'PAYROLL' },
+      });
+      if (!payrollCat) {
+        payrollCat = manager.create(TransactionTypeCategory, {
+          id: 'e0000000-0000-0000-0000-000000000030',
+          CategoryCode: 'PAYROLL',
+          CategoryName: 'Phân hệ Chi lương',
+        });
+        await manager.save(TransactionTypeCategory, payrollCat);
+      }
+
+      const payrollTxTypeExists = await manager.findOne(TransactionType, {
+        where: { TransactionTypeCode: 'PAYROLL' },
+      });
+      if (!payrollTxTypeExists) {
+        const newPayrollType = manager.create(TransactionType, {
+          id: 'ff000000-0000-0000-0000-000000000030',
+          TransactionTypeCode: 'PAYROLL',
+          TransactionTypeName: 'Chi lương trừ ngân sách',
+          CategoryID: payrollCat.id,
+          TargetEntity: 'Payroll',
+          Active: true,
+          CurrentSEQ: 0,
+          IncrementSEQ: 1,
+        });
+        await manager.save(TransactionType, newPayrollType);
+        this.logger.log('Seeded TransactionType PAYROLL');
+      }
+
+      // 9. Seed Notification Events, Templates, and Default Scheme
       const defaultEvents = [
         {
           id: 'e1000000-0000-0000-0000-000000000001',
@@ -1878,6 +1951,20 @@ export class SystemSeedService implements OnApplicationBootstrap {
           Type: 'WORKFLOW' as const,
           Description: 'Sự kiện hủy giao dịch.',
         },
+        {
+          id: 'e1000000-0000-0000-0000-000000000007',
+          EventCode: 'SYS_OVER_BUDGET_WARNING',
+          EventName: 'Cảnh báo chi tiêu vượt ngân sách (ALLOW_ALL)',
+          Type: 'SYSTEM' as const,
+          Description: 'Phát cảnh báo khi giao dịch chi tiêu vượt số dư ngân sách.',
+        },
+        {
+          id: 'e1000000-0000-0000-0000-000000000008',
+          EventCode: 'SYS_OVER_BUDGET_APPROVAL_REQUIRED',
+          EventName: 'Yêu cầu duyệt vượt ngân sách',
+          Type: 'WORKFLOW' as const,
+          Description: 'Phát yêu cầu phê duyệt chuyển đến Quản lý ngân sách khi vượt quỹ.',
+        },
       ];
 
       for (const ev of defaultEvents) {
@@ -1919,6 +2006,42 @@ export class SystemSeedService implements OnApplicationBootstrap {
           BodyTemplate:
             '{{AuthorName}} đã bình luận trên giao dịch {{TransactionSEQ}}.',
         },
+        {
+          TemplateCode: 'TPL_OVER_BUDGET_WARNING_INAPP',
+          TemplateName: 'Cảnh báo chi tiêu vượt ngân sách (In-app)',
+          Channel: 'IN_APP' as const,
+          IsPreset: true,
+          TitleTemplate: '[Cảnh báo] {{TransactionSEQ}} chi vượt ngân sách',
+          BodyTemplate:
+            'Chứng từ {{TransactionSEQ}} ({{Title}}) vừa trình duyệt vượt số dư khả dụng.',
+        },
+        {
+          TemplateCode: 'TPL_OVER_BUDGET_WARNING_EMAIL',
+          TemplateName: 'Cảnh báo chi tiêu vượt ngân sách (Email)',
+          Channel: 'EMAIL' as const,
+          IsPreset: true,
+          TitleTemplate: '[Cảnh báo Ngân sách] {{TransactionSEQ}} chi vượt ngân sách',
+          BodyTemplate:
+            '<p>Kính gửi Quản lý ngân sách,</p><p>Chứng từ <b>{{TransactionSEQ}}</b> ({{Title}}) do <b>{{RequesterName}}</b> tạo vừa được trình duyệt vượt số dư khả dụng.</p>',
+        },
+        {
+          TemplateCode: 'TPL_OVER_BUDGET_APPROVAL_INAPP',
+          TemplateName: 'Yêu cầu duyệt vượt ngân sách (In-app)',
+          Channel: 'IN_APP' as const,
+          IsPreset: true,
+          TitleTemplate: '[Yêu cầu duyệt] {{TransactionSEQ}} cần duyệt vượt ngân sách',
+          BodyTemplate:
+            'Chứng từ {{TransactionSEQ}} ({{Title}}) cần bạn phê duyệt bước vượt quỹ ngân sách.',
+        },
+        {
+          TemplateCode: 'TPL_OVER_BUDGET_APPROVAL_EMAIL',
+          TemplateName: 'Yêu cầu duyệt vượt ngân sách (Email)',
+          Channel: 'EMAIL' as const,
+          IsPreset: true,
+          TitleTemplate: '[Yêu cầu duyệt] {{TransactionSEQ}} cần phê duyệt vượt ngân sách',
+          BodyTemplate:
+            '<p>Kính gửi Quản lý ngân sách,</p><p>Chứng từ <b>{{TransactionSEQ}}</b> ({{Title}}) với số tiền <b>{{TotalAmount}}</b> cần bạn xem xét và phê duyệt bước vượt quỹ.</p>',
+        },
       ];
 
       for (const tpl of defaultTemplates) {
@@ -1946,40 +2069,61 @@ export class SystemSeedService implements OnApplicationBootstrap {
         });
         await manager.save(NotificationScheme, defaultScheme);
         this.logger.log('Seeded default NotificationScheme');
+      }
 
-        // Seed default rules
-        const defaultRules = [
-          {
-            id: 'e2000000-0000-0000-0000-000000000001',
-            SchemeID: defaultSchemeId,
-            EventCode: 'SYS_TX_COMMENTED',
-            RecipientType: 'WATCHERS' as const,
-            Channel: 'IN_APP' as const,
-            TemplateCode: 'TPL_COMMENT_INAPP',
-          },
-          {
-            id: 'e2000000-0000-0000-0000-000000000002',
-            SchemeID: defaultSchemeId,
-            EventCode: 'WF_TX_APPROVED',
-            RecipientType: 'REQUESTER' as const,
-            Channel: 'IN_APP' as const,
-            TemplateCode: 'TPL_DEFAULT_INAPP',
-          },
-          {
-            id: 'e2000000-0000-0000-0000-000000000003',
-            SchemeID: defaultSchemeId,
-            EventCode: 'WF_TX_REJECTED',
-            RecipientType: 'REQUESTER' as const,
-            Channel: 'IN_APP' as const,
-            TemplateCode: 'TPL_DEFAULT_INAPP',
-          },
-        ];
+      // Seed / Ensure default rules
+      const defaultRules = [
+        {
+          id: 'e2000000-0000-0000-0000-000000000001',
+          SchemeID: defaultSchemeId,
+          EventCode: 'SYS_TX_COMMENTED',
+          RecipientType: 'WATCHERS' as const,
+          Channel: 'IN_APP' as const,
+          TemplateCode: 'TPL_COMMENT_INAPP',
+        },
+        {
+          id: 'e2000000-0000-0000-0000-000000000002',
+          SchemeID: defaultSchemeId,
+          EventCode: 'WF_TX_APPROVED',
+          RecipientType: 'REQUESTER' as const,
+          Channel: 'IN_APP' as const,
+          TemplateCode: 'TPL_DEFAULT_INAPP',
+        },
+        {
+          id: 'e2000000-0000-0000-0000-000000000003',
+          SchemeID: defaultSchemeId,
+          EventCode: 'WF_TX_REJECTED',
+          RecipientType: 'REQUESTER' as const,
+          Channel: 'IN_APP' as const,
+          TemplateCode: 'TPL_DEFAULT_INAPP',
+        },
+        {
+          id: 'e2000000-0000-0000-0000-000000000004',
+          SchemeID: defaultSchemeId,
+          EventCode: 'SYS_OVER_BUDGET_WARNING',
+          RecipientType: 'BUDGET_MANAGER' as const,
+          Channel: 'IN_APP' as const,
+          TemplateCode: 'TPL_OVER_BUDGET_WARNING_INAPP',
+        },
+        {
+          id: 'e2000000-0000-0000-0000-000000000005',
+          SchemeID: defaultSchemeId,
+          EventCode: 'SYS_OVER_BUDGET_APPROVAL_REQUIRED',
+          RecipientType: 'BUDGET_MANAGER' as const,
+          Channel: 'IN_APP' as const,
+          TemplateCode: 'TPL_OVER_BUDGET_APPROVAL_INAPP',
+        },
+      ];
 
-        for (const rule of defaultRules) {
+      for (const rule of defaultRules) {
+        const ruleExists = await manager.findOne(NotificationRule, {
+          where: { SchemeID: rule.SchemeID, EventCode: rule.EventCode, RecipientType: rule.RecipientType },
+        });
+        if (!ruleExists) {
           const newRule = manager.create(NotificationRule, rule);
           await manager.save(NotificationRule, newRule);
+          this.logger.log(`Seeded default NotificationRule: ${rule.EventCode}`);
         }
-        this.logger.log('Seeded default NotificationRules');
       }
 
       // Link any TransactionType without NotificationSchemeID to defaultScheme

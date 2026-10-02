@@ -2,9 +2,11 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
+import { isUUID } from 'class-validator';
 import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.entity';
 import { AdvancePayment } from '../../../entities/advance/AdvancePayment.entity';
 import { AdvanceRefund } from '../../../entities/advance/AdvanceRefund.entity';
@@ -19,6 +21,9 @@ import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
+import { Transaction } from '../../../entities/transaction/Transaction.entity';
+import { RequestContextStorage } from '../../../common/context/request-context.storage';
 
 @Injectable()
 export class AdvanceService {
@@ -35,18 +40,23 @@ export class AdvanceService {
   ) {}
 
   async create(payload: any, userId: string) {
-    const result = await this.dataSource.transaction(async (manager) => {
-      const {
-        TransactionTypeID,
-        Title,
-        Description,
-        BudgetPeriodID,
-        AdvanceAmount,
-        ApprovalTreeID,
-        AccountantID,
-        ExpectedClearingDate,
-        RequesterID,
-      } = payload;
+    const store = RequestContextStorage.getStore();
+    const runInContext = (cb: () => Promise<any>) =>
+      store ? RequestContextStorage.run(store, cb) : cb();
+
+    const result = await runInContext(() =>
+      this.dataSource.transaction(async (manager) => {
+        const {
+          TransactionTypeID,
+          Title,
+          Description,
+          BudgetPeriodID,
+          AdvanceAmount,
+          ApprovalTreeID,
+          AccountantID,
+          ExpectedClearingDate,
+          RequesterID,
+        } = payload;
 
       let bp = null;
       if (BudgetPeriodID) {
@@ -125,7 +135,7 @@ export class AdvanceService {
       );
 
       return { savedAdv, txNode };
-    });
+    }));
 
     // Emit system event for notifications
     this.eventEmitter.emit('notify.SYS_TX_CREATED', {
@@ -238,8 +248,11 @@ export class AdvanceService {
         RequesterID,
       } = payload;
 
+      const isAdvUuid = isUUID(AdvanceID);
       const adv = await manager.findOne(AdvanceEntity, {
-        where: { id: AdvanceID },
+        where: isAdvUuid
+          ? { id: AdvanceID }
+          : { TransactionNode: { TransactionSEQ: AdvanceID } },
       });
       if (!adv) throw new NotFoundException(`Advance ${AdvanceID} not found`);
 
@@ -259,8 +272,13 @@ export class AdvanceService {
         creatorEmployeeId = (user as any).EmployeeID;
       }
 
-      const txTypeId =
-        TransactionTypeID || 'ff000000-0000-0000-0000-000000000021';
+      let txTypeId = TransactionTypeID;
+      if (!txTypeId) {
+        const advRefundType = await manager.findOne(TransactionType, {
+          where: { TransactionTypeCode: 'ADVANCE_REFUND' },
+        });
+        txTypeId = advRefundType?.id || 'ff000000-0000-0000-0000-000000000021';
+      }
 
       const txNode = await this.transactionService.createNode(
         txTypeId,
@@ -332,8 +350,11 @@ export class AdvanceService {
 
   async submitRefund(id: string, userId: string, payload: any = {}) {
     return this.dataSource.transaction(async (manager) => {
+      const isIdUuid = isUUID(id);
       const refund = await manager.findOne(AdvanceRefund, {
-        where: { id: id },
+        where: isIdUuid
+          ? [{ id: id }, { TransactionNodeID: id }]
+          : [{ TransactionNode: { TransactionSEQ: id } }],
         relations: { TransactionNode: true },
       });
       if (!refund) throw new NotFoundException(`AdvanceRefund ${id} not found`);
@@ -405,8 +426,11 @@ export class AdvanceService {
   }
 
   async findOneRefund(id: string) {
+    const isIdUuid = isUUID(id);
     const data = await this.dataSource.getRepository(AdvanceRefund).findOne({
-      where: [{ id: id }, { TransactionNodeID: id }],
+      where: isIdUuid
+        ? [{ id: id }, { TransactionNodeID: id }]
+        : [{ TransactionNode: { TransactionSEQ: id } }],
       relations: {
         Advance: {
           TransactionNode: true,
@@ -444,8 +468,11 @@ export class AdvanceService {
   }
 
   async findOne(id: string) {
+    const isIdUuid = isUUID(id);
     const data = await this.advanceRepo.findOne({
-      where: [{ id: id }, { TransactionNodeID: id }],
+      where: isIdUuid
+        ? [{ id: id }, { TransactionNodeID: id }]
+        : [{ TransactionNode: { TransactionSEQ: id } }],
       relations: {
         BudgetPeriod: {
           Budget: true,
@@ -462,32 +489,27 @@ export class AdvanceService {
     });
     if (!data) throw new NotFoundException(`Advance ${id} not found`);
 
-    const advancePayments = await this.dataSource
-      .getRepository(AdvancePayment)
-      .find({
-        where: { AdvanceID: id },
+    const [advancePayments, advanceRefunds, wfs] = await Promise.all([
+      this.dataSource.getRepository(AdvancePayment).find({
+        where: { AdvanceID: data.id },
         relations: {
           Payment: { TransactionNode: true },
         },
         order: { CreatedAt: 'DESC' },
-      });
-
-    const advanceRefunds = await this.dataSource
-      .getRepository(AdvanceRefund)
-      .find({
-        where: { AdvanceID: id },
+      }),
+      this.dataSource.getRepository(AdvanceRefund).find({
+        where: { AdvanceID: data.id },
         order: { CreatedAt: 'DESC' },
-      });
+      }),
+      data.TransactionNode?.WorkflowID && data.TransactionNode?.StatusID
+        ? this.dataSource.manager.findOne(WorkflowStatus, {
+            where: { id: data.TransactionNode.StatusID },
+          })
+        : Promise.resolve(null),
+    ]);
 
-    let statusProperties = null;
-    let isFinal = false;
-    if (data.TransactionNode?.WorkflowID && data.TransactionNode?.StatusID) {
-      const wfs = await this.dataSource.manager.findOne(WorkflowStatus, {
-        where: { id: data.TransactionNode.StatusID },
-      });
-      statusProperties = wfs?.PropertiesJSON;
-      isFinal = wfs?.IsFinal || false;
-    }
+    const statusProperties = wfs?.PropertiesJSON || null;
+    const isFinal = wfs?.IsFinal || false;
 
     return {
       ...data,
@@ -500,8 +522,11 @@ export class AdvanceService {
 
   async update(id: string, payload: any, userId: string) {
     return this.dataSource.transaction(async (manager) => {
+      const isIdUuid = isUUID(id);
       const adv = await manager.findOne(AdvanceEntity, {
-        where: { id: id },
+        where: isIdUuid
+          ? [{ id: id }, { TransactionNodeID: id }]
+          : [{ TransactionNode: { TransactionSEQ: id } }],
         relations: {
           TransactionNode: true,
         },
@@ -568,13 +593,25 @@ export class AdvanceService {
 
       const oldAdvCopy = { ...adv };
 
-      adv.Title = Title;
-      adv.Description = Description;
-      adv.AdvanceAmount = AdvanceAmount;
-      adv.RemainingClearingAmount = AdvanceAmount;
-      adv.ExpectedClearingDate = ExpectedClearingDate;
+      if (Title !== undefined) adv.Title = Title;
+      if (Description !== undefined) adv.Description = Description;
+      if (AdvanceAmount !== undefined) {
+        adv.AdvanceAmount = Number(AdvanceAmount) || 0;
+        adv.RemainingClearingAmount = Number(AdvanceAmount) || 0;
+      }
+      if (ExpectedClearingDate !== undefined)
+        adv.ExpectedClearingDate = ExpectedClearingDate;
 
       const savedAdv = await manager.save(AdvanceEntity, adv);
+
+      // 4. Update Transaction Node Title
+      if (adv.TransactionNodeID && Title !== undefined) {
+        await manager.update(
+          Transaction,
+          { id: adv.TransactionNodeID },
+          { Title: Title },
+        );
+      }
 
       await this.auditLogService.compareAndLog(
         adv.TransactionNodeID,
@@ -601,9 +638,17 @@ export class AdvanceService {
 
   async remove(id: string): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
-      await manager.softDelete(AdvancePayment, { AdvanceID: id });
-      await manager.softDelete(AdvanceRefund, { AdvanceID: id });
-      await manager.softDelete(AdvanceEntity, id);
+      const isIdUuid = isUUID(id);
+      const adv = await manager.findOne(AdvanceEntity, {
+        where: isIdUuid
+          ? [{ id: id }, { TransactionNodeID: id }]
+          : [{ TransactionNode: { TransactionSEQ: id } }],
+      });
+      if (adv) {
+        await manager.softDelete(AdvancePayment, { AdvanceID: adv.id });
+        await manager.softDelete(AdvanceRefund, { AdvanceID: adv.id });
+        await manager.softDelete(AdvanceEntity, adv.id);
+      }
     });
   }
 }

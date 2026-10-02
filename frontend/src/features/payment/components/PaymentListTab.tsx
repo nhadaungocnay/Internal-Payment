@@ -16,7 +16,7 @@ import { useRouter } from 'next/navigation';
 import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import DynamicFilter, { FilterFieldConfig } from '@/components/shared/DynamicFilter/DynamicFilter';
 import { safeJsonParse } from '@/lib/json';
-import { PAYMENT_TYPE_OPTIONS, PaymentType } from '../types';
+import { PaymentType } from '../types';
 
 interface PaymentRecord {
   id: string;
@@ -24,7 +24,12 @@ interface PaymentRecord {
   PaymentType: PaymentType;
   TotalAmount: number;
   CreatedAt: string;
-  TransactionNode?: { TransactionSEQ?: string; StatusName?: string };
+  TransactionNode?: {
+    TransactionSEQ?: string;
+    StatusName?: string;
+    CurrentAssignee?: { EmployeeName?: string; FullName?: string };
+    CurrentAssigneeID?: string;
+  };
 }
 
 interface ListResponse {
@@ -41,7 +46,6 @@ interface ListResponse {
 export function PaymentListTab() {
   const { formatCurrency } = useSystemFormatter();
   const router = useRouter();
-  const { formatDateTime } = useSystemFormatter();
 
   const [filters, setFilters] = useState({
     search: '',
@@ -106,9 +110,6 @@ export function PaymentListTab() {
     }
   }, [error]);
 
-  const typeLabel = (type: string) =>
-    PAYMENT_TYPE_OPTIONS.find((o) => o.value === type)?.label || type;
-
   const handleTableChange = (pagination: {
     current?: number;
     pageSize?: number;
@@ -129,12 +130,6 @@ export function PaymentListTab() {
     },
     { title: 'Tiêu đề', dataIndex: 'Title', key: 'Title' },
     {
-      title: 'Loại thanh toán',
-      dataIndex: 'PaymentType',
-      key: 'PaymentType',
-      render: (val: string) => <Tag color="purple">{typeLabel(val)}</Tag>,
-    },
-    {
       title: 'Tổng thanh toán',
       dataIndex: 'TotalAmount',
       key: 'TotalAmount',
@@ -147,10 +142,18 @@ export function PaymentListTab() {
       render: (val: string) => <Tag color="blue">{val || '—'}</Tag>,
     },
     {
-      title: 'Ngày tạo',
-      dataIndex: 'CreatedAt',
-      key: 'CreatedAt',
-      render: (val: string) => (val ? formatDateTime(val) : ''),
+      title: 'Chờ xử lý bởi',
+      key: 'CurrentAssignee',
+      render: (_: any, record: PaymentRecord) => {
+        const node = record.TransactionNode;
+        if (!node) return '—';
+        return (
+          node.CurrentAssignee?.EmployeeName ||
+          node.CurrentAssignee?.FullName ||
+          node.CurrentAssigneeID ||
+          'Chưa xác định / Đã xong'
+        );
+      },
     },
   ];
 
@@ -194,7 +197,8 @@ export function PaymentListTab() {
         scroll={{ x: 1100 }}
         onRow={(record) => ({
           onClick: () => {
-            router.push(`/payment/${record.id}`);
+            const target = record.TransactionNode?.TransactionSEQ || record.id;
+            router.push(`/payment/${target}`);
           },
           style: { cursor: 'pointer' },
         })}

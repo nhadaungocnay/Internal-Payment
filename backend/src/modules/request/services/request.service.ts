@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource, In } from 'typeorm';
+import { isUUID } from 'class-validator';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
 import { RequestDetail } from '../../../entities/request/RequestDetail.entity';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
@@ -259,8 +260,11 @@ export class RequestService {
   }
 
   async findOne(id: string) {
+    const isIdUuid = isUUID(id);
     const req = await this.requestRepo.findOne({
-      where: [{ id: id }, { TransactionNodeID: id }],
+      where: isIdUuid
+        ? [{ id: id }, { TransactionNodeID: id }]
+        : [{ TransactionNode: { TransactionSEQ: id } }],
       relations: {
         TransactionNode: {
           WorkflowStatusNode: {
@@ -339,8 +343,11 @@ export class RequestService {
 
   async submit(id: string, userId: string, payload: any = {}) {
     return this.dataSource.transaction(async (manager) => {
+      const isIdUuid = isUUID(id);
       const req = await manager.findOne(RequestEntity, {
-        where: { id: id },
+        where: isIdUuid
+          ? [{ id: id }, { TransactionNodeID: id }]
+          : [{ TransactionNode: { TransactionSEQ: id } }],
         relations: { TransactionNode: true, Details: true },
       });
       if (!req) throw new NotFoundException(`Request ${id} not found`);
@@ -375,8 +382,11 @@ export class RequestService {
   async update(id: string, payload: any, user: any) {
     const userId = user?.userId;
     return this.dataSource.transaction(async (manager) => {
+      const isIdUuid = isUUID(id);
       const req = await manager.findOne(RequestEntity, {
-        where: { id: id },
+        where: isIdUuid
+          ? [{ id: id }, { TransactionNodeID: id }]
+          : [{ TransactionNode: { TransactionSEQ: id } }],
         relations: {
           TransactionNode: true,
           Details: { Product: true, Expense: true, Unit: true },
@@ -423,11 +433,10 @@ export class RequestService {
         const tree = await manager.findOne(ApprovalTree, {
           where: { id: ApprovalTreeID },
         });
-        if (tree) {
+        if (tree?.BuyerID) {
           buyerId = tree.BuyerID;
         }
       }
-
       req.Title = Title;
       if (RequesterID) req.RequesterID = sanitizeUuid(RequesterID) as any;
       if (DepartmentID) req.DepartmentID = sanitizeUuid(DepartmentID) as any;
@@ -438,7 +447,7 @@ export class RequestService {
       if (buyerId) req.BuyerID = sanitizeUuid(buyerId) as any;
 
       // 2. Dọn dẹp Details cũ
-      await manager.softDelete(RequestDetail, { RequestID: id as any });
+      await manager.softDelete(RequestDetail, { RequestID: req.id as any });
 
       // 3. Tạo lại Details mới
       let totalAmount = 0;
@@ -612,8 +621,16 @@ export class RequestService {
 
   async remove(id: string): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
-      await manager.softDelete(RequestDetail, { RequestID: id as any });
-      await manager.softDelete(RequestEntity, id);
+      const isIdUuid = isUUID(id);
+      const req = await manager.findOne(RequestEntity, {
+        where: isIdUuid
+          ? [{ id: id }, { TransactionNodeID: id }]
+          : [{ TransactionNode: { TransactionSEQ: id } }],
+      });
+      if (req) {
+        await manager.softDelete(RequestDetail, { RequestID: req.id as any });
+        await manager.softDelete(RequestEntity, req.id);
+      }
     });
   }
 }

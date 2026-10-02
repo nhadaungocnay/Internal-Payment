@@ -8,6 +8,7 @@ import { BudgetReconcileService } from '../../budget/services/budget-reconcile.s
 import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
 import { DataSource } from 'typeorm';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 describe('RequestService', () => {
   let service: RequestService;
@@ -24,7 +25,7 @@ describe('RequestService', () => {
     mockManager = {
       create: jest.fn().mockImplementation((entity, dto) => dto),
       save: jest.fn().mockImplementation((entity, dto) => (dto ? dto : entity)),
-      findOne: jest.fn().mockResolvedValue(null),
+      findOne: jest.fn().mockImplementation(() => Promise.resolve({ id: 'emp-1', Active: true })),
     };
 
     mockDataSource = {
@@ -45,6 +46,10 @@ describe('RequestService', () => {
           provide: AuditLogService,
           useValue: { log: jest.fn(), compareAndLog: jest.fn() },
         },
+        {
+          provide: EventEmitter2,
+          useValue: { emit: jest.fn(), emitAsync: jest.fn() },
+        },
         { provide: DataSource, useValue: mockDataSource },
       ],
     }).compile();
@@ -58,6 +63,7 @@ describe('RequestService', () => {
 
   it('should create a request successfully and calculate TotalAmount correctly', async () => {
     const payload = {
+      RequesterID: 'emp-1',
       TransactionTypeID: 'tt-1',
       Title: 'Test Request',
       DepartmentID: 'dept-1',

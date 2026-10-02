@@ -8,7 +8,7 @@ import {
 import { EntityManager } from 'typeorm';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
-import { Payment, PaymentType } from '../../../entities/payment/Payment.entity';
+import { Payment } from '../../../entities/payment/Payment.entity';
 import { PaymentRequest } from '../../../entities/payment/PaymentRequest.entity';
 import { Request } from '../../../entities/request/Request.entity';
 import { getPessimisticLockOption } from '../../../utils/db.util';
@@ -30,7 +30,11 @@ export class BudgetPaymentService {
     const lockOption = getPessimisticLockOption(manager);
     const payment = await manager.findOne(Payment, {
       where: { id: paymentId },
-      relations: { Request: true, BudgetPeriod: true },
+      relations: {
+        Request: true,
+        BudgetPeriod: true,
+        TransactionNode: { TransactionType: true },
+      },
     });
     if (!payment) throw new BadRequestException('Payment not found');
 
@@ -38,16 +42,23 @@ export class BudgetPaymentService {
       payment.AccountantTotalAmount || payment.TotalAmount || 0,
     );
 
-    // 1. Direct Expense
-    if (
-      payment.PaymentType === PaymentType.DIRECT_EXPENSE &&
-      !payment.AdvanceClearingTransaction
-    ) {
+    const behavior =
+      payment.TransactionNode?.TransactionType?.PaymentBehavior ||
+      (payment as any).PaymentType ||
+      'DIRECT_EXPENSE';
+
+    this.logger.log(
+      `Holding budget for Payment ${paymentId} with behavior: ${behavior}, amount: ${totalAmount}`,
+    );
+
+    // Strategy 1: Direct Expense / Fallback
+    const directStrategy = async () => {
       const periodId = payment.BudgetPeriodID;
-      if (!periodId)
+      if (!periodId) {
         throw new BadRequestException(
           'BudgetPeriodID is required for Direct Expense',
         );
+      }
       return this.budgetHoldService.holdFund(
         manager,
         periodId,
@@ -57,14 +68,15 @@ export class BudgetPaymentService {
         undefined,
         'PAYABLE',
       );
-    }
+    };
 
-    // 2. Contract Installment (Single Request)
-    if (payment.PaymentType === PaymentType.CONTRACT_FROM_REQUEST) {
+    // Strategy 2: Contract Installment (Single Request)
+    const contractFromRequestStrategy = async () => {
       const periodId =
         payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
-      if (!periodId)
+      if (!periodId) {
         throw new BadRequestException('BudgetPeriod not found for payment');
+      }
 
       const bp = await manager.findOne(BudgetPeriod, {
         where: { id: periodId },
@@ -95,14 +107,10 @@ export class BudgetPaymentService {
         undefined,
         'PAYABLE',
       );
-    }
+    };
 
-    // 3. Multi-request / Multi-advance
-    if (
-      payment.PaymentType === PaymentType.ONE_OFF_PURCHASE ||
-      (payment.PaymentType === PaymentType.DIRECT_EXPENSE &&
-        payment.AdvanceClearingTransaction)
-    ) {
+    // Strategy 3: Multi-request / Multi-advance (One-Off Purchase or Direct with Advance Clearing)
+    const multiLinkStrategy = async () => {
       const links = await manager.find(PaymentRequest, {
         where: { PaymentID: paymentId },
       });
@@ -151,6 +159,18 @@ export class BudgetPaymentService {
       payment.TotalAvailableConsumed = totalAvailableConsumed;
       await manager.save(payment);
       return holdResult;
+    };
+
+    if (behavior === 'CONTRACT_FROM_REQUEST') {
+      return contractFromRequestStrategy();
+    } else if (
+      behavior === 'ONE_OFF_PURCHASE' ||
+      (behavior === 'DIRECT_EXPENSE' && payment.AdvanceClearingTransaction)
+    ) {
+      return multiLinkStrategy();
+    } else {
+      // DIRECT_EXPENSE, CONTRACT_DIRECT, or custom behavior fallback
+      return directStrategy();
     }
   }
 
@@ -162,19 +182,40 @@ export class BudgetPaymentService {
     const lockOption = getPessimisticLockOption(manager);
     const payment = await manager.findOne(Payment, {
       where: { id: paymentId },
-      relations: { TransactionNode: true },
+      relations: {
+        Request: true,
+        TransactionNode: {
+          TransactionType: true,
+          WorkflowStatusNode: { Status: { Category: true } },
+        },
+      },
     });
     if (!payment) return;
 
+    const txNode: any = payment.TransactionNode;
+    const categoryCode =
+      txNode?.WorkflowStatusNode?.Status?.Category?.CategoryCode ||
+      txNode?.WorkflowStatusNode?.Status?.Category?.Code;
+    const isInitial = txNode?.WorkflowStatusNode?.IsInitial === true;
     const isRework =
-      payment.TransactionNode?.StatusName === 'Rework' ||
-      payment.TransactionNode?.StatusName === 'Cần sửa đổi';
+      categoryCode === 'TO_DO' ||
+      categoryCode === 'IN_PROGRESS' ||
+      categoryCode === 'REJECTED' ||
+      isInitial ||
+      txNode?.StatusName === 'Rework' ||
+      txNode?.StatusName === 'Cần sửa đổi';
+
     if (isRework && !forceReleaseForRework) {
       this.logger.log(
-        `Skipping budget rollback for Payment ${paymentId} since it is in Rework state.`,
+        `Skipping budget rollback for Payment ${paymentId} since it is in Rework / Draft state (${categoryCode || 'INITIAL'}).`,
       );
       return;
     }
+
+    const behavior =
+      payment.TransactionNode?.TransactionType?.PaymentBehavior ||
+      (payment as any).PaymentType ||
+      'DIRECT_EXPENSE';
 
     // Cancel all HOLD_PAYABLE transactions
     const budgetTxs = await manager.find(BudgetTransaction, {
@@ -197,7 +238,7 @@ export class BudgetPaymentService {
     }
 
     // Restore ReservedAmount
-    if (payment.PaymentType === PaymentType.CONTRACT_FROM_REQUEST) {
+    if (behavior === 'CONTRACT_FROM_REQUEST') {
       const periodId =
         payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
       if (periodId) {

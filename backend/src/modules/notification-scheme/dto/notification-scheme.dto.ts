@@ -150,13 +150,15 @@ export class CreateNotificationRuleDto {
     'WATCHERS',
     'SPECIFIC_ROLE',
     'SPECIFIC_USER',
+    'BUDGET_MANAGER',
   ])
   RecipientType:
     | 'REQUESTER'
     | 'CURRENT_ASSIGNEES'
     | 'WATCHERS'
     | 'SPECIFIC_ROLE'
-    | 'SPECIFIC_USER';
+    | 'SPECIFIC_USER'
+    | 'BUDGET_MANAGER';
 
   @ApiPropertyOptional()
   @IsOptional()

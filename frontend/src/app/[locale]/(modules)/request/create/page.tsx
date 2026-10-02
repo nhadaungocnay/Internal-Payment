@@ -53,7 +53,7 @@ export default function RequestCreatePage() {
   const fetchLookups = async () => {
     try {
       const [txRes, treeRes, prodRes, expRes, unitRes, empRes] = await Promise.all([
-        api.get('/v1/transaction-types'),
+        api.get('/v1/transaction-types?Active=true'),
         api.get('/approval/trees?active=true&ApprovalTreeType=DEPARTMENT&isTemplate=false'),
         api.get('/product/items?withDeleted=true'),
         api.get('/expense/items?withDeleted=true'),
@@ -176,10 +176,10 @@ export default function RequestCreatePage() {
         headers: { 'Idempotency-Key': idempotencyKeyRef.current }
       });
       message.success('Đã lưu Tờ trình thành công');
-      // res.data should have the created request (id)
-      const createdId = res.data?.data?.id || res.data?.id;
-      if (createdId) {
-        router.push(`/request/${createdId}`);
+      const createdData = res.data?.data || res.data;
+      const target = createdData?.TransactionNode?.TransactionSEQ || createdData?.id;
+      if (target) {
+        router.push(`/request/${target}`);
       } else {
         router.push('/request');
       }

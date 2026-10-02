@@ -13,6 +13,7 @@ interface TransactionType {
   id: string;
   TransactionTypeCode: string;
   TransactionTypeName: string;
+  Active?: boolean;
 }
 
 interface Props {
@@ -26,7 +27,7 @@ export default function TransactionTypeSelector({ open, categoryCode, onCancel, 
   // SWR handles fetching, caching, deduplication, and loading state automatically.
   // Passing null as the key prevents fetching when modal is closed or categoryCode is empty.
   const { data: types = [], isLoading, error } = useSWR<TransactionType[]>(
-    open && categoryCode ? `/v1/transaction-types?categoryCode=${categoryCode}` : null,
+    open && categoryCode ? `/v1/transaction-types?Active=true&categoryCode=${categoryCode}` : null,
     fetcher
   );
 

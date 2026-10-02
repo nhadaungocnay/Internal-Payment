@@ -208,7 +208,10 @@ export default function AdvanceRefundListPage() {
           onChange={handleTableChange}
           scroll={{ x: 1100 }}
           onRow={(record) => ({
-            onClick: () => router.push(`/advance-refund/${record.id}`),
+            onClick: () => {
+              const target = record.TransactionNode?.TransactionSEQ || record.id;
+              router.push(`/advance-refund/${target}`);
+            },
             className: 'cursor-pointer hover:bg-gray-50'
           })}
         />

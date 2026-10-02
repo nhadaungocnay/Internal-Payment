@@ -24,6 +24,7 @@ import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 import { AttachmentManager } from '@/components/shared/AttachmentManager';
 import { CommentBox } from '@/components/shared/CommentBox';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
+import { WorkflowStatusTag } from '@/components/workflow/WorkflowStatusTag';
 import ChildPaymentModal from './ChildPaymentModal';
 
 const WorkflowProcessModal = dynamic(
@@ -143,7 +144,7 @@ export default function PaymentMasterDetailPage() {
       key: 'Title',
       render: (text: string, record: any) => (
         <div>
-          <div className="font-semibold text-blue-600 cursor-pointer" onClick={() => router.push(`/payment/${record.id}`)}>
+          <div className="font-semibold text-blue-600 cursor-pointer" onClick={() => router.push(`/payment/${record.TransactionNode?.TransactionSEQ || record.id}`)}>
             {text}
           </div>
           <div className="text-xs text-gray-400">
@@ -185,7 +186,7 @@ export default function PaymentMasterDetailPage() {
         <Button
           type="link"
           size="small"
-          onClick={() => router.push(`/payment/${record.id}`)}
+          onClick={() => router.push(`/payment/${record.TransactionNode?.TransactionSEQ || record.id}`)}
         >
           Xem chi tiết
         </Button>
@@ -217,9 +218,10 @@ export default function PaymentMasterDetailPage() {
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-3">
             Hồ sơ Hợp đồng: {profile?.Title || profile?.TransactionNode?.TransactionSEQ || 'N/A'}
-            <Tag color={status === 'APPROVED' ? 'green' : status === 'DRAFT' ? 'default' : 'blue'}>
-              {statusName || status}
-            </Tag>
+            <WorkflowStatusTag
+              status={status}
+              statusNode={profile?.TransactionNode?.WorkflowStatusNode}
+            />
           </h1>
           <p className="text-sm text-gray-500 mt-1">
             Quản lý kế hoạch giải ngân và theo dõi công nợ chi tiết theo từng đợt
@@ -256,7 +258,7 @@ export default function PaymentMasterDetailPage() {
           <Card title="Tổng quan Công nợ Hợp đồng" className="mb-6 shadow-sm">
             <Row gutter={16}>
               <Col span={8}>
-                <Card bordered={false} className="bg-blue-50/50">
+                <Card variant="borderless" className="bg-blue-50/50">
                   <Statistic
                     title="Tổng giá trị Hợp đồng"
                     value={totalAmount}
@@ -267,7 +269,7 @@ export default function PaymentMasterDetailPage() {
                 </Card>
               </Col>
               <Col span={8}>
-                <Card bordered={false} className="bg-green-50/50">
+                <Card variant="borderless" className="bg-green-50/50">
                   <Statistic
                     title="Đã thanh toán"
                     value={paidAmount}
@@ -278,7 +280,7 @@ export default function PaymentMasterDetailPage() {
                 </Card>
               </Col>
               <Col span={8}>
-                <Card bordered={false} className="bg-orange-50/50">
+                <Card variant="borderless" className="bg-orange-50/50">
                   <Statistic
                     title="Công nợ còn lại"
                     value={remainingAmount}

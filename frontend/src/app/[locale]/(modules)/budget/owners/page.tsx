@@ -15,8 +15,6 @@ import Select from 'antd/es/select';
 import Popconfirm from 'antd/es/popconfirm';
 import { PlusOutlined, EditOutlined, FilterOutlined, DeleteOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
-import useSWR from 'swr';
-import { fetcher } from '@/lib/swr-fetcher';
 import { ExcelToolbar } from '@/components/common/ExcelToolbar';
 
 export default function BudgetOwnerListPage() {
@@ -34,17 +32,41 @@ export default function BudgetOwnerListPage() {
     }, {})
   ).toString();
 
-  const { data: owners = [], error, isLoading: loading, mutate: fetchOwners } = useSWR<any[]>(
-    `/v1/budgets/owners?${qs}`,
-    fetcher
-  );
+  const [owners, setOwners] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [budgets, setBudgets] = useState<any[]>([]);
+  const [departments, setDepartments] = useState<any[]>([]);
 
-  const { data: budgets = [] } = useSWR<any[]>('/v1/budgets', fetcher);
-  const { data: departments = [] } = useSWR<any[]>('/org/departments', fetcher);
+  const fetchOwners = async () => {
+    try {
+      setLoading(true);
+      const res = await api.get(`/v1/budgets/owners?${qs}`);
+      setOwners(res.data?.data || res.data || []);
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Lỗi khi tải dữ liệu');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  if (error) {
-    message.error(error.response?.data?.message || 'Lỗi khi tải dữ liệu');
-  }
+  const fetchLookups = async () => {
+    try {
+      const [resBudgets, resDepts] = await Promise.all([
+        api.get('/v1/budgets'),
+        api.get('/org/departments'),
+      ]);
+      setBudgets(resBudgets.data?.data || resBudgets.data || []);
+      setDepartments(resDepts.data?.data || resDepts.data || []);
+    } catch {}
+  };
+
+  useEffect(() => {
+    fetchLookups();
+  }, []);
+
+  useEffect(() => {
+    fetchOwners();
+  }, [qs]);
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const [filterForm] = Form.useForm();
   

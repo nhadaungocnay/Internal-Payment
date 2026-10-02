@@ -19,7 +19,7 @@ export default function CreateTransactionForm() {
   const fetchTypes = async () => {
     setLoading(true);
     try {
-      const res = await api.get('/v1/transaction-types');
+      const res = await api.get('/v1/transaction-types?Active=true');
       // res.data could be array or { data: [] } depending on API design
       const data = Array.isArray(res.data) ? res.data : res.data?.data || [];
       setTypes(data);
