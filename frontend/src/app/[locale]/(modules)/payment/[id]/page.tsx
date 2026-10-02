@@ -11,6 +11,7 @@ import Space from 'antd/es/space';
 import Row from 'antd/es/row';
 import Col from 'antd/es/col';
 import Tag from 'antd/es/tag';
+import Skeleton from 'antd/es/skeleton';
 import { useRouter, useParams } from 'next/navigation';
 import api from '@/lib/axios';
 import { WorkflowProcessModal } from '@/components/workflow/WorkflowProcessModal';
@@ -141,7 +142,27 @@ export default function PaymentDetailPage() {
     }
   };
 
-  if (loading) return <div className="p-6">Đang tải dữ liệu...</div>;
+  if (loading) {
+    return (
+      <div className="p-6 max-w-6xl mx-auto space-y-6">
+        <Card className="shadow-sm">
+          <Skeleton active avatar paragraph={{ rows: 2 }} />
+        </Card>
+        <Row gutter={24}>
+          <Col span={16}>
+            <Card className="shadow-sm mb-6">
+              <Skeleton active paragraph={{ rows: 6 }} />
+            </Card>
+          </Col>
+          <Col span={8}>
+            <Card className="shadow-sm">
+              <Skeleton active paragraph={{ rows: 4 }} />
+            </Card>
+          </Col>
+        </Row>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 max-w-6xl mx-auto">

@@ -15,6 +15,7 @@ import Col from 'antd/es/col';
 import Dropdown from 'antd/es/dropdown';
 import Timeline from 'antd/es/timeline';
 import Table from 'antd/es/table';
+import Skeleton from 'antd/es/skeleton';
 import Modal from 'antd/es/modal';
 import { useRouter, useParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -240,7 +241,27 @@ export default function RequestDetailPage() {
     }
   };
 
-  if (loading) return <div className="p-6">Đang tải dữ liệu...</div>;
+  if (loading) {
+    return (
+      <div className="p-6 max-w-6xl mx-auto space-y-6">
+        <Card className="shadow-sm">
+          <Skeleton active avatar paragraph={{ rows: 2 }} />
+        </Card>
+        <Row gutter={24}>
+          <Col span={16}>
+            <Card className="shadow-sm mb-6">
+              <Skeleton active paragraph={{ rows: 6 }} />
+            </Card>
+          </Col>
+          <Col span={8}>
+            <Card className="shadow-sm">
+              <Skeleton active paragraph={{ rows: 4 }} />
+            </Card>
+          </Col>
+        </Row>
+      </div>
+    );
+  }
 
   const groupedHistory: { status: string, items: any[] }[] = [];
   let currentGroup: { status: string, items: any[] } | null = null;

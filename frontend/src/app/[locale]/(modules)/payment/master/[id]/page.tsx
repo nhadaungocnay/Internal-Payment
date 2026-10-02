@@ -11,6 +11,7 @@ import Row from 'antd/es/row';
 import Col from 'antd/es/col';
 import Tag from 'antd/es/tag';
 import Statistic from 'antd/es/statistic';
+import Skeleton from 'antd/es/skeleton';
 import Table from 'antd/es/table';
 import message from 'antd/es/message';
 import { useRouter, useParams } from 'next/navigation';
@@ -192,7 +193,18 @@ export default function PaymentMasterDetailPage() {
     },
   ];
 
-  if (loading) return <div className="p-6">Đang tải hồ sơ hợp đồng...</div>;
+  if (loading) {
+    return (
+      <div className="p-6 max-w-7xl mx-auto space-y-6">
+        <Card className="shadow-sm">
+          <Skeleton active avatar paragraph={{ rows: 2 }} />
+        </Card>
+        <Card className="shadow-sm">
+          <Skeleton active paragraph={{ rows: 6 }} />
+        </Card>
+      </div>
+    );
+  }
 
   const totalAmount = Number(profile?.PaymentProfile?.TotalAmount || profile?.TotalAmount || 0);
   const paidAmount = Number(profile?.PaymentProfile?.PaidAmount || 0);
