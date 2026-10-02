@@ -7,7 +7,7 @@ import Space from 'antd/es/space';
 import Input from 'antd/es/input';
 import Card from 'antd/es/card';
 import Tag from 'antd/es/tag';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import { PlusOutlined, SearchOutlined, EyeOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/axios';

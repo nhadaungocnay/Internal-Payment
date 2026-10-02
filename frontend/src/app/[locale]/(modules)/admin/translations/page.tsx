@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Table, Tabs, Input, Button, message, Space, Card, Tag } from 'antd';
+import { Table, Tabs, Input, Button, Space, Card, Tag } from 'antd';
+import { message } from '@/lib/feedback';
 import axios from '@/lib/axios';
 
 interface Locale {

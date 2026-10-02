@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import useSWR from 'swr';
-import { Badge, Popover, Button, List, Typography, Empty, Tooltip, message } from 'antd';
+import { Badge, Popover, Button, List, Typography, Empty, Tooltip } from 'antd';
+import { message } from '@/lib/feedback';
 import { BellOutlined, CheckOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import { fetcher } from '@/lib/swr-fetcher';
 import api from '@/lib/axios';

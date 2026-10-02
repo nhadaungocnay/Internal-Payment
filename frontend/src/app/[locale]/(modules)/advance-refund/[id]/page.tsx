@@ -6,7 +6,7 @@ import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Card from 'antd/es/card';
 import Button from 'antd/es/button';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import Space from 'antd/es/space';
 import Row from 'antd/es/row';
 import Col from 'antd/es/col';

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Card, Tooltip, Button, Select, Popconfirm, message, Spin, Space, Modal, Table, Input } from 'antd';
+import { Card, Tooltip, Button, Select, Popconfirm, Spin, Space, Modal, Table, Input } from 'antd';
+import { message } from '@/lib/feedback';
 import { EyeOutlined, UserAddOutlined, DeleteOutlined, UnorderedListOutlined, SearchOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 

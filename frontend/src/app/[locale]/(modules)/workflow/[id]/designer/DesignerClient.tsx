@@ -19,7 +19,8 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { Panel, Group as PanelGroup, Separator as PanelResizeHandle } from 'react-resizable-panels';
-import { Button, Switch, Card, Select, Modal, Form, Input, Tabs, message, Collapse, Space, Dropdown, Tag, Alert, Badge, Tooltip } from 'antd';
+import { Button, Switch, Card, Select, Modal, Form, Input, Tabs, Collapse, Space, Dropdown, Tag, Alert, Badge, Tooltip } from 'antd';
+import { message } from '@/lib/feedback';
 import { DeleteOutlined, PlusOutlined, MoreOutlined, CheckCircleOutlined, RightCircleOutlined, LayoutOutlined, EditOutlined, DownOutlined, RightOutlined, WarningOutlined, FilterOutlined, TagOutlined, AppstoreOutlined, SafetyCertificateOutlined, InfoCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 

@@ -7,7 +7,7 @@ import Space from 'antd/es/space';
 import Button from 'antd/es/button';
 import Input from 'antd/es/input';
 import Tag from 'antd/es/tag';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';

@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from 'react';
-import { Button, Input, Form, message } from 'antd';
+import { Button, Input, Form } from 'antd';
+import { message } from '@/lib/feedback';
 import { LockOutlined, UserOutlined } from '@ant-design/icons';
 import { apiClient } from '@/lib/axios';
 import { useAuthStore } from '@/store/useAuthStore';

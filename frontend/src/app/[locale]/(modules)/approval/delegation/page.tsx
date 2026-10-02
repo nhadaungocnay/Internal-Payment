@@ -6,7 +6,7 @@ import Space from 'antd/es/space';
 import Modal from 'antd/es/modal';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import Popconfirm from 'antd/es/popconfirm';
 import Select from 'antd/es/select';
 import DatePicker from 'antd/es/date-picker';

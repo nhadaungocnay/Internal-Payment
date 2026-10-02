@@ -9,7 +9,7 @@ import InputNumber from 'antd/es/input-number';
 import Select from 'antd/es/select';
 import Popconfirm from 'antd/es/popconfirm';
 import DatePicker from 'antd/es/date-picker';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import Drawer from 'antd/es/drawer';
 import { PlusOutlined, EditOutlined, DeleteOutlined, FilterOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';

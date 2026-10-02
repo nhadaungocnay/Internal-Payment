@@ -12,7 +12,7 @@ import Select from 'antd/es/select';
 import Tag from 'antd/es/tag';
 import Row from 'antd/es/row';
 import Col from 'antd/es/col';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import Modal from 'antd/es/modal';
 import Alert from 'antd/es/alert';
 import {

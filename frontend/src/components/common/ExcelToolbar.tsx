@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Button, Space, Upload, message } from 'antd';
+import { Button, Space, Upload } from 'antd';
+import { message } from '@/lib/feedback';
 import { DownloadOutlined, UploadOutlined, FileExcelOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 import { ImportReviewModal } from './ImportReviewModal';

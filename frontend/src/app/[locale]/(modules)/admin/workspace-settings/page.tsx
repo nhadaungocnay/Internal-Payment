@@ -1,21 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Col,
-  Empty,
-  Row,
-  Select,
-  Space,
-  Spin,
-  Tabs,
-  Typography,
-  message,
-} from 'antd';
+import { Alert, Badge, Button, Card, Col, Empty, Row, Select, Space, Spin, Tabs, Typography } from 'antd';
+import { message } from '@/lib/feedback';
 import {
   AccountBookOutlined,
   AppstoreOutlined,

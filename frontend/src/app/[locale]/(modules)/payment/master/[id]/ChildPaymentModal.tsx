@@ -9,7 +9,7 @@ import InputNumber from 'antd/es/input-number';
 import Select from 'antd/es/select';
 import DatePicker from 'antd/es/date-picker';
 import Alert from 'antd/es/alert';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import Row from 'antd/es/row';
 import Col from 'antd/es/col';
 import api from '@/lib/axios';

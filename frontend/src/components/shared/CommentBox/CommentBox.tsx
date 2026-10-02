@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { Card, Button, Mentions, Popconfirm, message, Spin, Tooltip, Avatar, Empty } from 'antd';
+import { Card, Button, Mentions, Popconfirm, Spin, Tooltip, Avatar, Empty } from 'antd';
+import { message } from '@/lib/feedback';
 import {
   MessageOutlined,
   SendOutlined,

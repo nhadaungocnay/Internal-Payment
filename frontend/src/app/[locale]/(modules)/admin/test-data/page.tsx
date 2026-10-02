@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Card, Button, Space, Modal, message, Typography, Divider } from 'antd';
+import { Card, Button, Space, Modal, Typography, Divider } from 'antd';
+import { message } from '@/lib/feedback';
 import { DatabaseOutlined, DeleteOutlined, ImportOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 

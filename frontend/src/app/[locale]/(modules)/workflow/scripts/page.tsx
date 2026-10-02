@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Card, Button, Table, Space, Tag, Input, message } from 'antd';
+import { Card, Button, Table, Space, Tag, Input } from 'antd';
+import { message } from '@/lib/feedback';
 import { PlusOutlined, EditOutlined, DeleteOutlined, ArrowLeftOutlined } from '@ant-design/icons';
 import Editor from '@monaco-editor/react';
 import api from '@/lib/axios';

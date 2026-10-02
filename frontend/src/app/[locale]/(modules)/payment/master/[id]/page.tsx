@@ -13,7 +13,7 @@ import Tag from 'antd/es/tag';
 import Statistic from 'antd/es/statistic';
 import Skeleton from 'antd/es/skeleton';
 import Table from 'antd/es/table';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import { useRouter, useParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import api from '@/lib/axios';

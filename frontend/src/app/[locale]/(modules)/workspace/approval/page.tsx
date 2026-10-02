@@ -4,7 +4,7 @@ import Table from 'antd/es/table';
 import Tag from 'antd/es/tag';
 import Button from 'antd/es/button';
 import Space from 'antd/es/space';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import Card from 'antd/es/card';
 import api from '@/lib/axios';
 

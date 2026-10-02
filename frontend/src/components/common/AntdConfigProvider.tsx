@@ -1,8 +1,9 @@
 "use client";
 
 import React from 'react';
-import { ConfigProvider } from 'antd';
+import { ConfigProvider, App as AntdApp } from 'antd';
 import { useAntdLocale } from '@/hooks/useAntdLocale';
+import { FeedbackBridge } from '@/lib/feedback';
 
 export default function AntdConfigProvider({ children }: { children: React.ReactNode }) {
   const antdLocale = useAntdLocale();
@@ -50,7 +51,10 @@ export default function AntdConfigProvider({ children }: { children: React.React
         },
       }}
     >
-      {children}
+      <AntdApp>
+        <FeedbackBridge />
+        {children}
+      </AntdApp>
     </ConfigProvider>
   );
 }

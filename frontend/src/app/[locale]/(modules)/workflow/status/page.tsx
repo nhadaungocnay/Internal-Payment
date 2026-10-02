@@ -9,7 +9,7 @@ import Tag from 'antd/es/tag';
 import Modal from 'antd/es/modal';
 import Form from 'antd/es/form';
 import Select from 'antd/es/select';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 

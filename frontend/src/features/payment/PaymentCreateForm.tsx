@@ -10,7 +10,7 @@ import Card from 'antd/es/card';
 import Row from 'antd/es/row';
 import Col from 'antd/es/col';
 import Space from 'antd/es/space';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import { SendOutlined, ArrowLeftOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 import { useAuthStore } from '@/store/useAuthStore';

@@ -11,7 +11,7 @@ import Select from 'antd/es/select';
 import InputNumber from 'antd/es/input-number';
 import Modal from 'antd/es/modal';
 import Upload from 'antd/es/upload';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import Tag from 'antd/es/tag';
 import Alert from 'antd/es/alert';
 import Row from 'antd/es/row';

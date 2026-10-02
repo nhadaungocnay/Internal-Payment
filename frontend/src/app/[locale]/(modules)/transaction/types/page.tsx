@@ -8,7 +8,7 @@ import Modal from 'antd/es/modal';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Select from 'antd/es/select';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import Popconfirm from 'antd/es/popconfirm';
 import Tag from 'antd/es/tag';
 import Switch from 'antd/es/switch';

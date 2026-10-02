@@ -10,7 +10,7 @@ import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Switch from 'antd/es/switch';
 import Tag from 'antd/es/tag';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import Popconfirm from 'antd/es/popconfirm';
 import Select from 'antd/es/select';
 import Drawer from 'antd/es/drawer';

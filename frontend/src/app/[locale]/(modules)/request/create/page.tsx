@@ -11,7 +11,7 @@ import Row from 'antd/es/row';
 import Col from 'antd/es/col';
 import Space from 'antd/es/space';
 import InputNumber from 'antd/es/input-number';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import Typography from 'antd/es/typography';
 import Modal from 'antd/es/modal';
 import { SendOutlined, PlusOutlined, DeleteOutlined, ArrowLeftOutlined, EditOutlined } from '@ant-design/icons';

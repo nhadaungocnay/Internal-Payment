@@ -7,7 +7,7 @@ import Space from 'antd/es/space';
 import Modal from 'antd/es/modal';
 import Form from 'antd/es/form';
 import Input from 'antd/es/input';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import Popconfirm from 'antd/es/popconfirm';
 import { PlusOutlined, EditOutlined, DeleteOutlined, FolderOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';

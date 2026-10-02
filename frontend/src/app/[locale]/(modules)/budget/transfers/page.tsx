@@ -5,7 +5,7 @@ import Table from 'antd/es/table';
 import Card from 'antd/es/card';
 import Button from 'antd/es/button';
 import Space from 'antd/es/space';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import Tag from 'antd/es/tag';
 import { PlusOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';

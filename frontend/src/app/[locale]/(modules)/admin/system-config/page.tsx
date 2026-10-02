@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useState } from 'react';
-import { Table, Button, Input, message, Popconfirm, Form, Modal } from 'antd';
+import { Table, Button, Input, Popconfirm, Form, Modal } from 'antd';
+import { message } from '@/lib/feedback';
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { apiClient } from '@/lib/axios';
 

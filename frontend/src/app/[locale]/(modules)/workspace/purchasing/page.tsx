@@ -8,7 +8,7 @@ import Typography from 'antd/es/typography';
 import Tabs from 'antd/es/tabs';
 import Badge from 'antd/es/badge';
 import Button from 'antd/es/button';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import {
   ClockCircleOutlined,
   ShoppingOutlined,

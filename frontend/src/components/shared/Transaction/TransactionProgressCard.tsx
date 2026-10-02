@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Card, Button, message } from 'antd';
+import { Card, Button } from 'antd';
+import { message } from '@/lib/feedback';
 import { UserOutlined, ClockCircleOutlined, NotificationOutlined } from '@ant-design/icons';
 import { calculateSystemWaitTime } from '@/lib/timezone';
 import { useSystemFormatter } from '@/hooks/useSystemFormatter';

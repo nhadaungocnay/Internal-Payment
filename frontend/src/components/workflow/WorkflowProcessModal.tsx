@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Modal, Spin, message } from 'antd';
+import { Modal, Spin } from 'antd';
+import { message } from '@/lib/feedback';
 import { ReactFlow, MiniMap, Controls, Background, useNodesState, useEdgesState, MarkerType } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import api from '@/lib/axios';

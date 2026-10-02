@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { Card, Button, Upload, Popconfirm, message, Spin, Tooltip, Empty } from 'antd';
+import { Card, Button, Upload, Popconfirm, Spin, Tooltip, Empty } from 'antd';
+import { message } from '@/lib/feedback';
 import {
   PaperClipOutlined,
   UploadOutlined,

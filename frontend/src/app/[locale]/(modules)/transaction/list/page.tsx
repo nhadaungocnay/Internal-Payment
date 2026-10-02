@@ -5,7 +5,7 @@ import Button from 'antd/es/button';
 import Space from 'antd/es/space';
 import Input from 'antd/es/input';
 import Card from 'antd/es/card';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import { PartitionOutlined, SearchOutlined, EyeOutlined, BuildOutlined } from '@ant-design/icons';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';

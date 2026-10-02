@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Table, Button, Space, Drawer, Tabs, Checkbox, message, Tag, Switch, Tree } from 'antd';
+import { Table, Button, Space, Drawer, Tabs, Checkbox, Tag, Switch, Tree } from 'antd';
+import { message } from '@/lib/feedback';
 import { SettingOutlined } from '@ant-design/icons';
 import { apiClient } from '@/lib/axios';
 

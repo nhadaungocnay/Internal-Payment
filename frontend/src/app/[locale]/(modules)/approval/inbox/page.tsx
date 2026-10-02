@@ -1,21 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { 
-  Card, 
-  Table, 
-  Tag, 
-  Button, 
-  Space, 
-  Segmented, 
-  Input, 
-  Modal, 
-  message, 
-  Skeleton, 
-  Empty, 
-  Badge,
-  Typography 
-} from 'antd';
+import { Card, Table, Tag, Button, Space, Segmented, Input, Modal, Skeleton, Empty, Badge, Typography } from 'antd';
+import { message } from '@/lib/feedback';
 import { 
   CheckOutlined, 
   CloseOutlined, 

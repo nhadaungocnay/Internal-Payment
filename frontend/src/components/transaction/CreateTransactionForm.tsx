@@ -1,6 +1,7 @@
 'use client';
 import React, { useEffect, useState, useRef } from 'react';
-import { Form, Input, Select, Button, Card, message } from 'antd';
+import { Form, Input, Select, Button, Card } from 'antd';
+import { message } from '@/lib/feedback';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/axios';
 

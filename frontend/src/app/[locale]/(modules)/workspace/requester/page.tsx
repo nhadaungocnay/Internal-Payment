@@ -9,7 +9,7 @@ import Dropdown from 'antd/es/dropdown';
 import Typography from 'antd/es/typography';
 import Input from 'antd/es/input';
 import Tabs from 'antd/es/tabs';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import {
   PlusOutlined,
   WarningOutlined,

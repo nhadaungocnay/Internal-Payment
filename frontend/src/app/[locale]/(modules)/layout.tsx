@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Layout, Menu, Button, Dropdown, Avatar, notification, Alert } from 'antd';
+import { Layout, Menu, Button, Dropdown, Avatar, Alert } from 'antd';
+import { notification } from '@/lib/feedback';
 import * as Icons from '@ant-design/icons';
 import {
   MenuFoldOutlined,

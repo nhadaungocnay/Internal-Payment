@@ -8,7 +8,7 @@ import Form from 'antd/es/form';
 import Input from 'antd/es/input';
 import Popconfirm from 'antd/es/popconfirm';
 import Drawer from 'antd/es/drawer';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import Select from 'antd/es/select';
 import Switch from 'antd/es/switch';
 import { PlusOutlined, EditOutlined, DeleteOutlined, FilterOutlined } from '@ant-design/icons';

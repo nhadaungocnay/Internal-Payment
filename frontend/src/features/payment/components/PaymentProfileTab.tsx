@@ -6,7 +6,7 @@ import Card from 'antd/es/card';
 import Space from 'antd/es/space';
 import Button from 'antd/es/button';
 import Tag from 'antd/es/tag';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import { EyeOutlined } from '@ant-design/icons';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr-fetcher';

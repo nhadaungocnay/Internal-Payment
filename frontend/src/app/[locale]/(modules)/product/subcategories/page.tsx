@@ -9,7 +9,7 @@ import Input from 'antd/es/input';
 import Select from 'antd/es/select';
 import Popconfirm from 'antd/es/popconfirm';
 import Drawer from 'antd/es/drawer';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import Switch from 'antd/es/switch';
 import { PlusOutlined, EditOutlined, DeleteOutlined, FilterOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';

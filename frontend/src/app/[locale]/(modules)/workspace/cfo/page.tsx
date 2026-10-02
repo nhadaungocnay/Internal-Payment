@@ -9,7 +9,7 @@ import Select from 'antd/es/select';
 import Drawer from 'antd/es/drawer';
 import Statistic from 'antd/es/statistic';
 import Descriptions from 'antd/es/descriptions';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import {
   WalletOutlined,
   LockOutlined,

@@ -4,7 +4,7 @@ import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import React, { useState, useEffect } from 'react';
 import Card from 'antd/es/card';
 import Typography from 'antd/es/typography';
-import message from 'antd/es/message';
+import { message } from '@/lib/feedback';
 import Tag from 'antd/es/tag';
 import Space from 'antd/es/space';
 import Avatar from 'antd/es/avatar';

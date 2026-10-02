@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from 'react';
-import { Steps, Button, Form, Input, Card, Typography, message, Select, Result } from 'antd';
+import { Steps, Button, Form, Input, Card, Typography, Select, Result } from 'antd';
+import { message } from '@/lib/feedback';
 import { CheckCircleOutlined, SettingOutlined, UserOutlined, MailOutlined, HomeOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 import { useRouter } from 'next/navigation';

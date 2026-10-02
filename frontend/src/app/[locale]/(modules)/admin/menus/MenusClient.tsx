@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Table, Button, Drawer, Form, Input, InputNumber, Switch, message, Tag, Space, Select } from 'antd';
+import { Table, Button, Drawer, Form, Input, InputNumber, Switch, Tag, Space, Select } from 'antd';
+import { message } from '@/lib/feedback';
 import { EditOutlined, EyeOutlined, EyeInvisibleOutlined } from '@ant-design/icons';
 import { apiClient } from '@/lib/axios';
 
