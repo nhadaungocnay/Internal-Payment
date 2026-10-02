@@ -67,14 +67,10 @@ export default function CommentBox({
   const fetchWatchers = useCallback(async () => {
     if (!referenceId) return;
     try {
-      // If referenceModel is Transaction or default, fetch transaction watchers
-      const endpoint = referenceModel === 'Transaction' || !referenceModel
-        ? `/v1/transactions/${referenceId}/watchers`
-        : `/v1/transactions/${referenceId}/watchers`;
+      const endpoint = `/v1/transactions/${referenceId}/watchers`;
       const res = await apiClient.get(endpoint);
-      if (Array.isArray(res.data)) {
-        setInternalWatchers(res.data);
-      }
+      const list = Array.isArray(res.data) ? res.data : (res.data?.data || []);
+      setInternalWatchers(list);
     } catch (e) {
       // Fallback silently if watchers endpoint fails
     }

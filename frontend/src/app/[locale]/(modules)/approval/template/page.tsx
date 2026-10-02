@@ -63,7 +63,7 @@ export default function ApprovalTemplatePage() {
   const fetchPositions = async () => {
     try {
       const res = await api.get('/org/positions');
-      setPositions(res.data);
+      setPositions(Array.isArray(res.data) ? res.data : (res.data?.data || []));
     } catch (e) {}
   };
 

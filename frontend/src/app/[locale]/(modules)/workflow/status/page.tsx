@@ -36,7 +36,7 @@ export default function StatusDictionaryPage() {
   const fetchCategories = async () => {
     try {
       const res = await api.get('/v1/workflows-crud/categories');
-      setCategories(res.data);
+      setCategories(Array.isArray(res.data) ? res.data : (res.data?.data || []));
     } catch (e) {
       console.error(e);
     }

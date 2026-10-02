@@ -290,7 +290,7 @@ export default function ApprovalTreePage() {
   const generateFromPositions = async () => {
     try {
       const res = await api.post('/approval/trees/generate-from-positions');
-      setSteps(res.data);
+      setSteps(Array.isArray(res.data) ? res.data : (res.data?.data || []));
       message.success('Đã khởi tạo các bậc duyệt tự động từ danh sách chức vụ');
     } catch (e) {
       message.error('Lỗi khi lấy mẫu chức vụ');

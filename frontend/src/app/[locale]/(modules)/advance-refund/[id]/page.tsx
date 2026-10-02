@@ -143,7 +143,7 @@ export default function AdvanceRefundDetailPage() {
   async function fetchTransitions(txId: string) {
     try {
       const res = await api.get(`/v1/transactions/${txId}/available-transitions`);
-      setAvailableTransitions(res.data);
+      setAvailableTransitions(Array.isArray(res.data) ? res.data : (res.data?.data || []));
     } catch (e) {
       console.error(e);
     }
@@ -152,7 +152,7 @@ export default function AdvanceRefundDetailPage() {
   async function fetchHistory(txId: string) {
     try {
       const res = await api.get(`/v1/transactions/${txId}/history`);
-      setHistory(res.data);
+      setHistory(Array.isArray(res.data) ? res.data : (res.data?.data || []));
     } catch (e) {
       console.error(e);
     }

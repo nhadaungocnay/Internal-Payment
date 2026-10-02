@@ -22,7 +22,7 @@ export default function MenusClient() {
     setLoading(true);
     try {
       const res = await apiClient.get('/menus');
-      setMenus(res.data);
+      setMenus(Array.isArray(res.data) ? res.data : (res.data?.data || []));
     } catch (e) {
       console.error(e);
       message.error('Lỗi khi tải danh sách menu');

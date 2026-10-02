@@ -96,7 +96,7 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
       if (currentUser) {
         try {
           const res = await apiClient.get('/menus/my-menus');
-          setDbMenus(res.data);
+          setDbMenus(Array.isArray(res.data) ? res.data : (res.data?.data || []));
         } catch (e) {
           console.error('Failed to fetch menus', e);
         }

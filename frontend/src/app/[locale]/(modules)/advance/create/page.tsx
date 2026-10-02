@@ -71,7 +71,7 @@ export default function AdvanceCreatePage() {
     
     try {
       const res = await api.get(`/v1/budgets/periods?active=true&approvalTreeId=${val}`);
-      setBudgetPeriods(res.data);
+      setBudgetPeriods(Array.isArray(res.data) ? res.data : (res.data?.data || []));
     } catch (e) {
       console.error(e);
       message.error('Lỗi khi tải danh sách ngân sách cho cây phê duyệt này');

@@ -30,7 +30,7 @@ export default function RolesClient() {
     setLoading(true);
     try {
       const res = await apiClient.get('/roles');
-      setRoles(res.data);
+      setRoles(Array.isArray(res.data) ? res.data : (res.data?.data || []));
     } catch (e) {
       message.error('Lỗi lấy danh sách Roles');
     } finally {
@@ -41,7 +41,7 @@ export default function RolesClient() {
   const fetchMenus = async () => {
     try {
       const res = await apiClient.get('/menus');
-      setMenus(res.data);
+      setMenus(Array.isArray(res.data) ? res.data : (res.data?.data || []));
     } catch (e) {
       console.error(e);
     }

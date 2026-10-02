@@ -30,7 +30,7 @@ export default function UsersClient() {
   const fetchRoles = async () => {
     try {
       const res = await apiClient.get('/roles');
-      setRolesList(res.data);
+      setRolesList(Array.isArray(res.data) ? res.data : (res.data?.data || []));
     } catch (error) {
       console.error(error);
     }
@@ -40,7 +40,7 @@ export default function UsersClient() {
     setLoading(true);
     try {
       const res = await apiClient.get('/users');
-      setUsers(res.data);
+      setUsers(Array.isArray(res.data) ? res.data : (res.data?.data || []));
     } catch (error) {
       console.error(error);
       message.error('Lỗi khi tải danh sách người dùng');

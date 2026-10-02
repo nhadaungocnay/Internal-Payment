@@ -66,7 +66,7 @@ export default function ViewBudgetChangePage() {
   const fetchTransitions = async (txId: string) => {
     try {
       const res = await api.get(`/v1/transactions/${txId}/available-transitions`);
-      setAvailableTransitions(res.data);
+      setAvailableTransitions(Array.isArray(res.data) ? res.data : (res.data?.data || []));
     } catch (e) {
       console.error(e);
     }
