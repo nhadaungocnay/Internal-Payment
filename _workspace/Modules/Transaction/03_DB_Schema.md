@@ -1,24 +1,14 @@
-# ${meta.name}: Thiết kế Cơ sở Dữ liệu (Database Schema)
+# Transaction: Thiết kế Cơ sở Dữ liệu (Database Schema)
 
-## 1. Danh sách Thực thể & Bảng Dữ liệu (TypeORM Entities)
-${entities.length > 0 ? entities.map(e => `### Entity: `${e}`
-- Quản lý cấu trúc dữ liệu và quan hệ khóa ngoại cho ${e.replace(".entity.ts", "")}.
-`).join("\n") : `- Bảng chính: `${modKey}s` (Lưu trữ các trường id, status, createdAt, updatedAt).`}
+## 1. Danh sách 6 Thực thể Database Cốt lõi
+- **`Transaction`**: Bảng chính quản lý định danh, mã code duy nhất, người được giao việc hiện tại (`CurrentAssigneeID`), phòng ban, trạng thái luồng và số tiền.
+- **`TransactionType`**: Định nghĩa loại giao dịch (`PAYMENT`, `ADVANCE`, `REQUEST`, `PAYROLL`), tiền tố sinh mã và hành vi thanh toán (`PaymentBehavior`).
+- **`TransactionTypeCategory`**: Nhóm loại giao dịch.
+- **`TransactionLink`**: Liên kết chéo giữa 2 giao dịch (`SourceTransactionID`, `TargetTransactionID`, `LinkType`).
+- **`TransactionWatcher`**: Danh sách nhân viên theo dõi giao dịch (`TransactionID`, `EmployeeID`).
+- **`TransactionAuditLog`**: Nhật ký kiểm toán mọi biến động trạng thái.
 
-## 2. Sơ đồ Quan hệ Thực thể Tổng quan (ERD)
-```mermaid
-erDiagram
-    USERS ||--o{ ${folderName.toUpperCase()}_MAIN : "tạo"
-    ${folderName.toUpperCase()}_MAIN {
-        uuid id PK
-        varchar code UK "Mã định danh"
-        varchar status "Trạng thái"
-        uuid created_by FK
-        timestamp created_at
-        timestamp updated_at
-    }
-```
-
-## 3. Chỉ mục Tối ưu Hiệu năng (Indexes)
-- `CREATE INDEX idx_${modKey.replace("-","_")}_status ON ${modKey.replace("-","_")}s(status);`
-- `CREATE INDEX idx_${modKey.replace("-","_")}_created_at ON ${modKey.replace("-","_")}s(created_at DESC);`
+## 2. Chỉ mục Tối ưu
+- `CREATE UNIQUE INDEX idx_tx_code ON "Transaction"("Code");`
+- `CREATE INDEX idx_tx_assignee ON "Transaction"("CurrentAssigneeID");`
+- `CREATE INDEX idx_tx_type ON "Transaction"("TransactionTypeID");`
