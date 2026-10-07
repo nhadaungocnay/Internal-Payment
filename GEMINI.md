@@ -53,6 +53,9 @@ These are reusable building blocks called by Layer 2 skills:
 | `/log-bug` | `.agents/skills/WF_log_bug/SKILL.md` | 📝 PLAN-ONLY |
 | `/log-task` | `.agents/skills/WF_log_task/SKILL.md` | 📝 PLAN-ONLY |
 | `/plan-feature` | `.agents/skills/WF_plan_feature/SKILL.md` | 📝 PLAN-ONLY |
+| `/plan-epic-new` / `/plan-new` | `.agents/skills/WF_plan_epic_new/SKILL.md` | 📝 PLAN-ONLY |
+| `/run-epic-new` / `/run-new` | `.agents/skills/WF_run_epic_new/SKILL.md` | 🔧 WRITE |
+| `/verify-epic-new` / `/verify-new` | `.agents/skills/WF_verify_epic_new/SKILL.md` | 🔒 READ-ONLY |
 | `/review-task` | `.agents/skills/WF_review_task/SKILL.md` | 🔒 READ-ONLY |
 | `/run-queue` | `.agents/skills/WF_run_queue/SKILL.md` | 🔧 WRITE |
 | `/start` | `.agents/skills/WF_start/SKILL.md` | 🔧 COMMAND |
