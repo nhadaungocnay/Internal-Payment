@@ -26,7 +26,7 @@
   - Host: `localhost`
   - Port: `5432`
   - User: `postgres`
-  - Password: `secretpassword`
+  - Password: Mật khẩu bạn đã thiết lập trong file `.env` (ví dụ: `your_db_password_here`)
   - Database: `internal_payment`
 
 ## Lưu ý Môi trường Production
