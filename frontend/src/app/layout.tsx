@@ -1,8 +1,5 @@
 // Root layout - provides HTML structure required by Next.js.
 // Providers are in [locale]/layout.tsx to maintain locale-awareness.
-import { Inter } from "next/font/google";
-
-const inter = Inter({ subsets: ["latin"] });
 
 export default function RootLayout({
   children,
@@ -11,7 +8,7 @@ export default function RootLayout({
 }>) {
   return (
     <html>
-      <body className={inter.className}>{children}</body>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }
