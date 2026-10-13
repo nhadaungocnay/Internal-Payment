@@ -259,7 +259,11 @@ export class RequesterWorkspaceService {
       assigneeChangedAt: row.assigneeChangedAt || null,
       waitingHours,
       isFinal: FINAL_STATUS_CODES.includes(row.statusCode),
-      targetUrl: resolveTargetUrl(row.typeCode, row.targetEntity, row.code || row.id),
+      targetUrl: resolveTargetUrl(
+        row.typeCode,
+        row.targetEntity,
+        row.code || row.id,
+      ),
     };
   }
 

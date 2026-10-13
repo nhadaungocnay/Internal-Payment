@@ -47,10 +47,7 @@ export class BudgetChangeService {
     const change = await this.repo.findOne({
       where: isIdUuid
         ? [{ id: id }, { TransactionNodeID: id }]
-        : [
-            { TransactionSEQ: id },
-            { transactionNode: { TransactionSEQ: id } },
-          ],
+        : [{ TransactionSEQ: id }, { transactionNode: { TransactionSEQ: id } }],
       relations: { details: true, transactionNode: true },
     });
     if (!change) throw new NotFoundException('BudgetChange not found');

@@ -32,7 +32,11 @@ export class OverBudgetPolicyService {
             'Không tìm thấy Người quản lý ngân sách (Budget Manager) cho chính sách duyệt vượt quỹ.',
           );
         }
-        return { action: 'REROUTE', approverId: mgr, policy: 'REQUIRE_MANAGER_APPROVAL' };
+        return {
+          action: 'REROUTE',
+          approverId: mgr,
+          policy: 'REQUIRE_MANAGER_APPROVAL',
+        };
 
       case 'ALWAYS_REQUIRE_APPROVAL':
         if (!mgr) {
@@ -40,7 +44,11 @@ export class OverBudgetPolicyService {
             'Không tìm thấy Người quản lý ngân sách (Budget Manager) cho chính sách luôn cần duyệt.',
           );
         }
-        return { action: 'REROUTE', approverId: mgr, policy: 'ALWAYS_REQUIRE_APPROVAL' };
+        return {
+          action: 'REROUTE',
+          approverId: mgr,
+          policy: 'ALWAYS_REQUIRE_APPROVAL',
+        };
 
       case 'ALLOW_ALL':
         this.logger.warn(

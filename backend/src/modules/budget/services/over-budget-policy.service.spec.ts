@@ -29,16 +29,21 @@ describe('OverBudgetPolicyService (4 Policies Unit Tests)', () => {
   describe('1. HARD_BLOCK Policy', () => {
     it('should throw BadRequestException when requested amount exceeds available', async () => {
       const bp = mockBudgetPeriod('HARD_BLOCK');
-      await expect(service.handle('HARD_BLOCK', bp, 100000, 50000)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.handle('HARD_BLOCK', bp, 100000, 50000),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
   describe('2. REQUIRE_MANAGER_APPROVAL Policy', () => {
     it('should return REROUTE action to BudgetManager when available < amount', async () => {
       const bp = mockBudgetPeriod('REQUIRE_MANAGER_APPROVAL', 'emp-mgr-1');
-      const result = await service.handle('REQUIRE_MANAGER_APPROVAL', bp, 100000, 50000);
+      const result = await service.handle(
+        'REQUIRE_MANAGER_APPROVAL',
+        bp,
+        100000,
+        50000,
+      );
       expect(result).toEqual({
         action: 'REROUTE',
         approverId: 'emp-mgr-1',
@@ -59,7 +64,12 @@ describe('OverBudgetPolicyService (4 Policies Unit Tests)', () => {
   describe('3. ALWAYS_REQUIRE_APPROVAL Policy', () => {
     it('should return REROUTE action to BudgetManager even when available >= amount', async () => {
       const bp = mockBudgetPeriod('ALWAYS_REQUIRE_APPROVAL', 'emp-mgr-2');
-      const result = await service.handle('ALWAYS_REQUIRE_APPROVAL', bp, 50000, 100000);
+      const result = await service.handle(
+        'ALWAYS_REQUIRE_APPROVAL',
+        bp,
+        50000,
+        100000,
+      );
       expect(result).toEqual({
         action: 'REROUTE',
         approverId: 'emp-mgr-2',
@@ -71,13 +81,9 @@ describe('OverBudgetPolicyService (4 Policies Unit Tests)', () => {
   describe('4. ALLOW_ALL Policy', () => {
     it('should emit SYS_OVER_BUDGET_WARNING and return WARN action', async () => {
       const bp = mockBudgetPeriod('ALLOW_ALL', 'emp-mgr-3');
-      const result = await service.handle(
-        'ALLOW_ALL',
-        bp,
-        150000,
-        50000,
-        { transactionId: 'tx-123' },
-      );
+      const result = await service.handle('ALLOW_ALL', bp, 150000, 50000, {
+        transactionId: 'tx-123',
+      });
 
       expect(result).toEqual({
         action: 'WARN',

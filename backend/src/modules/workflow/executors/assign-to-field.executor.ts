@@ -73,9 +73,7 @@ export class AssignToFieldExecutor implements WorkflowElementExecutor {
             fieldName === 'DefaultBudgetManagerID'
           ) {
             targetId =
-              bp.BudgetManagerID ||
-              bp.Budget?.DefaultBudgetManagerID ||
-              null;
+              bp.BudgetManagerID || bp.Budget?.DefaultBudgetManagerID || null;
           } else if ((bp as any)[fieldName]) {
             targetId = (bp as any)[fieldName];
           } else if (bp.Budget && (bp.Budget as any)[fieldName]) {

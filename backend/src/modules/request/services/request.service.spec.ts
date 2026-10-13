@@ -25,7 +25,11 @@ describe('RequestService', () => {
     mockManager = {
       create: jest.fn().mockImplementation((entity, dto) => dto),
       save: jest.fn().mockImplementation((entity, dto) => (dto ? dto : entity)),
-      findOne: jest.fn().mockImplementation(() => Promise.resolve({ id: 'emp-1', Active: true })),
+      findOne: jest
+        .fn()
+        .mockImplementation(() =>
+          Promise.resolve({ id: 'emp-1', Active: true }),
+        ),
     };
 
     mockDataSource = {

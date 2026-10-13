@@ -173,9 +173,7 @@ export class ConditionEvaluatorService {
     const availableBeforeTxn = available + consumedByThisTxn;
 
     const policy =
-      bp.OverBudgetPolicy ||
-      bp.Budget?.DefaultOverBudgetPolicy ||
-      'HARD_BLOCK';
+      bp.OverBudgetPolicy || bp.Budget?.DefaultOverBudgetPolicy || 'HARD_BLOCK';
 
     const isSufficient =
       availableBeforeTxn >= requestedAmount && available >= 0;
@@ -192,4 +190,3 @@ export class ConditionEvaluatorService {
     }
   }
 }
-

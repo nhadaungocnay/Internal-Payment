@@ -1,9 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 import { Logger } from '@nestjs/common';
 
-export class FixPayrollDetailBudgetCheckedAtType1787600000005
-  implements MigrationInterface
-{
+export class FixPayrollDetailBudgetCheckedAtType1787600000005 implements MigrationInterface {
   private readonly logger = new Logger(
     FixPayrollDetailBudgetCheckedAtType1787600000005.name,
   );

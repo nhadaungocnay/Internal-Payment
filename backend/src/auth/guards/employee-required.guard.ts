@@ -21,7 +21,9 @@ export class EmployeeRequiredGuard implements CanActivate {
   handleConfigUpdated(payload: { key: string }) {
     if (payload?.key === 'EMPLOYEE_REQUIRED_WHITELIST') {
       this.whitelistCache = null;
-      this.logger.log('EMPLOYEE_REQUIRED_WHITELIST cache invalidated via EventEmitter');
+      this.logger.log(
+        'EMPLOYEE_REQUIRED_WHITELIST cache invalidated via EventEmitter',
+      );
     }
   }
 
@@ -33,11 +35,16 @@ export class EmployeeRequiredGuard implements CanActivate {
 
     let whitelist = 'ADMIN,SYSTEM';
     try {
-      const cfg = await this.dataSource.getRepository(SystemConfig).findOne({ where: { ConfigKey: 'EMPLOYEE_REQUIRED_WHITELIST' } as any });
+      const cfg = await this.dataSource.getRepository(SystemConfig).findOne({
+        where: { ConfigKey: 'EMPLOYEE_REQUIRED_WHITELIST' },
+      });
       if (cfg?.ConfigValue) whitelist = cfg.ConfigValue;
     } catch {}
 
-    this.whitelistCache = { value: whitelist, expiresAt: now + this.CACHE_TTL_MS };
+    this.whitelistCache = {
+      value: whitelist,
+      expiresAt: now + this.CACHE_TTL_MS,
+    };
     return whitelist;
   }
 
@@ -48,8 +55,13 @@ export class EmployeeRequiredGuard implements CanActivate {
 
     // whitelist read from SystemConfig with 30s TTL cache
     const whitelist = await this.getCachedWhitelist();
-    const allowed = whitelist.split(',').map((s) => s.trim()).filter(Boolean);
-    const isWhitelisted = (user.roles || []).some((r: string) => allowed.includes(r));
+    const allowed = whitelist
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const isWhitelisted = (user.roles || []).some((r: string) =>
+      allowed.includes(r),
+    );
     if (isWhitelisted) return true;
 
     const method = request.method;

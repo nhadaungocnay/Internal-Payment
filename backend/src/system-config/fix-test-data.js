@@ -5,7 +5,10 @@ let content = fs.readFileSync(path, 'utf8');
 
 // 1. Fix treeNodes
 // Find: const treeNodes = JSON.stringify({ ... });
-content = content.replace(/const treeNodes = JSON\.stringify\(([\s\S]*?)\);\n/, 'const treeNodes = $1;\n');
+content = content.replace(
+  /const treeNodes = JSON\.stringify\(([\s\S]*?)\);\n/,
+  'const treeNodes = $1;\n',
+);
 
 // Find: Nodes: `${treeNodes}`
 content = content.replace(/Nodes: `\$\{treeNodes\}`/g, 'Nodes: treeNodes');
@@ -25,7 +28,8 @@ content = content.replace(propRegex, (match, jsonString) => {
 
 // 4. Update ApprovalTree mock data to include varied structures
 // We will replace the single tree insert with multiple trees
-const approvalTreeInsertRegex = /await queryRunner\.manager\.insert\('ApprovalTree', \[[\s\S]*?\}\,\n\s*\]\);/;
+const approvalTreeInsertRegex =
+  /await queryRunner\.manager\.insert\('ApprovalTree', \[[\s\S]*?\}\,\n\s*\]\);/;
 const replacementInsert = `await queryRunner.manager.insert('ApprovalTree', [
         {
           id: \`\${treeStandard}\`,

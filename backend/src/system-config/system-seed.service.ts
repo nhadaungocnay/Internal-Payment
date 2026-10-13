@@ -19,6 +19,9 @@ import { NotificationEvent } from '../entities/notification/NotificationEvent.en
 import { NotificationTemplate } from '../entities/notification/NotificationTemplate.entity';
 import { NotificationScheme } from '../entities/notification/NotificationScheme.entity';
 import { NotificationRule } from '../entities/notification/NotificationRule.entity';
+import { systemMenusData } from './seeds/system-menus.data';
+import { systemScriptRegistryData } from './seeds/system-scripts.data';
+
 @Injectable()
 export class SystemSeedService implements OnApplicationBootstrap {
   private readonly logger = new Logger(SystemSeedService.name);
@@ -86,489 +89,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
       const roleId = roles[0].id; // ADMIN role
 
       // 1.1 Seed AppMenu for ADMIN
-      const menus = [
-        {
-          id: 'b0000000-0000-0000-0000-000000000001',
-          Name: 'Không gian làm việc',
-          RoutePath: 'workspace',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
-          Sequence: 1,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000002',
-          Name: 'Giao dịch',
-          RoutePath: 'transaction',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
-          Sequence: 2,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000004',
-          Name: 'Tổ chức (Org)',
-          RoutePath: 'org',
-          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
-          Sequence: 3,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000005',
-          Name: 'Master Data',
-          RoutePath: 'master-data',
-          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
-          Sequence: 4,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000006',
-          Name: 'Phê duyệt',
-          RoutePath: 'approval',
-          RolesAllowed: 'ADMIN,MANAGER,CFO,USER',
-          Sequence: 5,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000007',
-          Name: 'Ngân sách',
-          RoutePath: 'budget',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
-          Sequence: 6,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000008',
-          Name: 'Tờ trình',
-          RoutePath: '/request',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
-          Sequence: 7,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000009',
-          Name: 'Tạm ứng',
-          RoutePath: '/advance/advance',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
-          Sequence: 8,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000010',
-          Name: 'Thanh toán',
-          RoutePath: '/advance/payment',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
-          Sequence: 9,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000013',
-          Name: 'Hoàn tạm ứng',
-          RoutePath: '/advance-refund',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
-          Sequence: 12,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000015',
-          Name: 'Không gian Kế toán',
-          RoutePath: '/workspace/accountant',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
-          Sequence: 13,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000016',
-          Name: 'Không gian CFO',
-          RoutePath: '/workspace/cfo',
-          RolesAllowed: 'ADMIN,CFO',
-          Sequence: 14,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000017',
-          Name: 'Không gian Mua hàng',
-          Icon: 'ShoppingCartOutlined',
-          RoutePath: '/workspace/purchasing',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
-          Sequence: 15,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000018',
-          Name: 'Chi lương',
-          Icon: 'DollarOutlined',
-          RoutePath: '/payroll',
-          RolesAllowed: 'ADMIN,HR,CFO,ACCOUNTANT',
-          Sequence: 10,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000011',
-          Name: 'Không gian Kế toán',
-          RoutePath: 'accountant',
-          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
-          Sequence: 10,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000012',
-          Name: 'Workflow Engine',
-          RoutePath: 'workflow',
-          RolesAllowed: 'ADMIN',
-          Sequence: 11,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000003',
-          Name: 'Cấu hình hệ thống',
-          RoutePath: 'system-config-group',
-          RolesAllowed: 'ADMIN',
-          Sequence: 99,
-        },
-
-        // Org Submenus
-        {
-          id: 'b0000000-0000-0000-0000-000000000101',
-          ParentID: 'b0000000-0000-0000-0000-000000000004',
-          Name: 'Phòng ban (Department)',
-          RoutePath: '/org/department',
-          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
-          Sequence: 1,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000102',
-          ParentID: 'b0000000-0000-0000-0000-000000000004',
-          Name: 'Nhân viên (Employee)',
-          RoutePath: '/org/employee',
-          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
-          Sequence: 2,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000103',
-          ParentID: 'b0000000-0000-0000-0000-000000000004',
-          Name: 'Chức vụ (Position)',
-          RoutePath: '/org/position',
-          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
-          Sequence: 3,
-        },
-
-        // Master Data Submenus & folders
-        {
-          id: 'b0000000-0000-0000-0000-000000000200',
-          ParentID: 'b0000000-0000-0000-0000-000000000005',
-          Name: 'Expenses',
-          RoutePath: 'expense-group',
-          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
-          Sequence: 1,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000300',
-          ParentID: 'b0000000-0000-0000-0000-000000000005',
-          Name: 'Products',
-          RoutePath: 'product-group',
-          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
-          Sequence: 2,
-        },
-
-        {
-          id: 'b0000000-0000-0000-0000-000000000201',
-          ParentID: 'b0000000-0000-0000-0000-000000000200',
-          Name: 'Categories (Expense)',
-          RoutePath: '/expense/categories',
-          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
-          Sequence: 1,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000202',
-          ParentID: 'b0000000-0000-0000-0000-000000000200',
-          Name: 'SubCategories (Expense)',
-          RoutePath: '/expense/subcategories',
-          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
-          Sequence: 2,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000203',
-          ParentID: 'b0000000-0000-0000-0000-000000000200',
-          Name: 'Items (Expense)',
-          RoutePath: '/expense/items',
-          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
-          Sequence: 3,
-        },
-
-        {
-          id: 'b0000000-0000-0000-0000-000000000301',
-          ParentID: 'b0000000-0000-0000-0000-000000000300',
-          Name: 'Categories (Product)',
-          RoutePath: '/product/categories',
-          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
-          Sequence: 1,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000302',
-          ParentID: 'b0000000-0000-0000-0000-000000000300',
-          Name: 'SubCategories (Product)',
-          RoutePath: '/product/subcategories',
-          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
-          Sequence: 2,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000303',
-          ParentID: 'b0000000-0000-0000-0000-000000000300',
-          Name: 'Products (Item)',
-          RoutePath: '/product/items',
-          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
-          Sequence: 3,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000304',
-          ParentID: 'b0000000-0000-0000-0000-000000000300',
-          Name: 'Units',
-          RoutePath: '/product/units',
-          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
-          Sequence: 4,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000305',
-          ParentID: 'b0000000-0000-0000-0000-000000000300',
-          Name: 'Product Units',
-          RoutePath: '/product/product-units',
-          RolesAllowed: 'ADMIN,ACCOUNTANT,CFO',
-          Sequence: 5,
-        },
-
-        // Approval Submenus
-        {
-          id: 'b0000000-0000-0000-0000-000000000401',
-          ParentID: 'b0000000-0000-0000-0000-000000000006',
-          Name: 'Hộp thư phê duyệt (Inbox)',
-          RoutePath: '/approval/inbox',
-          RolesAllowed: 'ADMIN,MANAGER,CFO,USER',
-          Sequence: 1,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000402',
-          ParentID: 'b0000000-0000-0000-0000-000000000006',
-          Name: 'Mẫu phê duyệt (Templates)',
-          RoutePath: '/approval/template',
-          RolesAllowed: 'ADMIN,MANAGER,CFO,USER',
-          Sequence: 2,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000403',
-          ParentID: 'b0000000-0000-0000-0000-000000000006',
-          Name: 'Approval Trees',
-          RoutePath: '/approval/tree',
-          RolesAllowed: 'ADMIN,MANAGER,CFO,USER',
-          Sequence: 3,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000405',
-          ParentID: 'b0000000-0000-0000-0000-000000000006',
-          Name: 'Accounting Cost Trees',
-          RoutePath: '/approval/accounting-tree',
-          RolesAllowed: 'ADMIN,MANAGER,CFO,USER',
-          Sequence: 4,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000404',
-          ParentID: 'b0000000-0000-0000-0000-000000000006',
-          Name: 'Delegations',
-          RoutePath: '/approval/delegation',
-          RolesAllowed: 'ADMIN,MANAGER,CFO,USER',
-          Sequence: 5,
-        },
-
-        // Budget Submenus
-        {
-          id: 'b0000000-0000-0000-0000-000000000501',
-          ParentID: 'b0000000-0000-0000-0000-000000000007',
-          Name: 'Quản lý Kỳ',
-          RoutePath: '/budget/period',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
-          Sequence: 1,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000502',
-          ParentID: 'b0000000-0000-0000-0000-000000000007',
-          Name: 'Danh sách ngân sách',
-          RoutePath: '/budget/list',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
-          Sequence: 2,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000503',
-          ParentID: 'b0000000-0000-0000-0000-000000000007',
-          Name: 'Ngân sách theo kỳ',
-          RoutePath: '/budget/allocation',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
-          Sequence: 3,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000504',
-          ParentID: 'b0000000-0000-0000-0000-000000000007',
-          Name: 'Sổ cái Ngân sách',
-          RoutePath: '/budget/transactions',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
-          Sequence: 4,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000505',
-          ParentID: 'b0000000-0000-0000-0000-000000000007',
-          Name: 'Transfer',
-          RoutePath: '/budget/transfers',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
-          Sequence: 5,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000506',
-          ParentID: 'b0000000-0000-0000-0000-000000000007',
-          Name: 'Change',
-          RoutePath: '/budget/changes',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
-          Sequence: 6,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000507',
-          ParentID: 'b0000000-0000-0000-0000-000000000007',
-          Name: 'Chủ sở hữu Quỹ',
-          RoutePath: '/budget/owners',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
-          Sequence: 7,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000508',
-          ParentID: 'b0000000-0000-0000-0000-000000000007',
-          Name: 'Phân quyền Sử dụng',
-          RoutePath: '/budget/departments',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
-          Sequence: 8,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000509',
-          ParentID: 'b0000000-0000-0000-0000-000000000007',
-          Name: 'Báo cáo Ngân sách',
-          RoutePath: '/budget/reports',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
-          Sequence: 9,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000510',
-          ParentID: 'b0000000-0000-0000-0000-000000000007',
-          Name: 'Budget Approval Tree',
-          RoutePath: '/budget/approval-tree',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT',
-          Sequence: 10,
-        },
-
-        // Transaction Submenus
-        {
-          id: 'b0000000-0000-0000-0000-000000000601',
-          ParentID: 'b0000000-0000-0000-0000-000000000002',
-          Name: 'Nhóm Giao dịch',
-          RoutePath: '/transaction/categories',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
-          Sequence: 1,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000602',
-          ParentID: 'b0000000-0000-0000-0000-000000000002',
-          Name: 'Loại Giao dịch',
-          RoutePath: '/transaction/types',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
-          Sequence: 2,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000603',
-          ParentID: 'b0000000-0000-0000-0000-000000000002',
-          Name: 'Danh sách Giao dịch',
-          RoutePath: '/transaction/list',
-          RolesAllowed: 'ADMIN,CFO,ACCOUNTANT,MANAGER,USER',
-          Sequence: 3,
-        },
-
-        // Workflow Submenus
-        {
-          id: 'b0000000-0000-0000-0000-000000000701',
-          ParentID: 'b0000000-0000-0000-0000-000000000012',
-          Name: 'Danh sách Quy trình',
-          RoutePath: '/workflow/list',
-          RolesAllowed: 'ADMIN',
-          Sequence: 1,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000702',
-          ParentID: 'b0000000-0000-0000-0000-000000000012',
-          Name: 'Danh mục Trạng thái',
-          RoutePath: '/workflow/status',
-          RolesAllowed: 'ADMIN',
-          Sequence: 2,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000703',
-          ParentID: 'b0000000-0000-0000-0000-000000000012',
-          Name: 'Danh mục màu sắc',
-          RoutePath: '/workflow/categories',
-          RolesAllowed: 'ADMIN',
-          Sequence: 3,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000704',
-          ParentID: 'b0000000-0000-0000-0000-000000000012',
-          Name: 'Script Editor',
-          RoutePath: '/workflow/scripts',
-          RolesAllowed: 'ADMIN',
-          Sequence: 4,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000705',
-          ParentID: 'b0000000-0000-0000-0000-000000000012',
-          Name: 'Từ điển Thuộc tính',
-          RoutePath: '/workflow/properties',
-          RolesAllowed: 'ADMIN',
-          Sequence: 5,
-        },
-
-        // System Config Submenus
-        {
-          id: 'b0000000-0000-0000-0000-000000000801',
-          ParentID: 'b0000000-0000-0000-0000-000000000003',
-          Name: 'Tham số hệ thống',
-          RoutePath: '/admin/system-config',
-          RolesAllowed: 'ADMIN',
-          Sequence: 1,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000802',
-          ParentID: 'b0000000-0000-0000-0000-000000000003',
-          Name: 'Quản lý Tài khoản (User)',
-          RoutePath: '/admin/users',
-          RolesAllowed: 'ADMIN',
-          Sequence: 2,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000803',
-          ParentID: 'b0000000-0000-0000-0000-000000000003',
-          Name: 'Quản lý Phân quyền (Role)',
-          RoutePath: '/admin/roles',
-          RolesAllowed: 'ADMIN',
-          Sequence: 3,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000804',
-          ParentID: 'b0000000-0000-0000-0000-000000000003',
-          Name: 'Quản lý Menu Động',
-          RoutePath: '/admin/menus',
-          RolesAllowed: 'ADMIN',
-          Sequence: 4,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000805',
-          ParentID: 'b0000000-0000-0000-0000-000000000003',
-          Name: 'Dữ liệu mẫu (Test Data)',
-          RoutePath: '/admin/test-data',
-          RolesAllowed: 'ADMIN',
-          Sequence: 5,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000806',
-          ParentID: 'b0000000-0000-0000-0000-000000000003',
-          Name: 'Quy tắc thông báo (Notification Scheme)',
-          RoutePath: '/admin/notification-schemes',
-          RolesAllowed: 'ADMIN',
-          Sequence: 6,
-        },
-        {
-          id: 'b0000000-0000-0000-0000-000000000807',
-          ParentID: 'b0000000-0000-0000-0000-000000000003',
-          Name: 'Cấu hình Workspace',
-          RoutePath: '/admin/workspace-settings',
-          RolesAllowed: 'ADMIN',
-          Sequence: 7,
-        },
-      ];
+      const menus = systemMenusData;
       for (const menu of menus) {
         const exists = await manager.findOne(AppMenu, {
           where: { id: menu.id },
@@ -845,345 +366,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
       }
 
       // 3.2 Seed WorkflowScriptRegistry system rules
-      const scriptRegistryItems = [
-        // Conditions
-        {
-          id: 'd0000000-0000-0000-0000-000000000001',
-          ScriptCode: 'CONDITION_APPROVAL_APPROVE',
-          ScriptName: 'Điều kiện phê duyệt đạt',
-          ScriptType: 'CONDITION',
-          Category: 'APPROVAL',
-          Tags: ['COMMON'],
-          RecipeGroup: 'RECIPE_APPROVAL',
-          RecipeRole: 'APPROVE_CONDITION',
-          Description:
-            'Kiểm tra xem nút bấm phê duyệt (Approve) có được nhấn và thỏa mãn số lượng/chức danh người duyệt hay không.',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-000000000002',
-          ScriptCode: 'CONDITION_APPROVAL_REJECT',
-          ScriptName: 'Điều kiện phê duyệt không đạt',
-          ScriptType: 'CONDITION',
-          Category: 'APPROVAL',
-          Tags: ['COMMON'],
-          RecipeGroup: 'RECIPE_APPROVAL',
-          RecipeRole: 'REJECT_CONDITION',
-          Description: 'Kiểm tra xem hành động là Từ chối (Reject) phê duyệt.',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-000000000019',
-          ScriptCode: 'CONDITION_BUDGET_PASS',
-          ScriptName: 'Điều kiện ngân sách hợp lệ (Pass)',
-          ScriptType: 'CONDITION',
-          Category: 'BUDGET',
-          Tags: ['PAY-TYPE2', 'PAY-TYPE3', 'PAY-TYPE4', 'ADV', 'COMMON'],
-          RecipeGroup: 'RECIPE_PAY_TYPE3',
-          RecipeRole: 'BRANCH_PASS',
-          Description:
-            'Kiểm tra số dư khả dụng đủ cho giao dịch và chính sách ngân sách không bắt buộc phê duyệt quản lý quỹ.',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-00000000001a',
-          ScriptCode: 'CONDITION_BUDGET_FAIL',
-          ScriptName: 'Điều kiện vượt ngân sách (Fail)',
-          ScriptType: 'CONDITION',
-          Category: 'BUDGET',
-          Tags: ['PAY-TYPE2', 'PAY-TYPE3', 'PAY-TYPE4', 'ADV', 'COMMON'],
-          RecipeGroup: 'RECIPE_PAY_TYPE3',
-          RecipeRole: 'BRANCH_FAIL',
-          Description:
-            'Kiểm tra khi số dư khả dụng không đủ (chính sách REQUIRE_MANAGER_APPROVAL) hoặc chính sách ALWAYS_REQUIRE_APPROVAL.',
-        },
-        // Validators
-        {
-          id: 'd0000000-0000-0000-0000-000000000003',
-          ScriptCode: 'BUDGET_REMAINING_VALIDATOR',
-          ScriptName: 'Kiểm tra ngân sách còn lại',
-          ScriptType: 'VALIDATOR',
-          Category: 'BUDGET',
-          Tags: ['PAY-TYPE2', 'PAY-TYPE3', 'PAY-TYPE4', 'ADV'],
-          RecipeGroup: 'RECIPE_BUDGET_GENERAL',
-          RecipeRole: 'VALIDATOR',
-          Description:
-            'Kiểm tra ngân sách còn lại (Khả dụng) của kỳ ngân sách có đủ để thực hiện giao dịch hay không.',
-        },
-        // Post-functions
-        {
-          id: 'd0000000-0000-0000-0000-000000000004',
-          ScriptCode: 'BUDGET_HOLD',
-          ScriptName: 'Giữ ngân sách',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'BUDGET',
-          Tags: ['COMMON'],
-          RecipeGroup: 'RECIPE_BUDGET_GENERAL',
-          RecipeRole: 'SUBMIT_HOLD',
-          Description: 'Tăng số tiền vào cột ReservedAmount của BudgetPeriod.',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-00000000000c',
-          ScriptCode: 'MASTER_TYPE1_LOCK',
-          ScriptName: 'Khóa Master Type 1',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'PAYMENT',
-          Tags: ['PAY-TYPE1'],
-          RecipeGroup: 'RECIPE_PAY_TYPE1',
-          RecipeRole: 'SUBMIT_LOCK',
-          Description:
-            'Khóa dữ liệu của thanh toán Master (Type 1: Lô Thanh toán nhiều Tờ trình, Type 4: Master Tạm ứng) không cho phép sửa/xóa các child requests bên trong khi bắt đầu trình duyệt.',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-00000000000d',
-          ScriptCode: 'MASTER_TYPE4_LOCK',
-          ScriptName: 'Khóa Master Type 4',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'PAYMENT',
-          Tags: ['PAY-TYPE4'],
-          RecipeGroup: 'RECIPE_ADVANCE',
-          RecipeRole: 'SUBMIT_LOCK',
-          Description:
-            'Khóa dữ liệu của thanh toán Master (Type 1: Lô Thanh toán nhiều Tờ trình, Type 4: Master Tạm ứng) không cho phép sửa/xóa các child requests bên trong khi bắt đầu trình duyệt.',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-00000000000e',
-          ScriptCode: 'CHILD_PAYMENT_HOLD',
-          ScriptName: 'Hold ngân sách thanh toán con',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'BUDGET',
-          Tags: ['PAY-TYPE1'],
-          RecipeGroup: 'RECIPE_PAY_TYPE1',
-          RecipeRole: 'CHILD_HOLD',
-          Description:
-            'Thực hiện giữ (Hold) ngân sách tương ứng với từng loại thanh toán (Thanh toán con, Thanh toán Type 2 - Đề nghị trực tiếp, Type 3 - Theo hợp đồng).',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-00000000000f',
-          ScriptCode: 'PAYMENT_TYPE2_HOLD',
-          ScriptName: 'Hold ngân sách thanh toán Type 2',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'BUDGET',
-          Tags: ['PAY-TYPE2'],
-          RecipeGroup: 'RECIPE_PAY_TYPE2',
-          RecipeRole: 'SUBMIT_HOLD',
-          Description:
-            'Thực hiện giữ (Hold) ngân sách tương ứng với từng loại thanh toán (Thanh toán con, Thanh toán Type 2 - Đề nghị trực tiếp, Type 3 - Theo hợp đồng).',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-000000000010',
-          ScriptCode: 'PAYMENT_TYPE3_HOLD',
-          ScriptName: 'Hold ngân sách thanh toán Type 3',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'BUDGET',
-          Tags: ['PAY-TYPE3'],
-          RecipeGroup: 'RECIPE_PAY_TYPE3',
-          RecipeRole: 'SUBMIT_HOLD',
-          Description:
-            'Thực hiện giữ (Hold) ngân sách tương ứng với từng loại thanh toán (Thanh toán con, Thanh toán Type 2 - Đề nghị trực tiếp, Type 3 - Theo hợp đồng).',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-000000000011',
-          ScriptCode: 'PAYMENT_BUDGET_COMMIT',
-          ScriptName: 'Commit chi ngân sách thanh toán',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'BUDGET',
-          Tags: ['PAY-TYPE2', 'PAY-TYPE3'],
-          RecipeGroup: 'RECIPE_PAY_TYPE3',
-          RecipeRole: 'APPROVE_COMMIT',
-          Description:
-            'Thực chi ngân sách chuyên biệt dành riêng cho module Payment (thay thế/bổ sung cho BUDGET_COMMIT chung).',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-000000000012',
-          ScriptCode: 'CHILD_PAYMENT_CANCEL',
-          ScriptName: 'Hủy hold ngân sách thanh toán con',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'BUDGET',
-          Tags: ['PAY-TYPE1'],
-          RecipeGroup: 'RECIPE_PAY_TYPE1',
-          RecipeRole: 'CHILD_CANCEL',
-          Description:
-            'Các nghiệp vụ Hủy giữ ngân sách (Cancel) tương ứng với từng cấu trúc thanh toán.',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-000000000013',
-          ScriptCode: 'PAYMENT_TYPE2_CANCEL',
-          ScriptName: 'Hủy hold ngân sách thanh toán Type 2',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'BUDGET',
-          Tags: ['PAY-TYPE2'],
-          RecipeGroup: 'RECIPE_PAY_TYPE2',
-          RecipeRole: 'REJECT_CANCEL',
-          Description:
-            'Các nghiệp vụ Hủy giữ ngân sách (Cancel) tương ứng với từng cấu trúc thanh toán.',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-000000000014',
-          ScriptCode: 'PAYMENT_STANDARD_CANCEL',
-          ScriptName: 'Hủy hold ngân sách thanh toán chuẩn',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'BUDGET',
-          Tags: ['PAY-TYPE3', 'PAY-TYPE4'],
-          RecipeGroup: 'RECIPE_PAY_TYPE3',
-          RecipeRole: 'REJECT_CANCEL',
-          Description:
-            'Các nghiệp vụ Hủy giữ ngân sách (Cancel) tương ứng với từng cấu trúc thanh toán.',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-000000000015',
-          ScriptCode: 'PAYMENT_PROFILE_UPDATE',
-          ScriptName: 'Cập nhật trạng thái hồ sơ thanh toán',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'PAYMENT',
-          Tags: ['PAY-TYPE2', 'PAY-TYPE3'],
-          RecipeGroup: 'RECIPE_PAYMENT_LIFECYCLE',
-          RecipeRole: 'PROFILE_UPDATE',
-          Description:
-            'Cập nhật trạng thái Hồ sơ thanh toán (Payment Profile) khi quy trình hoàn tất hoặc thay đổi.',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-000000000016',
-          ScriptCode: 'PAYMENT_REQUEST_STATUS_UPDATE',
-          ScriptName: 'Đồng bộ trạng thái tờ trình',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'PAYMENT',
-          Tags: ['PAY-TYPE1'],
-          RecipeGroup: 'RECIPE_PAY_TYPE1',
-          RecipeRole: 'SYNC_REQUEST',
-          Description:
-            'Đồng bộ/Cập nhật lại trạng thái của các Tờ trình (Request) liên kết khi Thanh toán Master được duyệt.',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-000000000017',
-          ScriptCode: 'PAYMENT_ADVANCE_CLEARING',
-          ScriptName: 'Cấn trừ / hoàn ứng',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'PAYMENT',
-          Tags: ['PAY-TYPE4'],
-          RecipeGroup: 'RECIPE_PAY_TYPE2',
-          RecipeRole: 'CLEARING',
-          Description:
-            'Xử lý nghiệp vụ hoàn ứng/cấn trừ tạm ứng (Clearing) khi thanh toán được chi thực tế.',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-000000000018',
-          ScriptCode: 'ADVANCE_REFUND_APPROVE',
-          ScriptName: 'Duyệt phiếu hoàn tạm ứng',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'PAYMENT',
-          Tags: ['ADV-REFUND'],
-          RecipeGroup: 'RECIPE_ADVANCE',
-          RecipeRole: 'REFUND_APPROVE',
-          Description:
-            'Khi phiếu Hoàn tạm ứng (AdvanceRefund) được duyệt: trừ RemainingClearingAmount của Tạm ứng gốc và nhả quỹ HOLD_ADVANCE tương ứng.',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-000000000005',
-          ScriptCode: 'BUDGET_COMMIT',
-          ScriptName: 'Chi ngân sách',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'BUDGET',
-          Tags: ['COMMON'],
-          RecipeGroup: 'RECIPE_BUDGET_GENERAL',
-          RecipeRole: 'APPROVE_COMMIT',
-          Description:
-            'Ghi nhận đã chi tiền (thực chi). Tăng CommittedAmount và giảm các quỹ tạm giữ tương ứng.',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-000000000006',
-          ScriptCode: 'BUDGET_CANCEL',
-          ScriptName: 'Hủy ngân sách',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'BUDGET',
-          Tags: ['COMMON'],
-          RecipeGroup: 'RECIPE_BUDGET_GENERAL',
-          RecipeRole: 'REJECT_CANCEL',
-          Description:
-            'Giải phóng ngân sách đã giữ (giảm ReservedAmount). Thường dùng ở các nút Hủy/Từ chối.',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-00000000000b',
-          ScriptCode: 'BUDGET_CANCEL_ADJUST',
-          ScriptName: 'Hủy điều chỉnh/điều chuyển ngân sách',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'BUDGET',
-          Tags: ['BUDGET-ADJ'],
-          RecipeGroup: 'RECIPE_BUDGET_ADJUST',
-          RecipeRole: 'CANCEL',
-          Description:
-            'Các nghiệp vụ cộng/trừ trực tiếp ngân sách (dành riêng cho phân hệ Điều chỉnh & Điều chuyển).',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-000000000007',
-          ScriptCode: 'BUDGET_ADJUST',
-          ScriptName: 'Điều chỉnh ngân sách',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'BUDGET',
-          Tags: ['BUDGET-ADJ'],
-          RecipeGroup: 'RECIPE_BUDGET_ADJUST',
-          RecipeRole: 'EXECUTE',
-          Description:
-            'Các nghiệp vụ cộng/trừ trực tiếp ngân sách (dành riêng cho phân hệ Điều chỉnh & Điều chuyển).',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-000000000008',
-          ScriptCode: 'BUDGET_TRANSFER',
-          ScriptName: 'Điều chuyển ngân sách',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'BUDGET',
-          Tags: ['BUDGET-TRANSFER'],
-          RecipeGroup: 'RECIPE_BUDGET_TRANSFER',
-          RecipeRole: 'EXECUTE',
-          Description:
-            'Các nghiệp vụ cộng/trừ trực tiếp ngân sách (dành riêng cho phân hệ Điều chỉnh & Điều chuyển).',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-000000000009',
-          ScriptCode: 'ASSIGN_TO_FIELD',
-          ScriptName: 'Gán người duyệt',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'SYSTEM',
-          Tags: ['COMMON'],
-          RecipeGroup: 'RECIPE_SYSTEM',
-          RecipeRole: 'ASSIGNMENT',
-          Description:
-            'Tự động gán một UserID cụ thể vào một trường trên phiếu (Ví dụ: Gán Kế toán thanh toán vào lúc chuyển trạng thái).',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-00000000000a',
-          ScriptCode: 'APPROVAL_TRANSITION',
-          ScriptName: 'Chuyển bước phê duyệt',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'APPROVAL',
-          Tags: ['COMMON'],
-          RecipeGroup: 'RECIPE_APPROVAL',
-          RecipeRole: 'ROUTER',
-          Description:
-            'Đẩy trạng thái của quy trình nội bộ Approval Tree lên bước tiếp theo. Thường chạy ở nút Duyệt của các cấp trung gian.',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-00000000000b',
-          ScriptCode: 'NOTIFICATION_EVENT',
-          ScriptName: 'Kích hoạt Sự kiện Thông báo',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'SYSTEM',
-          Tags: ['COMMON'],
-          RecipeGroup: 'RECIPE_NOTIFICATION',
-          RecipeRole: 'EVENT_DISPATCHER',
-          Description:
-            'Bắn sự kiện thông báo (Notification Scheme) để gửi tin nhắn In-App / Email theo cấu hình quy tắc khi chuyển trạng thái.',
-        },
-        {
-          id: 'd0000000-0000-0000-0000-00000000000c',
-          ScriptCode: 'FIRE_EVENT',
-          ScriptName: 'Kích hoạt Sự kiện (FIRE_EVENT legacy)',
-          ScriptType: 'POST_FUNCTION',
-          Category: 'SYSTEM',
-          Tags: ['COMMON'],
-          RecipeGroup: 'RECIPE_NOTIFICATION',
-          RecipeRole: 'EVENT_DISPATCHER',
-          Description:
-            'Bắn sự kiện hệ thống hoặc workflow qua Pub/Sub EventEmitter2.',
-        },
-      ];
+      const scriptRegistryItems = systemScriptRegistryData;
 
       for (const item of scriptRegistryItems) {
         const exists = await manager.findOne(WorkflowScriptRegistry, {
@@ -1617,7 +800,8 @@ export class SystemSeedService implements OnApplicationBootstrap {
 
       const payType3StatusDraft = 'fff00000-0000-0000-0000-000000000031';
       const payType3StatusCheckBudget = 'fff00000-0000-0000-0000-000000000032';
-      const payType3StatusWaitBudgetApproval = 'fff00000-0000-0000-0000-000000000033';
+      const payType3StatusWaitBudgetApproval =
+        'fff00000-0000-0000-0000-000000000033';
       const payType3StatusInProgress = 'fff00000-0000-0000-0000-000000000034';
       const payType3StatusApproved = 'fff00000-0000-0000-0000-000000000035';
       const payType3StatusRejected = 'fff00000-0000-0000-0000-000000000036';
@@ -1631,7 +815,11 @@ export class SystemSeedService implements OnApplicationBootstrap {
           StatusName: 'Bắt đầu (Draft)',
           IsInitial: true,
           PropertiesJSON: {
-            ui: { position: { x: -100, y: 50 }, category: 'IN_PROGRESS', allowGlobal: false },
+            ui: {
+              position: { x: -100, y: 50 },
+              category: 'IN_PROGRESS',
+              allowGlobal: false,
+            },
             properties: [],
             editable: true,
           },
@@ -1644,7 +832,11 @@ export class SystemSeedService implements OnApplicationBootstrap {
           StatusName: 'Kiểm tra ngân sách',
           IsInitial: false,
           PropertiesJSON: {
-            ui: { position: { x: 100, y: 50 }, category: 'IN_PROGRESS', allowGlobal: false },
+            ui: {
+              position: { x: 100, y: 50 },
+              category: 'IN_PROGRESS',
+              allowGlobal: false,
+            },
             properties: [],
           },
         },
@@ -1656,7 +848,11 @@ export class SystemSeedService implements OnApplicationBootstrap {
           StatusName: 'Chờ phê duyệt ngân sách',
           IsInitial: false,
           PropertiesJSON: {
-            ui: { position: { x: 100, y: 200 }, category: 'IN_PROGRESS', allowGlobal: false },
+            ui: {
+              position: { x: 100, y: 200 },
+              category: 'IN_PROGRESS',
+              allowGlobal: false,
+            },
             properties: [],
           },
         },
@@ -1669,7 +865,11 @@ export class SystemSeedService implements OnApplicationBootstrap {
           IsInitial: false,
           PropertiesJSON: {
             routing: { mode: 'APPROVAL_TREE' },
-            ui: { position: { x: 300, y: 50 }, category: 'IN_PROGRESS', allowGlobal: false },
+            ui: {
+              position: { x: 300, y: 50 },
+              category: 'IN_PROGRESS',
+              allowGlobal: false,
+            },
             properties: [],
           },
         },
@@ -1682,7 +882,11 @@ export class SystemSeedService implements OnApplicationBootstrap {
           IsInitial: false,
           IsFinal: true,
           PropertiesJSON: {
-            ui: { position: { x: 500, y: 50 }, category: 'DONE', allowGlobal: false },
+            ui: {
+              position: { x: 500, y: 50 },
+              category: 'DONE',
+              allowGlobal: false,
+            },
             properties: [],
           },
         },
@@ -1695,7 +899,11 @@ export class SystemSeedService implements OnApplicationBootstrap {
           IsInitial: false,
           IsFinal: true,
           PropertiesJSON: {
-            ui: { position: { x: 500, y: 200 }, category: 'DONE', allowGlobal: false },
+            ui: {
+              position: { x: 500, y: 200 },
+              category: 'DONE',
+              allowGlobal: false,
+            },
             properties: [],
           },
         },
@@ -1708,7 +916,9 @@ export class SystemSeedService implements OnApplicationBootstrap {
         if (!exists) {
           const newWfs = manager.create(WorkflowStatus, wfs);
           await manager.save(WorkflowStatus, newWfs);
-          this.logger.log(`Seeded WorkflowStatus ${wfs.StatusCode} for WF_PAY_TYPE3`);
+          this.logger.log(
+            `Seeded WorkflowStatus ${wfs.StatusCode} for WF_PAY_TYPE3`,
+          );
         }
       }
 
@@ -1845,7 +1055,9 @@ export class SystemSeedService implements OnApplicationBootstrap {
         if (!existing) {
           const newT = manager.create(WorkflowStatusTransition, t);
           await manager.save(WorkflowStatusTransition, newT);
-          this.logger.log(`Seeded Transition ${t.TransitionName} for WF_PAY_TYPE3`);
+          this.logger.log(
+            `Seeded Transition ${t.TransitionName} for WF_PAY_TYPE3`,
+          );
         } else {
           existing.PropertiesJSON = t.PropertiesJSON;
           await manager.save(WorkflowStatusTransition, existing);
@@ -1856,9 +1068,10 @@ export class SystemSeedService implements OnApplicationBootstrap {
         where: { TransactionTypeCode: 'PAY_DIRECT' },
       });
       if (!payTxTypeExists) {
-        const executeCat = await manager.findOne(TransactionTypeCategory, {
-          where: { CategoryCode: 'PAYMENT' },
-        }) || advanceCat;
+        const executeCat =
+          (await manager.findOne(TransactionTypeCategory, {
+            where: { CategoryCode: 'PAYMENT' },
+          })) || advanceCat;
 
         const newPayType = manager.create(TransactionType, {
           id: 'ff000000-0000-0000-0000-000000000031',
@@ -1956,14 +1169,16 @@ export class SystemSeedService implements OnApplicationBootstrap {
           EventCode: 'SYS_OVER_BUDGET_WARNING',
           EventName: 'Cảnh báo chi tiêu vượt ngân sách (ALLOW_ALL)',
           Type: 'SYSTEM' as const,
-          Description: 'Phát cảnh báo khi giao dịch chi tiêu vượt số dư ngân sách.',
+          Description:
+            'Phát cảnh báo khi giao dịch chi tiêu vượt số dư ngân sách.',
         },
         {
           id: 'e1000000-0000-0000-0000-000000000008',
           EventCode: 'SYS_OVER_BUDGET_APPROVAL_REQUIRED',
           EventName: 'Yêu cầu duyệt vượt ngân sách',
           Type: 'WORKFLOW' as const,
-          Description: 'Phát yêu cầu phê duyệt chuyển đến Quản lý ngân sách khi vượt quỹ.',
+          Description:
+            'Phát yêu cầu phê duyệt chuyển đến Quản lý ngân sách khi vượt quỹ.',
         },
       ];
 
@@ -2020,7 +1235,8 @@ export class SystemSeedService implements OnApplicationBootstrap {
           TemplateName: 'Cảnh báo chi tiêu vượt ngân sách (Email)',
           Channel: 'EMAIL' as const,
           IsPreset: true,
-          TitleTemplate: '[Cảnh báo Ngân sách] {{TransactionSEQ}} chi vượt ngân sách',
+          TitleTemplate:
+            '[Cảnh báo Ngân sách] {{TransactionSEQ}} chi vượt ngân sách',
           BodyTemplate:
             '<p>Kính gửi Quản lý ngân sách,</p><p>Chứng từ <b>{{TransactionSEQ}}</b> ({{Title}}) do <b>{{RequesterName}}</b> tạo vừa được trình duyệt vượt số dư khả dụng.</p>',
         },
@@ -2029,7 +1245,8 @@ export class SystemSeedService implements OnApplicationBootstrap {
           TemplateName: 'Yêu cầu duyệt vượt ngân sách (In-app)',
           Channel: 'IN_APP' as const,
           IsPreset: true,
-          TitleTemplate: '[Yêu cầu duyệt] {{TransactionSEQ}} cần duyệt vượt ngân sách',
+          TitleTemplate:
+            '[Yêu cầu duyệt] {{TransactionSEQ}} cần duyệt vượt ngân sách',
           BodyTemplate:
             'Chứng từ {{TransactionSEQ}} ({{Title}}) cần bạn phê duyệt bước vượt quỹ ngân sách.',
         },
@@ -2038,7 +1255,8 @@ export class SystemSeedService implements OnApplicationBootstrap {
           TemplateName: 'Yêu cầu duyệt vượt ngân sách (Email)',
           Channel: 'EMAIL' as const,
           IsPreset: true,
-          TitleTemplate: '[Yêu cầu duyệt] {{TransactionSEQ}} cần phê duyệt vượt ngân sách',
+          TitleTemplate:
+            '[Yêu cầu duyệt] {{TransactionSEQ}} cần phê duyệt vượt ngân sách',
           BodyTemplate:
             '<p>Kính gửi Quản lý ngân sách,</p><p>Chứng từ <b>{{TransactionSEQ}}</b> ({{Title}}) với số tiền <b>{{TotalAmount}}</b> cần bạn xem xét và phê duyệt bước vượt quỹ.</p>',
         },
@@ -2117,7 +1335,11 @@ export class SystemSeedService implements OnApplicationBootstrap {
 
       for (const rule of defaultRules) {
         const ruleExists = await manager.findOne(NotificationRule, {
-          where: { SchemeID: rule.SchemeID, EventCode: rule.EventCode, RecipientType: rule.RecipientType },
+          where: {
+            SchemeID: rule.SchemeID,
+            EventCode: rule.EventCode,
+            RecipientType: rule.RecipientType,
+          },
         });
         if (!ruleExists) {
           const newRule = manager.create(NotificationRule, rule);

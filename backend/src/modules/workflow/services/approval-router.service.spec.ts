@@ -73,7 +73,13 @@ describe('ApprovalRouterService', () => {
         if (entity === User) {
           const where = opts?.where;
           if (Array.isArray(where)) {
-            if (where.some((w) => w.id === 'user-requester-1' || w.Username === 'user-requester-1')) {
+            if (
+              where.some(
+                (w) =>
+                  w.id === 'user-requester-1' ||
+                  w.Username === 'user-requester-1',
+              )
+            ) {
               return { id: 'user-requester-1', EmployeeID: 'emp-requester-1' };
             }
           }
@@ -128,7 +134,11 @@ describe('ApprovalRouterService', () => {
         if (entity === User) {
           const where = opts?.where;
           if (Array.isArray(where)) {
-            if (where.some((w) => w.id === 'user-head-1' || w.Username === 'user-head-1')) {
+            if (
+              where.some(
+                (w) => w.id === 'user-head-1' || w.Username === 'user-head-1',
+              )
+            ) {
               return { id: 'user-head-1', EmployeeID: 'emp-head-1' };
             }
           }

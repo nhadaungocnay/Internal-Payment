@@ -291,7 +291,13 @@ async function seed() {
       ScriptName: 'Điều kiện ngân sách hợp lệ (Pass)',
       ScriptType: 'CONDITION',
       Category: 'BUDGET',
-      Tags: JSON.stringify(['PAY-TYPE2', 'PAY-TYPE3', 'PAY-TYPE4', 'ADV', 'COMMON']),
+      Tags: JSON.stringify([
+        'PAY-TYPE2',
+        'PAY-TYPE3',
+        'PAY-TYPE4',
+        'ADV',
+        'COMMON',
+      ]),
       RecipeGroup: 'RECIPE_PAY_TYPE3',
       RecipeRole: 'BRANCH_PASS',
       Description:
@@ -303,7 +309,13 @@ async function seed() {
       ScriptName: 'Điều kiện vượt ngân sách (Fail)',
       ScriptType: 'CONDITION',
       Category: 'BUDGET',
-      Tags: JSON.stringify(['PAY-TYPE2', 'PAY-TYPE3', 'PAY-TYPE4', 'ADV', 'COMMON']),
+      Tags: JSON.stringify([
+        'PAY-TYPE2',
+        'PAY-TYPE3',
+        'PAY-TYPE4',
+        'ADV',
+        'COMMON',
+      ]),
       RecipeGroup: 'RECIPE_PAY_TYPE3',
       RecipeRole: 'BRANCH_FAIL',
       Description:

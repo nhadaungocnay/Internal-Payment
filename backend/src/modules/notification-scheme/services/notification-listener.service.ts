@@ -358,9 +358,16 @@ export class NotificationListenerService {
         try {
           const manager = this.dataSource.manager;
           let periodId: string | null = null;
-          const req = await manager.findOne('Request' as any, { where: { TransactionNodeID: txn.id } as any });
-          const adv = await manager.findOne('Advance' as any, { where: { TransactionNodeID: txn.id } as any });
-          const pay = await manager.findOne('Payment' as any, { where: { TransactionNodeID: txn.id } as any, relations: { Request: true } as any });
+          const req = await manager.findOne('Request', {
+            where: { TransactionNodeID: txn.id } as any,
+          });
+          const adv = await manager.findOne('Advance', {
+            where: { TransactionNodeID: txn.id } as any,
+          });
+          const pay = await manager.findOne('Payment', {
+            where: { TransactionNodeID: txn.id } as any,
+            relations: { Request: true } as any,
+          });
 
           if (pay?.Request?.BudgetPeriodID) {
             periodId = pay.Request.BudgetPeriodID;
@@ -371,7 +378,9 @@ export class NotificationListenerService {
           }
 
           if (periodId) {
-            const bp = await manager.findOne('BudgetPeriod' as any, { where: { id: periodId } as any });
+            const bp = await manager.findOne('BudgetPeriod', {
+              where: { id: periodId } as any,
+            });
             const mgrEmpId = bp?.BudgetManagerEmployeeID || bp?.BudgetManagerID;
             if (mgrEmpId) {
               const uid = await resolveUserIdByEmployeeId(mgrEmpId, manager);
@@ -379,7 +388,9 @@ export class NotificationListenerService {
             }
           }
         } catch (e: any) {
-          this.logger.warn(`Failed to resolve BUDGET_MANAGER for Transaction ${txn.id}: ${e?.message}`);
+          this.logger.warn(
+            `Failed to resolve BUDGET_MANAGER for Transaction ${txn.id}: ${e?.message}`,
+          );
         }
         break;
       }

@@ -58,84 +58,85 @@ export class AdvanceService {
           RequesterID,
         } = payload;
 
-      let bp = null;
-      if (BudgetPeriodID) {
-        bp = await manager.findOne(BudgetPeriod, {
-          where: { id: BudgetPeriodID },
+        let bp = null;
+        if (BudgetPeriodID) {
+          bp = await manager.findOne(BudgetPeriod, {
+            where: { id: BudgetPeriodID },
+          });
+          if (!bp)
+            throw new NotFoundException(
+              `BudgetPeriod ${BudgetPeriodID} not found`,
+            );
+        }
+
+        let creatorEmployeeId = null;
+        const user = await manager.findOne('User', { where: { id: userId } });
+        if (user && (user as any).EmployeeID) {
+          creatorEmployeeId = (user as any).EmployeeID;
+        }
+
+        const txNode = await this.transactionService.createNode(
+          TransactionTypeID,
+          Title,
+          '',
+          manager,
+          userId,
+          { skipTargetEntity: true, ApprovalTreeID },
+        );
+
+        const amount = Number(AdvanceAmount) || 0;
+        if (amount <= 0) {
+          throw new BadRequestException('Số tiền tạm ứng phải lớn hơn 0');
+        }
+
+        const advance = manager.create(AdvanceEntity, {
+          TransactionNodeID: txNode.id,
+          BudgetPeriodID: sanitizeUuid(bp ? bp.id : null) as any,
+          Title,
+          Description,
+          AdvanceAmount: amount,
+          ClearingAmount: 0,
+          RemainingClearingAmount: amount,
+          AccountantID: sanitizeUuid(AccountantID) as any,
+          ExpectedClearingDate: ExpectedClearingDate
+            ? new Date(ExpectedClearingDate)
+            : null,
+          RequesterID: (sanitizeUuid(RequesterID) ||
+            sanitizeUuid(creatorEmployeeId) ||
+            undefined) as any,
         });
-        if (!bp)
-          throw new NotFoundException(
-            `BudgetPeriod ${BudgetPeriodID} not found`,
-          );
-      }
 
-      let creatorEmployeeId = null;
-      const user = await manager.findOne('User', { where: { id: userId } });
-      if (user && (user as any).EmployeeID) {
-        creatorEmployeeId = (user as any).EmployeeID;
-      }
+        const savedAdv = await manager.save(AdvanceEntity, advance);
 
-      const txNode = await this.transactionService.createNode(
-        TransactionTypeID,
-        Title,
-        '',
-        manager,
-        userId,
-        { skipTargetEntity: true, ApprovalTreeID },
-      );
-
-      const amount = Number(AdvanceAmount) || 0;
-      if (amount <= 0) {
-        throw new BadRequestException('Số tiền tạm ứng phải lớn hơn 0');
-      }
-
-      const advance = manager.create(AdvanceEntity, {
-        TransactionNodeID: txNode.id,
-        BudgetPeriodID: sanitizeUuid(bp ? bp.id : null) as any,
-        Title,
-        Description,
-        AdvanceAmount: amount,
-        ClearingAmount: 0,
-        RemainingClearingAmount: amount,
-        AccountantID: sanitizeUuid(AccountantID) as any,
-        ExpectedClearingDate: ExpectedClearingDate
-          ? new Date(ExpectedClearingDate)
-          : null,
-        RequesterID: (sanitizeUuid(RequesterID) ||
-          sanitizeUuid(creatorEmployeeId) ||
-          undefined) as any,
-      });
-
-      const savedAdv = await manager.save(AdvanceEntity, advance);
-
-      // Log transaction creation
-      await this.auditLogService.compareAndLog(
-        txNode.id,
-        userId,
-        null,
-        savedAdv,
-        {
-          entityType: 'Advance',
-          fieldLabels: {
-            Title: 'Tiêu đề / Lý do',
-            RequestID: 'Tờ trình tham chiếu',
-            AdvanceAmount: 'Tổng tiền tạm ứng',
-          },
-          uuidMappings: {
-            RequestID: { entityTarget: Request, nameColumn: 'Title' },
-          },
-        },
-        [
+        // Log transaction creation
+        await this.auditLogService.compareAndLog(
+          txNode.id,
+          userId,
+          null,
+          savedAdv,
           {
-            field: 'Hành động',
-            oldValue: null,
-            newValue: 'Khởi tạo Đề nghị Tạm ứng',
+            entityType: 'Advance',
+            fieldLabels: {
+              Title: 'Tiêu đề / Lý do',
+              RequestID: 'Tờ trình tham chiếu',
+              AdvanceAmount: 'Tổng tiền tạm ứng',
+            },
+            uuidMappings: {
+              RequestID: { entityTarget: Request, nameColumn: 'Title' },
+            },
           },
-        ],
-      );
+          [
+            {
+              field: 'Hành động',
+              oldValue: null,
+              newValue: 'Khởi tạo Đề nghị Tạm ứng',
+            },
+          ],
+        );
 
-      return { savedAdv, txNode };
-    }));
+        return { savedAdv, txNode };
+      }),
+    );
 
     // Emit system event for notifications
     this.eventEmitter.emit('notify.SYS_TX_CREATED', {

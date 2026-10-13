@@ -73,10 +73,7 @@ export class PayrollController {
     if (!file || !file.buffer) {
       throw new BadRequestException('Vui lòng chọn file Excel');
     }
-    const result = await this.payrollService.importExcel(
-      file.buffer,
-      req.user,
-    );
+    const result = await this.payrollService.importExcel(file.buffer, req.user);
     return { statusCode: 200, message: 'Import Excel hoàn tất', data: result };
   }
 

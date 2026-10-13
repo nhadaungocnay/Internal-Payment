@@ -309,7 +309,9 @@ describe('PaymentService', () => {
         andWhere: jest.fn().mockReturnThis(),
         skip: jest.fn().mockReturnThis(),
         take: jest.fn().mockReturnThis(),
-        getManyAndCount: jest.fn().mockResolvedValue([[{ id: 'pmt-1', Title: 'Payment 1' }], 1]),
+        getManyAndCount: jest
+          .fn()
+          .mockResolvedValue([[{ id: 'pmt-1', Title: 'Payment 1' }], 1]),
       };
       (service as any).paymentRepo = {
         createQueryBuilder: jest.fn().mockReturnValue(mockQb),
@@ -323,7 +325,10 @@ describe('PaymentService', () => {
       expect(result.total).toBe(1);
       expect(mockQb.skip).toHaveBeenCalledWith(0);
       expect(mockQb.take).toHaveBeenCalledWith(20);
-      expect(mockQb.leftJoinAndSelect).toHaveBeenCalledWith('pmt.PaymentProfile', 'profile');
+      expect(mockQb.leftJoinAndSelect).toHaveBeenCalledWith(
+        'pmt.PaymentProfile',
+        'profile',
+      );
     });
   });
 });

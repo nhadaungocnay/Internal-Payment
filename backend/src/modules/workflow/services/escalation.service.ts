@@ -94,10 +94,7 @@ export class EscalationService {
       : null;
     const targetEntity = txType?.TargetEntity || '';
     let modulePath = 'request';
-    if (
-      targetEntity === 'Payment' ||
-      targetEntity === 'PaymentRequest'
-    ) {
+    if (targetEntity === 'Payment' || targetEntity === 'PaymentRequest') {
       modulePath = 'payment';
     } else if (
       targetEntity === 'Advance' ||

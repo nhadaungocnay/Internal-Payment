@@ -16,9 +16,11 @@ describe('TransactionTypeController', () => {
     mockQb = {
       leftJoinAndSelect: jest.fn().mockReturnThis(),
       andWhere: jest.fn().mockReturnThis(),
-      getMany: jest.fn().mockResolvedValue([
-        { id: '1', TransactionTypeCode: 'PAY_1', Active: true },
-      ]),
+      getMany: jest
+        .fn()
+        .mockResolvedValue([
+          { id: '1', TransactionTypeCode: 'PAY_1', Active: true },
+        ]),
     };
 
     mockTypeRepo = {
@@ -42,13 +44,21 @@ describe('TransactionTypeController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [TransactionTypeController],
       providers: [
-        { provide: getRepositoryToken(TransactionType), useValue: mockTypeRepo },
-        { provide: getRepositoryToken(TransactionTypeCategory), useValue: mockCategoryRepo },
+        {
+          provide: getRepositoryToken(TransactionType),
+          useValue: mockTypeRepo,
+        },
+        {
+          provide: getRepositoryToken(TransactionTypeCategory),
+          useValue: mockCategoryRepo,
+        },
         { provide: getRepositoryToken(Workflow), useValue: mockWorkflowRepo },
       ],
     }).compile();
 
-    controller = module.get<TransactionTypeController>(TransactionTypeController);
+    controller = module.get<TransactionTypeController>(
+      TransactionTypeController,
+    );
   });
 
   it('should be defined', () => {
@@ -65,12 +75,16 @@ describe('TransactionTypeController', () => {
         undefined, // targetEntity
         undefined, // includeInactive
         undefined, // activePascal
-        'false',   // activeLower
+        'false', // activeLower
       );
 
       expect(result).toBeDefined();
-      expect(mockQb.andWhere).toHaveBeenCalledWith('t.Active = :active', { active: true });
-      expect(mockQb.andWhere).not.toHaveBeenCalledWith('t.Active = :active', { active: false });
+      expect(mockQb.andWhere).toHaveBeenCalledWith('t.Active = :active', {
+        active: true,
+      });
+      expect(mockQb.andWhere).not.toHaveBeenCalledWith('t.Active = :active', {
+        active: false,
+      });
     });
 
     it('ADMIN caller with Active=false should receive Active=false filter', async () => {
@@ -84,7 +98,9 @@ describe('TransactionTypeController', () => {
         'false', // activePascal
       );
 
-      expect(mockQb.andWhere).toHaveBeenCalledWith('t.Active = :active', { active: false });
+      expect(mockQb.andWhere).toHaveBeenCalledWith('t.Active = :active', {
+        active: false,
+      });
     });
 
     it('ADMIN caller with includeInactive=true should NOT apply any Active filter', async () => {
@@ -97,7 +113,10 @@ describe('TransactionTypeController', () => {
         'true', // includeInactive
       );
 
-      expect(mockQb.andWhere).not.toHaveBeenCalledWith('t.Active = :active', expect.anything());
+      expect(mockQb.andWhere).not.toHaveBeenCalledWith(
+        't.Active = :active',
+        expect.anything(),
+      );
     });
 
     it('non-admin caller with includeInactive=true should degrade to Active=true filter', async () => {
@@ -110,7 +129,9 @@ describe('TransactionTypeController', () => {
         'true', // includeInactive
       );
 
-      expect(mockQb.andWhere).toHaveBeenCalledWith('t.Active = :active', { active: true });
+      expect(mockQb.andWhere).toHaveBeenCalledWith('t.Active = :active', {
+        active: true,
+      });
     });
   });
 });

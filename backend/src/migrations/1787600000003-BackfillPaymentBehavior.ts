@@ -6,7 +6,9 @@ export class BackfillPaymentBehavior1787600000003 implements MigrationInterface 
   private readonly logger = new Logger('BackfillPaymentBehavior1787600000003');
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    this.logger.log('Backfilling PaymentBehavior and AllowAdvanceClearing on TransactionType...');
+    this.logger.log(
+      'Backfilling PaymentBehavior and AllowAdvanceClearing on TransactionType...',
+    );
 
     // 1. Backfill PAY_CONTRACT_REQUEST
     await queryRunner.query(`

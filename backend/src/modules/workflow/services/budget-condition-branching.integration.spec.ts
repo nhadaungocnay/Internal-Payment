@@ -111,9 +111,21 @@ describe('Workflow Budget Condition Branching (Integration - PAY-TYPE3)', () => 
     const catRepo = dataSource.getRepository(StatusCategory);
     await catRepo.save([
       catRepo.create({ id: 'cat-1', CategoryCode: 'OPEN', CategoryName: 'Mở' }),
-      catRepo.create({ id: 'cat-2', CategoryCode: 'IN_PROGRESS', CategoryName: 'Đang xử lý' }),
-      catRepo.create({ id: 'cat-3', CategoryCode: 'DONE', CategoryName: 'Hoàn tất' }),
-      catRepo.create({ id: 'cat-4', CategoryCode: 'REJECTED', CategoryName: 'Từ chối' }),
+      catRepo.create({
+        id: 'cat-2',
+        CategoryCode: 'IN_PROGRESS',
+        CategoryName: 'Đang xử lý',
+      }),
+      catRepo.create({
+        id: 'cat-3',
+        CategoryCode: 'DONE',
+        CategoryName: 'Hoàn tất',
+      }),
+      catRepo.create({
+        id: 'cat-4',
+        CategoryCode: 'REJECTED',
+        CategoryName: 'Từ chối',
+      }),
     ]);
 
     const userRepo = dataSource.getRepository(User);
@@ -308,7 +320,9 @@ describe('Workflow Budget Condition Branching (Integration - PAY-TYPE3)', () => 
         ToStatusID: statusInProgressId,
         TransitionName: 'Quản lý quỹ duyệt vượt ngân sách',
         PropertiesJSON: {
-          postFunctions: [{ ScriptCode: 'APPROVAL_TRANSITION_EXECUTOR', order: 1 }],
+          postFunctions: [
+            { ScriptCode: 'APPROVAL_TRANSITION_EXECUTOR', order: 1 },
+          ],
         },
       }),
     ]);
@@ -411,10 +425,14 @@ describe('Workflow Budget Condition Branching (Integration - PAY-TYPE3)', () => 
     // Verified: auto-stepped through CHECK_BUDGET directly to IN_PROGRESS
     expect(result.finalStatusCode).toBe('IN_PROGRESS');
 
-    const updatedTxn = await dataSource.getRepository(Transaction).findOneBy({ id: txn.id });
+    const updatedTxn = await dataSource
+      .getRepository(Transaction)
+      .findOneBy({ id: txn.id });
     expect(updatedTxn?.StatusID).toBe(statusInProgressId);
 
-    const updatedBp = await dataSource.getRepository(BudgetPeriod).findOneBy({ id: bp.id });
+    const updatedBp = await dataSource
+      .getRepository(BudgetPeriod)
+      .findOneBy({ id: bp.id });
     expect(Number(updatedBp?.PayableAmount)).toBe(4000000);
   });
 
@@ -436,7 +454,9 @@ describe('Workflow Budget Condition Branching (Integration - PAY-TYPE3)', () => 
     // Verified: auto-stepped through CHECK_BUDGET and routed to WAIT_BUDGET_APPROVAL
     expect(result.finalStatusCode).toBe('WAIT_BUDGET_APPROVAL');
 
-    const updatedTxn = await dataSource.getRepository(Transaction).findOneBy({ id: txn.id });
+    const updatedTxn = await dataSource
+      .getRepository(Transaction)
+      .findOneBy({ id: txn.id });
     expect(updatedTxn?.StatusID).toBe(statusWaitBudgetId);
     expect(updatedTxn?.CurrentApproverID).toBe(budgetManagerId);
   });
@@ -458,7 +478,9 @@ describe('Workflow Budget Condition Branching (Integration - PAY-TYPE3)', () => 
     expect(result.success).toBe(true);
     expect(result.finalStatusCode).toBe('WAIT_BUDGET_APPROVAL');
 
-    const updatedTxn = await dataSource.getRepository(Transaction).findOneBy({ id: txn.id });
+    const updatedTxn = await dataSource
+      .getRepository(Transaction)
+      .findOneBy({ id: txn.id });
     expect(updatedTxn?.StatusID).toBe(statusWaitBudgetId);
     expect(updatedTxn?.CurrentApproverID).toBe(budgetManagerId);
   });
@@ -489,7 +511,9 @@ describe('Workflow Budget Condition Branching (Integration - PAY-TYPE3)', () => 
     expect(approveResult.success).toBe(true);
     expect(approveResult.finalStatusCode).toBe('IN_PROGRESS');
 
-    const updatedTxn = await dataSource.getRepository(Transaction).findOneBy({ id: txn.id });
+    const updatedTxn = await dataSource
+      .getRepository(Transaction)
+      .findOneBy({ id: txn.id });
     expect(updatedTxn?.StatusID).toBe(statusInProgressId);
   });
 });

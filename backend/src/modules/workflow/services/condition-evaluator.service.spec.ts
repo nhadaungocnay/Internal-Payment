@@ -28,7 +28,10 @@ describe('ConditionEvaluatorService - Budget Branching Conditions', () => {
       providers: [
         ConditionEvaluatorService,
         { provide: ScriptExecutorService, useValue: { run: jest.fn() } },
-        { provide: getRepositoryToken(WorkflowScriptRegistry), useValue: { findOne: jest.fn() } },
+        {
+          provide: getRepositoryToken(WorkflowScriptRegistry),
+          useValue: { findOne: jest.fn() },
+        },
         { provide: DataSource, useValue: mockDataSource },
       ],
     }).compile();
@@ -76,46 +79,102 @@ describe('ConditionEvaluatorService - Budget Branching Conditions', () => {
 
   describe('CONDITION_BUDGET_PASS', () => {
     it('should return true when balance is sufficient and policy is REQUIRE_MANAGER_APPROVAL', async () => {
-      setupMockBudget({ requestedAmount: 500, allocatedAmount: 1000, policy: 'REQUIRE_MANAGER_APPROVAL' });
-      const res = await service.evaluate({ ScriptCode: 'CONDITION_BUDGET_PASS' }, { id: 'txn-1' } as Transaction, {});
+      setupMockBudget({
+        requestedAmount: 500,
+        allocatedAmount: 1000,
+        policy: 'REQUIRE_MANAGER_APPROVAL',
+      });
+      const res = await service.evaluate(
+        { ScriptCode: 'CONDITION_BUDGET_PASS' },
+        { id: 'txn-1' } as Transaction,
+        {},
+      );
       expect(res).toBe(true);
     });
 
     it('should return true when balance is sufficient and policy is ALLOW_ALL', async () => {
-      setupMockBudget({ requestedAmount: 500, allocatedAmount: 1000, policy: 'ALLOW_ALL' });
-      const res = await service.evaluate({ ScriptCode: 'CONDITION_BUDGET_PASS' }, { id: 'txn-1' } as Transaction, {});
+      setupMockBudget({
+        requestedAmount: 500,
+        allocatedAmount: 1000,
+        policy: 'ALLOW_ALL',
+      });
+      const res = await service.evaluate(
+        { ScriptCode: 'CONDITION_BUDGET_PASS' },
+        { id: 'txn-1' } as Transaction,
+        {},
+      );
       expect(res).toBe(true);
     });
 
     it('should return false when balance is sufficient but policy is ALWAYS_REQUIRE_APPROVAL', async () => {
-      setupMockBudget({ requestedAmount: 500, allocatedAmount: 1000, policy: 'ALWAYS_REQUIRE_APPROVAL' });
-      const res = await service.evaluate({ ScriptCode: 'CONDITION_BUDGET_PASS' }, { id: 'txn-1' } as Transaction, {});
+      setupMockBudget({
+        requestedAmount: 500,
+        allocatedAmount: 1000,
+        policy: 'ALWAYS_REQUIRE_APPROVAL',
+      });
+      const res = await service.evaluate(
+        { ScriptCode: 'CONDITION_BUDGET_PASS' },
+        { id: 'txn-1' } as Transaction,
+        {},
+      );
       expect(res).toBe(false);
     });
 
     it('should return false when balance is insufficient', async () => {
-      setupMockBudget({ requestedAmount: 1500, allocatedAmount: 1000, policy: 'REQUIRE_MANAGER_APPROVAL' });
-      const res = await service.evaluate({ ScriptCode: 'CONDITION_BUDGET_PASS' }, { id: 'txn-1' } as Transaction, {});
+      setupMockBudget({
+        requestedAmount: 1500,
+        allocatedAmount: 1000,
+        policy: 'REQUIRE_MANAGER_APPROVAL',
+      });
+      const res = await service.evaluate(
+        { ScriptCode: 'CONDITION_BUDGET_PASS' },
+        { id: 'txn-1' } as Transaction,
+        {},
+      );
       expect(res).toBe(false);
     });
   });
 
   describe('CONDITION_BUDGET_FAIL', () => {
     it('should return true when balance is insufficient and policy is REQUIRE_MANAGER_APPROVAL', async () => {
-      setupMockBudget({ requestedAmount: 1500, allocatedAmount: 1000, policy: 'REQUIRE_MANAGER_APPROVAL' });
-      const res = await service.evaluate({ ScriptCode: 'CONDITION_BUDGET_FAIL' }, { id: 'txn-1' } as Transaction, {});
+      setupMockBudget({
+        requestedAmount: 1500,
+        allocatedAmount: 1000,
+        policy: 'REQUIRE_MANAGER_APPROVAL',
+      });
+      const res = await service.evaluate(
+        { ScriptCode: 'CONDITION_BUDGET_FAIL' },
+        { id: 'txn-1' } as Transaction,
+        {},
+      );
       expect(res).toBe(true);
     });
 
     it('should return true when policy is ALWAYS_REQUIRE_APPROVAL even if balance is sufficient', async () => {
-      setupMockBudget({ requestedAmount: 500, allocatedAmount: 1000, policy: 'ALWAYS_REQUIRE_APPROVAL' });
-      const res = await service.evaluate({ ScriptCode: 'CONDITION_BUDGET_FAIL' }, { id: 'txn-1' } as Transaction, {});
+      setupMockBudget({
+        requestedAmount: 500,
+        allocatedAmount: 1000,
+        policy: 'ALWAYS_REQUIRE_APPROVAL',
+      });
+      const res = await service.evaluate(
+        { ScriptCode: 'CONDITION_BUDGET_FAIL' },
+        { id: 'txn-1' } as Transaction,
+        {},
+      );
       expect(res).toBe(true);
     });
 
     it('should return false when balance is sufficient and policy is REQUIRE_MANAGER_APPROVAL', async () => {
-      setupMockBudget({ requestedAmount: 500, allocatedAmount: 1000, policy: 'REQUIRE_MANAGER_APPROVAL' });
-      const res = await service.evaluate({ ScriptCode: 'CONDITION_BUDGET_FAIL' }, { id: 'txn-1' } as Transaction, {});
+      setupMockBudget({
+        requestedAmount: 500,
+        allocatedAmount: 1000,
+        policy: 'REQUIRE_MANAGER_APPROVAL',
+      });
+      const res = await service.evaluate(
+        { ScriptCode: 'CONDITION_BUDGET_FAIL' },
+        { id: 'txn-1' } as Transaction,
+        {},
+      );
       expect(res).toBe(false);
     });
   });

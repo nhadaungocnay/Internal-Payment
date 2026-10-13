@@ -3,10 +3,14 @@ import { Logger } from '@nestjs/common';
 
 export class AddActiveToTransactionType1787600000004 implements MigrationInterface {
   name = 'AddActiveToTransactionType1787600000004';
-  private readonly logger = new Logger('AddActiveToTransactionType1787600000004');
+  private readonly logger = new Logger(
+    'AddActiveToTransactionType1787600000004',
+  );
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    this.logger.log('Adding Active column to TransactionType and backfilling...');
+    this.logger.log(
+      'Adding Active column to TransactionType and backfilling...',
+    );
 
     const table = await queryRunner.getTable('TransactionType');
     const hasActive = table?.findColumnByName('Active');
