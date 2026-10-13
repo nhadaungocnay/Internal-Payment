@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import { winstonLogger } from './logger/winston.logger';
 import { GlobalExceptionFilter } from './utils/filters/global-exception.filter';
 import { EmptyStringToNullPipe } from './utils/pipes/empty-string.pipe';
+import { isCorsOriginAllowed } from './utils/cors.util';
 
 // Force Node.js to use UTC globally so the pg driver interprets
 // `timestamp without time zone` columns as UTC on both read and write.
@@ -45,14 +46,20 @@ async function bootstrap() {
   // Enable CORS
   app.enableCors({
     origin: (
-      origin: string,
+      origin: string | undefined,
       callback: (err: Error | null, allow?: boolean) => void,
     ) => {
       const allowedOrigins = process.env.CORS_ORIGIN
         ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim())
-        : ['http://localhost:3000', 'http://localhost:3001', 'http://127.0.0.1:3000', 'http://127.0.0.1:3001'];
+        : [
+            'http://localhost:3000',
+            'http://localhost:3001',
+            'http://127.0.0.1:3000',
+            'http://127.0.0.1:3001',
+          ];
 
-      if (!origin || origin.includes('localhost') || origin.includes('127.0.0.1') || allowedOrigins.includes(origin)) {
+      const isProduction = process.env.NODE_ENV === 'production';
+      if (isCorsOriginAllowed(origin, allowedOrigins, isProduction)) {
         return callback(null, true);
       }
       callback(new Error('Not allowed by CORS'));
