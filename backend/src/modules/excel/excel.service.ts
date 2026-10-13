@@ -347,7 +347,17 @@ export class ExcelService {
 
     const headers: any = {};
     worksheet.getRow(1).eachCell((cell, colNumber) => {
-      headers[colNumber] = cell.value?.toString().trim();
+      let val = '';
+      if (typeof cell.text === 'string') {
+        val = cell.text;
+      } else if (
+        typeof cell.value === 'string' ||
+        typeof cell.value === 'number' ||
+        typeof cell.value === 'boolean'
+      ) {
+        val = String(cell.value);
+      }
+      headers[colNumber] = val.trim();
     });
 
     const rows = [];

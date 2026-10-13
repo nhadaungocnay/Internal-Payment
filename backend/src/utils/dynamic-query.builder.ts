@@ -54,7 +54,7 @@ const ALLOWED_FILTER_FIELDS: Record<string, Set<string>> = {
 
 export function applyDynamicFilters<T extends ObjectLiteral>(
   qb: SelectQueryBuilder<T>,
-  filtersParam: string | any,
+  filtersParam: any,
   alias: string = 'req',
 ): void {
   if (!filtersParam) return;

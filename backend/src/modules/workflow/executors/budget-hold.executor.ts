@@ -49,20 +49,25 @@ export class BudgetHoldExecutor implements WorkflowElementExecutor {
         });
       } else if (result && result.action === 'PASS') {
         if (payload?.passTransitionCode) {
-          setTimeout(async () => {
-            try {
-              const workflowEngine = this.moduleRef.get(WorkflowEngineService, {
-                strict: false,
-              });
-              await workflowEngine.executeTransition(
-                txn.id,
-                payload.passTransitionCode,
-                {},
-                { id: txn.CurrentApproverID || 'system' },
-              );
-            } catch (e) {
-              this.logger.error('Failed to auto-transition on PASS', e);
-            }
+          setTimeout(() => {
+            void (async () => {
+              try {
+                const workflowEngine = this.moduleRef.get(
+                  WorkflowEngineService,
+                  {
+                    strict: false,
+                  },
+                );
+                await workflowEngine.executeTransition(
+                  txn.id,
+                  payload.passTransitionCode,
+                  {},
+                  { id: txn.CurrentApproverID || 'system' },
+                );
+              } catch (e) {
+                this.logger.error('Failed to auto-transition on PASS', e);
+              }
+            })();
           }, 0);
         }
       }

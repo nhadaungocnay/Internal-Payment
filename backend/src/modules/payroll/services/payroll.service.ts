@@ -202,7 +202,7 @@ export class PayrollService {
       payroll.Details = payroll.Details.map((d) => {
         const copy: any = { ...d };
         delete copy.BudgetCheckMessage;
-        return copy as any;
+        return copy;
       });
     }
 
@@ -408,19 +408,26 @@ export class PayrollService {
         return; // Empty row
       }
 
-      const codeStr = budgetPeriodCodeRaw ? String(budgetPeriodCodeRaw).trim() : '';
+      const toCellString = (val: any): string => {
+        if (val == null) return '';
+        if (typeof val === 'object' && 'text' in val)
+          return String(val.text ?? '');
+        return String(val).trim();
+      };
+
+      const codeStr = toCellString(budgetPeriodCodeRaw);
       const amount = Number(amountRaw) || 0;
       const bp = periodCodeMap.get(codeStr);
 
       const rowData: any = {
         rowNumber,
         SortOrder: Number(stt) || rowNumber - 1,
-        Description: description ? String(description).trim() : '',
+        Description: toCellString(description),
         BudgetPeriodCode: codeStr,
-        BudgetPeriodName: budgetPeriodName ? String(budgetPeriodName).trim() : '',
+        BudgetPeriodName: toCellString(budgetPeriodName),
         Amount: amount,
         BudgetPeriodID: bp ? bp.id : null,
-        Notes: notes ? String(notes).trim() : '',
+        Notes: toCellString(notes),
         warning: false,
         warningMessage: '',
       };
