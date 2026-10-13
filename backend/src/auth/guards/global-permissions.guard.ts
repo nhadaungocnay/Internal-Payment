@@ -114,11 +114,6 @@ export class GlobalPermissionsGuard implements CanActivate {
       return true;
     }
 
-    const menuPath = mapRequestPathToMenuPath(request.path);
-    if (!menuPath) {
-      return true; // Not a protected business path
-    }
-
     let user = request.user;
     if (!user) {
       const authHeader = request.headers.authorization;
@@ -154,6 +149,11 @@ export class GlobalPermissionsGuard implements CanActivate {
 
     if (!user) {
       throw new UnauthorizedException('User not authenticated');
+    }
+
+    const menuPath = mapRequestPathToMenuPath(request.path);
+    if (!menuPath) {
+      return true; // Authenticated user allowed on unmapped routes
     }
 
     // Admin override: if role is ADMIN and no explicit permission config, allow
