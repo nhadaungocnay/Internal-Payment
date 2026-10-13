@@ -31,7 +31,7 @@ cp backend/.env.example backend/.env
 ```
 Nội dung file `.env` mặc định sẽ cấu hình chạy SQLite:
 ```env
-PORT=3000
+PORT=3002
 DB_TYPE=better-sqlite3
 DB_DATABASE=dev.sqlite
 DB_SYNCHRONIZE=true
@@ -46,14 +46,14 @@ cp frontend/.env.example frontend/.env
 Nội dung file `.env` cấu hình cổng chạy frontend và API URL trỏ về Backend:
 ```env
 PORT=3001
-NEXT_PUBLIC_API_URL=http://localhost:3000
+NEXT_PUBLIC_API_URL=http://localhost:3002
 ```
 
 ### Bước 3: Tự động khởi tạo dữ liệu mặc định (Auto-seeding)
 Hệ thống sẽ tự động khởi tạo vai trò quản trị `ADMIN`, tài khoản đăng nhập mặc định `admin` / `admin` và các danh mục hệ thống cơ bản ngay khi ứng dụng Backend được khởi động lần đầu tiên. Do đó bạn không cần chạy thêm bất kỳ lệnh seeding thủ công nào.
 
 ### Bước 4: Khởi chạy chế độ Development
-- **Khởi chạy Backend (Cổng 3000)**:
+- **Khởi chạy Backend (Cổng 3002)**:
   ```bash
   cd backend
   npm run start:dev
@@ -78,7 +78,7 @@ docker-compose up -d
 ### Bước 2: Cập nhật cấu hình Backend kết nối tới MSSQL
 Chỉnh sửa file `backend/.env` để kết nối vào MSSQL Server:
 ```env
-PORT=3000
+PORT=3002
 DB_TYPE=mssql
 DB_HOST=localhost
 DB_PORT=1433
