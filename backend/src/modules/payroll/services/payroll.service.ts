@@ -64,8 +64,15 @@ export class PayrollService {
           0,
         );
 
+        const payrollTxType = await manager
+          .getRepository('TransactionType')
+          .findOne({ where: { TransactionTypeCode: 'PAYROLL' } });
+        if (!payrollTxType) {
+          throw new NotFoundException('TransactionType PAYROLL not found');
+        }
+
         const txNode = await this.transactionService.createNode(
-          'PAYROLL',
+          payrollTxType.id,
           payload.Title,
           '',
           manager,
@@ -289,8 +296,8 @@ export class PayrollService {
     const result = await this.workflowEngineService.executeTransition(
       payroll.TransactionNodeID,
       transitionId,
-      user.id,
       {},
+      user,
     );
 
     return {

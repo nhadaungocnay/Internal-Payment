@@ -10,6 +10,7 @@ import {
   UseGuards,
   Delete,
   UseInterceptors,
+  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -126,7 +127,23 @@ export class TransactionController {
   @Post(':id/watchers')
   @Permissions({ model: '/transaction/list', action: 'update' })
   @ApiOperation({ summary: 'Thêm người theo dõi vào giao dịch' })
-  async addWatcher(@Param('id') id: string, @Body() body: { UserID: string }) {
+  async addWatcher(
+    @Param('id') id: string,
+    @Body() body: { UserID: string },
+    @Req() req: any,
+  ) {
+    const userId = req.user?.id || req.user?.userId;
+    const isPrivileged = (req.user?.roles || []).some((r: string) =>
+      ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r),
+    );
+    if (!isPrivileged) {
+      const tx = await this.transactionService.findOne(id);
+      if (!tx || tx.CreatedBy !== userId) {
+        throw new ForbiddenException(
+          'Chỉ người tạo giao dịch hoặc quản trị viên mới có quyền thêm người theo dõi',
+        );
+      }
+    }
     return this.transactionService.addWatcher(id, body.UserID);
   }
 

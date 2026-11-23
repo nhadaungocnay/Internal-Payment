@@ -63,10 +63,18 @@ export function mapRequestPathToMenuPath(path: string): string | null {
   // 6. Request Module
   if (cleanPath.startsWith('/requests')) return '/request';
 
-  // 7. Advance Payment
+  // 7. Advance Payment & Payroll
   if (cleanPath.startsWith('/advance/advance')) return '/advance/advance';
+  if (cleanPath.startsWith('/advance-refund')) return '/advance-refund';
   if (cleanPath.startsWith('/advance/payment')) return '/advance/payment';
+  if (cleanPath.startsWith('/advance')) return '/advance';
   if (cleanPath.startsWith('/payments')) return '/advance/payment';
+  if (cleanPath.startsWith('/payroll')) return '/payroll';
+  if (cleanPath.startsWith('/budget-department')) return '/budget/departments';
+  if (cleanPath.startsWith('/budget-transactions'))
+    return '/budget/transactions';
+  if (cleanPath.startsWith('/approval')) return '/approval/tree';
+  if (cleanPath.startsWith('/excel')) return '/admin/system-config';
 
   // 8. Admin Configs
   if (cleanPath.startsWith('/system-config/test-data'))
@@ -108,8 +116,11 @@ export class GlobalPermissionsGuard implements CanActivate {
 
     // Skip public or setup paths
     if (
+      request.path === '/health' ||
       request.path.startsWith('/system-setup') ||
-      request.path.startsWith('/auth/login')
+      request.path.startsWith('/auth/login') ||
+      request.path === '/system-config/public' ||
+      request.path.startsWith('/translations')
     ) {
       return true;
     }

@@ -50,6 +50,14 @@ const ALLOWED_FILTER_FIELDS: Record<string, Set<string>> = {
     'transfer.RequesterID',
     'transfer.TotalAmount',
   ]),
+  payroll: new Set([
+    'tx.StatusName',
+    'payroll.Title',
+    'payroll.TotalAmount',
+    'payroll.CreatedBy',
+    'payroll.Month',
+    'payroll.Year',
+  ]),
 };
 
 export function applyDynamicFilters<T extends ObjectLiteral>(
@@ -87,8 +95,8 @@ export function applyDynamicFilters<T extends ObjectLiteral>(
         ? filter.field
         : `${alias}.${filter.field}`;
 
-      // Whitelist validation to prevent arbitrary SQL/identifier injection
-      if (allowedFields && !allowedFields.has(fieldPath)) {
+      // Whitelist validation to prevent arbitrary SQL/identifier injection (fail-closed)
+      if (!allowedFields || !allowedFields.has(fieldPath)) {
         logger.warn(
           `Filter field '${fieldPath}' is not whitelisted for alias '${alias}'. Skipping.`,
         );

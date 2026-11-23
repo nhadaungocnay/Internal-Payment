@@ -313,7 +313,7 @@ export const systemScriptRegistryData = [
       'Đẩy trạng thái của quy trình nội bộ Approval Tree lên bước tiếp theo. Thường chạy ở nút Duyệt của các cấp trung gian.',
   },
   {
-    id: 'd0000000-0000-0000-0000-00000000000b',
+    id: 'd0000000-0000-0000-0000-00000000001b',
     ScriptCode: 'NOTIFICATION_EVENT',
     ScriptName: 'Kích hoạt Sự kiện Thông báo',
     ScriptType: 'POST_FUNCTION',
@@ -325,7 +325,7 @@ export const systemScriptRegistryData = [
       'Bắn sự kiện thông báo (Notification Scheme) để gửi tin nhắn In-App / Email theo cấu hình quy tắc khi chuyển trạng thái.',
   },
   {
-    id: 'd0000000-0000-0000-0000-00000000000c',
+    id: 'd0000000-0000-0000-0000-00000000001c',
     ScriptCode: 'FIRE_EVENT',
     ScriptName: 'Kích hoạt Sự kiện (FIRE_EVENT legacy)',
     ScriptType: 'POST_FUNCTION',

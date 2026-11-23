@@ -1039,7 +1039,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
             ],
             postFunctions: [
               {
-                ScriptCode: 'PAYMENT_TYPE3_CANCEL',
+                ScriptCode: 'PAYMENT_STANDARD_CANCEL',
                 ScriptName: 'Huỷ giữ ngân sách thanh toán loại 3',
                 order: 1,
               },

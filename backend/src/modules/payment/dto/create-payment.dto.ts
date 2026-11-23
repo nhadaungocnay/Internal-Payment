@@ -142,6 +142,8 @@ export class CreatePaymentDto {
   ExpectedPaymentDate?: string | null;
 
   @IsOptional()
+  @IsNumber()
+  @Min(0)
   AccountantTotalAmount?: number;
 
   @IsOptional()

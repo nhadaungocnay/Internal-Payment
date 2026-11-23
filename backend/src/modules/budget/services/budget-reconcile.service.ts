@@ -60,7 +60,19 @@ export class BudgetReconcileService {
       qb.andWhere('txn.Status = :status', { status });
     }
 
-    qb.orderBy(`txn.${sortBy}`, sortOrder);
+    const ALLOWED_SORT_FIELDS = new Set([
+      'TransactionDate',
+      'Amount',
+      'Status',
+      'CreatedAt',
+    ]);
+    const safeSortBy = ALLOWED_SORT_FIELDS.has(sortBy)
+      ? sortBy
+      : 'TransactionDate';
+    const safeSortOrder =
+      String(sortOrder).toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
+
+    qb.orderBy(`txn.${safeSortBy}`, safeSortOrder);
     qb.skip((pageNum - 1) * limitNum).take(limitNum);
 
     const [data, total] = await qb.getManyAndCount();

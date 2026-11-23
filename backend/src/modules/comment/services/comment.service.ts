@@ -56,8 +56,11 @@ export class CommentService {
       order: { CreatedAt: 'ASC' },
     });
 
-    // Mask deleted comments
+    // Mask deleted comments & strip any sensitive author fields
     return comments.map((c) => {
+      if (c.Author) {
+        delete (c.Author as any).PasswordHash;
+      }
       if (c.IsDeleted) {
         c.Content = 'Bình luận đã bị xóa';
         c.Mentions = [];

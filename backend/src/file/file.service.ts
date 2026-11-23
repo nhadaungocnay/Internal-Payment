@@ -1,10 +1,27 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import * as fs from 'fs';
 import * as path from 'path';
+import { randomUUID } from 'crypto';
+
+const BLOCKED_EXTENSIONS = new Set([
+  '.html',
+  '.htm',
+  '.svg',
+  '.xml',
+  '.js',
+  '.mjs',
+  '.cjs',
+  '.exe',
+  '.sh',
+]);
 
 @Injectable()
 export class FileService {
-  private readonly uploadPath = path.join(__dirname, '..', '..', 'uploads');
+  private readonly uploadPath = path.resolve(process.cwd(), 'uploads');
 
   constructor() {
     if (!fs.existsSync(this.uploadPath)) {
@@ -13,7 +30,13 @@ export class FileService {
   }
 
   async saveFile(file: Express.Multer.File) {
-    const fileName = `${Date.now()}-${file.originalname}`;
+    const safeOriginal = path.basename(file.originalname || 'file');
+    const ext = path.extname(safeOriginal).toLowerCase();
+    if (BLOCKED_EXTENSIONS.has(ext)) {
+      throw new BadRequestException(`File extension ${ext} is not allowed`);
+    }
+    const cleanName = safeOriginal.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const fileName = `${Date.now()}-${cleanName}`;
     const filePath = path.join(this.uploadPath, fileName);
 
     fs.writeFileSync(filePath, file.buffer);

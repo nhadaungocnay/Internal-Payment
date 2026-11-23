@@ -39,8 +39,8 @@ export class AdvanceController {
   }
 
   @Get()
-  async findAllAdvances(@Query() query: any) {
-    return this.advanceService.findAll(query);
+  async findAllAdvances(@Query() query: any, @Req() req: any) {
+    return this.advanceService.findAll(query, req.user);
   }
 
   @Get('my-debt')

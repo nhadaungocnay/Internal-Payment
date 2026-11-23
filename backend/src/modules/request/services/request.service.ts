@@ -239,9 +239,12 @@ export class RequestService {
     }
 
     if (query.search) {
-      qb.andWhere('req.Title LIKE :search OR tx.TransactionSEQ LIKE :search', {
-        search: `%${query.search}%`,
-      });
+      qb.andWhere(
+        '(req.Title LIKE :search OR tx.TransactionSEQ LIKE :search)',
+        {
+          search: `%${query.search}%`,
+        },
+      );
     }
 
     if (query.filters) {

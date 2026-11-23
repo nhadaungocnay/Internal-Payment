@@ -38,9 +38,12 @@ export class PaymentQueryService {
     this.applyRealtimeRls(qb, user);
 
     if (query.search) {
-      qb.andWhere('pmt.Title LIKE :search OR tx.TransactionSEQ LIKE :search', {
-        search: `%${query.search}%`,
-      });
+      qb.andWhere(
+        '(pmt.Title LIKE :search OR tx.TransactionSEQ LIKE :search)',
+        {
+          search: `%${query.search}%`,
+        },
+      );
     }
 
     if (query.PaymentType) {

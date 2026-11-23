@@ -1131,7 +1131,12 @@ export default function NotificationSchemesPage() {
                   templateForm.setFieldValue('BodyTemplate', html);
                 }}
                 dangerouslySetInnerHTML={{
-                  __html: templateForm.getFieldValue('BodyTemplate') || '',
+                  __html:
+                    typeof window !== 'undefined'
+                      ? DOMPurify.sanitize(
+                          templateForm.getFieldValue('BodyTemplate') || '',
+                        )
+                      : '',
                 }}
               />
             )}

@@ -20,7 +20,7 @@ export class BudgetCommitService {
     });
     if (!bp) throw new BadRequestException('BudgetPeriod not found');
 
-    const holdTx = await manager
+    let holdTx = await manager
       .createQueryBuilder(BudgetTransaction, 'tx')
       .where('tx.BudgetPeriodID = :periodId', { periodId })
       .andWhere('tx.ReferenceID = :referenceId', { referenceId })
@@ -28,6 +28,25 @@ export class BudgetCommitService {
         statuses: ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'],
       })
       .getOne();
+
+    if (!holdTx) {
+      const linkedPayment = await manager
+        .getRepository('Payment')
+        .findOne({ where: { TransactionNodeID: referenceId } })
+        .catch(() => null);
+      if (linkedPayment?.id) {
+        holdTx = await manager
+          .createQueryBuilder(BudgetTransaction, 'tx')
+          .where('tx.BudgetPeriodID = :periodId', { periodId })
+          .andWhere('tx.ReferenceID = :paymentId', {
+            paymentId: linkedPayment.id,
+          })
+          .andWhere('tx.Status IN (:...statuses)', {
+            statuses: ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'],
+          })
+          .getOne();
+      }
+    }
 
     if (holdTx) {
       if (holdTx.Status === 'HOLD_PLAN') {

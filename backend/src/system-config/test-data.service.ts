@@ -1,4 +1,4 @@
-import { Logger, Injectable } from '@nestjs/common';
+import { Logger, Injectable, ForbiddenException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 
@@ -9,6 +9,11 @@ export class TestDataService {
   constructor(private readonly dataSource: DataSource) {}
 
   async clearTestData(): Promise<{ message: string }> {
+    if (process.env.NODE_ENV === 'production') {
+      throw new ForbiddenException(
+        'Test data endpoints are disabled in production',
+      );
+    }
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
 
@@ -154,6 +159,11 @@ export class TestDataService {
   }
 
   async importTestData(): Promise<{ message: string }> {
+    if (process.env.NODE_ENV === 'production') {
+      throw new ForbiddenException(
+        'Test data endpoints are disabled in production',
+      );
+    }
     await this.clearTestData();
 
     const queryRunner = this.dataSource.createQueryRunner();

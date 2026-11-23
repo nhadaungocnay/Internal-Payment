@@ -196,9 +196,12 @@ export class AdvanceService {
     }
 
     if (query.search) {
-      qb.andWhere('adv.Title LIKE :search OR tx.TransactionSEQ LIKE :search', {
-        search: `%${query.search}%`,
-      });
+      qb.andWhere(
+        '(adv.Title LIKE :search OR tx.TransactionSEQ LIKE :search)',
+        {
+          search: `%${query.search}%`,
+        },
+      );
     }
 
     if (query.uncleared) {
@@ -308,8 +311,7 @@ export class AdvanceService {
 
       // Link TransactionNode back to AdvanceRefund target
       await manager.update('Transaction', txNode.id, {
-        TargetEntity: 'AdvanceRefund',
-        TargetID: savedRefund.id,
+        ReferenceID: savedRefund.id,
       });
 
       await this.auditLogService.compareAndLog(

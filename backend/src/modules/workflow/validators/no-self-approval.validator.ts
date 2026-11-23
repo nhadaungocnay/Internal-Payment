@@ -11,7 +11,8 @@ export class NoSelfApprovalValidator implements WorkflowElementValidator {
     payload: any,
     context?: any,
   ): Promise<void> {
-    const currentUserId = context?.user?.id || context?.userId;
+    const currentUserId =
+      context?.currentUser?.id || context?.user?.id || context?.userId;
     // Transaction.CreatedBy represents the creator's UserID (not RequesterID/EmployeeID)
     if (txn.CreatedBy && currentUserId && txn.CreatedBy === currentUserId) {
       throw new ForbiddenException(

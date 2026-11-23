@@ -6,6 +6,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
+import { getPessimisticLockOption } from '../../../utils/db.util';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { ApprovalTree } from '../../../entities/master-data/ApprovalTree.entity';
 import { WorkflowStatusTransition } from '../../../entities/workflow/WorkflowStatusTransition.entity';
@@ -76,6 +77,7 @@ export class WorkflowEngineService {
 
         const txn = await manager.findOne(Transaction, {
           where: { id: transactionId },
+          ...getPessimisticLockOption(manager),
         });
         if (!txn) {
           throw new BadRequestException(

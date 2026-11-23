@@ -24,13 +24,17 @@ export async function middleware(request: NextRequest) {
   // --- Setup status check (runs before locale handling) ---
   if (!isSetupPath(pathname)) {
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+      const apiUrl =
+        process.env.INTERNAL_API_URL ||
+        process.env.NEXT_PUBLIC_API_URL ||
+        'http://localhost:3002';
       const res = await fetch(`${apiUrl}/system-setup/status`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
         },
         cache: 'no-store',
+        signal: AbortSignal.timeout(2000),
       });
 
       if (res.ok) {

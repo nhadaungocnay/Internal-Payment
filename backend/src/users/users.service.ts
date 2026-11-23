@@ -119,9 +119,11 @@ export class UsersService {
   }
 
   async findOneByUsername(username: string): Promise<User | null> {
-    return this.usersRepository.findOne({
-      where: { Username: username.toLowerCase() },
-    });
+    return this.usersRepository
+      .createQueryBuilder('u')
+      .addSelect('u.PasswordHash')
+      .where('u.Username = :username', { username: username.toLowerCase() })
+      .getOne();
   }
 
   async findById(id: string): Promise<User | null> {

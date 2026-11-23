@@ -206,7 +206,14 @@ export class PaymentService {
           'DIRECT_EXPENSE') as any,
         Title: payload.Title,
         TotalAmount: totalAmount,
-        AccountantTotalAmount: Number(payload.AccountantTotalAmount || 0),
+        AccountantTotalAmount: (user?.roles || []).some((r: string) =>
+          ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r),
+        )
+          ? paymentDetails.reduce(
+              (sum, d) => sum + Number(d.AccountantAmount || 0),
+              0,
+            )
+          : 0,
         TotalReservedConsumed: 0,
         TotalAvailableConsumed: 0,
         ExpectedPaymentDate: payload.ExpectedPaymentDate

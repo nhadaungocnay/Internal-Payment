@@ -72,7 +72,30 @@ export class CommentController {
   async findAll(
     @Query('referenceModel') referenceModel: string,
     @Query('referenceId') referenceId: string,
+    @Req() req: any,
   ) {
+    if (!referenceId || !UUID_REGEX.test(referenceId)) {
+      return [];
+    }
+    const userId = req.user?.id || req.user?.userId;
+    const isPrivileged = (req.user?.roles || []).some((r: string) =>
+      ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r),
+    );
+    if (!isPrivileged && referenceModel === 'Transaction') {
+      const watcherCount = await this.manager.count(TransactionWatcher, {
+        where: { TransactionID: referenceId },
+      });
+      if (watcherCount > 0) {
+        const isWatcher = await this.manager.findOne(TransactionWatcher, {
+          where: { TransactionID: referenceId, UserID: userId },
+        });
+        if (!isWatcher) {
+          throw new ForbiddenException(
+            'Bạn không có quyền xem bình luận trên giao dịch này.',
+          );
+        }
+      }
+    }
     return this.commentService.findByReference(referenceModel, referenceId);
   }
 

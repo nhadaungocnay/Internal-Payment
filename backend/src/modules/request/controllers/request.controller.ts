@@ -28,8 +28,8 @@ export class RequestController {
   }
 
   @Get()
-  async findAll(@Query() query: any) {
-    const { data, total } = await this.requestService.findAll(query);
+  async findAll(@Query() query: any, @Req() req: any) {
+    const { data, total } = await this.requestService.findAll(query, req.user);
     return { statusCode: 200, data, meta: { total } };
   }
 

@@ -18,7 +18,7 @@ export class User {
   @Column({ type: 'varchar', length: 255, unique: true })
   Username: string;
 
-  @Column({ type: 'varchar', length: 255 })
+  @Column({ type: 'varchar', length: 255, select: false })
   PasswordHash: string;
 
   @Column({ type: 'boolean', default: true })

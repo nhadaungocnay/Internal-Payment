@@ -49,16 +49,18 @@ async function bootstrap() {
       origin: string | undefined,
       callback: (err: Error | null, allow?: boolean) => void,
     ) => {
+      const isProduction = process.env.NODE_ENV === 'production';
       const allowedOrigins = process.env.CORS_ORIGIN
         ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim())
-        : [
-            'http://localhost:3000',
-            'http://localhost:3001',
-            'http://127.0.0.1:3000',
-            'http://127.0.0.1:3001',
-          ];
+        : isProduction
+          ? []
+          : [
+              'http://localhost:3000',
+              'http://localhost:3001',
+              'http://127.0.0.1:3000',
+              'http://127.0.0.1:3001',
+            ];
 
-      const isProduction = process.env.NODE_ENV === 'production';
       if (isCorsOriginAllowed(origin, allowedOrigins, isProduction)) {
         return callback(null, true);
       }
@@ -86,6 +88,6 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/docs', app, document);
 
-  await app.listen(process.env.PORT ?? 3000);
+  await app.listen(process.env.PORT ?? 3002);
 }
 bootstrap();
