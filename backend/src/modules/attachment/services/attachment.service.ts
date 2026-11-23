@@ -151,14 +151,18 @@ export class AttachmentService {
     // 4. Validate max files per reference & save Attachment record within transaction
     const saved = await this.attachmentRepo.manager.transaction(
       async (transactionalEntityManager) => {
-        if (dto.ReferenceID) {
+        if (
+          dto.ReferenceID &&
+          transactionalEntityManager.connection.options.type === 'postgres'
+        ) {
           try {
             await transactionalEntityManager.query(
               `SELECT pg_advisory_xact_lock(hashtext($1))`,
               [dto.ReferenceID],
             );
           } catch {}
-
+        }
+        if (dto.ReferenceID) {
           const maxFilesStr = await this.getConfig(
             'ATTACHMENT_MAX_FILES_PER_REF',
             '20',

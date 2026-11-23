@@ -39,11 +39,14 @@ export const AddRuleModal: React.FC<AddRuleModalProps> = ({
 }) => {
   const getCategoryColor = (cat: string) => {
     switch (cat) {
-      case 'BUDGET': return 'text-emerald-700 bg-emerald-50 border-emerald-200';
-      case 'WORKFLOW': return 'text-blue-700 bg-blue-50 border-blue-200';
-      case 'PERMISSION': return 'text-purple-700 bg-purple-50 border-purple-200';
-      case 'NOTIFICATION': return 'text-amber-700 bg-amber-50 border-amber-200';
-      default: return 'text-gray-700 bg-gray-50 border-gray-200';
+      case 'BUDGET': return 'green';
+      case 'APPROVAL':
+      case 'WORKFLOW': return 'blue';
+      case 'PAYMENT':
+      case 'PERMISSION': return 'purple';
+      case 'SYSTEM':
+      case 'NOTIFICATION': return 'geekblue';
+      default: return 'default';
     }
   };
   return (

@@ -35,7 +35,13 @@ export class SystemConfigController {
   @Get()
   @Roles('ADMIN')
   findAll() {
-    return this.configService.findAll();
+    return this.configService
+      .findAll()
+      .then((configs: any[]) =>
+        configs.map((c) =>
+          c.ConfigKey === 'SMTP_PASS' ? { ...c, ConfigValue: '••••••••' } : c,
+        ),
+      );
   }
 
   @Get(':key')

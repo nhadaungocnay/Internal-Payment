@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { useAuthStore } from '@/store/useAuthStore';
 
 export const apiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002',
@@ -30,7 +31,8 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
-      if (typeof window !== 'undefined') {
+      const isLoginRequest = String(error.config?.url || '').includes('/auth/login');
+      if (typeof window !== 'undefined' && !isLoginRequest) {
         localStorage.removeItem('access_token');
         window.location.href = '/login';
       }
@@ -40,9 +42,11 @@ apiClient.interceptors.response.use(
     const codes = ['EMPLOYEE_REQUIRED', 'EMPLOYEE_REQUIRED_ON_WRITE', 'EMPLOYEE_INACTIVE'];
     if (error.response?.status === 403 && codes.some((c) => String(code).includes(c))) {
       if (typeof window !== 'undefined') {
-        const raw = localStorage.getItem('user');
-        let roles: string[] = [];
-        try { roles = JSON.parse(raw || '{}')?.roles || []; } catch {}
+        let roles: string[] = useAuthStore.getState().user?.roles || [];
+        if (roles.length === 0) {
+          const raw = localStorage.getItem('user');
+          try { roles = JSON.parse(raw || '{}')?.roles || []; } catch {}
+        }
         const whitelistRead = ['ADMIN', 'CFO'];
         const isWhitelistedRead = roles.some((r) => whitelistRead.includes(r));
         if (isWhitelistedRead) {

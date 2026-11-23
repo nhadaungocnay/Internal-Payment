@@ -27,6 +27,9 @@ function sanitizeForAudit<T extends Record<string, unknown>>(entity: T): T {
     string,
     unknown
   >;
+  if (copy['ConfigKey'] === 'SMTP_PASS' && 'ConfigValue' in copy) {
+    copy['ConfigValue'] = '••••••••';
+  }
   for (const field of SENSITIVE_FIELDS) {
     if (field in copy) {
       delete copy[field];

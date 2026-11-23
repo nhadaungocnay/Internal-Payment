@@ -112,8 +112,8 @@ export function runWorkflowAudit(nodes: any[], edges: any[]) {
 
     // 3. Topology Checks
     nodes.forEach((node: any) => {
-      const isInitial = node.data?.isInitial;
-      const isFinal = node.data?.isFinal;
+      const isInitial = node.data?.isInitial || node.data?.IsInitial;
+      const isFinal = node.data?.isFinal || node.data?.IsFinal;
       const outgoing = edges.filter((e: any) => e.source === node.id);
       const incoming = edges.filter((e: any) => e.target === node.id);
 

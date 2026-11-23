@@ -8,6 +8,9 @@ import { PaymentRequest } from '../../entities/payment/PaymentRequest.entity';
 
 import { PaymentController } from './controllers/payment.controller';
 import { PaymentService } from './services/payment.service';
+import { PaymentMutationService } from './services/payment-mutation.service';
+import { PaymentQueryService } from './services/payment-query.service';
+import { PaymentLinkService } from './services/payment-link.service';
 
 import { TransactionModule } from '../transaction/transaction.module';
 import { WorkflowModule } from '../workflow/workflow.module';
@@ -24,7 +27,12 @@ import { WorkflowModule } from '../workflow/workflow.module';
     WorkflowModule,
   ],
   controllers: [PaymentController],
-  providers: [PaymentService],
+  providers: [
+    PaymentService,
+    PaymentMutationService,
+    PaymentQueryService,
+    PaymentLinkService,
+  ],
   exports: [PaymentService],
 })
 export class PaymentModule {}

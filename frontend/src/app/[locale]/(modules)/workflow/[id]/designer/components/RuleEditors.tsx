@@ -1,18 +1,25 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Input, Button, Select, Dropdown } from 'antd';
 import { DeleteOutlined, PlusOutlined, MoreOutlined, LayoutOutlined, EditOutlined } from '@ant-design/icons';
 
+const parseKeyValueItems = (value: any): { key: string; value: string }[] => {
+  try {
+    const obj = typeof value === 'string' ? JSON.parse(value || '{}') : (value || {});
+    return Object.keys(obj).map(k => ({ key: k, value: String(obj[k]) }));
+  } catch {
+    return [];
+  }
+};
+
 const KeyValueEditor = ({ value, onChange }: { value: any, onChange: (val: any) => void }) => {
-  const [items, setItems] = useState<{key: string, value: string}[]>(() => {
-    try {
-      const obj = typeof value === 'string' ? JSON.parse(value || '{}') : (value || {});
-      return Object.keys(obj).map(k => ({ key: k, value: String(obj[k]) }));
-    } catch {
-      return [];
-    }
-  });
+  const [items, setItems] = useState<{key: string, value: string}[]>(() => parseKeyValueItems(value));
+
+  useEffect(() => {
+    setItems(parseKeyValueItems(value));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(value)]);
 
   const handleChange = (newItems: {key: string, value: string}[]) => {
     setItems(newItems);

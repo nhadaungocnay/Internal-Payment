@@ -7,6 +7,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { ScheduleModule } from '@nestjs/schedule';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -51,6 +52,7 @@ const dbType = process.env.DB_TYPE || 'better-sqlite3';
 @Module({
   imports: [
     EventEmitterModule.forRoot({ wildcard: true }),
+    ScheduleModule.forRoot(),
     ThrottlerModule.forRoot([
       {
         ttl: 60000,
@@ -69,7 +71,7 @@ const dbType = process.env.DB_TYPE || 'better-sqlite3';
             entities: ALL_ENTITIES,
             subscribers: [AuditLogSubscriber],
             migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
-            logging: true,
+            logging: process.env.DB_LOGGING === 'true',
             synchronize: process.env.DB_SYNCHRONIZE === 'true',
             options: {
               encrypt: false,
@@ -87,7 +89,7 @@ const dbType = process.env.DB_TYPE || 'better-sqlite3';
               entities: ALL_ENTITIES,
               subscribers: [AuditLogSubscriber],
               migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
-              logging: true,
+              logging: process.env.DB_LOGGING === 'true',
               synchronize: process.env.DB_SYNCHRONIZE === 'true',
             }
           : {

@@ -86,7 +86,11 @@ async function bootstrap() {
     .addBearerAuth()
     .build();
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document);
+  if (process.env.NODE_ENV !== 'production') {
+    SwaggerModule.setup('api/docs', app, document);
+  }
+
+  app.enableShutdownHooks();
 
   await app.listen(process.env.PORT ?? 3002);
 }

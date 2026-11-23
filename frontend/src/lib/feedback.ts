@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from 'react';
 import { App as AntdApp } from 'antd';
 import type { MessageInstance } from 'antd/es/message/interface';
 import type { NotificationInstance } from 'antd/es/notification/interface';
@@ -15,9 +16,11 @@ let modalInstance: Omit<ModalStaticFunctions, 'warn'>;
  */
 export const FeedbackBridge = () => {
   const staticApp = AntdApp.useApp();
-  messageInstance = staticApp.message;
-  notificationInstance = staticApp.notification;
-  modalInstance = staticApp.modal;
+  useEffect(() => {
+    messageInstance = staticApp.message;
+    notificationInstance = staticApp.notification;
+    modalInstance = staticApp.modal;
+  }, [staticApp]);
   return null;
 };
 

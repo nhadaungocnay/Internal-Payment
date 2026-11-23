@@ -97,10 +97,10 @@ export const TransitionPropertiesPanel: React.FC<TransitionPropertiesPanelProps>
                         <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider block mb-1">Screen</label>
                         <Select 
                           className="w-full"
-                          value={selectedElement.data?.ScreenCode || 'NONE'}
+                          value={selectedElement.data?.screenCode || selectedElement.data?.ScreenCode || 'NONE'}
                           onChange={(v) => {
                             const edgeData = selectedElement.data || {};
-                            updateEdgeData(selectedElement.id, 'data', { ...edgeData, ScreenCode: v });
+                            updateEdgeData(selectedElement.id, 'data', { ...edgeData, screenCode: v, ScreenCode: v });
                           }}
                           options={[
                             { value: 'NONE', label: 'None (No screen)' },
