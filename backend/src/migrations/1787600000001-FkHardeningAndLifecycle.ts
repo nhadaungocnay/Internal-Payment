@@ -5,41 +5,54 @@ import {
   TableColumn,
 } from 'typeorm';
 import { Logger } from '@nestjs/common';
+import { safeMigrationStep } from './migration-dialect.util';
 
 export class FkHardeningAndLifecycle1787600000001 implements MigrationInterface {
   name = 'FkHardeningAndLifecycle1787600000001';
   private readonly logger = new Logger('FkHardeningAndLifecycle1787600000001');
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    // Clean orphan RequesterIDs before FK
-    try {
-      await queryRunner.query(
-        `UPDATE "Request" SET "RequesterID" = NULL WHERE "RequesterID" IS NOT NULL AND "RequesterID" NOT IN (SELECT "id" FROM "Employee")`,
-      );
-    } catch (e: any) {
-      this.logger.warn(`Request RequesterID cleanup: ${e?.message || e}`);
-    }
-    try {
-      await queryRunner.query(
-        `UPDATE "Advance" SET "RequesterID" = NULL WHERE "RequesterID" IS NOT NULL AND "RequesterID" NOT IN (SELECT "id" FROM "Employee")`,
-      );
-    } catch (e: any) {
-      this.logger.warn(`Advance RequesterID cleanup: ${e?.message || e}`);
-    }
-    try {
-      await queryRunner.query(
-        `UPDATE "Payment" SET "RequesterID" = NULL WHERE "RequesterID" IS NOT NULL AND "RequesterID" NOT IN (SELECT "id" FROM "Employee")`,
-      );
-    } catch (e: any) {
-      this.logger.warn(`Payment RequesterID cleanup: ${e?.message || e}`);
-    }
-    try {
-      await queryRunner.query(
-        `UPDATE "Payment" SET "AccountantID" = NULL WHERE "AccountantID" IS NOT NULL AND "AccountantID" NOT IN (SELECT "id" FROM "Employee")`,
-      );
-    } catch (e: any) {
-      this.logger.warn(`Payment AccountantID cleanup: ${e?.message || e}`);
-    }
+    // Clean orphan RequesterIDs before FK (SAVEPOINT-safe on PG)
+    await safeMigrationStep(
+      queryRunner,
+      async () => {
+        await queryRunner.query(
+          `UPDATE "Request" SET "RequesterID" = NULL WHERE "RequesterID" IS NOT NULL AND "RequesterID" NOT IN (SELECT "id" FROM "Employee")`,
+        );
+      },
+      this.logger,
+      'Request RequesterID cleanup',
+    );
+    await safeMigrationStep(
+      queryRunner,
+      async () => {
+        await queryRunner.query(
+          `UPDATE "Advance" SET "RequesterID" = NULL WHERE "RequesterID" IS NOT NULL AND "RequesterID" NOT IN (SELECT "id" FROM "Employee")`,
+        );
+      },
+      this.logger,
+      'Advance RequesterID cleanup',
+    );
+    await safeMigrationStep(
+      queryRunner,
+      async () => {
+        await queryRunner.query(
+          `UPDATE "Payment" SET "RequesterID" = NULL WHERE "RequesterID" IS NOT NULL AND "RequesterID" NOT IN (SELECT "id" FROM "Employee")`,
+        );
+      },
+      this.logger,
+      'Payment RequesterID cleanup',
+    );
+    await safeMigrationStep(
+      queryRunner,
+      async () => {
+        await queryRunner.query(
+          `UPDATE "Payment" SET "AccountantID" = NULL WHERE "AccountantID" IS NOT NULL AND "AccountantID" NOT IN (SELECT "id" FROM "Employee")`,
+        );
+      },
+      this.logger,
+      'Payment AccountantID cleanup',
+    );
 
     // WorkflowHistory: add CreatedByID + CreatedByName (expand-contract)
     const whTable = await queryRunner.getTable('WorkflowHistory');
@@ -65,13 +78,16 @@ export class FkHardeningAndLifecycle1787600000001 implements MigrationInterface 
           }),
         );
       }
-      try {
-        await queryRunner.query(
-          `UPDATE "WorkflowHistory" SET "CreatedByName" = "CreatedBy" WHERE "CreatedByName" IS NULL`,
-        );
-      } catch (e: any) {
-        this.logger.warn(`WorkflowHistory backfill: ${e?.message || e}`);
-      }
+      await safeMigrationStep(
+        queryRunner,
+        async () => {
+          await queryRunner.query(
+            `UPDATE "WorkflowHistory" SET "CreatedByName" = "CreatedBy" WHERE "CreatedByName" IS NULL`,
+          );
+        },
+        this.logger,
+        'WorkflowHistory backfill',
+      );
     }
 
     // BudgetPeriod: add BudgetManagerEmployeeID (expand-contract, keep old varchar)
@@ -85,51 +101,58 @@ export class FkHardeningAndLifecycle1787600000001 implements MigrationInterface 
           isNullable: true,
         }),
       );
-      // Try to backfill where old value is valid uuid
-      try {
-        await queryRunner.query(
-          `UPDATE "BudgetPeriod" SET "BudgetManagerEmployeeID" = "BudgetManagerID" WHERE "BudgetManagerID" IS NOT NULL`,
-        );
-      } catch (e: any) {
-        this.logger.warn(`BudgetPeriod backfill: ${e?.message || e}`);
-      }
-      // FK for new column (SET NULL) - optional, wrap in try
-      try {
-        await queryRunner.createForeignKey(
-          'BudgetPeriod',
-          new TableForeignKey({
-            columnNames: ['BudgetManagerEmployeeID'],
-            referencedTableName: 'Employee',
-            referencedColumnNames: ['id'],
-            onDelete: 'SET NULL',
-            name: 'FK_BudgetPeriod_ManagerEmployee',
-          }),
-        );
-      } catch (e: any) {
-        this.logger.warn(`BudgetPeriod FK create: ${e?.message || e}`);
-      }
-    }
-
-    // FK hardening for Request/Advance/Payment RequesterID (SET NULL) - try via FK helper
-    const tryFk = async (table: string, column: string, fkName: string) => {
-      try {
-        const t = await queryRunner.getTable(table);
-        if (!t) return;
-        const hasFk = t.foreignKeys.some((fk) => fk.name === fkName);
-        if (!hasFk)
+      await safeMigrationStep(
+        queryRunner,
+        async () => {
+          await queryRunner.query(
+            `UPDATE "BudgetPeriod" SET "BudgetManagerEmployeeID" = "BudgetManagerID" WHERE "BudgetManagerID" IS NOT NULL`,
+          );
+        },
+        this.logger,
+        'BudgetPeriod backfill',
+      );
+      await safeMigrationStep(
+        queryRunner,
+        async () => {
           await queryRunner.createForeignKey(
-            table,
+            'BudgetPeriod',
             new TableForeignKey({
-              columnNames: [column],
+              columnNames: ['BudgetManagerEmployeeID'],
               referencedTableName: 'Employee',
               referencedColumnNames: ['id'],
               onDelete: 'SET NULL',
-              name: fkName,
+              name: 'FK_BudgetPeriod_ManagerEmployee',
             }),
           );
-      } catch (e: any) {
-        this.logger.warn(`tryFk ${table}.${column}: ${e?.message || e}`);
-      }
+        },
+        this.logger,
+        'BudgetPeriod FK create',
+      );
+    }
+
+    // FK hardening for Request/Advance/Payment RequesterID (SET NULL)
+    const tryFk = async (table: string, column: string, fkName: string) => {
+      await safeMigrationStep(
+        queryRunner,
+        async () => {
+          const t = await queryRunner.getTable(table);
+          if (!t) return;
+          const hasFk = t.foreignKeys.some((fk) => fk.name === fkName);
+          if (!hasFk)
+            await queryRunner.createForeignKey(
+              table,
+              new TableForeignKey({
+                columnNames: [column],
+                referencedTableName: 'Employee',
+                referencedColumnNames: ['id'],
+                onDelete: 'SET NULL',
+                name: fkName,
+              }),
+            );
+        },
+        this.logger,
+        `tryFk ${table}.${column}`,
+      );
     };
     await tryFk('Request', 'RequesterID', 'FK_Request_Requester');
     await tryFk('Request', 'BuyerID', 'FK_Request_Buyer');

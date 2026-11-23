@@ -70,13 +70,19 @@ export class PaymentService {
         );
       }
 
+      const roles: string[] = Array.isArray(user?.roles) ? user.roles : [];
+      const canSetAccountantAmounts = roles.some((r) =>
+        ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r),
+      );
+
       let totalAmount = 0;
+      let accountantTotalAmount = 0;
       const paymentDetails: PaymentDetail[] = [];
       for (const d of details) {
         const empAmt = Number(d.EmployeeAmount || d.Amount) || 0;
         const accAmt =
-          d.AccountantAmount !== undefined
-            ? Number(d.AccountantAmount) || 0
+          canSetAccountantAmounts && d.AccountantAmount !== undefined
+            ? Math.max(0, Number(d.AccountantAmount) || 0)
             : 0;
         if (empAmt <= 0) {
           throw new BadRequestException(
@@ -84,6 +90,7 @@ export class PaymentService {
           );
         }
         totalAmount += empAmt;
+        accountantTotalAmount += accAmt;
         paymentDetails.push(
           manager.create(PaymentDetail, {
             ExpenseID: d.ExpenseID ? d.ExpenseID : undefined,
@@ -206,13 +213,10 @@ export class PaymentService {
           'DIRECT_EXPENSE') as any,
         Title: payload.Title,
         TotalAmount: totalAmount,
-        AccountantTotalAmount: (user?.roles || []).some((r: string) =>
-          ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r),
-        )
-          ? paymentDetails.reduce(
-              (sum, d) => sum + Number(d.AccountantAmount || 0),
-              0,
-            )
+        AccountantTotalAmount: canSetAccountantAmounts
+          ? accountantTotalAmount > 0
+            ? accountantTotalAmount
+            : Math.max(0, Number(payload.AccountantTotalAmount || 0))
           : 0,
         TotalReservedConsumed: 0,
         TotalAvailableConsumed: 0,

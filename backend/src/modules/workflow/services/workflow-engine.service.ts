@@ -281,7 +281,10 @@ export class WorkflowEngineService {
               id: activeTransitionId,
               FromStatusID: currentStatusId || undefined,
             },
-            relations: { FromStatus: true },
+            relations: {
+              FromStatus: true,
+              ToStatus: { Status: { Category: true } },
+            },
           });
 
         if (!transition) {
@@ -292,6 +295,32 @@ export class WorkflowEngineService {
         if (transition.FromStatusID !== currentStatusId) {
           throw new BadRequestException(
             `Cannot execute transition ${activeTransitionId} from status ${currentStatusId}`,
+          );
+        }
+
+        // Strict Maker-Checker: block self-approval by transition name or target approval category
+        // Never block initial submit transitions ("Trình duyệt" / "Submit").
+        const tNameLower = (transition.TransitionName || '').toLowerCase();
+        const isSubmitTransition =
+          tNameLower.includes('trình') || tNameLower.includes('submit');
+        const toCategoryCode =
+          (transition.ToStatus as any)?.Status?.Category?.CategoryCode ||
+          (transition.ToStatus as any)?.Status?.Category?.Code ||
+          '';
+        const isApprovalTransition =
+          !isSubmitTransition &&
+          (tNameLower.includes('duyệt') ||
+            tNameLower.includes('approve') ||
+            tNameLower.includes('chấp thuận') ||
+            ['APPROVED', 'COMPLETED', 'DONE'].includes(toCategoryCode));
+        if (
+          isApprovalTransition &&
+          txn.CreatedBy &&
+          currentUserId &&
+          txn.CreatedBy === currentUserId
+        ) {
+          throw new ForbiddenException(
+            'Không thể tự duyệt yêu cầu do chính mình tạo',
           );
         }
 

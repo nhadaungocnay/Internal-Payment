@@ -4,6 +4,7 @@ import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { getPessimisticLockOption } from '../../../utils/db.util';
+import { findHoldBudgetTransaction } from '../utils/budget-hold-lookup.util';
 
 @Injectable()
 export class BudgetAdjustmentService {
@@ -20,14 +21,12 @@ export class BudgetAdjustmentService {
     });
     if (!bp) throw new BadRequestException('BudgetPeriod not found');
 
-    const holdTx = await manager
-      .createQueryBuilder(BudgetTransaction, 'tx')
-      .where('tx.BudgetPeriodID = :periodId', { periodId })
-      .andWhere('tx.ReferenceID = :referenceId', { referenceId })
-      .andWhere('tx.Status IN (:...statuses)', {
-        statuses: ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'],
-      })
-      .getOne();
+    const holdTx = await findHoldBudgetTransaction(
+      manager,
+      periodId,
+      referenceId,
+      ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'],
+    );
 
     if (holdTx) {
       if (holdTx.Status === 'HOLD_PLAN') {

@@ -4,6 +4,7 @@ import {
   TableForeignKey,
   TableIndex,
 } from 'typeorm';
+import { safeMigrationStep } from './migration-dialect.util';
 
 export class AddUserEmployeeFk1787600000000 implements MigrationInterface {
   name = 'AddUserEmployeeFk1787600000000';
@@ -34,19 +35,12 @@ export class AddUserEmployeeFk1787600000000 implements MigrationInterface {
     if (!hasFk) {
       // Clean orphan before FK is safe, but migration runs FK SET NULL so orphans would block.
       // For cross-DB, use queryRunner.query with ANSI-SQL (no CAST)
-      // Nullify orphan EmployeeIDs that don't exist in Employee
-      try {
+      // Nullify orphan EmployeeIDs that don't exist in Employee (SAVEPOINT-safe on PG)
+      await safeMigrationStep(queryRunner, async () => {
         await queryRunner.query(
           `UPDATE "User" SET "EmployeeID" = NULL WHERE "EmployeeID" IS NOT NULL AND "EmployeeID" NOT IN (SELECT "id" FROM "Employee")`,
         );
-      } catch (e) {
-        // SQLite may need different quoting; fallback try without quotes
-        try {
-          await queryRunner.query(
-            `UPDATE "User" SET EmployeeID = NULL WHERE EmployeeID IS NOT NULL AND EmployeeID NOT IN (SELECT id FROM Employee)`,
-          );
-        } catch (_) {}
-      }
+      });
 
       await queryRunner.createForeignKey(
         'User',

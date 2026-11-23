@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Layout, Menu, Button, Dropdown, Avatar, Alert } from 'antd';
+import { Layout, Menu, Button, Dropdown, Avatar, Alert, Spin } from 'antd';
 import { notification } from '@/lib/feedback';
 import * as Icons from '@ant-design/icons';
 import {
@@ -32,6 +32,7 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
   const [collapsed, setCollapsed] = useState(false);
   const [openKeys, setOpenKeys] = useState<string[]>([]);
   const [dbMenus, setDbMenus] = useState<any[]>([]);
+  const [menusLoading, setMenusLoading] = useState<boolean>(true);
   const [blockCode, setBlockCode] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
   const { user, logout } = useAuthStore();
@@ -94,12 +95,17 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
       }
 
       if (currentUser) {
+        setMenusLoading(true);
         try {
           const res = await apiClient.get('/menus/my-menus');
           setDbMenus(Array.isArray(res.data) ? res.data : (res.data?.data || []));
         } catch (e) {
           console.error('Failed to fetch menus', e);
+        } finally {
+          setMenusLoading(false);
         }
+      } else {
+        setMenusLoading(false);
       }
     };
 
@@ -107,11 +113,13 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
 
     // Fetch system currency in parallel (idempotent — store handles caching)
     useAppStore.getState().fetchSystemCurrency();
-  }, [user, router, logout]);
+    // Key on user?.id so user object reference updates do not re-fetch twice
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, router, logout]);
 
   useEffect(() => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
-    if (!token) return;
+    if (!token || !user?.id) return;
 
     const socketUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
     const socket: Socket = io(socketUrl, {
@@ -138,7 +146,7 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
     return () => {
       socket.disconnect();
     };
-  }, [user]);
+  }, [user?.id]);
 
   // Dynamically build the nested menu tree from database menus list
   const menuItems = useMemo(() => {
@@ -353,7 +361,11 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
               className="mb-4"
             />
           )}
-          {canAccessCurrentPage ? children : (
+          {!user || menusLoading ? (
+            <div className="flex items-center justify-center h-full py-20">
+              <Spin size="large" />
+            </div>
+          ) : canAccessCurrentPage ? children : (
             <div className="flex flex-col items-center justify-center h-full text-center py-20 bg-gray-50 rounded-lg border border-dashed border-gray-300 m-4">
               <div className="text-red-500 text-5xl mb-4">🚫</div>
               <h2 className="text-2xl font-bold text-gray-800 mb-2">Quyền truy cập bị từ chối</h2>

@@ -74,18 +74,23 @@ export class PaymentMutationService {
         }
       }
 
+      const roles: string[] = Array.isArray(user?.roles) ? user.roles : [];
+      const canSetAccountantAmounts = roles.some((r) =>
+        ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r),
+      );
       let totalAmount = Number(pmt.TotalAmount);
 
       // Update details if provided
       if (payload.Details && payload.Details.length > 0) {
         totalAmount = 0;
+        let accountantTotalAmount = 0;
         await manager.softDelete(PaymentDetail, { PaymentID: pmt.id });
 
         for (const d of payload.Details) {
           const empAmt = Number(d.EmployeeAmount || d.Amount) || 0;
           const accAmt =
-            d.AccountantAmount !== undefined
-              ? Number(d.AccountantAmount) || 0
+            canSetAccountantAmounts && d.AccountantAmount !== undefined
+              ? Math.max(0, Number(d.AccountantAmount) || 0)
               : 0;
           if (empAmt <= 0) {
             throw new BadRequestException(
@@ -93,6 +98,7 @@ export class PaymentMutationService {
             );
           }
           totalAmount += empAmt;
+          accountantTotalAmount += accAmt;
           await manager.save(
             PaymentDetail,
             manager.create(PaymentDetail, {
@@ -105,9 +111,15 @@ export class PaymentMutationService {
           );
         }
         pmt.TotalAmount = totalAmount;
-        if (payload.AccountantTotalAmount !== undefined) {
-          pmt.AccountantTotalAmount =
-            Number(payload.AccountantTotalAmount) || 0;
+        if (canSetAccountantAmounts) {
+          if (accountantTotalAmount > 0) {
+            pmt.AccountantTotalAmount = accountantTotalAmount;
+          } else if (payload.AccountantTotalAmount !== undefined) {
+            pmt.AccountantTotalAmount = Math.max(
+              0,
+              Number(payload.AccountantTotalAmount) || 0,
+            );
+          }
         }
       }
 

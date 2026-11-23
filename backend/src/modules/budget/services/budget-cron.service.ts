@@ -71,7 +71,12 @@ export class BudgetCronService {
     await this.txRepo.manager.transaction(async (manager) => {
       const orphanedTxs = await manager
         .createQueryBuilder(BudgetTransaction, 'btx')
-        .innerJoin(Transaction, 'txn', 'txn.id = btx.ReferenceID')
+        .leftJoin('Payment', 'pmt', 'pmt.id = btx.ReferenceID')
+        .innerJoin(
+          Transaction,
+          'txn',
+          'txn.id = btx.ReferenceID OR txn.id = pmt.TransactionNodeID',
+        )
         .leftJoin('txn.WorkflowStatusNode', 'wfs')
         .leftJoin('wfs.Status', 'status')
         .leftJoin('status.Category', 'category')

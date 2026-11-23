@@ -6,6 +6,7 @@ import {
   TableForeignKey,
 } from 'typeorm';
 import { Logger } from '@nestjs/common';
+import { safeMigrationStep } from './migration-dialect.util';
 
 export class CreatePayrollModule1787600000002 implements MigrationInterface {
   name = 'CreatePayrollModule1787600000002';
@@ -106,20 +107,23 @@ export class CreatePayrollModule1787600000002 implements MigrationInterface {
       );
 
       // FK to Transaction
-      try {
-        await queryRunner.createForeignKey(
-          'Payroll',
-          new TableForeignKey({
-            name: 'FK_Payroll_TransactionNode',
-            columnNames: ['TransactionNodeID'],
-            referencedTableName: 'Transaction',
-            referencedColumnNames: ['id'],
-            onDelete: 'SET NULL',
-          }),
-        );
-      } catch (e: any) {
-        this.logger.warn(`FK_Payroll_TransactionNode: ${e?.message || e}`);
-      }
+      await safeMigrationStep(
+        queryRunner,
+        async () => {
+          await queryRunner.createForeignKey(
+            'Payroll',
+            new TableForeignKey({
+              name: 'FK_Payroll_TransactionNode',
+              columnNames: ['TransactionNodeID'],
+              referencedTableName: 'Transaction',
+              referencedColumnNames: ['id'],
+              onDelete: 'SET NULL',
+            }),
+          );
+        },
+        this.logger,
+        'FK_Payroll_TransactionNode',
+      );
     }
 
     // 2. Create PayrollDetail Table (Detail)
@@ -232,36 +236,42 @@ export class CreatePayrollModule1787600000002 implements MigrationInterface {
       );
 
       // FK to Payroll (CASCADE)
-      try {
-        await queryRunner.createForeignKey(
-          'PayrollDetail',
-          new TableForeignKey({
-            name: 'FK_PayrollDetail_Payroll',
-            columnNames: ['PayrollID'],
-            referencedTableName: 'Payroll',
-            referencedColumnNames: ['id'],
-            onDelete: 'CASCADE',
-          }),
-        );
-      } catch (e: any) {
-        this.logger.warn(`FK_PayrollDetail_Payroll: ${e?.message || e}`);
-      }
+      await safeMigrationStep(
+        queryRunner,
+        async () => {
+          await queryRunner.createForeignKey(
+            'PayrollDetail',
+            new TableForeignKey({
+              name: 'FK_PayrollDetail_Payroll',
+              columnNames: ['PayrollID'],
+              referencedTableName: 'Payroll',
+              referencedColumnNames: ['id'],
+              onDelete: 'CASCADE',
+            }),
+          );
+        },
+        this.logger,
+        'FK_PayrollDetail_Payroll',
+      );
 
       // FK to BudgetPeriod (RESTRICT/NO ACTION)
-      try {
-        await queryRunner.createForeignKey(
-          'PayrollDetail',
-          new TableForeignKey({
-            name: 'FK_PayrollDetail_BudgetPeriod',
-            columnNames: ['BudgetPeriodID'],
-            referencedTableName: 'BudgetPeriod',
-            referencedColumnNames: ['id'],
-            onDelete: 'NO ACTION',
-          }),
-        );
-      } catch (e: any) {
-        this.logger.warn(`FK_PayrollDetail_BudgetPeriod: ${e?.message || e}`);
-      }
+      await safeMigrationStep(
+        queryRunner,
+        async () => {
+          await queryRunner.createForeignKey(
+            'PayrollDetail',
+            new TableForeignKey({
+              name: 'FK_PayrollDetail_BudgetPeriod',
+              columnNames: ['BudgetPeriodID'],
+              referencedTableName: 'BudgetPeriod',
+              referencedColumnNames: ['id'],
+              onDelete: 'NO ACTION',
+            }),
+          );
+        },
+        this.logger,
+        'FK_PayrollDetail_BudgetPeriod',
+      );
     }
   }
 

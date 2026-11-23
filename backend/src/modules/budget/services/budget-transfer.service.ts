@@ -124,7 +124,7 @@ export class BudgetTransferService {
   }
 
   async remove(id: string): Promise<void> {
-    await this.repo.softDelete(id);
+    await this.repo.delete(id);
   }
 
   async submit(id: string, userId: string, payload: any = {}) {

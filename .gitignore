@@ -11,6 +11,8 @@
 !/README.md
 !/DEPLOY.md
 !/InternalPaymentSystem/
+!/.github/
+!/.github/**
 
 # Common Node.js and build exclusions (apply globally)
 node_modules/

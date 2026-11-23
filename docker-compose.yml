@@ -33,6 +33,7 @@ services:
       - DB_PASSWORD=${DB_PASSWORD:?DB_PASSWORD must be set}
       - DB_DATABASE=${DB_DATABASE:-internal_payment}
       - DB_SYNCHRONIZE=false
+      - DB_MIGRATIONS_RUN=true
       - JWT_SECRET=${JWT_SECRET:?JWT_SECRET must be set}
       - CORS_ORIGIN=${CORS_ORIGIN:?CORS_ORIGIN must be set}
       - PORT=3002

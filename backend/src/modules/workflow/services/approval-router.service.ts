@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, ForbiddenException } from '@nestjs/common';
 import { EntityManager, Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
@@ -239,6 +239,7 @@ export class ApprovalRouterService {
       }
 
       const targetIds: string[] = [];
+      let skippedCreator = false;
       for (const currentDetail of details) {
         const targetId = await this.resolveTargetId(
           currentDetail,
@@ -252,6 +253,7 @@ export class ApprovalRouterService {
             manager,
           );
           if (isCreator) {
+            skippedCreator = true;
             await this.recordAutoSkipHistory(
               currentDetail,
               targetId,
@@ -275,6 +277,11 @@ export class ApprovalRouterService {
           await this.sendNotification(targetId, txn, manager);
         }
       } else {
+        if (skippedCreator) {
+          throw new ForbiddenException(
+            'Không thể tự duyệt hoặc bỏ qua toàn bộ người duyệt cho yêu cầu do chính mình tạo',
+          );
+        }
         txn.CurrentApproverID = null as any;
         txn.AdditionalApprovers = null as any;
         txn.ApprovalResult = 'APPROVED';
@@ -282,6 +289,7 @@ export class ApprovalRouterService {
         await manager.save(Transaction, txn);
       }
     } else if (approvalType === 'ALL') {
+      let skippedCreatorAll = false;
       while (currentIndex < details.length) {
         const currentDetail = details[currentIndex];
         const targetId = await this.resolveTargetId(
@@ -294,6 +302,7 @@ export class ApprovalRouterService {
           targetId &&
           (await this.isCreatorApprover(targetId, txn, manager))
         ) {
+          skippedCreatorAll = true;
           this.logger.log(
             `Transaction ${txn.id}: Auto-skipping ALL-step ${currentIndex + 1} (${targetId}) because approver is creator`,
           );
@@ -323,6 +332,11 @@ export class ApprovalRouterService {
         txn.CurrentPriority = currentIndex;
       }
 
+      if (skippedCreatorAll && currentIndex === details.length) {
+        throw new ForbiddenException(
+          'Không thể tự duyệt hoặc bỏ qua toàn bộ người duyệt cho yêu cầu do chính mình tạo',
+        );
+      }
       txn.CurrentApproverID = null as any;
       txn.AdditionalApprovers = null as any;
       txn.ApprovalResult = 'APPROVED';
@@ -332,6 +346,7 @@ export class ApprovalRouterService {
       // ORG mode
       const hasLimit = details.some((d) => Number(d.Limit) > 0);
       const amount = await this.getTransactionAmount(txn, manager);
+      let skippedCreatorOrg = false;
 
       while (currentIndex < details.length) {
         if (hasLimit && currentIndex > 0) {
@@ -358,6 +373,7 @@ export class ApprovalRouterService {
           targetId &&
           (await this.isCreatorApprover(targetId, txn, manager))
         ) {
+          skippedCreatorOrg = true;
           this.logger.log(
             `Transaction ${txn.id}: Auto-skipping ORG-step ${currentIndex + 1} (${targetId}) because approver is creator`,
           );
@@ -387,6 +403,11 @@ export class ApprovalRouterService {
         txn.CurrentPriority = currentIndex;
       }
 
+      if (skippedCreatorOrg && currentIndex === details.length) {
+        throw new ForbiddenException(
+          'Không thể tự duyệt hoặc bỏ qua toàn bộ người duyệt cho yêu cầu do chính mình tạo',
+        );
+      }
       this.logger.log(`No more approvers for ORG. Flow ended.`);
       txn.CurrentApproverID = null as any;
       txn.AdditionalApprovers = null as any;

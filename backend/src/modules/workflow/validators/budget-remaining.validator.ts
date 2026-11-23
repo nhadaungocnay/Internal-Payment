@@ -31,7 +31,8 @@ export class BudgetRemainingValidator implements WorkflowElementValidator {
 
     if (payment) {
       periodId = payment.Request?.BudgetPeriodID || null;
-      amount = Number(payment.AccountantTotalAmount) || 0;
+      const acctTotal = Number(payment.AccountantTotalAmount) || 0;
+      amount = acctTotal > 0 ? acctTotal : Number(payment.TotalAmount) || 0;
     } else if (request) {
       periodId = request.BudgetPeriodID || null;
       amount = Number(request.TotalAmount) || 0;

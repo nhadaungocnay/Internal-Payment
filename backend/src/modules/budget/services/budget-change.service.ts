@@ -123,11 +123,11 @@ export class BudgetChangeService {
   }
 
   async remove(id: string): Promise<void> {
-    await this.repo.softDelete(id);
+    await this.repo.delete(id);
   }
 
   async bulkDelete(ids: string[]) {
-    await this.repo.softDelete(ids);
+    await this.repo.delete(ids);
   }
 
   async submit(id: string, userId: string, payload: any = {}) {

@@ -317,19 +317,19 @@ export class BudgetService {
 
   async bulkDeleteMasterPeriods(ids: string[]) {
     if (!ids || !ids.length) return { deletedCount: 0 };
-    const res = await this.periodRepo.softDelete(ids);
+    const res = await this.periodRepo.delete(ids);
     return { deletedCount: res.affected || 0 };
   }
 
   async bulkDeleteBudgets(ids: string[]) {
     if (!ids || !ids.length) return { deletedCount: 0 };
-    const res = await this.budgetRepo.softDelete(ids);
+    const res = await this.budgetRepo.delete(ids);
     return { deletedCount: res.affected || 0 };
   }
 
   async bulkDeletePeriods(ids: string[]) {
     if (!ids || !ids.length) return { deletedCount: 0 };
-    const res = await this.budgetPeriodRepo.softDelete(ids);
+    const res = await this.budgetPeriodRepo.delete(ids);
     return { deletedCount: res.affected || 0 };
   }
 }

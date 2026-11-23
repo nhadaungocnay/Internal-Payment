@@ -64,10 +64,9 @@ export function mapRequestPathToMenuPath(path: string): string | null {
   if (cleanPath.startsWith('/requests')) return '/request';
 
   // 7. Advance Payment & Payroll
-  if (cleanPath.startsWith('/advance/advance')) return '/advance/advance';
   if (cleanPath.startsWith('/advance-refund')) return '/advance-refund';
   if (cleanPath.startsWith('/advance/payment')) return '/advance/payment';
-  if (cleanPath.startsWith('/advance')) return '/advance';
+  if (cleanPath.startsWith('/advance')) return '/advance/advance';
   if (cleanPath.startsWith('/payments')) return '/advance/payment';
   if (cleanPath.startsWith('/payroll')) return '/payroll';
   if (cleanPath.startsWith('/budget-department')) return '/budget/departments';

@@ -128,9 +128,9 @@ export class ConditionEvaluatorService {
     if (payment) {
       periodId =
         payment.BudgetPeriodID || payment.Request?.BudgetPeriodID || null;
-      requestedAmount = Number(
-        payment.AccountantTotalAmount || payment.TotalAmount || 0,
-      );
+      const acctTotal = Number(payment.AccountantTotalAmount) || 0;
+      requestedAmount =
+        acctTotal > 0 ? acctTotal : Number(payment.TotalAmount) || 0;
     } else if (request) {
       periodId = request.BudgetPeriodID || null;
       requestedAmount = Number(request.TotalAmount || 0);

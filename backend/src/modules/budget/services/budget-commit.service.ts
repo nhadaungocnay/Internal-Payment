@@ -4,6 +4,7 @@ import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { getPessimisticLockOption } from '../../../utils/db.util';
+import { findHoldBudgetTransaction } from '../utils/budget-hold-lookup.util';
 
 @Injectable()
 export class BudgetCommitService {
@@ -20,33 +21,12 @@ export class BudgetCommitService {
     });
     if (!bp) throw new BadRequestException('BudgetPeriod not found');
 
-    let holdTx = await manager
-      .createQueryBuilder(BudgetTransaction, 'tx')
-      .where('tx.BudgetPeriodID = :periodId', { periodId })
-      .andWhere('tx.ReferenceID = :referenceId', { referenceId })
-      .andWhere('tx.Status IN (:...statuses)', {
-        statuses: ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'],
-      })
-      .getOne();
-
-    if (!holdTx) {
-      const linkedPayment = await manager
-        .getRepository('Payment')
-        .findOne({ where: { TransactionNodeID: referenceId } })
-        .catch(() => null);
-      if (linkedPayment?.id) {
-        holdTx = await manager
-          .createQueryBuilder(BudgetTransaction, 'tx')
-          .where('tx.BudgetPeriodID = :periodId', { periodId })
-          .andWhere('tx.ReferenceID = :paymentId', {
-            paymentId: linkedPayment.id,
-          })
-          .andWhere('tx.Status IN (:...statuses)', {
-            statuses: ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'],
-          })
-          .getOne();
-      }
-    }
+    const holdTx = await findHoldBudgetTransaction(
+      manager,
+      periodId,
+      referenceId,
+      ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'],
+    );
 
     if (holdTx) {
       if (holdTx.Status === 'HOLD_PLAN') {
@@ -106,13 +86,12 @@ export class BudgetCommitService {
     // 3. If totalPaymentAmount > advancedAmountToClear, release difference held in Payable
     const difference = totalPaymentAmount - advancedAmountToClear;
     if (difference > 0) {
-      const payableTx = await manager.findOne(BudgetTransaction, {
-        where: {
-          BudgetPeriodID: periodId,
-          Status: 'HOLD_PAYABLE',
-          ReferenceID: referenceId,
-        },
-      });
+      const payableTx = await findHoldBudgetTransaction(
+        manager,
+        periodId,
+        referenceId,
+        ['HOLD_PAYABLE'],
+      );
       if (payableTx) {
         bp.PayableAmount = Number(bp.PayableAmount) - Number(payableTx.Amount);
         if (bp.PayableAmount < 0) bp.PayableAmount = 0;

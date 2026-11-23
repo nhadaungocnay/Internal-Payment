@@ -5,11 +5,11 @@ Tài liệu này hướng dẫn chi tiết cách cài đặt và triển khai H�
 ---
 
 ## 1. Yêu cầu Hệ thống
-- **Node.js**: Phiên bản 18+ (Đã thử nghiệm hoạt động tốt trên v24.14.0).
+- **Node.js**: Phiên bản **22+** (bắt buộc cho `isolated-vm@6.x`, đã thử nghiệm trên Node 22 & v24.14.0).
 - **Cơ sở dữ liệu**:
   - **Môi trường Dev**: Sử dụng SQLite (Không cần cài đặt thêm).
-  - **Môi trường Production**: Hỗ trợ Microsoft SQL Server (MSSQL).
-- **Docker & Docker Compose** (Tùy chọn: dùng để dựng nhanh MSSQL Server).
+  - **Môi trường Production**: PostgreSQL 16 (mặc định qua Docker Compose).
+- **Docker & Docker Compose** (Dùng để dựng PostgreSQL, Backend và Frontend ở Production).
 
 ---
 
@@ -67,34 +67,45 @@ Truy cập ứng dụng tại địa chỉ: [http://localhost:3001](http://local
 
 ---
 
-## 3. Triển khai Production (với Docker & MSSQL Server)
+## 3. Triển khai Production (với Docker Compose & PostgreSQL)
 
-### Bước 1: Khởi động MSSQL Server qua Docker
-Chạy lệnh docker-compose ở thư mục gốc để khởi chạy MSSQL Container:
-```bash
-docker-compose up -d
+### Bước 1: Thiết lập biến môi trường Production
+Tạo file `.env` ở thư mục gốc với các biến bắt buộc (không dùng mật khẩu mặc định):
+```env
+DB_USER=postgres
+DB_PASSWORD=<STRONG_RANDOM_DB_PASSWORD>
+DB_DATABASE=internal_payment
+JWT_SECRET=<STRONG_RANDOM_SECRET_AT_LEAST_32_CHARS>
+CORS_ORIGIN=https://your-domain.example.com
+NEXT_PUBLIC_API_URL=https://api.your-domain.example.com
 ```
 
-### Bước 2: Cập nhật cấu hình Backend kết nối tới MSSQL
-Chỉnh sửa file `backend/.env` để kết nối vào MSSQL Server:
+### Bước 2: Build & Khởi động toàn bộ stack Docker
+```bash
+docker compose up -d --build
+```
+Container `backend` chạy với `DB_SYNCHRONIZE=false` và `DB_MIGRATIONS_RUN=true` để tự động chạy TypeORM migrations trước khi nhận traffic trên cổng `3002`.
+
+### Bước 3: Chạy Production thủ công (Không dùng Docker)
 ```env
 PORT=3002
-DB_TYPE=mssql
+DB_TYPE=postgres
 DB_HOST=localhost
-DB_PORT=1433
-DB_USERNAME=sa
-DB_PASSWORD=YourStrong!Passw0rd
-DB_DATABASE=InternalPayment
-DB_SYNCHRONIZE=true
-JWT_SECRET=thay-doi-khoa-secret-nay-khi-deploy-that
+DB_PORT=5432
+DB_USERNAME=postgres
+DB_PASSWORD=<STRONG_RANDOM_DB_PASSWORD>
+DB_DATABASE=internal_payment
+DB_SYNCHRONIZE=false
+DB_MIGRATIONS_RUN=true
+JWT_SECRET=<STRONG_RANDOM_SECRET_AT_LEAST_32_CHARS>
+CORS_ORIGIN=https://your-domain.example.com
 ```
-
-### Bước 3: Build & Chạy Production
 - **Backend**:
   ```bash
   cd backend
   npm run build
-  npm run start:prod
+  npm run migration:run:prod
+  NODE_ENV=production npm run start:prod
   ```
 - **Frontend**:
   ```bash

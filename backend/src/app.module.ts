@@ -71,6 +71,7 @@ const dbType = process.env.DB_TYPE || 'better-sqlite3';
             entities: ALL_ENTITIES,
             subscribers: [AuditLogSubscriber],
             migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
+            migrationsRun: process.env.DB_MIGRATIONS_RUN === 'true',
             logging: process.env.DB_LOGGING === 'true',
             synchronize: process.env.DB_SYNCHRONIZE === 'true',
             options: {
@@ -89,6 +90,7 @@ const dbType = process.env.DB_TYPE || 'better-sqlite3';
               entities: ALL_ENTITIES,
               subscribers: [AuditLogSubscriber],
               migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
+              migrationsRun: process.env.DB_MIGRATIONS_RUN === 'true',
               logging: process.env.DB_LOGGING === 'true',
               synchronize: process.env.DB_SYNCHRONIZE === 'true',
             }

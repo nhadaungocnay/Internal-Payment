@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { ApprovalRouterService } from './approval-router.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { ApprovalDelegation } from '../../../entities/master-data/ApprovalDelegation.entity';
@@ -209,11 +210,9 @@ describe('ApprovalRouterService', () => {
         return [];
       });
 
-      await service.findNextApprover(txn, mockManager);
-
-      expect(txn.CurrentApproverID).toBeNull();
-      expect(txn.ApprovalResult).toEqual('APPROVED');
-      expect(mockManager.save).toHaveBeenCalledWith(Transaction, txn);
+      await expect(service.findNextApprover(txn, mockManager)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 });
