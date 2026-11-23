@@ -13,10 +13,12 @@ import { BudgetOwnerService } from '../services/budget-owner.service';
 import { BudgetOwner } from '../../../entities/budget/BudgetOwner.entity';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../auth/guards/roles.guard';
+import { Roles } from '../../../auth/decorators/roles.decorator';
 
 @ApiTags('Budget Owners')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('ADMIN', 'CFO', 'ACCOUNTANT')
 @Controller('v1/budgets/owners')
 export class BudgetOwnerController {
   constructor(private readonly budgetOwnerService: BudgetOwnerService) {}

@@ -5,12 +5,15 @@
  * Kept sqlite baseline for :memory: CI speed; PG boot verified via helper, not native uuid type.
  */
 import { MigrationInterface, QueryRunner } from 'typeorm';
-import { runDialectSql } from './migration-dialect.util';
+import { runDialectSql } from '../utils/migration-dialect.util';
 
 export class InitBaseline1787400000000 implements MigrationInterface {
   name = 'InitBaseline1787400000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
+    if (queryRunner.connection.options.type === 'postgres') {
+      await queryRunner.query(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`);
+    }
     await runDialectSql(
       queryRunner,
       `CREATE TABLE "User" ("id" varchar PRIMARY KEY NOT NULL, "Username" varchar(255) NOT NULL, "PasswordHash" varchar(255) NOT NULL, "Active" boolean NOT NULL DEFAULT (1), "LastLogin" datetime, "EmployeeID" varchar, "Email" varchar(255), "PhoneNumber" varchar(50), "CreatedAt" datetime NOT NULL DEFAULT (datetime('now')), "UpdatedAt" datetime NOT NULL DEFAULT (datetime('now')), CONSTRAINT "UQ_ec04e2d5ee25370b44efa55619d" UNIQUE ("Username"), CONSTRAINT "UQ_36782543f654cbfa0ebbc5cecb5" UNIQUE ("EmployeeID"))`,

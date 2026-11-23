@@ -85,7 +85,7 @@ export class BudgetOwnerService {
 
   async bulkDelete(ids: string[]) {
     if (!ids || !ids.length) return { deletedCount: 0 };
-    const res = await this.budgetOwnerRepo.softDelete(ids);
+    const res = await this.budgetOwnerRepo.delete(ids);
     return { deletedCount: res.affected || 0 };
   }
 }

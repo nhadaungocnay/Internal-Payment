@@ -5,7 +5,7 @@ import {
   TableColumn,
 } from 'typeorm';
 import { Logger } from '@nestjs/common';
-import { safeMigrationStep } from './migration-dialect.util';
+import { safeMigrationStep } from '../utils/migration-dialect.util';
 
 export class FkHardeningAndLifecycle1787600000001 implements MigrationInterface {
   name = 'FkHardeningAndLifecycle1787600000001';

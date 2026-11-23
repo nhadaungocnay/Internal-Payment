@@ -17,10 +17,13 @@ import { CreateApprovalDelegationDto } from './dto/create-approval-delegation.dt
 import { UpdateApprovalDelegationDto } from './dto/update-approval-delegation.dto';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../../auth/guards/roles.guard';
+import { Roles } from '../../auth/decorators/roles.decorator';
 
 @ApiTags('Approval')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('ADMIN', 'CFO', 'ACCOUNTANT')
 @Controller('approval')
 export class ApprovalController {
   constructor(private readonly approvalService: ApprovalService) {}

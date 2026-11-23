@@ -15,11 +15,14 @@ import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../../auth/guards/roles.guard';
+import { Roles } from '../../auth/decorators/roles.decorator';
 import { Throttle } from '@nestjs/throttler';
 
 @ApiTags('Excel Import/Export')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('ADMIN', 'CFO', 'ACCOUNTANT', 'HR')
 @Throttle({ default: { limit: 10, ttl: 60000 } })
 @Controller('excel')
 export class ExcelController {

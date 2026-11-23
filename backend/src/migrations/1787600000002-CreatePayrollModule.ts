@@ -6,7 +6,7 @@ import {
   TableForeignKey,
 } from 'typeorm';
 import { Logger } from '@nestjs/common';
-import { safeMigrationStep } from './migration-dialect.util';
+import { safeMigrationStep } from '../utils/migration-dialect.util';
 
 export class CreatePayrollModule1787600000002 implements MigrationInterface {
   name = 'CreatePayrollModule1787600000002';
@@ -14,6 +14,9 @@ export class CreatePayrollModule1787600000002 implements MigrationInterface {
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     const isPostgres = queryRunner.connection.options.type === 'postgres';
+    if (isPostgres) {
+      await queryRunner.query(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`);
+    }
 
     // 1. Create Payroll Table (Master)
     const payrollExists = await queryRunner.hasTable('Payroll');

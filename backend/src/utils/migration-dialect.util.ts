@@ -10,12 +10,12 @@ export function normalizeSqliteDdlForPostgres(sql: string): string {
     .replace(/datetime\('now'\)/gi, 'CURRENT_TIMESTAMP')
     .replace(/\bdatetime\b/gi, 'timestamp')
     .replace(
-      /boolean NOT NULL DEFAULT \(1\)/gi,
-      'boolean NOT NULL DEFAULT true',
+      /boolean(\s+NOT NULL)?\s+DEFAULT\s+\(1\)/gi,
+      'boolean$1 DEFAULT true',
     )
     .replace(
-      /boolean NOT NULL DEFAULT \(0\)/gi,
-      'boolean NOT NULL DEFAULT false',
+      /boolean(\s+NOT NULL)?\s+DEFAULT\s+\(0\)/gi,
+      'boolean$1 DEFAULT false',
     );
 }
 

@@ -20,10 +20,13 @@ import { PayrollService } from '../services/payroll.service';
 import { CreatePayrollDto } from '../dto/create-payroll.dto';
 import { UpdatePayrollDto } from '../dto/update-payroll.dto';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../../../auth/guards/roles.guard';
+import { Roles } from '../../../auth/decorators/roles.decorator';
 import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
 
 @Controller('v1/payroll')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('ADMIN', 'HR', 'CFO', 'ACCOUNTANT')
 export class PayrollController {
   constructor(private readonly payrollService: PayrollService) {}
 

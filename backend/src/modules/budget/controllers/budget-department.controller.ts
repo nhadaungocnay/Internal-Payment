@@ -17,10 +17,13 @@ import {
   UpdateBudgetDepartmentDto,
 } from '../dto/budget-department.dto';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../../../auth/guards/roles.guard';
+import { Roles } from '../../../auth/decorators/roles.decorator';
 
 @ApiTags('Budget')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('ADMIN', 'CFO', 'ACCOUNTANT')
 @Controller('budget-department')
 export class BudgetDepartmentController {
   constructor(

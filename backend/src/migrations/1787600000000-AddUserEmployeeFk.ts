@@ -4,7 +4,7 @@ import {
   TableForeignKey,
   TableIndex,
 } from 'typeorm';
-import { safeMigrationStep } from './migration-dialect.util';
+import { safeMigrationStep } from '../utils/migration-dialect.util';
 
 export class AddUserEmployeeFk1787600000000 implements MigrationInterface {
   name = 'AddUserEmployeeFk1787600000000';

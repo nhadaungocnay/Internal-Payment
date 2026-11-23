@@ -85,7 +85,7 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
         try {
           const profileRes = await apiClient.get('/auth/me');
           useAuthStore.getState().login(token, profileRes.data);
-          currentUser = profileRes.data;
+          return;
         } catch (e) {
           console.error('Failed to fetch profile', e);
           logout();

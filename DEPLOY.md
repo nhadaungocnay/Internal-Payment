@@ -8,7 +8,7 @@ Tài liệu này hướng dẫn chi tiết cách cài đặt và triển khai H�
 - **Node.js**: Phiên bản **22+** (bắt buộc cho `isolated-vm@6.x`, đã thử nghiệm trên Node 22 & v24.14.0).
 - **Cơ sở dữ liệu**:
   - **Môi trường Dev**: Sử dụng SQLite (Không cần cài đặt thêm).
-  - **Môi trường Production**: PostgreSQL 16 (mặc định qua Docker Compose).
+  - **Môi trường Production**: PostgreSQL 15 (mặc định qua Docker Compose).
 - **Docker & Docker Compose** (Dùng để dựng PostgreSQL, Backend và Frontend ở Production).
 
 ---
@@ -72,7 +72,7 @@ Truy cập ứng dụng tại địa chỉ: [http://localhost:3001](http://local
 ### Bước 1: Thiết lập biến môi trường Production
 Tạo file `.env` ở thư mục gốc với các biến bắt buộc (không dùng mật khẩu mặc định):
 ```env
-DB_USER=postgres
+DB_USERNAME=postgres
 DB_PASSWORD=<STRONG_RANDOM_DB_PASSWORD>
 DB_DATABASE=internal_payment
 JWT_SECRET=<STRONG_RANDOM_SECRET_AT_LEAST_32_CHARS>

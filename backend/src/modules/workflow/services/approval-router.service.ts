@@ -403,7 +403,7 @@ export class ApprovalRouterService {
         txn.CurrentPriority = currentIndex;
       }
 
-      if (skippedCreatorOrg && currentIndex === details.length) {
+      if (skippedCreatorOrg) {
         throw new ForbiddenException(
           'Không thể tự duyệt hoặc bỏ qua toàn bộ người duyệt cho yêu cầu do chính mình tạo',
         );
