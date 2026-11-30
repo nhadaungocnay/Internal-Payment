@@ -1,4 +1,11 @@
-import { Entity, Column, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
+import {
+  Entity,
+  Column,
+  ManyToOne,
+  JoinColumn,
+  OneToMany,
+  Index,
+} from 'typeorm';
 import { BaseEntity } from '../core/Base.entity';
 import { Transaction } from '../transaction/Transaction.entity';
 import { Request } from '../request/Request.entity';
@@ -17,6 +24,7 @@ export enum PaymentType {
 
 @Entity('Payment')
 export class Payment extends BaseEntity {
+  @Index()
   @Column({ name: 'TransactionNodeID', type: 'uuid', nullable: true })
   TransactionNodeID: string;
 
@@ -31,6 +39,7 @@ export class Payment extends BaseEntity {
   @JoinColumn({ name: 'AccountantID' })
   Accountant: any;
 
+  @Index()
   @Column({ name: 'RequesterID', type: 'uuid', nullable: true })
   RequesterID: string;
 
@@ -45,6 +54,7 @@ export class Payment extends BaseEntity {
   @JoinColumn({ name: 'RequestID', referencedColumnName: 'id' })
   Request: Request;
 
+  @Index()
   @Column({ name: 'BudgetPeriodID', type: 'uuid', nullable: true })
   BudgetPeriodID: string;
 

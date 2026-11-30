@@ -29,6 +29,7 @@ export class ApprovalInboxService {
       const inboxFallback = await this.transactionRepo.find({
         where: { CurrentApproverID: fallbackId },
         order: { CreatedAt: 'DESC' },
+        take: 200,
       });
       return inboxFallback;
     }
@@ -41,6 +42,7 @@ export class ApprovalInboxService {
       order: {
         CreatedAt: 'DESC',
       },
+      take: 200,
     });
 
     return inbox;

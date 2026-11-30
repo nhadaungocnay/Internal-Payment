@@ -17,8 +17,11 @@ export default function LoginPage() {
     try {
       const res = await apiClient.post('/auth/login', values);
       
-      // Store token immediately so apiClient can use it for the next request
+      // Store tokens immediately so apiClient can use them for the next request
       localStorage.setItem('access_token', res.data.access_token);
+      if (res.data.refresh_token) {
+        localStorage.setItem('refresh_token', res.data.refresh_token);
+      }
       
       // Fetch full profile including roles
       const profileRes = await apiClient.get('/auth/me');

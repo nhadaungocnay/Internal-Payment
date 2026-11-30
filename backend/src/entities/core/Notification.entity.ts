@@ -4,6 +4,7 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  Index,
 } from 'typeorm';
 
 @Entity('Notification')
@@ -11,6 +12,7 @@ export class Notification {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @Index()
   @Column({ type: 'uuid' })
   UserID: string;
 
@@ -20,6 +22,7 @@ export class Notification {
   @Column({ type: 'text', nullable: true })
   Message: string;
 
+  @Index()
   @Column({ type: 'boolean', default: false })
   IsRead: boolean;
 

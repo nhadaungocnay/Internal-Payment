@@ -37,6 +37,8 @@ services:
       - JWT_SECRET=${JWT_SECRET:?JWT_SECRET must be set}
       - CORS_ORIGIN=${CORS_ORIGIN:?CORS_ORIGIN must be set}
       - PORT=3002
+      - NODE_OPTIONS=--max-old-space-size=1024
+    mem_limit: 1536m
     volumes:
       - uploads_data:/app/uploads
     healthcheck:
@@ -62,7 +64,9 @@ services:
     environment:
       - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:3002}
       - INTERNAL_API_URL=http://backend:3002
+      - NODE_OPTIONS=--max-old-space-size=512
       - PORT=3001
+    mem_limit: 768m
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:3001/vi/login"]
       interval: 30s

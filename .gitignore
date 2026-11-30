@@ -13,6 +13,8 @@
 !/InternalPaymentSystem/
 !/.github/
 !/.github/**
+!/nginx/
+!/nginx/**
 
 # Common Node.js and build exclusions (apply globally)
 node_modules/

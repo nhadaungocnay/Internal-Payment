@@ -118,6 +118,8 @@ export class GlobalPermissionsGuard implements CanActivate {
       request.path === '/health' ||
       request.path.startsWith('/system-setup') ||
       request.path.startsWith('/auth/login') ||
+      request.path.startsWith('/auth/refresh') ||
+      request.path.startsWith('/auth/logout') ||
       request.path === '/system-config/public' ||
       request.path.startsWith('/translations')
     ) {

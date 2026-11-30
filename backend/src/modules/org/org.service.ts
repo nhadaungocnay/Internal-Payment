@@ -93,7 +93,12 @@ export class OrgService {
       );
     }
 
-    return qb.getMany();
+    const page = Math.max(Number(query?.page) || 1, 1);
+    const limit = Math.min(Math.max(Number(query?.limit) || 50, 1), 200);
+    return qb
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getMany();
   }
 
   async updateDepartment(id: string, dto: UpdateDepartmentDto) {
@@ -171,7 +176,12 @@ export class OrgService {
       );
     }
 
-    return qb.getMany();
+    const page = Math.max(Number(query?.page) || 1, 1);
+    const limit = Math.min(Math.max(Number(query?.limit) || 50, 1), 200);
+    return qb
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getMany();
   }
 
   async updateEmployee(id: string, dto: UpdateEmployeeDto) {

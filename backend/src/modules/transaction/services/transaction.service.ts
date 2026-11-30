@@ -206,10 +206,17 @@ export class TransactionService {
       where.TransactionTypeID = query.transactionTypeId;
     }
 
-    // Default sort by CreatedAt DESC
+    // Default sort by CreatedAt DESC with bounded pagination
     const order: any = { CreatedAt: 'DESC' };
+    const page = Math.max(Number(query?.page) || 1, 1);
+    const limit = Math.min(Math.max(Number(query?.limit) || 50, 1), 200);
 
-    return this.txRepo.findAndCount({ where, order });
+    return this.txRepo.findAndCount({
+      where,
+      order,
+      skip: (page - 1) * limit,
+      take: limit,
+    });
   }
 
   async findOne(id: string): Promise<Transaction> {

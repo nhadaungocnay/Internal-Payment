@@ -35,6 +35,7 @@ export class Transaction {
   @Column({ name: 'ReferenceID', type: 'uuid', nullable: true })
   ReferenceID: string;
 
+  @Index()
   @Column({ name: 'TransactionTypeID', type: 'uuid', nullable: true })
   TransactionTypeID: string;
 
@@ -61,6 +62,7 @@ export class Transaction {
   @Column({ name: 'Title', type: 'varchar', length: 500, nullable: true })
   Title: string;
 
+  @Index()
   @Column({ name: 'StatusID', type: 'uuid', nullable: true })
   StatusID: string;
 
@@ -99,9 +101,11 @@ export class Transaction {
   @UpdateDateColumn({ name: 'UpdatedAt', nullable: true })
   UpdatedAt: Date;
 
+  @Index()
   @Column({ name: 'CreatedBy', type: 'varchar', length: 255, nullable: true })
   CreatedBy: string;
 
+  @Index()
   @Column({ name: 'CurrentApproverID', type: 'uuid', nullable: true })
   CurrentApproverID: string;
 

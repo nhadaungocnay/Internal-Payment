@@ -81,6 +81,9 @@ export class PaymentQueryService {
       }
       qb.andWhere('payments.AccountantID = :invoker', { invoker: employeeId });
     }
+    if (typeof qb.take === 'function') {
+      qb.take(200);
+    }
     return qb.getMany();
   }
 
