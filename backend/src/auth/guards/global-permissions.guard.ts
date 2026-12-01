@@ -165,7 +165,42 @@ export class GlobalPermissionsGuard implements CanActivate {
 
     const menuPath = mapRequestPathToMenuPath(request.path);
     if (!menuPath) {
-      return true; // Authenticated user allowed on unmapped routes
+      let cleanPath = (request.path || '').split('?')[0].replace(/\/$/, '');
+      if (cleanPath.startsWith('/v1')) {
+        cleanPath = cleanPath.substring(3);
+      }
+      if (!cleanPath.startsWith('/')) {
+        cleanPath = '/' + cleanPath;
+      }
+      const allowedSharedPrefixes = [
+        '/auth/me',
+        '/notifications',
+        '/workspace',
+        '/search',
+        '/comments',
+        '/attachments',
+        '/files',
+        '/transaction-audit',
+        '/menus/my-menus',
+        '/system-config/public',
+        '/translations',
+        '/health',
+        '/system-setup',
+      ];
+      const isPublicSysConfig =
+        /^\/system-config\/([A-Za-z0-9_]+)$/.test(cleanPath) &&
+        (PUBLIC_CONFIG_KEYS as readonly string[]).includes(
+          cleanPath.split('/').pop() || '',
+        );
+      if (
+        isPublicSysConfig ||
+        allowedSharedPrefixes.some((p) => cleanPath.startsWith(p))
+      ) {
+        return true;
+      }
+      throw new ForbiddenException(
+        `Access denied: unmapped route ${request.path}`,
+      );
     }
 
     // Admin override: if role is ADMIN and no explicit permission config, allow

@@ -87,8 +87,9 @@ describe('GlobalPermissionsGuard (TASK-362)', () => {
         authorization: 'Bearer valid.jwt.token',
       });
 
-      const result = await guard.canActivate(context);
-      expect(result).toBe(true);
+      await expect(guard.canActivate(context)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 

@@ -107,10 +107,17 @@ CORS_ORIGIN=https://your-domain.example.com
   npm run migration:run:prod
   NODE_ENV=production npm run start:prod
   ```
-- **Frontend**:
+  - **Frontend**:
   ```bash
   cd frontend
   npm run build
   npm run start
   ```
   *(Để chạy cổng khác 3000 mặc định của Next.js, cấu hình `PORT=3001` trong file `.env` trước khi build)*
+
+### Bước 4: Reverse Proxy HTTPS/TLS & Backup PostgreSQL
+- Sử dụng mẫu cấu hình HTTPS/TLS tại `nginx/ssl.conf.example` (chỉ thay `your-domain.example.com` và đường dẫn chứng chỉ SSL).
+- Chạy backup PostgreSQL định kỳ (mặc định giữ 14 ngày):
+  ```bash
+  ./scripts/backup-postgres.sh
+  ```
