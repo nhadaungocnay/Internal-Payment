@@ -6,7 +6,7 @@ import { QueryRunner } from 'typeorm';
  * InitBaseline against an empty PostgreSQL database.
  */
 export function normalizeSqliteDdlForPostgres(sql: string): string {
-  return sql
+  let out = sql
     .replace(/datetime\('now'\)/gi, 'CURRENT_TIMESTAMP')
     .replace(/\bdatetime\b/gi, 'timestamp')
     .replace(
@@ -17,6 +17,13 @@ export function normalizeSqliteDdlForPostgres(sql: string): string {
       /boolean(\s+NOT NULL)?\s+DEFAULT\s+\(0\)/gi,
       'boolean$1 DEFAULT false',
     );
+  if (/CREATE TABLE\s+"temporary_/i.test(out)) {
+    out = out.replace(/CONSTRAINT\s+"UQ_([a-f0-9]+)"/gi, 'CONSTRAINT "UQ_tmp_$1"');
+  }
+  if (/^\s*DROP TABLE\s+"[^"]+"\s*;?\s*$/i.test(out)) {
+    out = out.replace(/;\s*$/, '') + ' CASCADE';
+  }
+  return out;
 }
 
 export async function runDialectSql(
