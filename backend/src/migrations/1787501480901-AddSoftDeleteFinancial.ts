@@ -27,8 +27,12 @@ export class AddSoftDeleteFinancial1787501480901 implements MigrationInterface {
       'DeletedAt',
     );
     if (!hasDeletedAt) {
+      const tsType =
+        queryRunner.connection.options.type === 'mssql'
+          ? 'datetime2'
+          : 'TIMESTAMP';
       await queryRunner.query(
-        `ALTER TABLE "BudgetPeriod" ADD "DeletedAt" TIMESTAMP`,
+        `ALTER TABLE "BudgetPeriod" ADD "DeletedAt" ${tsType}`,
       );
     }
   }

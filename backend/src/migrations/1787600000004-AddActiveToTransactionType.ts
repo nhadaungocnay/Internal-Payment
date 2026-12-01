@@ -26,16 +26,19 @@ export class AddActiveToTransactionType1787600000004 implements MigrationInterfa
       );
     }
 
+    const trueLit =
+      queryRunner.connection.options.type === 'mssql' ? '1' : 'true';
+
     // Defensive update where null or ensure standard types are true
     await queryRunner.query(`
       UPDATE "TransactionType"
-      SET "Active" = true
+      SET "Active" = ${trueLit}
       WHERE "Active" IS NULL
     `);
 
     await queryRunner.query(`
       UPDATE "TransactionType"
-      SET "Active" = true
+      SET "Active" = ${trueLit}
       WHERE "TransactionTypeCode" IN (
         'PAY_CONTRACT_REQUEST',
         'PAY_PURCHASE_DIRECT',

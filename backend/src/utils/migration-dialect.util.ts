@@ -18,10 +18,29 @@ export function normalizeSqliteDdlForPostgres(sql: string): string {
       'boolean$1 DEFAULT false',
     );
   if (/CREATE TABLE\s+"temporary_/i.test(out)) {
-    out = out.replace(/CONSTRAINT\s+"UQ_([a-f0-9]+)"/gi, 'CONSTRAINT "UQ_tmp_$1"');
+    out = out.replace(
+      /CONSTRAINT\s+"UQ_([a-f0-9]+)"/gi,
+      'CONSTRAINT "UQ_tmp_$1"',
+    );
   }
   if (/^\s*DROP TABLE\s+"[^"]+"\s*;?\s*$/i.test(out)) {
     out = out.replace(/;\s*$/, '') + ' CASCADE';
+  }
+  return out;
+}
+
+/**
+ * Normalizes SQLite-generated DDL for SQL Server (MSSQL) compatibility.
+ */
+export function normalizeSqliteDdlForMssql(sql: string): string {
+  let out = sql
+    .replace(/datetime\('now'\)/gi, 'GETUTCDATE()')
+    .replace(/\bdatetime\b/gi, 'datetime2')
+    .replace(/\bboolean\b/gi, 'bit')
+    .replace(/\btext\b/gi, 'nvarchar(max)')
+    .replace(/\bvarchar\b(?!\s*\()/gi, 'nvarchar(255)');
+  if (/^\s*DROP TABLE\s+"[^"]+"\s+CASCADE\s*;?\s*$/i.test(out)) {
+    out = out.replace(/\s+CASCADE/i, '');
   }
   return out;
 }
@@ -32,7 +51,11 @@ export async function runDialectSql(
 ): Promise<unknown> {
   const dbType = queryRunner.connection.options.type;
   const finalSql =
-    dbType === 'postgres' ? normalizeSqliteDdlForPostgres(sql) : sql;
+    dbType === 'postgres'
+      ? normalizeSqliteDdlForPostgres(sql)
+      : dbType === 'mssql'
+        ? normalizeSqliteDdlForMssql(sql)
+        : sql;
   return queryRunner.query(finalSql);
 }
 

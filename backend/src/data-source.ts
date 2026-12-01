@@ -32,8 +32,14 @@ export const AppDataSource = new DataSource(
           migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
           synchronize: false,
           options: {
-            encrypt: false,
-            trustServerCertificate: true,
+            encrypt:
+              process.env.DB_ENCRYPT !== undefined
+                ? process.env.DB_ENCRYPT === 'true'
+                : process.env.NODE_ENV === 'production',
+            trustServerCertificate:
+              process.env.DB_TRUST_SERVER_CERT !== undefined
+                ? process.env.DB_TRUST_SERVER_CERT === 'true'
+                : process.env.NODE_ENV !== 'production',
           },
         }
       : {

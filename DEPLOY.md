@@ -121,3 +121,10 @@ CORS_ORIGIN=https://your-domain.example.com
   ```bash
   ./scripts/backup-postgres.sh
   ```
+
+### Bước 5: Triển khai với SQL Server (MSSQL)
+Nếu dùng SQL Server 2022 thay cho PostgreSQL, sử dụng file Compose riêng:
+```bash
+docker compose -f docker-compose.mssql.yml up -d --build
+```
+*(Đặt `DB_PASSWORD` đủ độ phức tạp của SQL Server, `DB_ENCRYPT=true`, `DB_TRUST_SERVER_CERT=false` nếu dùng chứng chỉ hợp lệ.)*

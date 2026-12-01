@@ -75,8 +75,14 @@ const dbType = process.env.DB_TYPE || 'better-sqlite3';
             logging: process.env.DB_LOGGING === 'true',
             synchronize: process.env.DB_SYNCHRONIZE === 'true',
             options: {
-              encrypt: false,
-              trustServerCertificate: true,
+              encrypt:
+                process.env.DB_ENCRYPT !== undefined
+                  ? process.env.DB_ENCRYPT === 'true'
+                  : process.env.NODE_ENV === 'production',
+              trustServerCertificate:
+                process.env.DB_TRUST_SERVER_CERT !== undefined
+                  ? process.env.DB_TRUST_SERVER_CERT === 'true'
+                  : process.env.NODE_ENV !== 'production',
             },
           }
         : dbType === 'postgres'

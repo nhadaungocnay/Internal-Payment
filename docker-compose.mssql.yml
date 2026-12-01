@@ -1,0 +1,87 @@
+version: '3.8'
+
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: internal-payment-mssql
+    restart: unless-stopped
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=${DB_PASSWORD:?DB_PASSWORD must be set (strong SA password)}
+      - MSSQL_PID=Express
+    expose:
+      - "1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: internal-payment-backend
+    restart: unless-stopped
+    ports:
+      - "3002:3002"
+    environment:
+      - DB_TYPE=mssql
+      - DB_HOST=mssql
+      - DB_PORT=1433
+      - DB_USERNAME=${DB_USERNAME:-sa}
+      - DB_PASSWORD=${DB_PASSWORD:?DB_PASSWORD must be set}
+      - DB_DATABASE=${DB_DATABASE:-InternalPayment}
+      - DB_ENCRYPT=${DB_ENCRYPT:-true}
+      - DB_TRUST_SERVER_CERT=${DB_TRUST_SERVER_CERT:-true}
+      - DB_SYNCHRONIZE=false
+      - DB_MIGRATIONS_RUN=true
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET must be set}
+      - CORS_ORIGIN=${CORS_ORIGIN:?CORS_ORIGIN must be set}
+      - PORT=3002
+      - NODE_OPTIONS=--max-old-space-size=1024
+    mem_limit: 1536m
+    volumes:
+      - uploads_data:/app/uploads
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3002/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      mssql:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:3002}
+    container_name: internal-payment-frontend
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:3002}
+      - INTERNAL_API_URL=http://backend:3002
+      - NODE_OPTIONS=--max-old-space-size=512
+      - PORT=3001
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/vi/login"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  mssql_data:
+  uploads_data:

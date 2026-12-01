@@ -17,17 +17,20 @@ export class BackfillPaymentBehavior1787600000003 implements MigrationInterface 
       WHERE "TransactionTypeCode" = 'PAY_CONTRACT_REQUEST' AND "PaymentBehavior" IS NULL
     `);
 
+    const trueLit =
+      queryRunner.connection.options.type === 'mssql' ? '1' : 'true';
+
     // 2. Backfill PAY_PURCHASE_DIRECT
     await queryRunner.query(`
       UPDATE "TransactionType"
-      SET "PaymentBehavior" = 'ONE_OFF_PURCHASE', "AllowAdvanceClearing" = true
+      SET "PaymentBehavior" = 'ONE_OFF_PURCHASE', "AllowAdvanceClearing" = ${trueLit}
       WHERE "TransactionTypeCode" = 'PAY_PURCHASE_DIRECT' AND "PaymentBehavior" IS NULL
     `);
 
     // 3. Backfill PAY_EXPENSE_DIRECT
     await queryRunner.query(`
       UPDATE "TransactionType"
-      SET "PaymentBehavior" = 'DIRECT_EXPENSE', "AllowAdvanceClearing" = true
+      SET "PaymentBehavior" = 'DIRECT_EXPENSE', "AllowAdvanceClearing" = ${trueLit}
       WHERE "TransactionTypeCode" = 'PAY_EXPENSE_DIRECT' AND "PaymentBehavior" IS NULL
     `);
 
