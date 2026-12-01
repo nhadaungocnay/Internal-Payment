@@ -1,5 +1,5 @@
 import { Injectable, OnApplicationBootstrap, Logger } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { Role } from '../entities/core/Role.entity';
 import { User } from '../entities/core/User.entity';
@@ -21,6 +21,13 @@ import { NotificationScheme } from '../entities/notification/NotificationScheme.
 import { NotificationRule } from '../entities/notification/NotificationRule.entity';
 import { systemMenusData } from './seeds/system-menus.data';
 import { systemScriptRegistryData } from './seeds/system-scripts.data';
+import { Language } from '../entities/core/Language.entity';
+import { TranslationKey } from '../entities/core/TranslationKey.entity';
+import { TranslationValue } from '../entities/core/TranslationValue.entity';
+import {
+  DEFAULT_LANGUAGES,
+  DEFAULT_TRANSLATIONS,
+} from './seeds/system-translations.data';
 
 @Injectable()
 export class SystemSeedService implements OnApplicationBootstrap {
@@ -1356,6 +1363,8 @@ export class SystemSeedService implements OnApplicationBootstrap {
         .where('NotificationSchemeID IS NULL')
         .execute();
 
+      await this.seedLanguagesAndTranslations(manager);
+
       await queryRunner.commitTransaction();
       this.logger.log('System seed check completed successfully.');
     } catch (error) {
@@ -1363,6 +1372,52 @@ export class SystemSeedService implements OnApplicationBootstrap {
       await queryRunner.rollbackTransaction();
     } finally {
       await queryRunner.release();
+    }
+  }
+
+  /**
+   * Idempotently seed default languages (en, vi) and baseline translation keys/values.
+   * Preserves any existing TranslationValue rows customized by admins.
+   */
+  async seedLanguagesAndTranslations(manager: EntityManager): Promise<void> {
+    const langMap: Record<string, Language> = {};
+
+    for (const lang of DEFAULT_LANGUAGES) {
+      let existing = await manager.findOne(Language, {
+        where: { code: lang.code },
+      });
+      if (!existing) {
+        existing = manager.create(Language, {
+          code: lang.code,
+          name: lang.name,
+        });
+        existing = await manager.save(Language, existing);
+        this.logger.log(`Seeded Language: ${lang.code}`);
+      }
+      langMap[lang.code] = existing;
+    }
+
+    for (const [key, values] of Object.entries(DEFAULT_TRANSLATIONS)) {
+      let tKey = await manager.findOne(TranslationKey, { where: { key } });
+      if (!tKey) {
+        tKey = manager.create(TranslationKey, { key });
+        tKey = await manager.save(TranslationKey, tKey);
+      }
+
+      for (const lang of DEFAULT_LANGUAGES) {
+        const languageId = langMap[lang.code].id;
+        const existingVal = await manager.findOne(TranslationValue, {
+          where: { keyId: tKey.id, languageId },
+        });
+        if (!existingVal) {
+          const newVal = manager.create(TranslationValue, {
+            keyId: tKey.id,
+            languageId,
+            value: values[lang.code],
+          });
+          await manager.save(TranslationValue, newVal);
+        }
+      }
     }
   }
 }
