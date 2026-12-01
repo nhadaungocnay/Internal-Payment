@@ -1,6 +1,7 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import {
+  BudgetBucketStage,
   SemanticStage,
   WorkflowStatus,
 } from '../../../entities/workflow/WorkflowStatus.entity';
@@ -10,10 +11,16 @@ import { BudgetCommitExecutor } from '../executors/budget-commit.executor';
 import { BudgetCancelExecutor } from '../executors/budget-cancel.executor';
 import { MasterType4LockExecutor } from '../executors/master-type4-lock.executor';
 import { PaymentAdvanceClearingExecutor } from '../executors/payment-advance-clearing.executor';
+import { BudgetChange } from '../../../entities/budget/BudgetChange.entity';
+import { BudgetTransfer } from '../../../entities/budget/BudgetTransfer.entity';
+import { BudgetAdjustExecutor } from '../executors/budget-adjust.executor';
+import { BudgetCancelAdjustExecutor } from '../executors/budget-cancel-adjust.executor';
+import { BudgetTransferExecutor } from '../executors/budget-transfer.executor';
 
 export interface StageTransitionParams {
   fromStage: SemanticStage;
   toStage: SemanticStage;
+  toIsFinal?: boolean;
   transaction: any;
   manager: EntityManager;
   userId?: string;
@@ -36,7 +43,31 @@ export class FinancialStageHookService {
     private readonly masterType4LockExecutor?: MasterType4LockExecutor,
     @Optional()
     private readonly paymentAdvanceClearingExecutor?: PaymentAdvanceClearingExecutor,
+    @Optional()
+    private readonly budgetAdjustExecutor?: BudgetAdjustExecutor,
+    @Optional()
+    private readonly budgetCancelAdjustExecutor?: BudgetCancelAdjustExecutor,
+    @Optional()
+    private readonly budgetTransferExecutor?: BudgetTransferExecutor,
   ) {}
+
+  toBucket(stage?: SemanticStage | string | null): BudgetBucketStage {
+    const s = (stage || '').toUpperCase();
+    if (
+      s === 'AVAILABLE' ||
+      s === 'DRAFT' ||
+      s === 'REJECTED' ||
+      s === 'CANCELLED'
+    ) {
+      return 'AVAILABLE';
+    }
+    if (s === 'RESERVED') return 'RESERVED';
+    if (s === 'ADVANCED') return 'ADVANCED';
+    if (s === 'COMMITTED' || s === 'APPROVED' || s === 'PAID') {
+      return 'COMMITTED';
+    }
+    return 'PAYABLE';
+  }
 
   resolveStage(status?: Partial<WorkflowStatus> | null): SemanticStage {
     if (status?.SemanticStage) return status.SemanticStage;
@@ -45,32 +76,92 @@ export class FinancialStageHookService {
       status?.IsInitial ||
       ['DRAFT', 'NEW', 'REWORK', 'RETURNED'].includes(code)
     ) {
-      return 'DRAFT';
+      return 'AVAILABLE';
     }
-    if (['APPROVED', 'COMPLETED', 'DONE', 'FINISHED'].includes(code)) {
-      return 'APPROVED';
+    if (['REJECTED', 'DECLINED'].includes(code)) return 'REJECTED';
+    if (['CANCELLED', 'CANCELED', 'VOID'].includes(code)) return 'CANCELLED';
+    if (['ADVANCED', 'ADVANCE_DISBURSED', 'DISBURSED'].includes(code)) {
+      return 'ADVANCED';
     }
-    if (['PAID', 'DISBURSED', 'SETTLED'].includes(code)) {
-      return 'PAID';
+    if (
+      ['APPROVED', 'COMPLETED', 'DONE', 'FINISHED', 'PAID', 'SETTLED'].includes(
+        code,
+      )
+    ) {
+      return 'COMMITTED';
     }
-    if (['REJECTED', 'DECLINED'].includes(code)) {
-      return 'REJECTED';
-    }
-    if (['CANCELLED', 'CANCELED', 'VOID'].includes(code)) {
-      return 'CANCELLED';
-    }
-    return 'IN_REVIEW';
+    return 'PAYABLE';
   }
 
   async onStageTransition(params: StageTransitionParams): Promise<string[]> {
-    const { fromStage, toStage, transaction, manager, userId } = params;
+    const { fromStage, toStage, toIsFinal, transaction, manager } = params;
+    const fromBucket = this.toBucket(fromStage);
+    const toBucket = this.toBucket(toStage);
     const executed: string[] = [];
 
-    if (fromStage === toStage) {
+    if (fromBucket === toBucket) {
       return executed;
     }
 
-    if (fromStage === 'DRAFT' && toStage === 'IN_REVIEW') {
+    const isRejectOrCancel =
+      toIsFinal === true || toStage === 'REJECTED' || toStage === 'CANCELLED';
+
+    if (typeof manager?.exists === 'function' && transaction?.id) {
+      if (
+        await manager.exists(BudgetChange, {
+          where: { TransactionNodeID: transaction.id },
+        })
+      ) {
+        if (
+          (fromBucket === 'PAYABLE' || fromBucket === 'RESERVED') &&
+          toBucket === 'COMMITTED' &&
+          this.budgetAdjustExecutor
+        ) {
+          await this.budgetAdjustExecutor.execute(manager, transaction, {});
+          executed.push('BUDGET_ADJUST');
+        } else if (
+          (fromBucket === 'PAYABLE' || fromBucket === 'RESERVED') &&
+          toBucket === 'AVAILABLE' &&
+          isRejectOrCancel &&
+          this.budgetCancelAdjustExecutor
+        ) {
+          await this.budgetCancelAdjustExecutor.execute(
+            manager,
+            transaction,
+            {},
+          );
+          executed.push('BUDGET_CANCEL_ADJUST');
+        }
+        return executed;
+      }
+
+      if (
+        await manager.exists(BudgetTransfer, {
+          where: { TransactionNodeID: transaction.id },
+        })
+      ) {
+        if (
+          (fromBucket === 'PAYABLE' || fromBucket === 'RESERVED') &&
+          toBucket === 'COMMITTED' &&
+          this.budgetTransferExecutor
+        ) {
+          await this.budgetTransferExecutor.execute(manager, transaction, {});
+          executed.push('BUDGET_TRANSFER');
+        } else if (
+          (fromBucket === 'PAYABLE' || fromBucket === 'RESERVED') &&
+          toBucket === 'AVAILABLE' &&
+          isRejectOrCancel
+        ) {
+          executed.push('BUDGET_TRANSFER_CANCEL');
+        }
+        return executed;
+      }
+    }
+
+    if (
+      fromBucket === 'AVAILABLE' &&
+      (toBucket === 'RESERVED' || toBucket === 'PAYABLE')
+    ) {
       if (this.budgetRemainingValidator) {
         await this.budgetRemainingValidator.validate(manager, transaction, {});
         executed.push('VALIDATE_BUDGET');
@@ -86,7 +177,26 @@ export class FinancialStageHookService {
       return executed;
     }
 
-    if (toStage === 'APPROVED' && fromStage === 'IN_REVIEW') {
+    if (fromBucket === 'RESERVED' && toBucket === 'PAYABLE') {
+      if (this.budgetHoldExecutor) {
+        await this.budgetHoldExecutor.execute(manager, transaction, {});
+        executed.push('HOLD_BUDGET');
+      }
+      return executed;
+    }
+
+    if (fromBucket === 'PAYABLE' && toBucket === 'ADVANCED') {
+      executed.push('ADVANCE_DISBURSE');
+      this.logger.debug(
+        `Bucket transition PAYABLE -> ADVANCED for tx ${transaction?.id || 'unknown'}`,
+      );
+      return executed;
+    }
+
+    if (
+      (fromBucket === 'PAYABLE' || fromBucket === 'RESERVED') &&
+      toBucket === 'COMMITTED'
+    ) {
       if (this.paymentAdvanceClearingExecutor) {
         await this.paymentAdvanceClearingExecutor.execute(
           manager,
@@ -102,26 +212,20 @@ export class FinancialStageHookService {
       return executed;
     }
 
-    if (fromStage === 'APPROVED' && toStage === 'PAID') {
-      executed.push('ADVANCE_DISBURSE');
-      this.logger.debug(
-        `Stage transition APPROVED -> PAID for tx ${transaction?.id || 'unknown'}`,
-      );
-      return executed;
-    }
-
     if (
-      fromStage === 'IN_REVIEW' &&
-      (toStage === 'REJECTED' || toStage === 'CANCELLED')
+      (fromBucket === 'RESERVED' || fromBucket === 'PAYABLE') &&
+      toBucket === 'AVAILABLE'
     ) {
-      if (this.budgetCancelExecutor) {
+      const isRejectOrCancel =
+        toIsFinal === true || toStage === 'REJECTED' || toStage === 'CANCELLED';
+      if (isRejectOrCancel && this.budgetCancelExecutor) {
         await this.budgetCancelExecutor.execute(manager, transaction, {});
         executed.push('RELEASE_BUDGET');
       }
+      // Rework (toIsFinal === false): preserve HOLD
       return executed;
     }
 
-    // IN_REVIEW -> DRAFT (Rework): preserve existing HOLD
     return executed;
   }
 }

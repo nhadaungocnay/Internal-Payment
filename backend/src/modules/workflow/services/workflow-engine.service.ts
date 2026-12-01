@@ -426,6 +426,9 @@ export class WorkflowEngineService {
             'BUDGET_RELEASE',
             'BUDGET_CANCEL',
             'MASTER_TYPE4_LOCK',
+            'BUDGET_ADJUST',
+            'BUDGET_TRANSFER',
+            'BUDGET_CANCEL_ADJUST',
           ]);
           const hasManualFin =
             Array.isArray(properties?.postFunctions) &&
@@ -433,15 +436,16 @@ export class WorkflowEngineService {
               MANUAL_FIN_SCRIPTS.has(pf.type || pf.code || pf.ScriptCode),
             );
           if (!hasManualFin) {
+            const toStatusObj =
+              (transition as any).ToStatus ||
+              (transition as any).ToWorkflowStatus;
             await this.financialStageHookService.onStageTransition({
               fromStage: this.financialStageHookService.resolveStage(
                 (transition as any).FromStatus ||
                   (transition as any).FromWorkflowStatus,
               ),
-              toStage: this.financialStageHookService.resolveStage(
-                (transition as any).ToStatus ||
-                  (transition as any).ToWorkflowStatus,
-              ),
+              toStage: this.financialStageHookService.resolveStage(toStatusObj),
+              toIsFinal: Boolean(toStatusObj?.IsFinal),
               transaction: txn,
               manager,
               userId: currentUser?.id,

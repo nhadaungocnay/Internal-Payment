@@ -5,8 +5,8 @@ import { Button, Badge } from 'antd';
 import { SafetyCertificateOutlined, PlusOutlined, CheckCircleOutlined } from '@ant-design/icons';
 
 interface DesignerHeaderProps {
-  viewMode: 'diagram' | 'text';
-  setViewMode: (mode: 'diagram' | 'text') => void;
+  viewMode: 'diagram' | 'stage' | 'text';
+  setViewMode: (mode: 'diagram' | 'stage' | 'text') => void;
   auditResult: { items: any[]; warningCount: number };
   onOpenHealthCheck: () => void;
   onOpenCreateStatus: () => void;
@@ -36,6 +36,12 @@ export const DesignerHeader: React.FC<DesignerHeaderProps> = ({
               className={viewMode === 'diagram' ? 'shadow-sm' : ''}
               onClick={() => setViewMode('diagram')}
             >Diagram</Button>
+            <Button 
+              type={viewMode === 'stage' ? 'primary' : 'text'} 
+              size="small"
+              className={viewMode === 'stage' ? 'shadow-sm' : ''}
+              onClick={() => setViewMode('stage')}
+            >SemanticStage</Button>
             <Button 
               type={viewMode === 'text' ? 'primary' : 'text'} 
               size="small"

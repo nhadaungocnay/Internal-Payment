@@ -1,7 +1,7 @@
 import { EntityManager } from 'typeorm';
 import { FinancialStageHookService } from './financial-stage-hook.service';
 
-describe('FinancialStageHookService', () => {
+describe('FinancialStageHookService (5-Bucket)', () => {
   const mockManager = {} as EntityManager;
   const mockTx = { id: 'tx-1' };
 
@@ -12,6 +12,9 @@ describe('FinancialStageHookService', () => {
     const cancel = { execute: jest.fn().mockResolvedValue(undefined) };
     const lock = { execute: jest.fn().mockResolvedValue(undefined) };
     const clearing = { execute: jest.fn().mockResolvedValue(undefined) };
+    const adjust = { execute: jest.fn().mockResolvedValue(undefined) };
+    const cancelAdjust = { execute: jest.fn().mockResolvedValue(undefined) };
+    const transfer = { execute: jest.fn().mockResolvedValue(undefined) };
 
     const service = new FinancialStageHookService(
       validator as any,
@@ -20,16 +23,30 @@ describe('FinancialStageHookService', () => {
       cancel as any,
       lock as any,
       clearing as any,
+      adjust as any,
+      cancelAdjust as any,
+      transfer as any,
     );
 
-    return { service, validator, hold, commit, cancel, lock, clearing };
+    return {
+      service,
+      validator,
+      hold,
+      commit,
+      cancel,
+      lock,
+      clearing,
+      adjust,
+      cancelAdjust,
+      transfer,
+    };
   };
 
-  it('DRAFT -> IN_REVIEW validates, holds budget, and locks Master Type 4', async () => {
+  it('AVAILABLE -> PAYABLE validates, holds budget, and locks Master Type 4', async () => {
     const { service, validator, hold, lock } = makeService();
     const actions = await service.onStageTransition({
-      fromStage: 'DRAFT',
-      toStage: 'IN_REVIEW',
+      fromStage: 'AVAILABLE',
+      toStage: 'PAYABLE',
       transaction: mockTx,
       manager: mockManager,
     });
@@ -44,11 +61,11 @@ describe('FinancialStageHookService', () => {
     expect(lock.execute).toHaveBeenCalledTimes(1);
   });
 
-  it('IN_REVIEW -> IN_REVIEW is a no-op (never double-holds)', async () => {
+  it('PAYABLE -> PAYABLE is a no-op (multi-level approval never double-holds)', async () => {
     const { service, validator, hold, commit, cancel } = makeService();
     const actions = await service.onStageTransition({
-      fromStage: 'IN_REVIEW',
-      toStage: 'IN_REVIEW',
+      fromStage: 'PAYABLE',
+      toStage: 'PAYABLE',
       transaction: mockTx,
       manager: mockManager,
     });
@@ -60,11 +77,36 @@ describe('FinancialStageHookService', () => {
     expect(cancel.execute).not.toHaveBeenCalled();
   });
 
-  it('IN_REVIEW -> APPROVED runs ADVANCE_CLEARING before COMMIT_BUDGET', async () => {
+  it('RESERVED -> PAYABLE moves hold forward', async () => {
+    const { service, hold } = makeService();
+    const actions = await service.onStageTransition({
+      fromStage: 'RESERVED',
+      toStage: 'PAYABLE',
+      transaction: mockTx,
+      manager: mockManager,
+    });
+
+    expect(actions).toEqual(['HOLD_BUDGET']);
+    expect(hold.execute).toHaveBeenCalledTimes(1);
+  });
+
+  it('PAYABLE -> ADVANCED records ADVANCE_DISBURSE', async () => {
+    const { service } = makeService();
+    const actions = await service.onStageTransition({
+      fromStage: 'PAYABLE',
+      toStage: 'ADVANCED',
+      transaction: mockTx,
+      manager: mockManager,
+    });
+
+    expect(actions).toEqual(['ADVANCE_DISBURSE']);
+  });
+
+  it('PAYABLE -> COMMITTED runs ADVANCE_CLEARING before COMMIT_BUDGET', async () => {
     const { service, clearing, commit } = makeService();
     const actions = await service.onStageTransition({
-      fromStage: 'IN_REVIEW',
-      toStage: 'APPROVED',
+      fromStage: 'PAYABLE',
+      toStage: 'COMMITTED',
       transaction: mockTx,
       manager: mockManager,
     });
@@ -74,49 +116,82 @@ describe('FinancialStageHookService', () => {
     expect(commit.execute).toHaveBeenCalledTimes(1);
   });
 
-  it('APPROVED -> PAID records ADVANCE_DISBURSE', async () => {
-    const { service } = makeService();
-    const actions = await service.onStageTransition({
-      fromStage: 'APPROVED',
-      toStage: 'PAID',
-      transaction: mockTx,
-      manager: mockManager,
-    });
-
-    expect(actions).toEqual(['ADVANCE_DISBURSE']);
-  });
-
-  it('IN_REVIEW -> REJECTED / CANCELLED releases budget', async () => {
+  it('PAYABLE -> AVAILABLE with toIsFinal=true (Reject/Cancel) releases budget', async () => {
     const { service, cancel } = makeService();
-    const r1 = await service.onStageTransition({
-      fromStage: 'IN_REVIEW',
-      toStage: 'REJECTED',
-      transaction: mockTx,
-      manager: mockManager,
-    });
-    const r2 = await service.onStageTransition({
-      fromStage: 'IN_REVIEW',
-      toStage: 'CANCELLED',
+    const actions = await service.onStageTransition({
+      fromStage: 'PAYABLE',
+      toStage: 'AVAILABLE',
+      toIsFinal: true,
       transaction: mockTx,
       manager: mockManager,
     });
 
-    expect(r1).toEqual(['RELEASE_BUDGET']);
-    expect(r2).toEqual(['RELEASE_BUDGET']);
-    expect(cancel.execute).toHaveBeenCalledTimes(2);
+    expect(actions).toEqual(['RELEASE_BUDGET']);
+    expect(cancel.execute).toHaveBeenCalledTimes(1);
   });
 
-  it('IN_REVIEW -> DRAFT (Rework) preserves HOLD without releasing', async () => {
-    const { service, cancel, hold } = makeService();
+  it('PAYABLE -> AVAILABLE with toIsFinal=false (Rework) preserves HOLD', async () => {
+    const { service, cancel } = makeService();
     const actions = await service.onStageTransition({
-      fromStage: 'IN_REVIEW',
-      toStage: 'DRAFT',
+      fromStage: 'PAYABLE',
+      toStage: 'AVAILABLE',
+      toIsFinal: false,
       transaction: mockTx,
       manager: mockManager,
     });
 
     expect(actions).toEqual([]);
     expect(cancel.execute).not.toHaveBeenCalled();
-    expect(hold.execute).not.toHaveBeenCalled();
+  });
+
+  it('BudgetChange: PAYABLE -> COMMITTED runs BUDGET_ADJUST and Reject runs BUDGET_CANCEL_ADJUST', async () => {
+    const { service, adjust, cancelAdjust } = makeService();
+    const mgr = {
+      exists: jest.fn(async (entity: any) => entity?.name === 'BudgetChange'),
+    } as unknown as EntityManager;
+
+    const a1 = await service.onStageTransition({
+      fromStage: 'PAYABLE',
+      toStage: 'COMMITTED',
+      transaction: mockTx,
+      manager: mgr,
+    });
+    const a2 = await service.onStageTransition({
+      fromStage: 'PAYABLE',
+      toStage: 'AVAILABLE',
+      toIsFinal: true,
+      transaction: mockTx,
+      manager: mgr,
+    });
+
+    expect(a1).toEqual(['BUDGET_ADJUST']);
+    expect(a2).toEqual(['BUDGET_CANCEL_ADJUST']);
+    expect(adjust.execute).toHaveBeenCalledTimes(1);
+    expect(cancelAdjust.execute).toHaveBeenCalledTimes(1);
+  });
+
+  it('BudgetTransfer: PAYABLE -> COMMITTED runs BUDGET_TRANSFER and Reject runs BUDGET_TRANSFER_CANCEL', async () => {
+    const { service, transfer } = makeService();
+    const mgr = {
+      exists: jest.fn(async (entity: any) => entity?.name === 'BudgetTransfer'),
+    } as unknown as EntityManager;
+
+    const a1 = await service.onStageTransition({
+      fromStage: 'PAYABLE',
+      toStage: 'COMMITTED',
+      transaction: mockTx,
+      manager: mgr,
+    });
+    const a2 = await service.onStageTransition({
+      fromStage: 'PAYABLE',
+      toStage: 'AVAILABLE',
+      toIsFinal: true,
+      transaction: mockTx,
+      manager: mgr,
+    });
+
+    expect(a1).toEqual(['BUDGET_TRANSFER']);
+    expect(a2).toEqual(['BUDGET_TRANSFER_CANCEL']);
+    expect(transfer.execute).toHaveBeenCalledTimes(1);
   });
 });

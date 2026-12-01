@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Input, Select, Switch, Collapse, Button } from 'antd';
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { KeyValueEditor } from './RuleEditors';
+import { inferBucket } from './SemanticStageBoard';
 
 interface NodePropertiesPanelProps {
   onOpenCreateTransition: () => void;
@@ -57,19 +58,18 @@ export const NodePropertiesPanel: React.FC<NodePropertiesPanelProps> = ({
 
                     <div>
                       <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider block mb-2">
-                        Vai trò tài chính (Semantic Stage)
+                        Rổ tiền 5-Bucket (Semantic Stage)
                       </label>
                       <Select
-                        value={selectedElement.data.SemanticStage || 'IN_REVIEW'}
+                        value={inferBucket(selectedElement)}
                         onChange={(v) => updateNodeData(selectedElement.id, 'SemanticStage', v)}
                         className="w-full"
                         options={[
-                          { value: 'DRAFT', label: 'Nháp / Làm lại (DRAFT)' },
-                          { value: 'IN_REVIEW', label: 'Đang duyệt (IN_REVIEW)' },
-                          { value: 'APPROVED', label: 'Đã duyệt (APPROVED)' },
-                          { value: 'PAID', label: 'Đã chi / Giải ngân (PAID)' },
-                          { value: 'REJECTED', label: 'Từ chối (REJECTED)' },
-                          { value: 'CANCELLED', label: 'Hủy (CANCELLED)' },
+                          { value: 'AVAILABLE', label: '1. Available (Khả dụng / Nháp / Từ chối)' },
+                          { value: 'RESERVED', label: '2. Reserved (Giữ chỗ Request)' },
+                          { value: 'PAYABLE', label: '3. Payable (Phải trả / Chờ duyệt)' },
+                          { value: 'ADVANCED', label: '4. Advanced (Đã xuất tạm ứng)' },
+                          { value: 'COMMITTED', label: '5. Committed (Thực chi / Đã duyệt)' },
                         ]}
                       />
                     </div>

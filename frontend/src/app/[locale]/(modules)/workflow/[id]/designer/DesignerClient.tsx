@@ -29,6 +29,7 @@ import { AddRuleModal } from './components/AddRuleModal';
 import { EditRuleModal } from './components/EditRuleModal';
 import { HealthCheckModal } from './components/HealthCheckModal';
 import { TextViewMode } from './components/TextViewMode';
+import { SemanticStageBoard } from './components/SemanticStageBoard';
 import { StatusSidebar } from './components/StatusSidebar';
 import { WorkflowCanvas } from './components/WorkflowCanvas';
 import { DesignerHeader } from './components/DesignerHeader';
@@ -150,7 +151,7 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
     setSelectedTags,
   });
 
-  const [viewMode, setViewMode] = useState<'diagram' | 'text'>('diagram');
+  const [viewMode, setViewMode] = useState<'diagram' | 'stage' | 'text'>('diagram');
   const auditResult = runWorkflowAudit(nodes, edges);
 
   return (
@@ -167,7 +168,13 @@ function DesignerContent({ workflowId }: { workflowId: string }) {
       />
 
       <div className="flex-1 border rounded-lg overflow-hidden bg-white shadow-sm">
-        {viewMode === 'text' ? (
+        {viewMode === 'stage' ? (
+          <SemanticStageBoard
+            nodes={nodes}
+            updateNodeData={updateNodeData}
+            onOpenCreateStatus={() => setIsCreateStatusModalOpen(true)}
+          />
+        ) : viewMode === 'text' ? (
           <TextViewMode nodes={nodes} edges={edges} />
         ) : (
         <PanelGroup orientation="horizontal">

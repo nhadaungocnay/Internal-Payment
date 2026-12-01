@@ -8,7 +8,15 @@ import {
 import { Workflow } from './Workflow.entity';
 import { Status } from './Status.entity';
 
+export type BudgetBucketStage =
+  | 'AVAILABLE'
+  | 'RESERVED'
+  | 'PAYABLE'
+  | 'ADVANCED'
+  | 'COMMITTED';
+
 export type SemanticStage =
+  | BudgetBucketStage
   | 'DRAFT'
   | 'IN_REVIEW'
   | 'APPROVED'

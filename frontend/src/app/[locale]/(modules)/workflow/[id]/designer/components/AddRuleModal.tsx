@@ -81,6 +81,9 @@ export const AddRuleModal: React.FC<AddRuleModalProps> = ({
             'PAYROLL_BUDGET_HOLD',
             'PAYROLL_BUDGET_COMMIT',
             'PAYROLL_BUDGET_CANCEL',
+            'BUDGET_ADJUST',
+            'BUDGET_TRANSFER',
+            'BUDGET_CANCEL_ADJUST',
           ]);
 
           const filteredScripts = scriptList.filter((r: any) => {
