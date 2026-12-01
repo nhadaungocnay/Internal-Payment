@@ -1449,6 +1449,8 @@ export class TestDataService {
         },
       ]);
 
+      await this.syncWorkflowV2SemanticStages(queryRunner.manager);
+
       await queryRunner.commitTransaction();
       return { message: 'Đã nạp toàn bộ bộ dữ liệu mẫu mở rộng thành công!' };
     } catch (e) {
@@ -1456,6 +1458,40 @@ export class TestDataService {
       throw e;
     } finally {
       await queryRunner.release();
+    }
+  }
+
+  /**
+   * Ensure all seeded WorkflowStatus rows carry accurate 5-Bucket SemanticStage values
+   * so Workflow v2 (SemanticStage DnD board & FinancialStageHookService) works out of the box.
+   */
+  private async syncWorkflowV2SemanticStages(manager: any): Promise<void> {
+    const statuses: any[] = await manager.find('WorkflowStatus');
+    for (const s of statuses) {
+      const code = (s.StatusCode || '').toUpperCase();
+      let stage = 'PAYABLE';
+      if (
+        s.IsInitial ||
+        ['DRAFT', 'NEW', 'REWORK', 'RETURNED', 'REJECTED', 'CANCELLED', 'CANCELED'].includes(
+          code,
+        )
+      ) {
+        stage = 'AVAILABLE';
+      } else if (['ADVANCED', 'ADVANCE_DISBURSED', 'DISBURSED'].includes(code)) {
+        stage = 'ADVANCED';
+      } else if (
+        ['APPROVED', 'COMPLETED', 'DONE', 'FINISHED', 'PAID', 'SETTLED'].includes(
+          code,
+        )
+      ) {
+        stage = 'COMMITTED';
+      } else if (code.includes('RESERVED')) {
+        stage = 'RESERVED';
+      }
+
+      if (s.SemanticStage !== stage) {
+        await manager.update('WorkflowStatus', s.id, { SemanticStage: stage });
+      }
     }
   }
 }
