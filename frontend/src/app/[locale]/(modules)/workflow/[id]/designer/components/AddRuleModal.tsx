@@ -71,7 +71,20 @@ export const AddRuleModal: React.FC<AddRuleModalProps> = ({
             return [];
           }))).filter(Boolean);
 
+          const AUTO_FINANCIAL_SCRIPTS = new Set([
+            'BUDGET_HOLD',
+            'BUDGET_COMMIT',
+            'BUDGET_RELEASE',
+            'BUDGET_CANCEL',
+            'BUDGET_REMAINING_VALIDATOR',
+            'MASTER_TYPE4_LOCK',
+            'PAYROLL_BUDGET_HOLD',
+            'PAYROLL_BUDGET_COMMIT',
+            'PAYROLL_BUDGET_CANCEL',
+          ]);
+
           const filteredScripts = scriptList.filter((r: any) => {
+            if (AUTO_FINANCIAL_SCRIPTS.has(r.ScriptCode)) return false;
             // Rule type filter
             if (selectedRuleCategory !== 'All rules' && r.ScriptType !== selectedRuleCategory) return false;
             // Domain category filter

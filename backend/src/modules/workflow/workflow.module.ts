@@ -15,6 +15,7 @@ import { ApprovalTree } from '../../entities/master-data/ApprovalTree.entity';
 import { ApprovalDelegation } from '../../entities/master-data/ApprovalDelegation.entity';
 
 import { WorkflowEngineService } from './services/workflow-engine.service';
+import { FinancialStageHookService } from './services/financial-stage-hook.service';
 import { ScriptExecutorService } from './services/script-executor.service';
 import { ConditionEvaluatorService } from './services/condition-evaluator.service';
 import { ApprovalRouterService } from './services/approval-router.service';
@@ -90,6 +91,7 @@ import { PayrollBudgetCommitExecutor } from './executors/payroll-budget-commit.e
   ],
   providers: [
     WorkflowEngineService,
+    FinancialStageHookService,
     ScriptExecutorService,
     ConditionEvaluatorService,
     ApprovalRouterService,
@@ -132,6 +134,7 @@ import { PayrollBudgetCommitExecutor } from './executors/payroll-budget-commit.e
   ],
   exports: [
     WorkflowEngineService,
+    FinancialStageHookService,
     ScriptExecutorService,
     ConditionEvaluatorService,
     ApprovalRouterService,

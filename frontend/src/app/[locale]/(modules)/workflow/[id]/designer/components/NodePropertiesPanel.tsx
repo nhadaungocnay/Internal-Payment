@@ -54,6 +54,25 @@ export const NodePropertiesPanel: React.FC<NodePropertiesPanelProps> = ({
                         }))}
                       />
                     </div>
+
+                    <div>
+                      <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider block mb-2">
+                        Vai trò tài chính (Semantic Stage)
+                      </label>
+                      <Select
+                        value={selectedElement.data.SemanticStage || 'IN_REVIEW'}
+                        onChange={(v) => updateNodeData(selectedElement.id, 'SemanticStage', v)}
+                        className="w-full"
+                        options={[
+                          { value: 'DRAFT', label: 'Nháp / Làm lại (DRAFT)' },
+                          { value: 'IN_REVIEW', label: 'Đang duyệt (IN_REVIEW)' },
+                          { value: 'APPROVED', label: 'Đã duyệt (APPROVED)' },
+                          { value: 'PAID', label: 'Đã chi / Giải ngân (PAID)' },
+                          { value: 'REJECTED', label: 'Từ chối (REJECTED)' },
+                          { value: 'CANCELLED', label: 'Hủy (CANCELLED)' },
+                        ]}
+                      />
+                    </div>
                     
                     <div className="flex items-start justify-between p-4 border rounded shadow-sm hover:shadow transition-shadow">
                       <div className="flex-1 pr-4">

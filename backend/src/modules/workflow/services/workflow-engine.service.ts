@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   NotFoundException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { getPessimisticLockOption } from '../../../utils/db.util';
@@ -26,6 +27,7 @@ import { BudgetReconcileService } from '../../budget/services/budget-reconcile.s
 import { WorkflowExecutorFactory } from '../executors/workflow-executor.factory';
 import { WorkflowValidatorFactory } from '../validators/workflow-validator.factory';
 import { ApprovalTreeResolverService } from './approval-tree-resolver.service';
+import { FinancialStageHookService } from './financial-stage-hook.service';
 
 @Injectable()
 export class WorkflowEngineService {
@@ -40,6 +42,8 @@ export class WorkflowEngineService {
     private readonly executorFactory: WorkflowExecutorFactory,
     private readonly validatorFactory: WorkflowValidatorFactory,
     private readonly approvalTreeResolver: ApprovalTreeResolverService,
+    @Optional()
+    private readonly financialStageHookService?: FinancialStageHookService,
   ) {}
 
   /**
@@ -412,6 +416,36 @@ export class WorkflowEngineService {
                 `No built-in executor found for post-function type: ${pfType}`,
               );
             }
+          }
+        }
+
+        if (this.financialStageHookService) {
+          const MANUAL_FIN_SCRIPTS = new Set([
+            'BUDGET_HOLD',
+            'BUDGET_COMMIT',
+            'BUDGET_RELEASE',
+            'BUDGET_CANCEL',
+            'MASTER_TYPE4_LOCK',
+          ]);
+          const hasManualFin =
+            Array.isArray(properties?.postFunctions) &&
+            properties.postFunctions.some((pf: any) =>
+              MANUAL_FIN_SCRIPTS.has(pf.type || pf.code || pf.ScriptCode),
+            );
+          if (!hasManualFin) {
+            await this.financialStageHookService.onStageTransition({
+              fromStage: this.financialStageHookService.resolveStage(
+                (transition as any).FromStatus ||
+                  (transition as any).FromWorkflowStatus,
+              ),
+              toStage: this.financialStageHookService.resolveStage(
+                (transition as any).ToStatus ||
+                  (transition as any).ToWorkflowStatus,
+              ),
+              transaction: txn,
+              manager,
+              userId: currentUser?.id,
+            });
           }
         }
 

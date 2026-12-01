@@ -21,6 +21,51 @@ export function runWorkflowAudit(nodes: any[], edges: any[]) {
       targetHint?: string;
     }[] = [];
 
+    // 0. SemanticStage Completeness Checks (Workflow v2)
+    const stageOf = (n: any) => n?.data?.SemanticStage || (n?.data?.isInitial ? 'DRAFT' : 'IN_REVIEW');
+    const stages = new Set(nodes.map(stageOf));
+    if (nodes.length > 0 && !stages.has('DRAFT')) {
+      items.push({
+        id: 'stage-missing-draft',
+        level: 'error',
+        category: 'TOPOLOGY',
+        title: 'Thiếu trạng thái Nháp (DRAFT)',
+        description: 'Quy trình cần ít nhất 1 bước có SemanticStage = DRAFT để khởi tạo chứng từ.',
+      });
+    }
+    if (nodes.length > 0 && !stages.has('APPROVED')) {
+      items.push({
+        id: 'stage-missing-approved',
+        level: 'error',
+        category: 'TOPOLOGY',
+        title: 'Thiếu trạng thái Đã duyệt (APPROVED)',
+        description: 'Quy trình cần ít nhất 1 bước có SemanticStage = APPROVED để chốt sổ ngân sách.',
+      });
+    }
+    if (nodes.length > 0 && !stages.has('REJECTED') && !stages.has('CANCELLED')) {
+      items.push({
+        id: 'stage-missing-reject',
+        level: 'warning',
+        category: 'TOPOLOGY',
+        title: 'Thiếu nhánh Từ chối / Hủy (REJECTED / CANCELLED)',
+        description: 'Nên có ít nhất 1 bước Từ chối hoặc Hủy để hệ thống tự động hoàn tiền ngân sách.',
+      });
+    }
+    const nodeMap = new Map(nodes.map((n: any) => [n.id, n]));
+    edges.forEach((e: any) => {
+      const fromStage = stageOf(nodeMap.get(e.source));
+      const toStage = stageOf(nodeMap.get(e.target));
+      if (fromStage === 'DRAFT' && toStage === 'APPROVED') {
+        items.push({
+          id: `stage-bypass-${e.id}`,
+          level: 'warning',
+          category: 'APPROVAL',
+          title: 'Chuyển thẳng DRAFT → APPROVED',
+          description: 'Mũi tên đi thẳng từ Nháp sang Đã duyệt, bỏ qua bước Đang duyệt (IN_REVIEW).',
+        });
+      }
+    });
+
     // 1. Budget Lifecycle Checks
     const hasHoldType3 = assignedCodes.has('PAYMENT_TYPE3_HOLD');
     const hasHoldType2 = assignedCodes.has('PAYMENT_TYPE2_HOLD');

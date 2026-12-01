@@ -8,6 +8,14 @@ import {
 import { Workflow } from './Workflow.entity';
 import { Status } from './Status.entity';
 
+export type SemanticStage =
+  | 'DRAFT'
+  | 'IN_REVIEW'
+  | 'APPROVED'
+  | 'PAID'
+  | 'REJECTED'
+  | 'CANCELLED';
+
 @Entity('WorkflowStatus')
 export class WorkflowStatus {
   @PrimaryGeneratedColumn('uuid', { name: 'id' })
@@ -41,4 +49,13 @@ export class WorkflowStatus {
 
   @Column({ name: 'PropertiesJSON', type: 'simple-json', nullable: true })
   PropertiesJSON: any;
+
+  @Column({
+    name: 'SemanticStage',
+    type: 'varchar',
+    length: 32,
+    nullable: true,
+    default: 'IN_REVIEW',
+  })
+  SemanticStage: SemanticStage;
 }
