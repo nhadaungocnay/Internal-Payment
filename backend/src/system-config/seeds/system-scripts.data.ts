@@ -1,4 +1,4 @@
-export const systemScriptRegistryData = [
+export const rawSystemScriptRegistryData = [
   // Conditions
   {
     id: 'd0000000-0000-0000-0000-000000000001',
@@ -337,3 +337,34 @@ export const systemScriptRegistryData = [
       'Bắn sự kiện hệ thống hoặc workflow qua Pub/Sub EventEmitter2.',
   },
 ];
+
+const AUTO_HANDLED_BUDGET_SCRIPTS = new Set([
+  'BUDGET_HOLD',
+  'BUDGET_COMMIT',
+  'BUDGET_RELEASE',
+  'BUDGET_CANCEL',
+  'BUDGET_REMAINING_VALIDATOR',
+  'BUDGET_ADJUST',
+  'BUDGET_TRANSFER',
+  'BUDGET_CANCEL_ADJUST',
+  'MASTER_TYPE4_LOCK',
+  'MASTER_TYPE1_LOCK',
+  'PAYROLL_BUDGET_HOLD',
+  'PAYROLL_BUDGET_COMMIT',
+  'PAYROLL_BUDGET_CANCEL',
+  'PAYROLL_BUDGET_VALIDATOR',
+  'PAYMENT_TYPE2_HOLD',
+  'PAYMENT_TYPE3_HOLD',
+  'CHILD_PAYMENT_HOLD',
+  'PAYMENT_BUDGET_COMMIT',
+  'PAYMENT_TYPE2_CANCEL',
+  'PAYMENT_TYPE3_CANCEL',
+  'CHILD_PAYMENT_CANCEL',
+  'PAYMENT_STANDARD_CANCEL',
+  'PAYMENT_ADVANCE_CLEARING',
+  'ADVANCE_REFUND_APPROVE',
+]);
+
+export const systemScriptRegistryData = rawSystemScriptRegistryData.filter(
+  (s) => !AUTO_HANDLED_BUDGET_SCRIPTS.has(s.ScriptCode),
+);

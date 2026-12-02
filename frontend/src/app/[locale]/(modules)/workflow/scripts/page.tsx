@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { AUTO_FINANCIAL_SCRIPTS } from '@/constants/workflow-v2';
 import { Card, Button, Table, Space, Tag, Input } from 'antd';
 import { message } from '@/lib/feedback';
 import { PlusOutlined, EditOutlined, DeleteOutlined, ArrowLeftOutlined } from '@ant-design/icons';
@@ -295,35 +296,8 @@ export default function ScriptRegistryPage() {
     );
   }
 
-  const AUTO_BUDGET_TRANSACTION_SCRIPTS = new Set([
-    'BUDGET_HOLD',
-    'BUDGET_COMMIT',
-    'BUDGET_RELEASE',
-    'BUDGET_CANCEL',
-    'BUDGET_REMAINING_VALIDATOR',
-    'BUDGET_ADJUST',
-    'BUDGET_TRANSFER',
-    'BUDGET_CANCEL_ADJUST',
-    'MASTER_TYPE4_LOCK',
-    'MASTER_TYPE1_LOCK',
-    'PAYROLL_BUDGET_HOLD',
-    'PAYROLL_BUDGET_COMMIT',
-    'PAYROLL_BUDGET_CANCEL',
-    'PAYROLL_BUDGET_VALIDATOR',
-    'PAYMENT_TYPE2_HOLD',
-    'PAYMENT_TYPE3_HOLD',
-    'CHILD_PAYMENT_HOLD',
-    'PAYMENT_BUDGET_COMMIT',
-    'PAYMENT_TYPE2_CANCEL',
-    'PAYMENT_TYPE3_CANCEL',
-    'CHILD_PAYMENT_CANCEL',
-    'PAYMENT_STANDARD_CANCEL',
-    'PAYMENT_ADVANCE_CLEARING',
-    'ADVANCE_REFUND_APPROVE',
-  ]);
-
   const filteredData = (Array.isArray(data) ? data : []).filter(item =>
-    !AUTO_BUDGET_TRANSACTION_SCRIPTS.has(item.ScriptCode) &&
+    !AUTO_FINANCIAL_SCRIPTS.has(item.ScriptCode) &&
     ((item.ScriptCode || '').toLowerCase().includes(searchText.toLowerCase()) ||
     (item.ScriptName || '').toLowerCase().includes(searchText.toLowerCase()))
   );

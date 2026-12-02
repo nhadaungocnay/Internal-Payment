@@ -66,79 +66,14 @@ export function runWorkflowAudit(nodes: any[], edges: any[]) {
       }
     });
 
-    // 1. Budget Lifecycle Checks
-    const hasHoldType3 = assignedCodes.has('PAYMENT_TYPE3_HOLD');
-    const hasHoldType2 = assignedCodes.has('PAYMENT_TYPE2_HOLD');
-    const hasHoldChild = assignedCodes.has('CHILD_PAYMENT_HOLD');
-    const hasHoldGeneral = assignedCodes.has('BUDGET_HOLD');
-
-    if (hasHoldType3) {
-      if (!assignedCodes.has('PAYMENT_BUDGET_COMMIT')) {
-        items.push({
-          id: 'pay3-missing-commit',
-          level: 'warning',
-          category: 'BUDGET',
-          title: 'Thiếu quy tắc Trừ thực chi ngân sách (PAYMENT_BUDGET_COMMIT)',
-          description: 'Quy trình đã có bước Giữ ngân sách loại 3 (Hold) nhưng chưa cấu hình Trừ thực chi khi phê duyệt hoàn tất.',
-          targetHint: 'Gắn postFunction "PAYMENT_BUDGET_COMMIT" tại Transition chuyển sang trạng thái ĐÃ DUYỆT (Approved).',
-        });
-      }
-      if (!assignedCodes.has('PAYMENT_TYPE3_CANCEL')) {
-        items.push({
-          id: 'pay3-missing-cancel',
-          level: 'warning',
-          category: 'BUDGET',
-          title: 'Thiếu quy tắc Huỷ giữ ngân sách (PAYMENT_TYPE3_CANCEL)',
-          description: 'Quy trình có bước Giữ ngân sách nhưng chưa cấu hình Huỷ giữ chỗ để hoàn trả hạn mức khi hồ sơ bị từ chối.',
-          targetHint: 'Gắn postFunction "PAYMENT_TYPE3_CANCEL" tại Transition chuyển sang trạng thái TỪ CHỐI (Rejected).',
-        });
-      }
-      if (assignedCodes.has('PAYMENT_BUDGET_COMMIT') && assignedCodes.has('PAYMENT_TYPE3_CANCEL')) {
-        items.push({
-          id: 'pay3-complete',
-          level: 'success',
-          category: 'BUDGET',
-          title: 'Vòng đời ngân sách Loại 3 hoàn chỉnh',
-          description: 'Đã cấu hình đủ: Giữ ngân sách (Hold) → Trừ thực chi (Commit) → Huỷ giữ (Cancel).',
-        });
-      }
-    }
-
-    if (hasHoldType2) {
-      if (!assignedCodes.has('PAYMENT_TYPE2_CANCEL')) {
-        items.push({
-          id: 'pay2-missing-cancel',
-          level: 'warning',
-          category: 'BUDGET',
-          title: 'Thiếu quy tắc Huỷ giữ ngân sách Type 2 (PAYMENT_TYPE2_CANCEL)',
-          description: 'Quy trình có giữ ngân sách Type 2 nhưng chưa cấu hình Huỷ giữ khi từ chối hồ sơ.',
-          targetHint: 'Gắn postFunction "PAYMENT_TYPE2_CANCEL" tại Transition Từ chối.',
-        });
-      }
-    }
-
-    if (hasHoldGeneral) {
-      if (!assignedCodes.has('BUDGET_COMMIT')) {
-        items.push({
-          id: 'general-missing-commit',
-          level: 'warning',
-          category: 'BUDGET',
-          title: 'Thiếu quy tắc Trừ thực chi ngân sách (BUDGET_COMMIT)',
-          description: 'Quy trình có Giữ ngân sách chung nhưng chưa có bước Trừ thực chi khi hoàn tất.',
-          targetHint: 'Gắn "BUDGET_COMMIT" tại Transition Hoàn tất.',
-        });
-      }
-      if (!assignedCodes.has('BUDGET_CANCEL')) {
-        items.push({
-          id: 'general-missing-cancel',
-          level: 'warning',
-          category: 'BUDGET',
-          title: 'Thiếu quy tắc Huỷ giữ ngân sách (BUDGET_CANCEL)',
-          description: 'Quy trình có Giữ ngân sách chung nhưng chưa có bước Huỷ giữ khi từ chối.',
-          targetHint: 'Gắn "BUDGET_CANCEL" tại Transition Từ chối.',
-        });
-      }
-    }
+    // 1. Budget Lifecycle (Automated via SemanticStage in Workflow v2)
+    items.push({
+      id: 'v2-auto-budget',
+      level: 'success',
+      category: 'BUDGET',
+      title: 'Ngân sách 5-Bucket tự động theo SemanticStage',
+      description: 'Hệ thống tự động chạy Hold / Commit / Release / Adjust / Transfer theo 5 rổ tiền.',
+    });
 
     // 2. Approval Routing Checks
     const hasApprovalConditions = assignedCodes.has('CONDITION_APPROVAL_APPROVE') || assignedCodes.has('CONDITION_APPROVAL_REJECT');

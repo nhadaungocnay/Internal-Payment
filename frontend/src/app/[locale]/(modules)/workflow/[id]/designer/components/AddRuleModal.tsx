@@ -3,6 +3,7 @@
 import React from 'react';
 import { Modal, Input, Button, Card, Tag } from 'antd';
 import { FilterOutlined, TagOutlined, LayoutOutlined, AppstoreOutlined, PlusOutlined, RightCircleOutlined, CheckCircleOutlined } from '@ant-design/icons';
+import { AUTO_FINANCIAL_SCRIPTS } from '@/constants/workflow-v2';
 
 interface AddRuleModalProps {
   currentWorkflow?: any;
@@ -70,33 +71,6 @@ export const AddRuleModal: React.FC<AddRuleModalProps> = ({
             }
             return [];
           }))).filter(Boolean);
-
-          const AUTO_FINANCIAL_SCRIPTS = new Set([
-            'BUDGET_HOLD',
-            'BUDGET_COMMIT',
-            'BUDGET_RELEASE',
-            'BUDGET_CANCEL',
-            'BUDGET_REMAINING_VALIDATOR',
-            'BUDGET_ADJUST',
-            'BUDGET_TRANSFER',
-            'BUDGET_CANCEL_ADJUST',
-            'MASTER_TYPE4_LOCK',
-            'MASTER_TYPE1_LOCK',
-            'PAYROLL_BUDGET_HOLD',
-            'PAYROLL_BUDGET_COMMIT',
-            'PAYROLL_BUDGET_CANCEL',
-            'PAYROLL_BUDGET_VALIDATOR',
-            'PAYMENT_TYPE2_HOLD',
-            'PAYMENT_TYPE3_HOLD',
-            'CHILD_PAYMENT_HOLD',
-            'PAYMENT_BUDGET_COMMIT',
-            'PAYMENT_TYPE2_CANCEL',
-            'PAYMENT_TYPE3_CANCEL',
-            'CHILD_PAYMENT_CANCEL',
-            'PAYMENT_STANDARD_CANCEL',
-            'PAYMENT_ADVANCE_CLEARING',
-            'ADVANCE_REFUND_APPROVE',
-          ]);
 
           const filteredScripts = scriptList.filter((r: any) => {
             if (AUTO_FINANCIAL_SCRIPTS.has(r.ScriptCode)) return false;
