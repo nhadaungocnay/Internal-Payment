@@ -1,4 +1,4 @@
-import { BudgetBucketStage } from '../../entities/workflow/WorkflowStatus.entity';
+import { BudgetBucketStage } from '../entities/workflow/WorkflowStatus.entity';
 
 export interface WorkflowV2StatusDef {
   StatusCode: string;

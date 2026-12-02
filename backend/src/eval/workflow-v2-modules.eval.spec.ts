@@ -1,6 +1,6 @@
 import { EntityManager } from 'typeorm';
 import { FinancialStageHookService } from '../modules/workflow/services/financial-stage-hook.service';
-import { WORKFLOW_V2_TEMPLATES } from '../system-config/seeds/workflow-v2-templates.data';
+import { WORKFLOW_V2_TEMPLATES } from './workflow-v2-templates.data';
 
 describe('Eval Suite 4: All 6 Module Workflows (v2 5-Bucket)', () => {
   const makeService = (moduleType?: 'BudgetChange' | 'BudgetTransfer') => {
