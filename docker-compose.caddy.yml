@@ -1,0 +1,29 @@
+# Optional bundled gateway override (ttnb#394 / V2-17).
+#   docker compose -f docker-compose.mssql.yml -f docker-compose.caddy.yml up -d --build
+# or with the external-DB file:
+#   docker compose -f docker-compose.external-db.yml -f docker-compose.caddy.yml up -d --build
+# Set DOMAIN and NEXT_PUBLIC_API_URL=https://${DOMAIN} in .env first.
+# Enterprises with an existing gateway: do not use this file; point your
+# gateway at the frontend/backend services instead.
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: internal-payment-caddy
+    restart: unless-stopped
+    environment:
+      - DOMAIN=${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - backend
+
+volumes:
+  caddy_data:
+  caddy_config:

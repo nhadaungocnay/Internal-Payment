@@ -1,0 +1,43 @@
+# Optional bundled gateway (ttnb#394 / V2-17).
+# Usage: set DOMAIN in .env, NEXT_PUBLIC_API_URL=https://${DOMAIN}, then
+#   docker compose -f docker-compose.mssql.yml -f docker-compose.caddy.yml up -d --build
+# With a real domain Caddy obtains/renews HTTPS automatically.
+# Without DOMAIN it serves plain HTTP on the host for LAN use.
+# Enterprises with their own gateway can skip this file entirely and
+# point their gateway at frontend:3001 / backend:3002 as needed.
+
+{$DOMAIN:localhost} {
+	encode gzip
+
+	handle /v1/* {
+		reverse_proxy backend:3002
+	}
+
+	handle /auth/* {
+		reverse_proxy backend:3002
+	}
+
+	handle /health {
+		reverse_proxy backend:3002
+	}
+
+	handle /system-setup* {
+		reverse_proxy backend:3002
+	}
+
+	handle /system-config/* {
+		reverse_proxy backend:3002
+	}
+
+	handle /translations* {
+		reverse_proxy backend:3002
+	}
+
+	handle /files/* {
+		reverse_proxy backend:3002
+	}
+
+	handle {
+		reverse_proxy frontend:3001
+	}
+}
