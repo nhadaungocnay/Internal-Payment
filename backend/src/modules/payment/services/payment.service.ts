@@ -254,6 +254,7 @@ export class PaymentService {
             )
           : null) as any,
         BudgetPeriodID: sanitizeUuid(payload.BudgetPeriodID) as any,
+        CompanyID: sanitizeUuid((payload as any).CompanyID) as any,
         PaymentProfileID: (profile ? profile.id : null) as any,
         PaymentType: (behavior ||
           payload.PaymentType ||

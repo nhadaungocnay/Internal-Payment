@@ -5,6 +5,7 @@ import { User } from '../entities/core/User.entity';
 import { Role } from '../entities/core/Role.entity';
 import { UserRole } from '../entities/core/UserRole.entity';
 import { SystemConfig } from '../entities/core/SystemConfig.entity';
+import { Company } from '../entities/core/Company.entity';
 import * as bcrypt from 'bcrypt';
 import { CreateSetupDto } from './dto/create-setup.dto';
 
@@ -72,8 +73,24 @@ export class SystemSetupService {
       });
       await manager.save(UserRole, userRole);
 
-      // 4. Save Company Settings
+      // 4. Create default company record (ttnb#389 multi-company)
+      let company = await manager.findOne(Company, {
+        where: { CompanyCode: 'MAIN' },
+      });
+      if (!company) {
+        company = manager.create(Company, {
+          CompanyCode: 'MAIN',
+          CompanyName: dto.companyName,
+          Currency: dto.defaultCurrency || 'VND',
+          TimezoneOffset: 7,
+          Active: true,
+        });
+        company = await manager.save(Company, company);
+      }
+
+      // 5. Save Company Settings
       const configs = [
+        { key: 'COMPANY_ID', value: company.id, type: 'string' },
         { key: 'COMPANY_NAME', value: dto.companyName, type: 'string' },
         {
           key: 'DEFAULT_CURRENCY',

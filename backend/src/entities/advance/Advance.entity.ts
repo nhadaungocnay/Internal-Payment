@@ -21,6 +21,9 @@ export class Advance extends BaseEntity {
 
   @Column({ name: 'BudgetPeriodID', type: 'uuid', nullable: true })
   BudgetPeriodID: string;
+  @Column({ name: 'CompanyID', type: 'uuid', nullable: true })
+  CompanyID: string | null;
+
 
   @ManyToOne(() => BudgetPeriod)
   @JoinColumn({ name: 'BudgetPeriodID', referencedColumnName: 'id' })

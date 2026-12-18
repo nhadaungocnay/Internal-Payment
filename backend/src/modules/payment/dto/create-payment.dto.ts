@@ -108,6 +108,12 @@ export class CreatePaymentDto {
 
   @IsOptional()
   @Matches(UUID_REGEX, {
+    message: 'CompanyID must be a valid UUID format (8-4-4-4-12 hex format)',
+  })
+  CompanyID?: string;
+
+  @IsOptional()
+  @Matches(UUID_REGEX, {
     message: 'RequestID must be a valid UUID format (8-4-4-4-12 hex format)',
   })
   RequestID?: string;

@@ -57,6 +57,9 @@ export class Payment extends BaseEntity {
   @Index()
   @Column({ name: 'BudgetPeriodID', type: 'uuid', nullable: true })
   BudgetPeriodID: string;
+  @Column({ name: 'CompanyID', type: 'uuid', nullable: true })
+  CompanyID: string | null;
+
 
   @ManyToOne(() => BudgetPeriod, { nullable: true })
   @JoinColumn({ name: 'BudgetPeriodID', referencedColumnName: 'id' })

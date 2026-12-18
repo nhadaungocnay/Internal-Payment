@@ -18,6 +18,9 @@ export class Payroll extends BaseEntity {
   @Index()
   @Column({ name: 'TransactionNodeID', type: 'uuid', nullable: true })
   TransactionNodeID: string;
+  @Column({ name: 'CompanyID', type: 'uuid', nullable: true })
+  CompanyID: string | null;
+
 
   @ManyToOne(() => Transaction)
   @JoinColumn({ name: 'TransactionNodeID', referencedColumnName: 'id' })

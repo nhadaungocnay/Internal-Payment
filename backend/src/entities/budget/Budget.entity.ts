@@ -13,6 +13,9 @@ export class Budget {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @Column({ type: 'uuid', nullable: true })
+  CompanyID: string | null;
+
   @Column({ length: 50, unique: true })
   BudgetCode: string;
 
