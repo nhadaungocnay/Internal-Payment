@@ -67,6 +67,14 @@ const mssqlConfig = {
   migrationsRun: process.env.DB_MIGRATIONS_RUN === 'true',
   logging: process.env.DB_LOGGING === 'true',
   synchronize: process.env.DB_SYNCHRONIZE === 'true',
+  // Connection pool for SQL Server (ttnb#402).
+  extra: {
+    pool: {
+      max: 20,
+      min: 0,
+      idleTimeoutMillis: 30000,
+    },
+  },
   options: {
     encrypt:
       process.env.DB_ENCRYPT !== undefined

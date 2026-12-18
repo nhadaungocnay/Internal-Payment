@@ -8,3 +8,5 @@ uploads
 *.sqlite
 test
 **/*.spec.ts
+
+**/._*
