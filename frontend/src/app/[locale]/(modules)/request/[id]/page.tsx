@@ -27,6 +27,7 @@ const WorkflowProcessModal = dynamic(
   { ssr: false }
 );
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
+import PrintButton from '@/components/shared/PrintButton';
 import TransactionProgressCard from '@/components/shared/Transaction/TransactionProgressCard';
 import { DeleteOutlined, PlusOutlined, ClockCircleOutlined, UserOutlined, NotificationOutlined, EditOutlined, FileTextOutlined, AppstoreOutlined, MessageOutlined, PaperClipOutlined, EyeOutlined } from '@ant-design/icons';
 import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
@@ -243,7 +244,7 @@ export default function RequestDetailPage() {
 
   if (loading) {
     return (
-      <div className="p-6 max-w-6xl mx-auto space-y-6">
+      <div className="p-6 max-w-6xl mx-auto space-y-6 print-area">
         <Card className="shadow-sm">
           <Skeleton active avatar paragraph={{ rows: 2 }} />
         </Card>
@@ -352,7 +353,10 @@ export default function RequestDetailPage() {
             )
           )}
           {transactionNodeId && (
-            <Button onClick={() => setIsWfOpen(true)}>Sơ đồ Quy trình</Button>
+            <>
+              <PrintButton />
+              <Button onClick={() => setIsWfOpen(true)}>Sơ đồ Quy trình</Button>
+            </>
           )}
           {transactionNodeId && (
             <Button type="default" className="border-purple-500 text-purple-600 font-medium" onClick={() => setIsChangeLogOpen(true)}>Nhật ký thay đổi</Button>

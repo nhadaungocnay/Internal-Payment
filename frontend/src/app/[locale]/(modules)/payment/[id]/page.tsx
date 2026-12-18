@@ -24,6 +24,7 @@ import WatcherWidget from '@/components/shared/Transaction/WatcherWidget';
 import { ChangeLogDrawer } from '@/components/shared/TransactionAudit/ChangeLogDrawer';
 import { PaymentCreateForm } from '@/features/payment/PaymentCreateForm';
 import { WorkflowStatusTag } from '@/components/workflow/WorkflowStatusTag';
+import PrintButton from '@/components/shared/PrintButton';
 import { numberToWords } from '@/utils/numberToWords';
 
 interface EmployeeOption {
@@ -166,9 +167,9 @@ export default function PaymentDetailPage() {
   }
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
+    <div className="p-6 max-w-6xl mx-auto print-area">
       {!isEditing && (
-        <div className="flex justify-between items-center mb-6">
+        <div className="flex justify-between items-center mb-6 no-print">
           <h1 className="text-2xl font-bold">
             Chi tiết: <span className="text-blue-600 font-bold font-mono">{payment?.TransactionNode?.TransactionSEQ || 'Phiếu Thanh toán'}</span>
           </h1>
@@ -195,6 +196,7 @@ export default function PaymentDetailPage() {
             {transactionNodeId && (
               <Button type="default" className="border-purple-500 text-purple-600 font-medium" onClick={() => setIsChangeLogOpen(true)}>Nhật ký thay đổi</Button>
             )}
+            <PrintButton />
             <Button onClick={() => router.push('/payment')}>Quay lại</Button>
           </Space>
         </div>
