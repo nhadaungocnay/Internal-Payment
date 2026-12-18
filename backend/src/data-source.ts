@@ -29,6 +29,10 @@ export const AppDataSource = new DataSource(
         migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
         synchronize: false,
         options: {
+          connectTimeout: parseInt(
+            process.env.DB_CONNECTION_TIMEOUT_MS || '15000',
+            10,
+          ),
           encrypt:
             process.env.DB_ENCRYPT !== undefined
               ? process.env.DB_ENCRYPT === 'true'

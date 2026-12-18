@@ -76,6 +76,9 @@ const mssqlConfig = {
     },
   },
   options: {
+    // ttnb#404: bounded waits so a stuck query cannot hang a pooled
+    // connection forever. Env-tunable, sane defaults.
+    connectTimeout: parseInt(process.env.DB_CONNECTION_TIMEOUT_MS || '15000', 10),
     encrypt:
       process.env.DB_ENCRYPT !== undefined
         ? process.env.DB_ENCRYPT === 'true'
