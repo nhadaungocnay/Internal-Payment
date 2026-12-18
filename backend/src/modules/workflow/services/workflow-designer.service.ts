@@ -9,6 +9,9 @@ import { Repository } from 'typeorm';
 import { Workflow } from '../../../entities/workflow/Workflow.entity';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 import { WorkflowStatusTransition } from '../../../entities/workflow/WorkflowStatusTransition.entity';
+import { WorkflowScriptRegistry } from '../../../entities/workflow/WorkflowScriptRegistry.entity';
+import { WorkflowExecutorFactory } from '../executors/workflow-executor.factory';
+import { validateTransitionConfigs } from '../utils/transition-config-validation.util';
 
 @Injectable()
 export class WorkflowDesignerService {
@@ -21,6 +24,7 @@ export class WorkflowDesignerService {
     private readonly statusRepo: Repository<WorkflowStatus>,
     @InjectRepository(WorkflowStatusTransition)
     private readonly transitionRepo: Repository<WorkflowStatusTransition>,
+    private readonly executorFactory: WorkflowExecutorFactory,
   ) {}
 
   async getWorkflowDiagram(workflowId: string) {
@@ -82,6 +86,22 @@ export class WorkflowDesignerService {
     }
 
     return this.workflowRepo.manager.transaction(async (manager) => {
+      // ttnb#387: reject configs referencing unknown executors/scripts
+      // at save time instead of failing silently at runtime.
+      const scripts = await manager.find(WorkflowScriptRegistry, {
+        where: { Active: true },
+      });
+      validateTransitionConfigs({
+        edges: payload.edges || [],
+        executorCodes: this.executorFactory.getKnownCodes(),
+        conditionScriptCodes: scripts
+          .filter((s) => s.ScriptType === 'CONDITION')
+          .map((s) => s.ScriptCode),
+        validatorScriptCodes: scripts
+          .filter((s) => s.ScriptType === 'VALIDATOR')
+          .map((s) => s.ScriptCode),
+      });
+
       // UPSERT Statuses (Nodes)
       const currentStatuses = await manager.find(WorkflowStatus, {
         where: { WorkflowID: workflowId },

@@ -62,6 +62,10 @@ export class WorkflowExecutorFactory {
 
   constructor(private readonly moduleRef: ModuleRef) {}
 
+  getKnownCodes(): string[] {
+    return Array.from(this.executorMap.keys());
+  }
+
   getExecutor(type: string): WorkflowElementExecutor | null {
     const executorClass = this.executorMap.get(type);
     if (!executorClass) return null;
