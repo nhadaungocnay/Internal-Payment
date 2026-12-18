@@ -59,6 +59,49 @@ export class PaymentService {
     );
   }
 
+  /**
+   * Confirm receipt of the original paper documents (ttnb#385 / V2-08).
+   * Only the assigned accountant (or ADMIN/ACCOUNTANT role) may confirm.
+   * Idempotent: confirming twice returns the existing receipt.
+   */
+  async markOriginalDocumentReceived(id: string, user: any) {
+    const payment = await this.paymentRepo.findOne({ where: { id } });
+    if (!payment) {
+      throw new NotFoundException('Payment not found');
+    }
+    if (payment.OriginalDocumentReceivedAt) {
+      return payment;
+    }
+
+    const userId = user?.id || user?.userId || 'system';
+    let employeeId: string | null = user?.employeeId || null;
+    if (!employeeId && userId !== 'system') {
+      employeeId = await resolveEmployeeIdByUserId(
+        userId,
+        this.dataSource.manager,
+      );
+    }
+
+    const roles: string[] = (user?.roles || []).map((r: any) =>
+      typeof r === 'string' ? r : r?.RoleCode || r?.code || '',
+    );
+    const isAccountantRole = roles.some((r) =>
+      ['ADMIN', 'ACCOUNTANT'].includes(r),
+    );
+    const isAssignedAccountant =
+      employeeId !== null && payment.AccountantID === employeeId;
+    if (!isAssignedAccountant && !isAccountantRole) {
+      throw new ForbiddenException(
+        'Chỉ kế toán phụ trách mới xác nhận đã nhận chứng từ gốc',
+      );
+    }
+
+    payment.OriginalDocumentReceivedAt = new Date();
+    payment.OriginalDocumentReceivedBy = employeeId as any;
+    await this.paymentRepo.save(payment);
+    return payment;
+  }
+
   async create(payload: CreatePaymentDto, user: any) {
     const userId = user?.id || user?.userId || 'system';
     const isWhitelisted = (user?.roles || []).some((r: string) =>

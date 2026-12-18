@@ -209,8 +209,14 @@ export class AccountantWorkspaceService {
           'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...audit) THEN pmt.TotalAmount ELSE 0 END), 0)',
           'auditAmount',
         )
-        .addSelect('0', 'receiveDocCount')
-        .addSelect('0', 'receiveDocAmount')
+        .addSelect(
+          'COUNT(CASE WHEN tx.StatusCode IN (:...accounting) AND pmt.OriginalDocumentReceivedAt IS NULL THEN 1 END)',
+          'receiveDocCount',
+        )
+        .addSelect(
+          'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...accounting) AND pmt.OriginalDocumentReceivedAt IS NULL THEN pmt.TotalAmount ELSE 0 END), 0)',
+          'receiveDocAmount',
+        )
         .addSelect(
           'COUNT(CASE WHEN tx.StatusCode IN (:...accounting) THEN 1 END)',
           'accountingCount',
@@ -241,7 +247,6 @@ export class AccountantWorkspaceService {
       return {
         auditCount: Number(row?.auditCount) || 0,
         auditAmount: Number(row?.auditAmount) || 0,
-        // [DEBT]: no backing stage code yet — see header note.
         receiveDocCount: Number(row?.receiveDocCount) || 0,
         receiveDocAmount: Number(row?.receiveDocAmount) || 0,
         accountingCount: Number(row?.accountingCount) || 0,

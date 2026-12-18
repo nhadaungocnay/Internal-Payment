@@ -125,6 +125,13 @@ export class Payment extends BaseEntity {
   })
   TotalAvailableConsumed: number;
 
+  // ttnb#385: original paper documents receipt confirmation.
+  @Column({ name: 'OriginalDocumentReceivedAt', type: 'datetime', nullable: true })
+  OriginalDocumentReceivedAt: Date | null;
+
+  @Column({ name: 'OriginalDocumentReceivedBy', type: 'uuid', nullable: true })
+  OriginalDocumentReceivedBy: string | null;
+
   @Column({ name: 'ExpectedPaymentDate', type: 'date', nullable: true })
   ExpectedPaymentDate: Date | null;
 

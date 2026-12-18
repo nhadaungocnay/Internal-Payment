@@ -74,6 +74,17 @@ export class PaymentController {
 
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post(':id/receive-original')
+  async receiveOriginal(@Param('id') id: string, @Req() req: any) {
+    const data = await this.paymentService.markOriginalDocumentReceived(
+      id,
+      req.user,
+    );
+    return { statusCode: 200, message: 'Đã nhận chứng từ gốc', data };
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post(':id/submit')
   async submit(@Param('id') id: string, @Body() payload: any, @Req() req: any) {
     const data = await this.paymentService.submit(id, req.user, payload);
