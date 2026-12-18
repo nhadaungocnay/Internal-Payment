@@ -4,6 +4,8 @@ import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { ApprovalTreeResolverService } from '../services/approval-tree-resolver.service';
 import { ApprovalRouterService } from '../services/approval-router.service';
+import { Payment } from '../../../entities/payment/Payment.entity';
+import { resolveFirstExpenseCategoryId } from '../../payment/utils/cost-category.util';
 
 @Injectable()
 export class ApprovalTransitionExecutor implements WorkflowElementExecutor {
@@ -33,13 +35,41 @@ export class ApprovalTransitionExecutor implements WorkflowElementExecutor {
     );
 
     if (tree) {
-      txn.ApprovalTreeID = tree.id;
+      // ttnb#384: accounting-cost trees must not clobber the department
+      // tree stored on the transaction node.
+      if (treeTypeCode === 'ACCOUNTING_COST') {
+        txn.CostApprovalTreeID = tree.id;
+      } else {
+        txn.ApprovalTreeID = tree.id;
+      }
       txn.ApprovalTreeVersion = tree.Version || 1;
       txn.ApprovalType = tree.ApprovalType || 'ORG';
       txn.ApprovalResult = '';
       txn.CurrentPriority = 0;
 
       await this.approvalRouter.findNextApprover(txn, manager);
+
+      // ttnb#384: cost tree resolved but nobody to approve -> hand the
+      // transaction to the category accountant instead of auto-approving.
+      if (
+        treeTypeCode === 'ACCOUNTING_COST' &&
+        (!txn.CurrentApproverID || txn.CurrentApproverID === '')
+      ) {
+        const payment = await manager.findOne(Payment, {
+          where: { TransactionNodeID: txn.id },
+        });
+        const categoryId = payment
+          ? await resolveFirstExpenseCategoryId(manager, payment.id)
+          : null;
+        if (categoryId) {
+          await this.approvalRouter.dispatchToAccountant(
+            txn,
+            categoryId,
+            manager,
+          );
+          return;
+        }
+      }
 
       if (!txn.CurrentApproverID || txn.CurrentApproverID === '') {
         txn.ApprovalResult = 'APPROVED';

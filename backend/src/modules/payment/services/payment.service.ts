@@ -31,6 +31,10 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PaymentLinkService } from './payment-link.service';
 import { PaymentQueryService } from './payment-query.service';
 import { PaymentMutationService } from './payment-mutation.service';
+import { ApprovalTree } from '../../../entities/master-data/ApprovalTree.entity';
+import { AccountingCategoryApprover } from '../../../entities/advance/AccountingCategoryApprover.entity';
+import { resolveEmployeeIdByUserId } from '../../../utils/identity.util';
+import { resolveFirstExpenseCategoryId } from '../utils/cost-category.util';
 
 @Injectable()
 export class PaymentService {
@@ -230,6 +234,44 @@ export class PaymentService {
       for (const d of paymentDetails) {
         d.PaymentID = savedPayment.id;
         await manager.save(PaymentDetail, d);
+      }
+
+      // 5b. Wire accounting-cost approval (ttnb#384): resolve the first
+      // detail's expense category, attach its ACCOUNTING_COST tree to the
+      // transaction node, and default the accountant from the category
+      // assignment when the payload did not specify one.
+      const costCategoryId = await resolveFirstExpenseCategoryId(
+        manager,
+        savedPayment.id,
+      );
+      if (costCategoryId) {
+        const costTree = await manager.findOne(ApprovalTree, {
+          where: {
+            ApprovalTreeType: 'ACCOUNTING_COST',
+            ExpenseCategoryID: costCategoryId,
+            Active: true,
+          } as any,
+        });
+        if (costTree) {
+          (txNode as any).CostApprovalTreeID = costTree.id;
+          await manager.save(txNode);
+        }
+        if (!savedPayment.AccountantID) {
+          const categoryApprover = await manager.findOne(
+            AccountingCategoryApprover,
+            { where: { ExpenseCategoryID: costCategoryId } },
+          );
+          if (categoryApprover) {
+            const employeeId = await resolveEmployeeIdByUserId(
+              categoryApprover.AccountantUserID,
+              manager,
+            );
+            if (employeeId) {
+              savedPayment.AccountantID = employeeId as any;
+              await manager.save(savedPayment);
+            }
+          }
+        }
       }
 
       // 6. Persist junction links (PaymentRequest) for multi-request / advance flows

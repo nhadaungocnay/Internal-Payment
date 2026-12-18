@@ -5,6 +5,7 @@ import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { ApprovalTree } from '../../../entities/master-data/ApprovalTree.entity';
 import { ApprovalDetail } from '../../../entities/master-data/ApprovalDetail.entity';
 import { ApprovalDelegation } from '../../../entities/master-data/ApprovalDelegation.entity';
+import { AccountingCategoryApprover } from '../../../entities/advance/AccountingCategoryApprover.entity';
 import { Notification } from '../../../entities/core/Notification.entity';
 import { User } from '../../../entities/core/User.entity';
 import { Employee } from '../../../entities/master-data/Employee.entity';
@@ -484,6 +485,29 @@ export class ApprovalRouterService {
     categoryId: string,
     manager: EntityManager,
   ): Promise<void> {
-    this.logger.log(`Dispatching transaction ${txn.id} to Accounting...`);
+    // ttnb#384: assign the category's accountant as current assignee.
+    const assignment = await manager.findOne(AccountingCategoryApprover, {
+      where: { ExpenseCategoryID: categoryId },
+    });
+    if (!assignment) {
+      this.logger.warn(
+        `No accountant assigned for expense category ${categoryId} (txn ${txn.id})`,
+      );
+      return;
+    }
+    const accountantUser = await manager.findOne(User, {
+      where: { id: assignment.AccountantUserID } as any,
+    });
+    const employeeId = (accountantUser as any)?.EmployeeID;
+    if (!employeeId) {
+      this.logger.warn(
+        `Accountant user ${assignment.AccountantUserID} has no employee (txn ${txn.id})`,
+      );
+      return;
+    }
+    txn.CurrentAssigneeID = employeeId;
+    txn.AssigneeChangedAt = new Date();
+    await manager.save(txn);
+    await this.sendNotification(employeeId, txn, manager);
   }
 }

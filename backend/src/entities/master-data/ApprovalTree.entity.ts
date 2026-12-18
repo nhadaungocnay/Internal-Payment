@@ -33,6 +33,10 @@ export class ApprovalTree extends BaseEntity {
   @Column({ name: 'BuyerID', type: 'uuid', nullable: true })
   BuyerID: string;
 
+  // ttnb#384: expense category this ACCOUNTING_COST tree serves.
+  @Column({ name: 'ExpenseCategoryID', type: 'uuid', nullable: true })
+  ExpenseCategoryID: string | null;
+
   @Column({
     name: 'ApprovalTreeType',
     type: 'varchar',
