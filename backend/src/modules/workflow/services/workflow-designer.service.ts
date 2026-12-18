@@ -247,7 +247,13 @@ export class WorkflowDesignerService {
         }
       }
 
-      return { success: true };
+      // ttnb#388: each diagram save publishes a new workflow version.
+      // Transactions snapshot the version at creation, so in-flight
+      // documents keep referencing the version they started with.
+      const nextVersion = (workflow.Version || 1) + 1;
+      await manager.update(Workflow, { id: workflowId }, { Version: nextVersion });
+
+      return { success: true, version: nextVersion };
     });
   }
 }

@@ -63,19 +63,21 @@ export class TransactionService {
 
     let wfName = txType.WorkflowName;
     let wfCode = txType.WorkflowCode;
+    let wfVersion: number | null = null;
     let initialStatusId = null;
     let initialStatusCode = 'DRAFT';
     let initialStatusName = 'Bản nháp';
 
     if (txType.WorkflowID) {
       // Fallback: If WorkflowName is missing but WorkflowID exists, try to fetch it
-      if (!wfName) {
+      if (!wfName || wfVersion === null) {
         try {
           const wfRepo = manager.getRepository(Workflow);
           const wf = await wfRepo.findOne({ where: { id: txType.WorkflowID } });
           if (wf) {
             wfName = (wf as any).WorkflowName;
             wfCode = (wf as any).WorkflowCode;
+            wfVersion = (wf as any).Version ?? null;
           }
         } catch (e) {
           // Ignore if not found
@@ -115,6 +117,7 @@ export class TransactionService {
       StatusCode: initialStatusCode,
       StatusName: initialStatusName,
       WorkflowID: sanitizeUuid(txType.WorkflowID) as any,
+      WorkflowVersion: wfVersion as any,
       WorkflowCode: wfCode,
       WorkflowName: wfName,
       CreatedBy: (createdBy || null) as any,

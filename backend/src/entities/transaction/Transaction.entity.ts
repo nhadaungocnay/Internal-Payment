@@ -148,6 +148,9 @@ export class Transaction {
   @Column({ name: 'ApprovalTreeVersion', type: 'int', nullable: true })
   ApprovalTreeVersion: number;
 
+  @Column({ name: 'WorkflowVersion', type: 'int', nullable: true })
+  WorkflowVersion: number;
+
   @Column({ name: 'ApprovalType', type: 'varchar', length: 20, nullable: true })
   ApprovalType: string;
 

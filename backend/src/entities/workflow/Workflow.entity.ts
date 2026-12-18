@@ -15,4 +15,9 @@ export class Workflow {
     nullable: true,
   })
   WorkflowName: string;
+
+  // ttnb#388: each published diagram save bumps this version. Transactions
+  // snapshot it at creation so in-flight docs keep their original flow.
+  @Column({ name: 'Version', type: 'int', default: 1 })
+  Version: number;
 }
