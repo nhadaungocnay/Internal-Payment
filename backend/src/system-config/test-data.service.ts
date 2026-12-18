@@ -60,20 +60,6 @@ export class TestDataService {
 
       if (dbType === 'sqlite' || dbType === 'better-sqlite3') {
         await queryRunner.query('PRAGMA foreign_keys = OFF;');
-      } else if (dbType === 'mysql' || dbType === 'mariadb') {
-        await queryRunner.query('SET FOREIGN_KEY_CHECKS = 0;');
-      } else if (dbType === 'postgres') {
-        for (const table of tables) {
-          try {
-            await queryRunner.query(
-              `ALTER TABLE "${table}" DISABLE TRIGGER ALL;`,
-            );
-          } catch (e) {
-            this.logger.log(
-              `Skipped disabling triggers for ${table}: ${e.message}`,
-            );
-          }
-        }
       } else if (dbType === 'mssql') {
         for (const table of tables) {
           try {
@@ -90,9 +76,7 @@ export class TestDataService {
 
       for (const table of tables) {
         try {
-          if (dbType === 'postgres') {
-            await queryRunner.query(`DELETE FROM "${table}"`);
-          } else if (dbType === 'mssql') {
+          if (dbType === 'mssql') {
             await queryRunner.query(`DELETE FROM "${table}"`);
             try {
               await queryRunner.query(
@@ -124,20 +108,6 @@ export class TestDataService {
 
       if (dbType === 'sqlite' || dbType === 'better-sqlite3') {
         await queryRunner.query('PRAGMA foreign_keys = ON;');
-      } else if (dbType === 'mysql' || dbType === 'mariadb') {
-        await queryRunner.query('SET FOREIGN_KEY_CHECKS = 1;');
-      } else if (dbType === 'postgres') {
-        for (const table of tables) {
-          try {
-            await queryRunner.query(
-              `ALTER TABLE "${table}" ENABLE TRIGGER ALL;`,
-            );
-          } catch (e) {
-            this.logger.log(
-              `Skipped enabling triggers for ${table}: ${e.message}`,
-            );
-          }
-        }
       } else if (dbType === 'mssql') {
         for (const table of tables) {
           try {

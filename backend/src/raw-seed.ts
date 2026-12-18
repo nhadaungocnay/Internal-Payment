@@ -2,6 +2,17 @@
 import * as bcrypt from 'bcrypt';
 import Database from 'better-sqlite3';
 
+// ttnb#400: deprecated. Production seeding lives in SystemSeedService
+// (runs on bootstrap against SQL Server). This CLI only regenerates the
+// legacy SQLite dev database and is kept behind an explicit opt-in.
+if (process.env.ALLOW_SQLITE_RAW_SEED !== 'true') {
+  // eslint-disable-next-line no-console
+  console.error(
+    'raw-seed is deprecated (SQLite dev only). Use the app bootstrap seed on SQL Server instead. Set ALLOW_SQLITE_RAW_SEED=true to force.',
+  );
+  process.exit(1);
+}
+
 async function seed() {
   const db = new Database('dev.sqlite');
 

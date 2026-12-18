@@ -151,14 +151,16 @@ export class AttachmentService {
     // 4. Validate max files per reference & save Attachment record within transaction
     const saved = await this.attachmentRepo.manager.transaction(
       async (transactionalEntityManager) => {
+        // Serialize the count-then-insert per reference on SQL Server
+        // (ttnb#400). ReferenceID is uuid-validated above; guard anyway.
         if (
           dto.ReferenceID &&
-          transactionalEntityManager.connection.options.type === 'postgres'
+          transactionalEntityManager.connection.options.type === 'mssql' &&
+          /^[0-9a-f-]{36}$/i.test(dto.ReferenceID)
         ) {
           try {
             await transactionalEntityManager.query(
-              `SELECT pg_advisory_xact_lock(hashtext($1))`,
-              [dto.ReferenceID],
+              `EXEC sp_getapplock @Resource = '${dto.ReferenceID}', @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 5000`,
             );
           } catch {}
         }
