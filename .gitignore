@@ -7,6 +7,10 @@
 !/Docs/
 !/docker-compose.yml
 !/docker-compose.mssql.yml
+!/docker-compose.external-db.yml
+!/docker-compose.caddy.yml
+!/.env.docker.example
+!/Caddyfile
 !/setup.sh
 !/.gitignore
 !/README.md
