@@ -1,6 +1,7 @@
 import { Logger, Injectable, BadRequestException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
+import { decideOverBudget } from '../utils/over-budget-decision.util';
 
 @Injectable()
 export class OverBudgetPolicyService {
@@ -17,8 +18,13 @@ export class OverBudgetPolicyService {
   ) {
     const mgr = bp.BudgetManagerEmployeeID || bp.BudgetManagerID;
 
-    switch (policy) {
-      case 'HARD_BLOCK':
+    const outcome = decideOverBudget({ policy, requestedAmount, available });
+
+    switch (outcome) {
+      case 'PASS':
+        return { action: 'PASS', policy };
+
+      case 'BLOCK':
         throw new BadRequestException({
           code: 'OVER_BUDGET',
           message: `Ngân sách không đủ! Khả dụng: ${available.toLocaleString('vi-VN')} VNĐ, Yêu cầu: ${requestedAmount.toLocaleString('vi-VN')} VNĐ`,
@@ -26,7 +32,7 @@ export class OverBudgetPolicyService {
           requested: requestedAmount,
         });
 
-      case 'REQUIRE_MANAGER_APPROVAL':
+      case 'REROUTE':
         if (!mgr) {
           throw new BadRequestException(
             'Không tìm thấy Người quản lý ngân sách (Budget Manager) cho chính sách duyệt vượt quỹ.',
@@ -35,22 +41,10 @@ export class OverBudgetPolicyService {
         return {
           action: 'REROUTE',
           approverId: mgr,
-          policy: 'REQUIRE_MANAGER_APPROVAL',
+          policy,
         };
 
-      case 'ALWAYS_REQUIRE_APPROVAL':
-        if (!mgr) {
-          throw new BadRequestException(
-            'Không tìm thấy Người quản lý ngân sách (Budget Manager) cho chính sách luôn cần duyệt.',
-          );
-        }
-        return {
-          action: 'REROUTE',
-          approverId: mgr,
-          policy: 'ALWAYS_REQUIRE_APPROVAL',
-        };
-
-      case 'ALLOW_ALL':
+      case 'WARN':
         this.logger.warn(
           `[Budget] Chi tiêu vượt ngân sách được cho phép (ALLOW_ALL). Phát cảnh báo tới Quản lý ngân sách: ${mgr}`,
         );
@@ -66,12 +60,7 @@ export class OverBudgetPolicyService {
             budgetManagerId: mgr,
           },
         });
-        return { action: 'WARN', policy: 'ALLOW_ALL' };
-
-      default:
-        throw new BadRequestException(
-          `Ngân sách không đủ! Khả dụng: ${available.toLocaleString('vi-VN')} VNĐ`,
-        );
+        return { action: 'WARN', policy };
     }
   }
 }

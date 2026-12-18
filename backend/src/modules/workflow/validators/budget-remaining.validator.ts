@@ -6,6 +6,10 @@ import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.enti
 import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
+import {
+  decideOverBudget,
+  resolveOverBudgetPolicy,
+} from '../../budget/utils/over-budget-decision.util';
 import { WorkflowElementValidator } from './workflow-element-validator.interface';
 
 @Injectable()
@@ -65,23 +69,18 @@ export class BudgetRemainingValidator implements WorkflowElementValidator {
     const available =
       allocated + adjustment - (reserved + payable + advanced + committed);
 
-    if (amount > available) {
-      const policy =
-        bp.OverBudgetPolicy ||
-        bp.Budget?.DefaultOverBudgetPolicy ||
-        'HARD_BLOCK';
+    const policy = resolveOverBudgetPolicy(bp);
+    const outcome = decideOverBudget({
+      policy,
+      requestedAmount: amount,
+      available,
+    });
 
-      if (
-        policy === 'REQUIRE_MANAGER_APPROVAL' ||
-        policy === 'ALLOW_ALL' ||
-        policy === 'ALWAYS_REQUIRE_APPROVAL'
-      ) {
-        return; // Cho phép đi tiếp để BudgetHoldService / Executor xử lý chuyển hướng hoặc cảnh báo
-      }
-
+    if (outcome === 'BLOCK') {
       throw new BadRequestException(
         `Ngân sách còn lại của kỳ không đủ để thực hiện giao dịch này. Số dư khả dụng: ${available.toLocaleString('vi-VN')} VNĐ, Số tiền yêu cầu: ${amount.toLocaleString('vi-VN')} VNĐ.`,
       );
     }
+    // PASS / WARN / REROUTE proceed: hold service applies the policy.
   }
 }

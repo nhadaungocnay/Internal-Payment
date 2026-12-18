@@ -13,6 +13,7 @@ import { getPessimisticLockOption } from '../../../utils/db.util';
 import { OverBudgetPolicyService } from './over-budget-policy.service';
 import { BudgetAdvanceService } from './budget-advance.service';
 import { BudgetPaymentService } from './budget-payment.service';
+import { resolveOverBudgetPolicy } from '../utils/over-budget-decision.util';
 
 // [DEBT]: split from 377 → 3 services per ARCH-H02
 @Injectable()
@@ -38,6 +39,7 @@ export class BudgetHoldService {
     const lockOption = getPessimisticLockOption(manager);
     const bp = await manager.findOne(BudgetPeriod, {
       where: { id: periodId },
+      relations: { Budget: true },
       ...lockOption,
     });
     if (!bp) throw new BadRequestException('BudgetPeriod not found');
@@ -49,7 +51,7 @@ export class BudgetHoldService {
       Number(bp.PayableAmount) -
       Number(bp.AdvancedAmount) -
       Number(bp.CommittedAmount);
-    const policy = bp.OverBudgetPolicy || 'HARD_BLOCK';
+    const policy = resolveOverBudgetPolicy(bp);
     if (policy === 'ALWAYS_REQUIRE_APPROVAL' || available < amount) {
       const policyResult = await this.policyService.handle(
         policy,

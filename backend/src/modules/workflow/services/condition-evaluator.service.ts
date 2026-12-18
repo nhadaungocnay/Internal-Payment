@@ -10,6 +10,10 @@ import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.enti
 import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
+import {
+  decideOverBudget,
+  resolveOverBudgetPolicy,
+} from '../../budget/utils/over-budget-decision.util';
 
 export interface ConditionNode {
   operator?: 'AND' | 'OR';
@@ -171,21 +175,18 @@ export class ConditionEvaluatorService {
     );
     const availableBeforeTxn = available + consumedByThisTxn;
 
-    const policy =
-      bp.OverBudgetPolicy || bp.Budget?.DefaultOverBudgetPolicy || 'HARD_BLOCK';
-
-    const isSufficient =
-      availableBeforeTxn >= requestedAmount && available >= 0;
+    const policy = resolveOverBudgetPolicy(bp);
+    const outcome = decideOverBudget({
+      policy,
+      requestedAmount,
+      available: availableBeforeTxn,
+    });
 
     if (conditionType === 'PASS') {
-      // Pass if: available >= amount AND policy != 'ALWAYS_REQUIRE_APPROVAL'
-      return isSufficient && policy !== 'ALWAYS_REQUIRE_APPROVAL';
-    } else {
-      // Fail if: (available < amount AND policy == 'REQUIRE_MANAGER_APPROVAL') OR policy == 'ALWAYS_REQUIRE_APPROVAL'
-      return (
-        (!isSufficient && policy === 'REQUIRE_MANAGER_APPROVAL') ||
-        policy === 'ALWAYS_REQUIRE_APPROVAL'
-      );
+      // Proceed on normal path: enough funds, or ALLOW_ALL over budget.
+      return outcome === 'PASS' || outcome === 'WARN';
     }
+    // Fail path: needs budget-manager approval (reroute) or blocked.
+    return outcome === 'REROUTE' || outcome === 'BLOCK';
   }
 }
