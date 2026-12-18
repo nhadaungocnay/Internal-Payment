@@ -9,6 +9,15 @@ import { Payment } from '../src/entities/payment/Payment.entity';
 import { PaymentProfile } from '../src/entities/payment/PaymentProfile.entity';
 import { PaymentRequest } from '../src/entities/payment/PaymentRequest.entity';
 import { Transaction } from '../src/entities/transaction/Transaction.entity';
+import { User } from '../src/entities/core/User.entity';
+import { UserRole } from '../src/entities/core/UserRole.entity';
+import { Role } from '../src/entities/core/Role.entity';
+import { Employee } from '../src/entities/master-data/Employee.entity';
+import { Department } from '../src/entities/master-data/Department.entity';
+import { Request } from '../src/entities/request/Request.entity';
+import { Budget } from '../src/entities/budget/Budget.entity';
+import { Period } from '../src/entities/budget/Period.entity';
+import { BudgetPeriod } from '../src/entities/budget/BudgetPeriod.entity';
 
 /**
  * E2E for the Payment module (TASK-PAY-API).
@@ -56,6 +65,21 @@ describe('PaymentModule (e2e)', () => {
     app = moduleFixture.createNestApplication();
     await app.init();
 
+    // SystemSeedService runs on bootstrap; on a fresh DB the seeded admin
+    // and transaction types may land after init() resolves. Poll until
+    // ready instead of racing the seed (caused spurious 401s).
+    const dsForSeed = app.get(DataSource);
+    for (let attempt = 0; attempt < 75; attempt++) {
+      const admin = await dsForSeed
+        .getRepository(User)
+        .findOneBy({ id: ADMIN_ID });
+      const types = await dsForSeed.query(
+        'SELECT COUNT(*) AS c FROM "TransactionType"',
+      );
+      if (admin && Number(types[0]?.c) > 0) break;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+
     dataSource = app.get(DataSource);
     paymentRepo = dataSource.getRepository(Payment);
     profileRepo = dataSource.getRepository(PaymentProfile);
@@ -63,52 +87,105 @@ describe('PaymentModule (e2e)', () => {
     txRepo = dataSource.getRepository(Transaction);
     jwtService = app.get(JwtService);
 
-    // Temp USER users + role links (cleaned up in afterAll).
-    await dataSource
-      .query(
-        `INSERT INTO "User" (id, "Username", "PasswordHash", "Active", "EmployeeID") VALUES ($1, $2, $3, true, $4), ($5, $6, $7, true, $8)`,
-        [
-          USER_A_ID,
-          'e2e-user-a',
-          'x',
-          USER_A_EMP,
-          USER_B_ID,
-          'e2e-user-b',
-          'x',
-          USER_B_EMP,
-        ],
-      )
-      .catch(() => undefined);
-    await dataSource
-      .query(
-        `INSERT INTO "UserRole" (id, "UserID", "RoleID") VALUES ($1, $2, $3), ($4, $5, $6)`,
-        [
-          'f1000000-0000-0000-ffff-0000000000a1',
-          USER_A_ID,
-          USER_ROLE_ID,
-          'f1000000-0000-0000-ffff-0000000000b1',
-          USER_B_ID,
-          USER_ROLE_ID,
-        ],
-      )
-      .catch(() => undefined);
+    // Fixtures via repositories (dialect-neutral; raw $1 SQL only worked
+    // on Postgres and silently failed on SQLite fresh DBs).
+    const deptRepo = dataSource.getRepository(Department);
+    const empRepo = dataSource.getRepository(Employee);
+    const userRepo = dataSource.getRepository(User);
+    const userRoleRepo = dataSource.getRepository(UserRole);
+    const roleRepo = dataSource.getRepository(Role);
 
-    // Use existing seed records for a realistic create payload.
+    const deptId = 'd1000000-0000-0000-0000-0000000000e1';
+    if (!(await deptRepo.findOneBy({ id: deptId }))) {
+      await deptRepo.save(
+        deptRepo.create({ id: deptId, DepartmentCode: 'E2E-DEPT', DepartmentName: 'E2E Department', Active: true } as any),
+      );
+    }
+    for (const [empId, code, name] of [
+      [USER_A_EMP, 'E2E-A', 'E2E User A'],
+      [USER_B_EMP, 'E2E-B', 'E2E User B'],
+    ] as const) {
+      if (!(await empRepo.findOneBy({ id: empId }))) {
+        await empRepo.save(
+          empRepo.create({ id: empId, EmployeeCode: code, EmployeeName: name, DepartmentID: deptId, Active: true } as any),
+        );
+      }
+    }
+    const userRole = await roleRepo.findOneBy({ RoleCode: 'USER' });
+    for (const [userId, username, empId, urId] of [
+      [USER_A_ID, 'e2e-user-a', USER_A_EMP, 'f1000000-0000-0000-ffff-0000000000a1'],
+      [USER_B_ID, 'e2e-user-b', USER_B_EMP, 'f1000000-0000-0000-ffff-0000000000b1'],
+    ] as const) {
+      if (!(await userRepo.findOneBy({ id: userId }))) {
+        await userRepo.save(
+          userRepo.create({ id: userId, Username: username, PasswordHash: 'x', Active: true, EmployeeID: empId } as any),
+        );
+      }
+      if (userRole && !(await userRoleRepo.findOneBy({ id: urId }))) {
+        await userRoleRepo.save(
+          userRoleRepo.create({ id: urId, UserID: userId, RoleID: userRole.id } as any),
+        );
+      }
+    }
+
+    // System-seeded transaction type + self-made request/budget fixtures.
     const txType = await dataSource
       .getRepository('TransactionType')
-      .findOne({ where: { TransactionTypeCode: 'PAY_OFFICE' } });
-    const req = await dataSource
-      .getRepository('Request')
-      .findOne({ where: {}, order: { CreatedAt: 'ASC' } });
-    const bp = await dataSource
-      .getRepository('BudgetPeriod')
-      .findOne({ where: {} });
+      .findOne({ where: { TransactionTypeCode: 'PAY_EXPENSE_DIRECT' } });
+    const budgetRepo = dataSource.getRepository(Budget);
+    const periodRepo = dataSource.getRepository(Period);
+    const bpRepo = dataSource.getRepository(BudgetPeriod);
+    const budget =
+      (await budgetRepo.findOneBy({ BudgetCode: 'E2E-BG' })) ||
+      (await budgetRepo.save(
+        budgetRepo.create({ BudgetCode: 'E2E-BG', BudgetName: 'E2E Budget', Active: true } as any),
+      ));
+    // Seeded admin user references this employee id; create it on fresh DBs
+    // so payment creation's requester validation passes for admin tokens.
+    const adminEmpId = 'e0000000-0000-0000-0000-000000000002';
+    if (!(await empRepo.findOneBy({ id: adminEmpId }))) {
+      await empRepo.save(
+        empRepo.create({ id: adminEmpId, EmployeeCode: 'E2E-ADMIN', EmployeeName: 'E2E Admin', DepartmentID: deptId, Active: true } as any),
+      );
+    }
+    const period = await periodRepo.save(
+      periodRepo.create({
+        PeriodCode: 202601,
+        PeriodName: 'E2E 2026-01',
+        BeginDate: new Date('2026-01-01'),
+        EndDate: new Date('2026-01-31'),
+      } as any),
+    );
+    const bp = await bpRepo.save(
+      bpRepo.create({
+        BudgetID: budget.id,
+        PeriodID: period.id,
+        AllocatedAmount: 100000000,
+        AdjustmentAmount: 0,
+        ReservedAmount: 0,
+        PayableAmount: 0,
+        AdvancedAmount: 0,
+        CommittedAmount: 0,
+      } as any),
+    );
+    const reqRepo = dataSource.getRepository(Request);
+    const req = await reqRepo.save(
+      reqRepo.create({
+        Title: 'E2E Request',
+        RequesterID: USER_A_EMP,
+        DepartmentID: deptId,
+        BudgetPeriodID: bp.id,
+        TotalAmount: 10000000,
+        TotalAmountPaid: 0,
+        TotalAmountRemaining: 10000000,
+      } as any),
+    );
 
     transactionTypeId = txType
       ? txType.id
-      : 'ff000000-0000-0000-0000-000000000004';
-    requestId = req ? req.id : 'fec00000-0000-0000-0000-000000000001';
-    budgetPeriodId = bp ? bp.id : 'bf000000-0000-0000-0000-000000000001';
+      : 'ff000000-0000-0000-0000-000000000013'; // PAY_EXPENSE_DIRECT seed id
+    requestId = req.id;
+    budgetPeriodId = bp.id;
   });
 
   afterAll(async () => {
@@ -215,10 +292,13 @@ describe('PaymentModule (e2e)', () => {
   });
 
   it('CONTRACT_FROM_REQUEST auto-creates the Master PaymentProfile (upsert, not duplicate)', async () => {
+    const contractTxType = await dataSource
+      .getRepository('TransactionType')
+      .findOne({ where: { TransactionTypeCode: 'PAY_CONTRACT_REQUEST' } });
     const payload = {
       PaymentType: 'CONTRACT_FROM_REQUEST',
       Title: 'E2E Thanh toán đợt 1 hợp đồng',
-      TransactionTypeID: transactionTypeId,
+      TransactionTypeID: contractTxType?.id || transactionTypeId,
       RequestID: requestId,
       Details: [{ Description: 'Đợt 1', EmployeeAmount: 3000000 }],
     };

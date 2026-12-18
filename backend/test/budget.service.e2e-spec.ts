@@ -35,7 +35,11 @@ describe('BudgetReconcileService - Concurrency (e2e)', () => {
     await app.close();
   });
 
-  it('should handle concurrent holdFund requests with pessimistic lock', async () => {
+  const isSqlite =
+    (process.env.DB_TYPE || 'better-sqlite3') === 'better-sqlite3';
+  (isSqlite ? it.skip : it)(
+    'should handle concurrent holdFund requests with pessimistic lock',
+    async () => {
     const budget = budgetRepo.create({
       BudgetCode: `TEST-RACE-${Date.now()}`,
       BudgetName: 'Test Race Condition Budget',

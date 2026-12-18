@@ -1,6 +1,6 @@
 import { isUUID } from 'class-validator';
 import { NotFoundException } from '@nestjs/common';
-import { Repository } from 'typeorm';
+import { Repository, Brackets } from 'typeorm';
 import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
 import { PaymentProfile } from '../../../entities/payment/PaymentProfile.entity';
 import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
@@ -96,7 +96,13 @@ export class PaymentQueryService {
       .leftJoinAndSelect('wfs.Status', 'status');
 
     if (isIdUuid) {
-      qb.where('pmt.id = :id OR pmt.TransactionNodeID = :id', { id });
+      // Brackets required: without them AND binds tighter than OR and the
+      // pmt.id branch bypasses the RLS filter entirely (ttnb#392 e2e find).
+      qb.where(
+        new Brackets((b) =>
+          b.where('pmt.id = :id', { id }).orWhere('pmt.TransactionNodeID = :id', { id }),
+        ),
+      );
     } else {
       qb.where('tx.TransactionSEQ = :id', { id });
     }
@@ -133,7 +139,13 @@ export class PaymentQueryService {
       .leftJoinAndSelect('details.Expense', 'expense');
 
     if (isIdUuid) {
-      qb.where('pmt.id = :id OR pmt.TransactionNodeID = :id', { id });
+      // Brackets required: without them AND binds tighter than OR and the
+      // pmt.id branch bypasses the RLS filter entirely (ttnb#392 e2e find).
+      qb.where(
+        new Brackets((b) =>
+          b.where('pmt.id = :id', { id }).orWhere('pmt.TransactionNodeID = :id', { id }),
+        ),
+      );
     } else {
       qb.where('tx.TransactionSEQ = :id', { id });
     }
