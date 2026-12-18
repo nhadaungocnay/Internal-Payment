@@ -20,10 +20,10 @@ export class WorkflowScriptRegistry {
   @Column({ name: 'ScriptContent', type: 'text', nullable: true })
   ScriptContent: string;
 
-  @Column({ name: 'Active', type: 'boolean', default: true })
+  @Column({ name: 'Active', default: true })
   Active: boolean;
 
-  @Column({ name: 'IsSystem', type: 'boolean', default: false, nullable: true })
+  @Column({ name: 'IsSystem', default: false, nullable: true })
   IsSystem: boolean;
 
   @Column({ name: 'Category', type: 'varchar', length: 100, nullable: true })

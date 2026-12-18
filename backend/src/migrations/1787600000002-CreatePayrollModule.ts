@@ -14,6 +14,14 @@ export class CreatePayrollModule1787600000002 implements MigrationInterface {
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     const isPostgres = queryRunner.connection.options.type === 'postgres';
+    const isMssql = queryRunner.connection.options.type === 'mssql';
+    // FK columns must match the normalized nvarchar(255) PKs on SQL Server.
+    const idType = isPostgres ? 'uuid' : isMssql ? 'nvarchar' : 'varchar';
+    const nowDefault = isPostgres
+      ? 'now()'
+      : isMssql
+        ? '(GETUTCDATE())'
+        : "(datetime('now'))";
     if (isPostgres) {
       await queryRunner.query(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`);
     }
@@ -27,25 +35,29 @@ export class CreatePayrollModule1787600000002 implements MigrationInterface {
           columns: [
             {
               name: 'id',
-              type: isPostgres ? 'uuid' : 'varchar',
+              type: idType,
               isPrimary: true,
               isGenerated: false,
-              default: isPostgres ? 'uuid_generate_v4()' : undefined,
+              default: isPostgres
+                ? 'uuid_generate_v4()'
+                : isMssql
+                  ? 'NEWID()'
+                  : undefined,
             },
             {
               name: 'TransactionNodeID',
-              type: isPostgres ? 'uuid' : 'varchar',
+              type: idType,
               isNullable: true,
             },
             {
               name: 'Title',
-              type: 'varchar',
+              type: idType,
               length: '255',
               isNullable: false,
             },
             {
               name: 'RequesterID',
-              type: isPostgres ? 'uuid' : 'varchar',
+              type: idType,
               isNullable: true,
             },
             {
@@ -63,24 +75,24 @@ export class CreatePayrollModule1787600000002 implements MigrationInterface {
             },
             {
               name: 'CreatedBy',
-              type: isPostgres ? 'uuid' : 'varchar',
+              type: idType,
               isNullable: true,
             },
             {
               name: 'UpdatedBy',
-              type: isPostgres ? 'uuid' : 'varchar',
+              type: idType,
               isNullable: true,
             },
             {
               name: 'CreatedAt',
               type: isPostgres ? 'timestamptz' : 'datetime',
-              default: isPostgres ? 'now()' : "(datetime('now'))",
+              default: nowDefault,
               isNullable: false,
             },
             {
               name: 'UpdatedAt',
               type: isPostgres ? 'timestamptz' : 'datetime',
-              default: isPostgres ? 'now()' : "(datetime('now'))",
+              default: nowDefault,
               isNullable: false,
             },
             {
@@ -138,25 +150,29 @@ export class CreatePayrollModule1787600000002 implements MigrationInterface {
           columns: [
             {
               name: 'id',
-              type: isPostgres ? 'uuid' : 'varchar',
+              type: idType,
               isPrimary: true,
               isGenerated: false,
-              default: isPostgres ? 'uuid_generate_v4()' : undefined,
+              default: isPostgres
+                ? 'uuid_generate_v4()'
+                : isMssql
+                  ? 'NEWID()'
+                  : undefined,
             },
             {
               name: 'PayrollID',
-              type: isPostgres ? 'uuid' : 'varchar',
+              type: idType,
               isNullable: false,
             },
             {
               name: 'Description',
-              type: 'varchar',
+              type: idType,
               length: '255',
               isNullable: false,
             },
             {
               name: 'BudgetPeriodID',
-              type: isPostgres ? 'uuid' : 'varchar',
+              type: idType,
               isNullable: false,
             },
             {
@@ -175,7 +191,7 @@ export class CreatePayrollModule1787600000002 implements MigrationInterface {
             },
             {
               name: 'BudgetCheckStatus',
-              type: 'varchar',
+              type: idType,
               length: '50',
               default: "'PENDING'",
               isNullable: false,
@@ -192,24 +208,24 @@ export class CreatePayrollModule1787600000002 implements MigrationInterface {
             },
             {
               name: 'CreatedBy',
-              type: isPostgres ? 'uuid' : 'varchar',
+              type: idType,
               isNullable: true,
             },
             {
               name: 'UpdatedBy',
-              type: isPostgres ? 'uuid' : 'varchar',
+              type: idType,
               isNullable: true,
             },
             {
               name: 'CreatedAt',
               type: isPostgres ? 'timestamptz' : 'datetime',
-              default: isPostgres ? 'now()' : "(datetime('now'))",
+              default: nowDefault,
               isNullable: false,
             },
             {
               name: 'UpdatedAt',
               type: isPostgres ? 'timestamptz' : 'datetime',
-              default: isPostgres ? 'now()' : "(datetime('now'))",
+              default: nowDefault,
               isNullable: false,
             },
             {

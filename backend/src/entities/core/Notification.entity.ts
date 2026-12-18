@@ -23,7 +23,7 @@ export class Notification {
   Message: string;
 
   @Index()
-  @Column({ type: 'boolean', default: false })
+  @Column({ default: false })
   IsRead: boolean;
 
   @Column({ type: 'varchar', length: 500, nullable: true })

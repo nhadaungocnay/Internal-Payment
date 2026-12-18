@@ -11,7 +11,7 @@ export class BudgetDepartment extends BaseEntity {
   @Column({ type: 'uuid', name: 'DepartmentID' })
   DepartmentID: string;
 
-  @Column({ type: 'boolean', default: true, name: 'Active' })
+  @Column({ default: true, name: 'Active' })
   Active: boolean;
 
   @Column({ type: 'date', name: 'StartDate' })

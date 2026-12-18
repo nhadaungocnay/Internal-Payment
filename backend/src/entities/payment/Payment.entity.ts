@@ -87,7 +87,6 @@ export class Payment extends BaseEntity {
 
   @Column({
     name: 'AdvanceClearingTransaction',
-    type: 'boolean',
     default: false,
   })
   AdvanceClearingTransaction: boolean;

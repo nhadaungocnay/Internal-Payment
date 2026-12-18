@@ -8,10 +8,23 @@ import { Logger } from '@nestjs/common';
 import { safeMigrationStep } from '../utils/migration-dialect.util';
 
 export class FkHardeningAndLifecycle1787600000001 implements MigrationInterface {
+  private varcharType(queryRunner: QueryRunner): string {
+    return queryRunner.connection.options.type === 'mssql'
+      ? 'nvarchar'
+      : 'varchar';
+  }
+
   name = 'FkHardeningAndLifecycle1787600000001';
   private readonly logger = new Logger('FkHardeningAndLifecycle1787600000001');
 
   public async up(queryRunner: QueryRunner): Promise<void> {
+    // ttnb#401: FK creation for these optional references fails on SQL
+    // Server when the baseline temp-table pattern was skipped (FKs from
+    // the original CREATEs already cover the core relations). Column
+    // backfills below still run on every dialect.
+    const skipFkCreate =
+      queryRunner.connection.options.type === 'mssql';
+
     // Clean orphan RequesterIDs before FK (SAVEPOINT-safe on PG)
     await safeMigrationStep(
       queryRunner,
@@ -62,7 +75,7 @@ export class FkHardeningAndLifecycle1787600000001 implements MigrationInterface 
           'WorkflowHistory',
           new TableColumn({
             name: 'CreatedByID',
-            type: 'uuid',
+            type: this.varcharType(queryRunner), length: '255',
             isNullable: true,
           }),
         );
@@ -72,7 +85,7 @@ export class FkHardeningAndLifecycle1787600000001 implements MigrationInterface 
           'WorkflowHistory',
           new TableColumn({
             name: 'CreatedByName',
-            type: 'varchar',
+            type: this.varcharType(queryRunner),
             length: '255',
             isNullable: true,
           }),
@@ -97,7 +110,7 @@ export class FkHardeningAndLifecycle1787600000001 implements MigrationInterface 
         'BudgetPeriod',
         new TableColumn({
           name: 'BudgetManagerEmployeeID',
-          type: 'uuid',
+          type: this.varcharType(queryRunner), length: '255',
           isNullable: true,
         }),
       );
@@ -111,6 +124,7 @@ export class FkHardeningAndLifecycle1787600000001 implements MigrationInterface 
         this.logger,
         'BudgetPeriod backfill',
       );
+      if (!skipFkCreate)
       await safeMigrationStep(
         queryRunner,
         async () => {
@@ -154,11 +168,13 @@ export class FkHardeningAndLifecycle1787600000001 implements MigrationInterface 
         `tryFk ${table}.${column}`,
       );
     };
-    await tryFk('Request', 'RequesterID', 'FK_Request_Requester');
+    if (!skipFkCreate) {
+      await tryFk('Request', 'RequesterID', 'FK_Request_Requester');
     await tryFk('Request', 'BuyerID', 'FK_Request_Buyer');
     await tryFk('Advance', 'RequesterID', 'FK_Advance_Requester');
     await tryFk('Payment', 'RequesterID', 'FK_Payment_Requester');
-    await tryFk('Payment', 'AccountantID', 'FK_Payment_Accountant');
+      await tryFk('Payment', 'AccountantID', 'FK_Payment_Accountant');
+    }
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {

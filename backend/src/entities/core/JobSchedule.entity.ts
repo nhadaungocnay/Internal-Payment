@@ -20,7 +20,7 @@ export class JobSchedule {
   @Column({ type: 'varchar', length: 50 })
   CronExpression: string;
 
-  @Column({ type: 'boolean', default: true })
+  @Column({ default: true })
   Active: boolean;
 
   @Column({ nullable: true })

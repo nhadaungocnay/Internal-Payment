@@ -32,7 +32,7 @@ export class Comment {
   @Column({ type: 'simple-json', nullable: true })
   Mentions: string[];
 
-  @Column({ type: 'boolean', default: false })
+  @Column({ default: false })
   IsDeleted: boolean;
 
   @CreateDateColumn()

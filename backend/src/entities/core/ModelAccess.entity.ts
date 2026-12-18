@@ -17,16 +17,16 @@ export class ModelAccess {
   @Column({ type: 'varchar', length: 255 })
   ModelName: string;
 
-  @Column({ type: 'boolean', default: false })
+  @Column({ default: false })
   CanRead: boolean;
 
-  @Column({ type: 'boolean', default: false })
+  @Column({ default: false })
   CanCreate: boolean;
 
-  @Column({ type: 'boolean', default: false })
+  @Column({ default: false })
   CanUpdate: boolean;
 
-  @Column({ type: 'boolean', default: false })
+  @Column({ default: false })
   CanDelete: boolean;
 
   @CreateDateColumn()

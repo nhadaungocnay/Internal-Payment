@@ -17,7 +17,7 @@ describe('migration-dialect.util', () => {
     const sql =
       'CREATE TABLE "User" ("id" varchar PRIMARY KEY NOT NULL, "Active" boolean NOT NULL DEFAULT (1), "Note" text, "CreatedAt" datetime NOT NULL DEFAULT (datetime(\'now\')))';
     const mssql = normalizeSqliteDdlForMssql(sql);
-    expect(mssql).toContain('"id" nvarchar(255) PRIMARY KEY NOT NULL');
+    expect(mssql).toContain('"id" nvarchar(255) NOT NULL PRIMARY KEY DEFAULT (NEWID())');
     expect(mssql).toContain('"Active" bit NOT NULL DEFAULT (1)');
     expect(mssql).toContain('"Note" nvarchar(max)');
     expect(mssql).toContain('datetime2 NOT NULL DEFAULT (GETUTCDATE())');

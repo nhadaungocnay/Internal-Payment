@@ -15,9 +15,13 @@ export class AddMultiCompanyFoundation1787900000004 implements MigrationInterfac
           columns: [
             new TableColumn({
               name: 'id',
-              type: 'uuid',
+              type: 'varchar', length: '255',
               isPrimary: true,
               isNullable: false,
+              default:
+                queryRunner.connection.options.type === 'mssql'
+                  ? 'NEWID()'
+                  : undefined,
             }),
             new TableColumn({
               name: 'CompanyCode',
@@ -47,8 +51,12 @@ export class AddMultiCompanyFoundation1787900000004 implements MigrationInterfac
             }),
             new TableColumn({
               name: 'Active',
-              type: 'boolean',
-              default: true,
+              type:
+                queryRunner.connection.options.type === 'mssql'
+                  ? 'bit'
+                  : 'boolean',
+              default:
+                queryRunner.connection.options.type === 'mssql' ? 1 : true,
               isNullable: false,
             }),
           ],
@@ -64,7 +72,7 @@ export class AddMultiCompanyFoundation1787900000004 implements MigrationInterfac
           tableName,
           new TableColumn({
             name: 'CompanyID',
-            type: 'uuid',
+            type: 'varchar', length: '255',
             isNullable: true,
           }),
         );

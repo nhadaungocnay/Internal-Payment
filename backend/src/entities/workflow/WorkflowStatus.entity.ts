@@ -49,10 +49,10 @@ export class WorkflowStatus {
   @Column({ name: 'StatusName', type: 'varchar', length: 500, nullable: true })
   StatusName: string;
 
-  @Column({ name: 'IsInitial', type: 'boolean', nullable: true })
+  @Column({ name: 'IsInitial', nullable: true })
   IsInitial: boolean;
 
-  @Column({ name: 'IsFinal', type: 'boolean', nullable: true })
+  @Column({ name: 'IsFinal', nullable: true })
   IsFinal: boolean;
 
   @Column({ name: 'PropertiesJSON', type: 'simple-json', nullable: true })

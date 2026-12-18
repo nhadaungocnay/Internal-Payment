@@ -13,7 +13,7 @@ export class AddBudgetPeriodCompanyId1787900000005 implements MigrationInterface
         'BudgetPeriod',
         new TableColumn({
           name: 'CompanyID',
-          type: 'uuid',
+          type: 'varchar', length: '255',
           isNullable: true,
         }),
       );

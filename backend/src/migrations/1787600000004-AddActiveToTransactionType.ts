@@ -19,8 +19,12 @@ export class AddActiveToTransactionType1787600000004 implements MigrationInterfa
         'TransactionType',
         new TableColumn({
           name: 'Active',
-          type: 'boolean',
-          default: true,
+          type:
+            queryRunner.connection.options.type === 'mssql'
+              ? 'bit'
+              : 'boolean',
+          default:
+            queryRunner.connection.options.type === 'mssql' ? 1 : true,
           isNullable: false,
         }),
       );

@@ -28,6 +28,6 @@ export class StatusCategory extends BaseEntity {
   @Column({ name: 'TextColor', type: 'varchar', length: 50, nullable: true })
   TextColor: string;
 
-  @Column({ name: 'Active', type: 'boolean', default: true })
+  @Column({ name: 'Active', default: true })
   Active: boolean;
 }

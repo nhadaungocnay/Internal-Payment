@@ -25,6 +25,6 @@ export class Status {
   @JoinColumn({ name: 'CategoryID' })
   Category: StatusCategory;
 
-  @Column({ name: 'Active', type: 'boolean', default: true })
+  @Column({ name: 'Active', default: true })
   Active: boolean;
 }

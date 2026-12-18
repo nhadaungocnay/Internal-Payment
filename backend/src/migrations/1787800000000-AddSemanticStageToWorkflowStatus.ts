@@ -4,6 +4,8 @@ export class AddSemanticStageToWorkflowStatus1787800000000 implements MigrationI
   name = 'AddSemanticStageToWorkflowStatus1787800000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
+    const trueLit =
+      queryRunner.connection.options.type === 'mssql' ? '1' : 'true';
     const hasColumn = await queryRunner.hasColumn(
       'WorkflowStatus',
       'SemanticStage',
@@ -24,7 +26,7 @@ export class AddSemanticStageToWorkflowStatus1787800000000 implements MigrationI
     await queryRunner.query(`
       UPDATE "WorkflowStatus"
       SET "SemanticStage" = CASE
-        WHEN UPPER("StatusCode") IN ('DRAFT', 'NEW', 'REWORK', 'RETURNED') OR "IsInitial" = true THEN 'DRAFT'
+        WHEN UPPER("StatusCode") IN ('DRAFT', 'NEW', 'REWORK', 'RETURNED') OR "IsInitial" = ${trueLit} THEN 'DRAFT'
         WHEN UPPER("StatusCode") IN ('APPROVED', 'COMPLETED', 'DONE', 'FINISHED') THEN 'APPROVED'
         WHEN UPPER("StatusCode") IN ('PAID', 'DISBURSED', 'SETTLED') THEN 'PAID'
         WHEN UPPER("StatusCode") IN ('REJECTED', 'DECLINED') THEN 'REJECTED'

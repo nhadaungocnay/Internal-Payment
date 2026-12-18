@@ -23,7 +23,7 @@ export class NotificationTemplate {
   @Column({ type: 'text' })
   BodyTemplate: string;
 
-  @Column({ type: 'boolean', default: false })
+  @Column({ default: false })
   IsPreset: boolean;
 
   @CreateDateColumn()

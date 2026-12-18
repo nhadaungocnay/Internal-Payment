@@ -25,7 +25,7 @@ export class AddPaymentOriginalDocumentReceipt1787900000002 implements Migration
         'Payment',
         new TableColumn({
           name: 'OriginalDocumentReceivedBy',
-          type: 'uuid',
+          type: 'varchar', length: '255',
           isNullable: true,
         }),
       );

@@ -15,7 +15,7 @@ export class AddApprovalTreeExpenseCategory1787900000001 implements MigrationInt
         'ApprovalTree',
         new TableColumn({
           name: 'ExpenseCategoryID',
-          type: 'uuid',
+          type: 'varchar', length: '255',
           isNullable: true,
         }),
       );
