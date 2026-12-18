@@ -1,21 +1,36 @@
+version: '3.8'
+
 services:
-  postgres:
-    image: postgres:15-alpine
-    container_name: internal-payment-db
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: internal-payment-mssql
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${DB_USERNAME:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
-      POSTGRES_DB: ${DB_DATABASE:-internal_payment}
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=${DB_PASSWORD:?DB_PASSWORD must be set (strong SA password)}
+      - MSSQL_PID=Express
+    # Create the application database on first boot (fresh SQL Server
+    # has only `master`; the backend cannot log in to a missing DB).
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        /opt/mssql/bin/sqlservr &
+        for i in $$(seq 1 30); do
+          if /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$${MSSQL_SA_PASSWORD}" -C -Q "SELECT 1" >/dev/null 2>&1; then break; fi
+          sleep 2;
+        done
+        /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$${MSSQL_SA_PASSWORD}" -C -Q "IF DB_ID(N'$${DB_DATABASE:-InternalPayment}') IS NULL CREATE DATABASE [$${DB_DATABASE:-InternalPayment}];"
+        wait
     expose:
-      - "5432"
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_DATABASE:-internal_payment}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      - "1433"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - mssql_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
 
   backend:
     build:
@@ -26,12 +41,14 @@ services:
     ports:
       - "3002:3002"
     environment:
-      - DB_TYPE=postgres
-      - DB_HOST=postgres
-      - DB_PORT=5432
-      - DB_USERNAME=${DB_USERNAME:-postgres}
+      - DB_TYPE=mssql
+      - DB_HOST=mssql
+      - DB_PORT=1433
+      - DB_USERNAME=${DB_USERNAME:-sa}
       - DB_PASSWORD=${DB_PASSWORD:?DB_PASSWORD must be set}
-      - DB_DATABASE=${DB_DATABASE:-internal_payment}
+      - DB_DATABASE=${DB_DATABASE:-InternalPayment}
+      - DB_ENCRYPT=${DB_ENCRYPT:-true}
+      - DB_TRUST_SERVER_CERT=${DB_TRUST_SERVER_CERT:-true}
       - DB_SYNCHRONIZE=false
       - DB_MIGRATIONS_RUN=true
       - JWT_SECRET=${JWT_SECRET:?JWT_SECRET must be set}
@@ -48,7 +65,7 @@ services:
       retries: 3
       start_period: 15s
     depends_on:
-      postgres:
+      mssql:
         condition: service_healthy
 
   frontend:
@@ -56,7 +73,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3002}
+        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:3002}
     container_name: internal-payment-frontend
     restart: unless-stopped
     ports:
@@ -78,5 +95,5 @@ services:
         condition: service_healthy
 
 volumes:
-  postgres_data:
+  mssql_data:
   uploads_data:
