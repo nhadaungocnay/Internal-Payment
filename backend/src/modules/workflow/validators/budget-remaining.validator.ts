@@ -5,6 +5,7 @@ import { Request as RequestEntity } from '../../../entities/request/Request.enti
 import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.entity';
 import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
+import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
 import { WorkflowElementValidator } from './workflow-element-validator.interface';
 
 @Injectable()
@@ -32,8 +33,7 @@ export class BudgetRemainingValidator implements WorkflowElementValidator {
     if (payment) {
       periodId =
         payment.BudgetPeriodID || payment.Request?.BudgetPeriodID || null;
-      const acctTotal = Number(payment.AccountantTotalAmount) || 0;
-      amount = acctTotal > 0 ? acctTotal : Number(payment.TotalAmount) || 0;
+      amount = resolveEffectivePaymentAmount(payment);
     } else if (request) {
       periodId = request.BudgetPeriodID || null;
       amount = Number(request.TotalAmount) || 0;

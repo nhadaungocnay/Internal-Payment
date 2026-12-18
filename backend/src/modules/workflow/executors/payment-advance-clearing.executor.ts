@@ -4,6 +4,7 @@ import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Payment } from '../../../entities/payment/Payment.entity';
 import { Advance } from '../../../entities/advance/Advance.entity';
 import { AdvancePayment } from '../../../entities/advance/AdvancePayment.entity';
+import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 
 @Injectable()
@@ -26,7 +27,7 @@ export class PaymentAdvanceClearingExecutor implements WorkflowElementExecutor {
     }
 
     let remainingToClear = Number(
-      payment.AccountantTotalAmount || payment.TotalAmount || 0,
+      resolveEffectivePaymentAmount(payment),
     );
 
     if (remainingToClear <= 0) return;

@@ -9,6 +9,7 @@ import { Payment } from '../../../entities/payment/Payment.entity';
 import { Request } from '../../../entities/request/Request.entity';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
+import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 
@@ -64,7 +65,7 @@ export class MasterType1LockExecutor implements WorkflowElementExecutor {
         throw new BadRequestException('BudgetPeriod not found');
       }
 
-      const totalAmount = Number(payment.TotalAmount);
+      const totalAmount = resolveEffectivePaymentAmount(payment);
       const reservedToConsume = Math.min(
         Number(bp.ReservedAmount),
         totalAmount,

@@ -5,6 +5,7 @@ import { Payment } from '../../../entities/payment/Payment.entity';
 import { PaymentRequest } from '../../../entities/payment/PaymentRequest.entity';
 import { Request } from '../../../entities/request/Request.entity';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
+import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 
 @Injectable()
@@ -28,7 +29,7 @@ export class PaymentBudgetCommitExecutor implements WorkflowElementExecutor {
     }
 
     const totalAmount = Number(
-      payment.AccountantTotalAmount || payment.TotalAmount || 0,
+      resolveEffectivePaymentAmount(payment),
     );
 
     // Xử lý theo các Type

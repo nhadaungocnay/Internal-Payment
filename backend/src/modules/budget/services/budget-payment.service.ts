@@ -12,6 +12,7 @@ import { Payment } from '../../../entities/payment/Payment.entity';
 import { PaymentRequest } from '../../../entities/payment/PaymentRequest.entity';
 import { Request } from '../../../entities/request/Request.entity';
 import { getPessimisticLockOption } from '../../../utils/db.util';
+import { resolveEffectivePaymentAmount } from '../utils/effective-payment-amount.util';
 import { BudgetHoldService } from './budget-hold.service';
 
 @Injectable()
@@ -38,9 +39,7 @@ export class BudgetPaymentService {
     });
     if (!payment) throw new BadRequestException('Payment not found');
 
-    const totalAmount = Number(
-      payment.AccountantTotalAmount || payment.TotalAmount || 0,
-    );
+    const totalAmount = resolveEffectivePaymentAmount(payment);
 
     const behavior =
       payment.TransactionNode?.TransactionType?.PaymentBehavior ||

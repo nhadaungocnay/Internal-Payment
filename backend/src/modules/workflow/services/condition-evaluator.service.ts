@@ -9,6 +9,7 @@ import { Request as RequestEntity } from '../../../entities/request/Request.enti
 import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.entity';
 import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
+import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
 
 export interface ConditionNode {
   operator?: 'AND' | 'OR';
@@ -128,9 +129,7 @@ export class ConditionEvaluatorService {
     if (payment) {
       periodId =
         payment.BudgetPeriodID || payment.Request?.BudgetPeriodID || null;
-      const acctTotal = Number(payment.AccountantTotalAmount) || 0;
-      requestedAmount =
-        acctTotal > 0 ? acctTotal : Number(payment.TotalAmount) || 0;
+      requestedAmount = resolveEffectivePaymentAmount(payment);
     } else if (request) {
       periodId = request.BudgetPeriodID || null;
       requestedAmount = Number(request.TotalAmount || 0);

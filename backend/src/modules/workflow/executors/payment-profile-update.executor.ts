@@ -3,6 +3,7 @@ import { EntityManager } from 'typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Payment } from '../../../entities/payment/Payment.entity';
 import { PaymentProfile } from '../../../entities/payment/PaymentProfile.entity';
+import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 
 @Injectable()
@@ -34,7 +35,7 @@ export class PaymentProfileUpdateExecutor implements WorkflowElementExecutor {
     }
 
     const paidChunk = Number(
-      payment.AccountantTotalAmount || payment.TotalAmount || 0,
+      resolveEffectivePaymentAmount(payment),
     );
     profile.PaidAmount = Number(profile.PaidAmount || 0) + paidChunk;
     profile.RemainingAmount = Math.max(

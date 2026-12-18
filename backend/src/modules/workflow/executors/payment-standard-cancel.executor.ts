@@ -3,6 +3,7 @@ import { EntityManager } from 'typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Payment } from '../../../entities/payment/Payment.entity';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
+import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 
 @Injectable()
@@ -30,7 +31,7 @@ export class PaymentStandardCancelExecutor implements WorkflowElementExecutor {
       await this.budgetReconcileService.cancelFund(
         manager,
         periodId,
-        Number(payment.TotalAmount || 0),
+        resolveEffectivePaymentAmount(payment),
         payment.id,
       );
     }

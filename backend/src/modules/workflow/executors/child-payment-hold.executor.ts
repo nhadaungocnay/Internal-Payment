@@ -8,6 +8,7 @@ import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Payment } from '../../../entities/payment/Payment.entity';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
+import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 
@@ -45,7 +46,7 @@ export class ChildPaymentHoldExecutor implements WorkflowElementExecutor {
       payment.PaymentProfile.RemainingAmount || 0,
     );
     const requestedAmount = Number(
-      payment.AccountantTotalAmount || payment.TotalAmount || 0,
+      resolveEffectivePaymentAmount(payment),
     );
     const overpaymentAmount = Math.max(0, requestedAmount - remainingOnMaster);
 

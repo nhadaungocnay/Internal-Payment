@@ -5,6 +5,7 @@ import { Request as RequestEntity } from '../../../entities/request/Request.enti
 import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.entity';
 import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
+import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 
 @Injectable()
@@ -37,7 +38,7 @@ export class BudgetCommitExecutor implements WorkflowElementExecutor {
         await this.budgetReconcileService.commitFund(
           manager,
           periodId,
-          Number(payment.AccountantTotalAmount || payment.TotalAmount || 0),
+          resolveEffectivePaymentAmount(payment),
           txn.id,
         );
       }
