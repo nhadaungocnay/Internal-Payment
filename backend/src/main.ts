@@ -24,10 +24,10 @@ async function bootstrap() {
     );
   }
 
-  const dbType = process.env.DB_TYPE || 'better-sqlite3';
+  const dbType = process.env.DB_TYPE || 'mssql';
   if (
     process.env.NODE_ENV === 'production' &&
-    ['postgres', 'mssql'].includes(dbType) &&
+    dbType === 'mssql' &&
     !process.env.DB_PASSWORD
   ) {
     throw new Error(

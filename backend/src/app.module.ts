@@ -47,7 +47,46 @@ import { AttachmentModule } from './modules/attachment/attachment.module';
 import { WorkspaceModule } from './modules/workspace/workspace.module';
 import { NotificationSchemeModule } from './modules/notification-scheme/notification-scheme.module';
 
-const dbType = process.env.DB_TYPE || 'better-sqlite3';
+// SQL Server is the only production database (ttnb#398). SQLite is kept
+// solely for the automated test harness (NODE_ENV=test, Jest sets it);
+// production can never fall back to it.
+const useTestSqlite =
+  process.env.DB_TYPE === 'better-sqlite3' &&
+  process.env.NODE_ENV === 'test';
+
+const mssqlConfig = {
+  type: 'mssql' as const,
+  host: process.env.DB_HOST || 'localhost',
+  port: parseInt(process.env.DB_PORT || '1433', 10),
+  username: process.env.DB_USERNAME || 'sa',
+  password: process.env.DB_PASSWORD || '',
+  database: process.env.DB_DATABASE || 'InternalPayment',
+  entities: ALL_ENTITIES,
+  subscribers: [AuditLogSubscriber],
+  migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
+  migrationsRun: process.env.DB_MIGRATIONS_RUN === 'true',
+  logging: process.env.DB_LOGGING === 'true',
+  synchronize: process.env.DB_SYNCHRONIZE === 'true',
+  options: {
+    encrypt:
+      process.env.DB_ENCRYPT !== undefined
+        ? process.env.DB_ENCRYPT === 'true'
+        : process.env.NODE_ENV === 'production',
+    trustServerCertificate:
+      process.env.DB_TRUST_SERVER_CERT !== undefined
+        ? process.env.DB_TRUST_SERVER_CERT === 'true'
+        : process.env.NODE_ENV !== 'production',
+  },
+};
+
+const testSqliteConfig = {
+  type: 'better-sqlite3' as const,
+  database: process.env.DB_DATABASE || 'dev.sqlite',
+  entities: ALL_ENTITIES,
+  subscribers: [AuditLogSubscriber],
+  migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
+  synchronize: process.env.DB_SYNCHRONIZE === 'true',
+};
 
 @Module({
   imports: [
@@ -59,56 +98,7 @@ const dbType = process.env.DB_TYPE || 'better-sqlite3';
         limit: 100,
       },
     ]),
-    TypeOrmModule.forRoot(
-      dbType === 'mssql'
-        ? {
-            type: 'mssql',
-            host: process.env.DB_HOST || 'localhost',
-            port: parseInt(process.env.DB_PORT || '1433', 10),
-            username: process.env.DB_USERNAME || 'sa',
-            password: process.env.DB_PASSWORD || '',
-            database: process.env.DB_DATABASE || 'InternalPayment',
-            entities: ALL_ENTITIES,
-            subscribers: [AuditLogSubscriber],
-            migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
-            migrationsRun: process.env.DB_MIGRATIONS_RUN === 'true',
-            logging: process.env.DB_LOGGING === 'true',
-            synchronize: process.env.DB_SYNCHRONIZE === 'true',
-            options: {
-              encrypt:
-                process.env.DB_ENCRYPT !== undefined
-                  ? process.env.DB_ENCRYPT === 'true'
-                  : process.env.NODE_ENV === 'production',
-              trustServerCertificate:
-                process.env.DB_TRUST_SERVER_CERT !== undefined
-                  ? process.env.DB_TRUST_SERVER_CERT === 'true'
-                  : process.env.NODE_ENV !== 'production',
-            },
-          }
-        : dbType === 'postgres'
-          ? {
-              type: 'postgres',
-              host: process.env.DB_HOST || 'localhost',
-              port: parseInt(process.env.DB_PORT || '5432', 10),
-              username: process.env.DB_USERNAME || 'postgres',
-              password: process.env.DB_PASSWORD || '',
-              database: process.env.DB_DATABASE || 'internal_payment',
-              entities: ALL_ENTITIES,
-              subscribers: [AuditLogSubscriber],
-              migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
-              migrationsRun: process.env.DB_MIGRATIONS_RUN === 'true',
-              logging: process.env.DB_LOGGING === 'true',
-              synchronize: process.env.DB_SYNCHRONIZE === 'true',
-            }
-          : {
-              type: 'better-sqlite3',
-              database: process.env.DB_DATABASE || 'dev.sqlite',
-              entities: ALL_ENTITIES,
-              subscribers: [AuditLogSubscriber],
-              migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
-              synchronize: process.env.DB_SYNCHRONIZE === 'true',
-            },
-    ),
+    TypeOrmModule.forRoot(useTestSqlite ? testSqliteConfig : mssqlConfig),
     AuthModule,
     UsersModule,
     FileModule,
