@@ -34,11 +34,16 @@ export default function GlobalSearchBar() {
   }, [query]);
 
   const handleSelect = (value: string, option: any) => {
-    const item = option.data;
-    // Route logic will depend on TransactionTypeCode
-    // For now, let's just log or route to a generic view
-    console.log('Selected:', item);
-    // router.push(`/transaction/${item.id}`);
+    const item = option?.data || option?.props?.data;
+    if (!item) return;
+    // ttnb#392: dispatcher resolves SEQ -> correct document detail page
+    // and enforces access (403 page for users without permission).
+    const code = item.TransactionSEQ || item.id;
+    setQuery('');
+    setResults([]);
+    if (code) {
+      router.push(`/transaction/${code}`);
+    }
   };
 
   return (
