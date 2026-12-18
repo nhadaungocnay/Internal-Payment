@@ -314,7 +314,7 @@ describe('Workflow Budget Condition Branching (Integration - PAY-TYPE3)', () => 
         ToStatusID: statusCheckBudgetId,
         TransitionName: 'Gửi duyệt (Submit)',
         PropertiesJSON: {
-          postFunctions: [{ ScriptCode: 'PAYMENT_TYPE3_HOLD', order: 1 }],
+          postFunctions: [{ ScriptCode: 'PAYMENT_BUDGET_HOLD', order: 1 }],
         },
       }),
       trRepo.create({

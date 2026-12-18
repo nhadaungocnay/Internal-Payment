@@ -937,15 +937,9 @@ export class SystemSeedService implements OnApplicationBootstrap {
           ToStatusID: payType3StatusCheckBudget,
           TransitionName: 'Gửi duyệt (Submit)',
           ScreenCode: 'PAYMENT_DETAIL',
-          PropertiesJSON: {
-            postFunctions: [
-              {
-                ScriptCode: 'PAYMENT_TYPE3_HOLD',
-                ScriptName: 'Giữ ngân sách thanh toán loại 3',
-                order: 1,
-              },
-            ],
-          },
+          // ttnb#381: no manual money postFunction; FinancialStageHook
+          // holds budget when status enters the PAYABLE bucket.
+          PropertiesJSON: {},
         },
         {
           id: 'fff00000-0000-0000-0000-000000000042',
@@ -1027,13 +1021,6 @@ export class SystemSeedService implements OnApplicationBootstrap {
                 ScriptName: 'Điều kiện phê duyệt đạt',
               },
             ],
-            postFunctions: [
-              {
-                ScriptCode: 'PAYMENT_BUDGET_COMMIT',
-                ScriptName: 'Trừ thực chi ngân sách thanh toán',
-                order: 1,
-              },
-            ],
           },
         },
         {
@@ -1048,13 +1035,6 @@ export class SystemSeedService implements OnApplicationBootstrap {
               {
                 ScriptCode: 'CONDITION_APPROVAL_REJECT',
                 ScriptName: 'Điều kiện phê duyệt không đạt',
-              },
-            ],
-            postFunctions: [
-              {
-                ScriptCode: 'PAYMENT_STANDARD_CANCEL',
-                ScriptName: 'Huỷ giữ ngân sách thanh toán loại 3',
-                order: 1,
               },
             ],
           },
