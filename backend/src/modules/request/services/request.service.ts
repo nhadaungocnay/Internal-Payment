@@ -27,6 +27,7 @@ import { WorkflowEngineService } from '../../workflow/services/workflow-engine.s
 import { User } from '../../../entities/core/User.entity';
 import { Employee } from '../../../entities/master-data/Employee.entity';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
+import { assertEditableFields } from '../../workflow/utils/editable-fields.util';
 import { WorkflowHistory } from '../../../entities/workflow/WorkflowHistory.entity';
 import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
@@ -421,6 +422,7 @@ export class RequestService {
             'Tờ trình không ở trạng thái cho phép chỉnh sửa',
           );
         }
+        assertEditableFields(payload, wfs?.PropertiesJSON);
       }
 
       // Clone original state for change tracking

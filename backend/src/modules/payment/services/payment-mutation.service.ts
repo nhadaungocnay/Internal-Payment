@@ -15,6 +15,7 @@ import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { UpdatePaymentDto } from '../dto/update-payment.dto';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
 import { PaymentLinkService } from './payment-link.service';
+import { assertEditableFields } from '../../workflow/utils/editable-fields.util';
 
 @Injectable()
 export class PaymentMutationService {
@@ -73,6 +74,11 @@ export class PaymentMutationService {
           );
         }
       }
+
+      assertEditableFields(
+        payload as Record<string, any>,
+        txNode?.WorkflowStatusNode?.PropertiesJSON,
+      );
 
       const roles: string[] = Array.isArray(user?.roles) ? user.roles : [];
       const canSetAccountantAmounts = roles.some((r) =>

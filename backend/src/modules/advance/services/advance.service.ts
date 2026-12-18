@@ -19,6 +19,7 @@ import { WorkflowEngineService } from '../../workflow/services/workflow-engine.s
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
+import { assertEditableFields } from '../../workflow/utils/editable-fields.util';
 import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
@@ -547,6 +548,7 @@ export class AdvanceService {
             'Tạm ứng không ở trạng thái cho phép chỉnh sửa',
           );
         }
+        assertEditableFields(payload, wfs?.PropertiesJSON);
       }
 
       const {
