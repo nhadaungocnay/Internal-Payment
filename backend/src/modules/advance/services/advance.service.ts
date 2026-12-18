@@ -352,6 +352,70 @@ export class AdvanceService {
     return result.savedRefund;
   }
 
+  /**
+   * Auto salary-deduction refunds for overdue advances (ttnb#396 / V2-19).
+   * For every advance past ExpectedClearingDate with remaining debt and no
+   * existing SALARY_DEDUCTION refund, create a deduction refund for the
+   * remaining amount and clear the debt. Idempotent per advance.
+   */
+  async createSalaryDeductionRefundsForOverdue(userId: string = 'system') {
+    return this.dataSource.transaction(async (manager) => {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const candidates = await manager.find(AdvanceEntity, {
+        where: {},
+      });
+      const overdue = candidates.filter((adv: any) => {
+        const remaining = Number(adv.RemainingClearingAmount) || 0;
+        if (remaining <= 0 || !adv.ExpectedClearingDate) return false;
+        return new Date(adv.ExpectedClearingDate) < today;
+      });
+
+      const created: any[] = [];
+      for (const adv of overdue) {
+        const existing = await manager.findOne(AdvanceRefund, {
+          where: { AdvanceID: adv.id, Method: 'SALARY_DEDUCTION' },
+        });
+        if (existing) continue;
+
+        const amount = Number(adv.RemainingClearingAmount) || 0;
+        const txType = await manager.findOne(TransactionType, {
+          where: { TransactionTypeCode: 'ADVANCE_REFUND' },
+        });
+        const txNode = await this.transactionService.createNode(
+          txType?.id || 'ff000000-0000-0000-0000-000000000021',
+          `Khấu trừ lương tạm ứng quá hạn ${adv.Title || adv.id}`,
+          '',
+          manager,
+          userId,
+          { skipTargetEntity: true },
+        );
+
+        const refund = manager.create(AdvanceRefund, {
+          TransactionNodeID: txNode.id,
+          AdvanceID: sanitizeUuid(adv.id) as any,
+          Title: `Khấu trừ lương tạm ứng quá hạn ${adv.Title || adv.id}`,
+          Amount: amount,
+          Method: 'SALARY_DEDUCTION',
+          Reason: 'Tạm ứng quá hạn cam kết hoàn ứng, tự động khấu trừ vào lương',
+          RefundDate: new Date(),
+          CreatedByID: userId,
+          RequesterID: adv.RequesterID,
+        } as any);
+        const savedRefund = await manager.save(AdvanceRefund, refund);
+
+        adv.ClearingAmount =
+          (Number(adv.ClearingAmount) || 0) + amount;
+        adv.RemainingClearingAmount = 0;
+        await manager.save(AdvanceEntity, adv);
+
+        created.push(savedRefund);
+      }
+      return created;
+    });
+  }
+
   async submitRefund(id: string, userId: string, payload: any = {}) {
     return this.dataSource.transaction(async (manager) => {
       const isIdUuid = isUUID(id);

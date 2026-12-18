@@ -28,6 +28,16 @@ export class AdvanceController {
 
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('salary-deductions/run')
+  async runSalaryDeductions(@Req() req: any) {
+    const userId = req.user?.id || 'system';
+    const data =
+      await this.advanceService.createSalaryDeductionRefundsForOverdue(userId);
+    return { statusCode: 200, message: 'Đã tạo phiếu khấu trừ lương', data };
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post(':id/submit')
   async submitAdvance(
     @Param('id') id: string,
