@@ -5,6 +5,10 @@ import { Payroll } from '../../../entities/payroll/Payroll.entity';
 import { PayrollDetail } from '../../../entities/payroll/PayrollDetail.entity';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { WorkflowElementValidator } from './workflow-element-validator.interface';
+import {
+  decideOverBudget,
+  resolveOverBudgetPolicy,
+} from '../../budget/utils/over-budget-decision.util';
 
 @Injectable()
 export class PayrollBudgetValidator implements WorkflowElementValidator {
@@ -51,15 +55,24 @@ export class PayrollBudgetValidator implements WorkflowElementValidator {
 
       const requiredAmount = Number(detail.Amount) || 0;
 
-      if (requiredAmount <= available) {
-        detail.BudgetCheckStatus = 'SUFFICIENT';
-        detail.BudgetCheckMessage = `Checked at ${now.toISOString()}: Available ${available}, Required ${requiredAmount}`;
-        detail.BudgetCheckedAt = now;
-      } else {
+      // ttnb#397: shared 4-outcome decision. Only BLOCK throws; REROUTE
+      // rows pass validation here and wait for budget-manager approval
+      // downstream (status REROUTE on the line).
+      const policy = resolveOverBudgetPolicy(bp);
+      const outcome = decideOverBudget({
+        policy,
+        requestedAmount: requiredAmount,
+        available,
+      });
+      detail.BudgetCheckMessage = `Checked at ${now.toISOString()}: Available ${available}, Required ${requiredAmount}, Policy ${policy}, Outcome ${outcome}`;
+      detail.BudgetCheckedAt = now;
+      if (outcome === 'BLOCK') {
         detail.BudgetCheckStatus = 'INSUFFICIENT';
-        detail.BudgetCheckMessage = `Checked at ${now.toISOString()}: Available ${available}, Required ${requiredAmount}`;
-        detail.BudgetCheckedAt = now;
         if (!firstInsufficient) firstInsufficient = detail;
+      } else if (outcome === 'REROUTE') {
+        detail.BudgetCheckStatus = 'REROUTE';
+      } else {
+        detail.BudgetCheckStatus = 'SUFFICIENT';
       }
     }
 
