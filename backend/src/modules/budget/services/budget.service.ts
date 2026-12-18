@@ -8,6 +8,10 @@ import { Repository, Equal, Between, FindOptionsWhere, Not } from 'typeorm';
 import { Budget } from '../../../entities/budget/Budget.entity';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { Period } from '../../../entities/budget/Period.entity';
+import {
+  decideOverBudget,
+  resolveOverBudgetPolicy,
+} from '../utils/over-budget-decision.util';
 
 @Injectable()
 export class BudgetService {
@@ -19,6 +23,50 @@ export class BudgetService {
     @InjectRepository(Period)
     private readonly periodRepo: Repository<Period>,
   ) {}
+
+  /**
+   * Dry-run budget check (ttnb#382 / V2-05): same decision table as the
+   * real hold, but writes nothing. Used by entry screens before submit.
+   */
+  async dryRunBudgetCheck(payload: {
+    budgetPeriodId: string;
+    amount: number;
+  }): Promise<any> {
+    const requestedAmount = Math.max(0, Number(payload?.amount) || 0);
+    const bp = await this.budgetPeriodRepo.findOne({
+      where: { id: payload?.budgetPeriodId },
+      relations: { Budget: true },
+    });
+    if (!bp) {
+      throw new NotFoundException('BudgetPeriod not found');
+    }
+
+    const allocated = Number(bp.AllocatedAmount) || 0;
+    const adjustment = Number(bp.AdjustmentAmount) || 0;
+    const reserved = Number(bp.ReservedAmount) || 0;
+    const payable = Number(bp.PayableAmount) || 0;
+    const advanced = Number(bp.AdvancedAmount) || 0;
+    const committed = Number(bp.CommittedAmount) || 0;
+    const available =
+      allocated + adjustment - (reserved + payable + advanced + committed);
+
+    const policy = resolveOverBudgetPolicy(bp);
+    const outcome = decideOverBudget({
+      policy,
+      requestedAmount,
+      available,
+    });
+
+    return {
+      outcome,
+      policy,
+      requestedAmount,
+      available,
+      overAmount: Math.max(0, requestedAmount - available),
+      budgetManagerId: bp.BudgetManagerEmployeeID || bp.BudgetManagerID || null,
+      buckets: { allocated, adjustment, reserved, payable, advanced, committed },
+    };
+  }
 
   async getBudgets(query?: any): Promise<Budget[]> {
     const qb = this.budgetRepo

@@ -21,6 +21,16 @@ import { BudgetPeriod } from '../../entities/budget/BudgetPeriod.entity';
 export class BudgetController {
   constructor(private readonly budgetService: BudgetService) {}
 
+  @Post('check')
+  @ApiOperation({
+    summary: 'Kiểm tra ngân sách thử (dry-run, không giữ tiền)',
+  })
+  async dryRunBudgetCheck(
+    @Body() payload: { budgetPeriodId: string; amount: number },
+  ) {
+    return this.budgetService.dryRunBudgetCheck(payload);
+  }
+
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách quỹ ngân sách' })
   async getBudgets(@Query() query: any) {
