@@ -38,8 +38,9 @@ export function normalizeSqliteDdlForMssql(sql: string): string {
     .replace(/\bdatetime\b/gi, 'datetime2')
     .replace(/\bboolean\b/gi, 'bit')
     .replace(/\btext\b/gi, 'nvarchar(max)')
+    .replace(/\bvarchar\((\d+)\)/gi, 'nvarchar($1)')
     .replace(/\bvarchar\b(?!\s*\()/gi, 'nvarchar(255)')
-    .replace(/\buuid\b/gi, 'varchar(255)')
+    .replace(/\buuid\b/gi, 'nvarchar(255)')
     // PK columns generated from sqlite have no default; SQL Server needs
     // NEWID() so app inserts without an id do not insert NULL.
     .replace(
