@@ -27,6 +27,7 @@ export class BudgetPaymentService {
   async holdPaymentBudget(
     manager: EntityManager,
     paymentId: string,
+    forceHold = false,
   ): Promise<{ action: string; approverId?: string } | void> {
     const lockOption = getPessimisticLockOption(manager);
     const payment = await manager.findOne(Payment, {
@@ -66,6 +67,7 @@ export class BudgetPaymentService {
         undefined,
         undefined,
         'PAYABLE',
+        forceHold,
       );
     };
 
@@ -105,6 +107,7 @@ export class BudgetPaymentService {
         undefined,
         undefined,
         'PAYABLE',
+        forceHold,
       );
     };
 
@@ -151,6 +154,7 @@ export class BudgetPaymentService {
           undefined,
           undefined,
           'PAYABLE',
+          forceHold,
         );
       }
 

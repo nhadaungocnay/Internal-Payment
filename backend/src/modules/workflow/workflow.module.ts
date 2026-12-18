@@ -46,11 +46,8 @@ import { NoSelfApprovalValidator } from './validators/no-self-approval.validator
 import { AssignToFieldExecutor } from './executors/assign-to-field.executor';
 import { ApprovalTransitionExecutor } from './executors/approval-transition.executor';
 
-import { MasterType1LockExecutor } from './executors/master-type1-lock.executor';
-import { MasterType4LockExecutor } from './executors/master-type4-lock.executor';
 import { ChildPaymentHoldExecutor } from './executors/child-payment-hold.executor';
-import { PaymentType2HoldExecutor } from './executors/payment-type2-hold.executor';
-import { PaymentType3HoldExecutor } from './executors/payment-type3-hold.executor';
+import { PaymentBudgetHoldExecutor } from './executors/payment-budget-hold.executor';
 import { PaymentBudgetCommitExecutor } from './executors/payment-budget-commit.executor';
 import { ChildPaymentCancelExecutor } from './executors/child-payment-cancel.executor';
 import { PaymentType2CancelExecutor } from './executors/payment-type2-cancel.executor';
@@ -113,11 +110,8 @@ import { PayrollBudgetCommitExecutor } from './executors/payroll-budget-commit.e
     ApprovalTreeResolverService,
     AssignToFieldExecutor,
     ApprovalTransitionExecutor,
-    MasterType1LockExecutor,
-    MasterType4LockExecutor,
     ChildPaymentHoldExecutor,
-    PaymentType2HoldExecutor,
-    PaymentType3HoldExecutor,
+    PaymentBudgetHoldExecutor,
     PaymentBudgetCommitExecutor,
     ChildPaymentCancelExecutor,
     PaymentType2CancelExecutor,
@@ -155,11 +149,8 @@ import { PayrollBudgetCommitExecutor } from './executors/payroll-budget-commit.e
     ApprovalTreeResolverService,
     AssignToFieldExecutor,
     ApprovalTransitionExecutor,
-    MasterType1LockExecutor,
-    MasterType4LockExecutor,
     ChildPaymentHoldExecutor,
-    PaymentType2HoldExecutor,
-    PaymentType3HoldExecutor,
+    PaymentBudgetHoldExecutor,
     PaymentBudgetCommitExecutor,
     ChildPaymentCancelExecutor,
     PaymentType2CancelExecutor,

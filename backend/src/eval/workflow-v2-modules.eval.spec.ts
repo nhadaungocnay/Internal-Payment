@@ -53,7 +53,7 @@ describe('Eval Suite 4: All 6 Module Workflows (v2 5-Bucket)', () => {
         transaction: { id: 'tx-req' },
         manager,
       }),
-    ).toEqual(['VALIDATE_BUDGET', 'HOLD_BUDGET', 'LOCK_MASTER_TYPE4']);
+    ).toEqual(['VALIDATE_BUDGET', 'HOLD_BUDGET']);
 
     expect(
       await service.onStageTransition({
@@ -80,7 +80,7 @@ describe('Eval Suite 4: All 6 Module Workflows (v2 5-Bucket)', () => {
         transaction: { id: 'tx-pay' },
         manager,
       }),
-    ).toEqual(['VALIDATE_BUDGET', 'HOLD_BUDGET', 'LOCK_MASTER_TYPE4']);
+    ).toEqual(['VALIDATE_BUDGET', 'HOLD_BUDGET']);
 
     expect(
       await service.onStageTransition({

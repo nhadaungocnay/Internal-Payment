@@ -66,12 +66,12 @@ describe('Eval Suite 5: 9 Transaction Types (Workflow v2 5-Bucket)', () => {
     expect(availableOf(l)).toBe(85);
   });
 
-  it('4. Payment Type 4 (MASTER_CHILD): locks Master on AVAILABLE -> PAYABLE', async () => {
-    const lock = { execute: jest.fn().mockResolvedValue(undefined) };
-    const svc = new FinancialStageHookService(undefined, undefined, undefined, undefined, lock as any);
+  it('4. Payment Type 4 (MASTER_CHILD): AVAILABLE -> PAYABLE holds once, no separate master lock (ttnb#380)', async () => {
+    const hold = { execute: jest.fn().mockResolvedValue(undefined) };
+    const svc = new FinancialStageHookService(undefined, hold as any);
     const actions = await svc.onStageTransition({ fromStage: 'AVAILABLE', toStage: 'PAYABLE', transaction: { id: 'p4' }, manager: mgr });
-    expect(actions).toContain('LOCK_MASTER_TYPE4');
-    expect(lock.execute).toHaveBeenCalledTimes(1);
+    expect(actions).toEqual(['HOLD_BUDGET']);
+    expect(hold.execute).toHaveBeenCalledTimes(1);
   });
 
   it('5. Advance: AVAILABLE -> PAYABLE -> ADVANCED', async () => {

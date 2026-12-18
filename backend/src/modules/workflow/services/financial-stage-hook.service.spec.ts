@@ -10,7 +10,6 @@ describe('FinancialStageHookService (5-Bucket)', () => {
     const hold = { execute: jest.fn().mockResolvedValue(undefined) };
     const commit = { execute: jest.fn().mockResolvedValue(undefined) };
     const cancel = { execute: jest.fn().mockResolvedValue(undefined) };
-    const lock = { execute: jest.fn().mockResolvedValue(undefined) };
     const clearing = { execute: jest.fn().mockResolvedValue(undefined) };
     const adjust = { execute: jest.fn().mockResolvedValue(undefined) };
     const cancelAdjust = { execute: jest.fn().mockResolvedValue(undefined) };
@@ -21,7 +20,6 @@ describe('FinancialStageHookService (5-Bucket)', () => {
       hold as any,
       commit as any,
       cancel as any,
-      lock as any,
       clearing as any,
       adjust as any,
       cancelAdjust as any,
@@ -34,7 +32,6 @@ describe('FinancialStageHookService (5-Bucket)', () => {
       hold,
       commit,
       cancel,
-      lock,
       clearing,
       adjust,
       cancelAdjust,
@@ -42,8 +39,8 @@ describe('FinancialStageHookService (5-Bucket)', () => {
     };
   };
 
-  it('AVAILABLE -> PAYABLE validates, holds budget, and locks Master Type 4', async () => {
-    const { service, validator, hold, lock } = makeService();
+  it('AVAILABLE -> PAYABLE validates and holds budget (ttnb#380: no separate master lock)', async () => {
+    const { service, validator, hold } = makeService();
     const actions = await service.onStageTransition({
       fromStage: 'AVAILABLE',
       toStage: 'PAYABLE',
@@ -51,14 +48,9 @@ describe('FinancialStageHookService (5-Bucket)', () => {
       manager: mockManager,
     });
 
-    expect(actions).toEqual([
-      'VALIDATE_BUDGET',
-      'HOLD_BUDGET',
-      'LOCK_MASTER_TYPE4',
-    ]);
+    expect(actions).toEqual(['VALIDATE_BUDGET', 'HOLD_BUDGET']);
     expect(validator.validate).toHaveBeenCalledTimes(1);
     expect(hold.execute).toHaveBeenCalledTimes(1);
-    expect(lock.execute).toHaveBeenCalledTimes(1);
   });
 
   it('PAYABLE -> PAYABLE is a no-op (multi-level approval never double-holds)', async () => {

@@ -19,7 +19,16 @@ import { ScriptExecutorService } from './script-executor.service';
 import { ApprovalRouterService } from './approval-router.service';
 import { WorkflowExecutorFactory } from '../executors/workflow-executor.factory';
 import { WorkflowValidatorFactory } from '../validators/workflow-validator.factory';
-import { PaymentType3HoldExecutor } from '../executors/payment-type3-hold.executor';
+import { PaymentBudgetHoldExecutor } from '../executors/payment-budget-hold.executor';
+import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
+import { BudgetHoldService } from '../../budget/services/budget-hold.service';
+import { BudgetPaymentService } from '../../budget/services/budget-payment.service';
+import { BudgetAdvanceService } from '../../budget/services/budget-advance.service';
+import { BudgetCommitService } from '../../budget/services/budget-commit.service';
+import { BudgetAdjustmentService } from '../../budget/services/budget-adjustment.service';
+import { BudgetCronService } from '../../budget/services/budget-cron.service';
+import { OverBudgetPolicyService } from '../../budget/services/over-budget-policy.service';
+import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
 import { AssignToFieldExecutor } from '../executors/assign-to-field.executor';
 import { ApprovalTransitionExecutor } from '../executors/approval-transition.executor';
 import { PaymentBudgetCommitExecutor } from '../executors/payment-budget-commit.executor';
@@ -68,7 +77,32 @@ describe('Workflow Budget Condition Branching (Integration - PAY-TYPE3)', () => 
       resolveTree: jest.fn().mockResolvedValue(null),
     } as any;
 
-    const paymentType3HoldExecutor = new PaymentType3HoldExecutor();
+    const emitter = { emit: jest.fn() };
+    const policyService = new OverBudgetPolicyService(emitter as any);
+    const adjustmentService = new BudgetAdjustmentService();
+    const paymentService = new BudgetPaymentService(undefined as any);
+    const holdService = new BudgetHoldService(
+      policyService,
+      new BudgetAdvanceService(),
+      paymentService,
+    );
+    (paymentService as any).budgetHoldService = holdService;
+    const reconcileService = new BudgetReconcileService(
+      dataSource.getRepository(BudgetPeriod),
+      dataSource.getRepository(BudgetTransaction),
+      holdService,
+      new BudgetCommitService(),
+      adjustmentService,
+      new BudgetCronService(
+        dataSource.getRepository(BudgetPeriod),
+        dataSource.getRepository(BudgetTransaction),
+        adjustmentService,
+      ),
+    );
+    const paymentType3HoldExecutor = new PaymentBudgetHoldExecutor(
+      reconcileService,
+      emitter as any,
+    );
     const assignToFieldExecutor = new AssignToFieldExecutor();
     const approvalTransitionExecutor = new ApprovalTransitionExecutor(
       approvalTreeResolver,
@@ -78,7 +112,7 @@ describe('Workflow Budget Condition Branching (Integration - PAY-TYPE3)', () => 
     const paymentStandardCancelExecutor = new PaymentStandardCancelExecutor();
 
     const executorInstanceMap = new Map<any, any>([
-      [PaymentType3HoldExecutor, paymentType3HoldExecutor],
+      [PaymentBudgetHoldExecutor, paymentType3HoldExecutor],
       [AssignToFieldExecutor, assignToFieldExecutor],
       [ApprovalTransitionExecutor, approvalTransitionExecutor],
       [PaymentBudgetCommitExecutor, paymentBudgetCommitExecutor],
@@ -321,7 +355,12 @@ describe('Workflow Budget Condition Branching (Integration - PAY-TYPE3)', () => 
         TransitionName: 'Quản lý quỹ duyệt vượt ngân sách',
         PropertiesJSON: {
           postFunctions: [
-            { ScriptCode: 'APPROVAL_TRANSITION_EXECUTOR', order: 1 },
+            {
+              ScriptCode: 'PAYMENT_BUDGET_HOLD',
+              Params: { forceHold: true },
+              order: 1,
+            },
+            { ScriptCode: 'APPROVAL_TRANSITION_EXECUTOR', order: 2 },
           ],
         },
       }),

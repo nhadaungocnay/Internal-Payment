@@ -10,11 +10,8 @@ import { BudgetCancelAdjustExecutor } from './budget-cancel-adjust.executor';
 import { AssignToFieldExecutor } from './assign-to-field.executor';
 import { ApprovalTransitionExecutor } from './approval-transition.executor';
 
-import { MasterType1LockExecutor } from './master-type1-lock.executor';
-import { MasterType4LockExecutor } from './master-type4-lock.executor';
+import { PaymentBudgetHoldExecutor } from './payment-budget-hold.executor';
 import { ChildPaymentHoldExecutor } from './child-payment-hold.executor';
-import { PaymentType2HoldExecutor } from './payment-type2-hold.executor';
-import { PaymentType3HoldExecutor } from './payment-type3-hold.executor';
 import { PaymentBudgetCommitExecutor } from './payment-budget-commit.executor';
 import { ChildPaymentCancelExecutor } from './child-payment-cancel.executor';
 import { PaymentType2CancelExecutor } from './payment-type2-cancel.executor';
@@ -41,11 +38,13 @@ export class WorkflowExecutorFactory {
     ['ASSIGN_TO_FIELD', AssignToFieldExecutor],
     ['APPROVAL_TRANSITION', ApprovalTransitionExecutor],
     ['APPROVAL_TRANSITION_EXECUTOR', ApprovalTransitionExecutor],
-    ['MASTER_TYPE1_LOCK', MasterType1LockExecutor],
-    ['MASTER_TYPE4_LOCK', MasterType4LockExecutor],
+    // Unified payment hold (ttnb#380): legacy codes kept as aliases.
+    ['PAYMENT_BUDGET_HOLD', PaymentBudgetHoldExecutor],
+    ['MASTER_TYPE1_LOCK', PaymentBudgetHoldExecutor],
+    ['MASTER_TYPE4_LOCK', PaymentBudgetHoldExecutor],
     ['CHILD_PAYMENT_HOLD', ChildPaymentHoldExecutor],
-    ['PAYMENT_TYPE2_HOLD', PaymentType2HoldExecutor],
-    ['PAYMENT_TYPE3_HOLD', PaymentType3HoldExecutor],
+    ['PAYMENT_TYPE2_HOLD', PaymentBudgetHoldExecutor],
+    ['PAYMENT_TYPE3_HOLD', PaymentBudgetHoldExecutor],
     ['PAYMENT_BUDGET_COMMIT', PaymentBudgetCommitExecutor],
     ['CHILD_PAYMENT_CANCEL', ChildPaymentCancelExecutor],
     ['PAYMENT_TYPE2_CANCEL', PaymentType2CancelExecutor],

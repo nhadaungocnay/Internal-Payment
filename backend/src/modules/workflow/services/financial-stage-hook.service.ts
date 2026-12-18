@@ -9,7 +9,6 @@ import { BudgetRemainingValidator } from '../validators/budget-remaining.validat
 import { BudgetHoldExecutor } from '../executors/budget-hold.executor';
 import { BudgetCommitExecutor } from '../executors/budget-commit.executor';
 import { BudgetCancelExecutor } from '../executors/budget-cancel.executor';
-import { MasterType4LockExecutor } from '../executors/master-type4-lock.executor';
 import { PaymentAdvanceClearingExecutor } from '../executors/payment-advance-clearing.executor';
 import { BudgetChange } from '../../../entities/budget/BudgetChange.entity';
 import { BudgetTransfer } from '../../../entities/budget/BudgetTransfer.entity';
@@ -40,7 +39,6 @@ export class FinancialStageHookService {
     @Optional()
     private readonly budgetCancelExecutor?: BudgetCancelExecutor,
     @Optional()
-    private readonly masterType4LockExecutor?: MasterType4LockExecutor,
     @Optional()
     private readonly paymentAdvanceClearingExecutor?: PaymentAdvanceClearingExecutor,
     @Optional()
@@ -170,10 +168,8 @@ export class FinancialStageHookService {
         await this.budgetHoldExecutor.execute(manager, transaction, {});
         executed.push('HOLD_BUDGET');
       }
-      if (this.masterType4LockExecutor) {
-        await this.masterType4LockExecutor.execute(manager, transaction, {});
-        executed.push('LOCK_MASTER_TYPE4');
-      }
+      // ttnb#380: master lock is part of holdPaymentBudget via BudgetHoldExecutor.
+      // Executing it again here double-held the payable bucket.
       return executed;
     }
 

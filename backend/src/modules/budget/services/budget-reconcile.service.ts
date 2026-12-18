@@ -192,8 +192,8 @@ export class BudgetReconcileService {
     return this.adjustmentService.reverseAdjustment(manager, referenceId);
   }
 
-  holdPaymentBudget(manager: EntityManager, paymentId: string) {
-    return this.holdService.holdPaymentBudget(manager, paymentId);
+  holdPaymentBudget(manager: EntityManager, paymentId: string, forceHold = false) {
+    return this.holdService.holdPaymentBudget(manager, paymentId, forceHold);
   }
 
   rollbackPaymentBudget(

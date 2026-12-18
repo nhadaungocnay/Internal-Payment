@@ -35,6 +35,7 @@ export class BudgetHoldService {
     departmentId?: string,
     ownerId?: string,
     holdType: 'PLAN' | 'PAYABLE' | 'ADVANCE' = 'PLAN',
+    forceHold = false,
   ): Promise<{ action: string; approverId?: string } | void> {
     const lockOption = getPessimisticLockOption(manager);
     const bp = await manager.findOne(BudgetPeriod, {
@@ -52,7 +53,7 @@ export class BudgetHoldService {
       Number(bp.AdvancedAmount) -
       Number(bp.CommittedAmount);
     const policy = resolveOverBudgetPolicy(bp);
-    if (policy === 'ALWAYS_REQUIRE_APPROVAL' || available < amount) {
+    if (!forceHold && (policy === 'ALWAYS_REQUIRE_APPROVAL' || available < amount)) {
       const policyResult = await this.policyService.handle(
         policy,
         bp,
@@ -109,8 +110,9 @@ export class BudgetHoldService {
   async holdPaymentBudget(
     manager: EntityManager,
     paymentId: string,
+    forceHold = false,
   ): Promise<{ action: string; approverId?: string } | void> {
-    return this.paymentService.holdPaymentBudget(manager, paymentId);
+    return this.paymentService.holdPaymentBudget(manager, paymentId, forceHold);
   }
 
   async rollbackPaymentBudget(
