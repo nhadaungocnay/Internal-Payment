@@ -3,7 +3,10 @@ import { EntityManager } from 'typeorm';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
-import { getPessimisticLockOption } from '../../../utils/db.util';
+import {
+  getPessimisticLockOption,
+  setSqlServerLockTimeout,
+} from '../../../utils/db.util';
 import { findHoldBudgetTransaction } from '../utils/budget-hold-lookup.util';
 
 @Injectable()
@@ -14,6 +17,7 @@ export class BudgetCommitService {
     amount: number,
     referenceId: string,
   ): Promise<void> {
+    await setSqlServerLockTimeout(manager);
     const lockOption = getPessimisticLockOption(manager);
     const bp = await manager.findOne(BudgetPeriod, {
       where: { id: periodId },

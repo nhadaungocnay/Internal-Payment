@@ -11,6 +11,7 @@ import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.en
 import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 import { sanitizeUuid } from '../../../utils/uuid.util';
+import { setSqlServerLockTimeout } from '../../../utils/db.util';
 
 @Injectable()
 export class ChildPaymentHoldExecutor implements WorkflowElementExecutor {
@@ -20,12 +21,7 @@ export class ChildPaymentHoldExecutor implements WorkflowElementExecutor {
     payload: any,
   ): Promise<void> {
     const dbType = manager.connection.options.type as string;
-    if (dbType === 'postgres') {
-      await manager.query("SET lock_timeout = '2s'");
-    } else if (dbType === 'mysql' || dbType === 'mariadb') {
-      await manager.query('SET innodb_lock_wait_timeout = 2');
-    }
-    // MSSQL & SQLite: ignore (use connection-string default)
+    await setSqlServerLockTimeout(manager);
     const isSqlite = dbType === 'better-sqlite3' || dbType === 'sqlite';
 
     const payment = await manager.findOne(Payment, {

@@ -9,7 +9,11 @@ import { EntityManager } from 'typeorm';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
-import { getPessimisticLockOption } from '../../../utils/db.util';
+import {
+  getPessimisticLockOption,
+  setSqlServerLockTimeout,
+  withSqlServerDeadlockRetry,
+} from '../../../utils/db.util';
 import { OverBudgetPolicyService } from './over-budget-policy.service';
 import { BudgetAdvanceService } from './budget-advance.service';
 import { BudgetPaymentService } from './budget-payment.service';
@@ -37,6 +41,34 @@ export class BudgetHoldService {
     holdType: 'PLAN' | 'PAYABLE' | 'ADVANCE' = 'PLAN',
     forceHold = false,
   ): Promise<{ action: string; approverId?: string } | void> {
+    // ttnb#399: retry deadlock victims (SQL Server error 1205/1222).
+    // Safe because the BudgetPeriod row lock + idempotency key make a
+    // repeated attempt converge to exactly one posting.
+    return withSqlServerDeadlockRetry(() =>
+      this.holdFundOnce(
+        manager,
+        periodId,
+        amount,
+        referenceId,
+        departmentId,
+        ownerId,
+        holdType,
+        forceHold,
+      ),
+    );
+  }
+
+  private async holdFundOnce(
+    manager: EntityManager,
+    periodId: string,
+    amount: number,
+    referenceId: string,
+    departmentId?: string,
+    ownerId?: string,
+    holdType: 'PLAN' | 'PAYABLE' | 'ADVANCE' = 'PLAN',
+    forceHold = false,
+  ): Promise<{ action: string; approverId?: string } | void> {
+    await setSqlServerLockTimeout(manager);
     const lockOption = getPessimisticLockOption(manager);
     const bp = await manager.findOne(BudgetPeriod, {
       where: { id: periodId },

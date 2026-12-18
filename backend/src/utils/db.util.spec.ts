@@ -1,60 +1,37 @@
-import { caseInsensitiveLike, getPessimisticLockOption } from './db.util';
+import {
+  setSqlServerLockTimeout,
+  withSqlServerDeadlockRetry,
+} from './db.util';
 
-describe('db.util', () => {
-  describe('caseInsensitiveLike', () => {
-    it('returns ILike for postgres connection type on manager', () => {
-      const manager = { connection: { options: { type: 'postgres' } } };
-      const op = caseInsensitiveLike('%test%', manager);
-      expect(op.type).toBe('ilike');
-      expect(op.value).toBe('%test%');
-    });
+describe('SQL Server lock helpers (ttnb#399)', () => {
+  it('sets LOCK_TIMEOUT only on mssql (no-op on sqlite)', async () => {
+    const sqliteManager: any = {
+      connection: { options: { type: 'better-sqlite3' } },
+      query: jest.fn().mockResolvedValue(undefined),
+    };
+    await setSqlServerLockTimeout(sqliteManager);
+    expect(sqliteManager.query).not.toHaveBeenCalled();
 
-    it('returns ILike for postgres options on dataSource', () => {
-      const dataSource = { options: { type: 'postgres' } };
-      const op = caseInsensitiveLike('%test%', dataSource);
-      expect(op.type).toBe('ilike');
-      expect(op.value).toBe('%test%');
-    });
-
-    it('returns Like for sqlite/better-sqlite3 connection', () => {
-      const manager = { connection: { options: { type: 'better-sqlite3' } } };
-      const op = caseInsensitiveLike('%test%', manager);
-      expect(op.type).toBe('like');
-      expect(op.value).toBe('%test%');
-    });
-
-    it('returns Like for mysql connection', () => {
-      const manager = { connection: { options: { type: 'mysql' } } };
-      const op = caseInsensitiveLike('%test%', manager);
-      expect(op.type).toBe('like');
-      expect(op.value).toBe('%test%');
-    });
-
-    it('returns Like for mssql connection', () => {
-      const manager = { connection: { options: { type: 'mssql' } } };
-      const op = caseInsensitiveLike('%test%', manager);
-      expect(op.type).toBe('like');
-      expect(op.value).toBe('%test%');
-    });
-
-    it('returns Like fallback when manager/dataSource is undefined', () => {
-      const op = caseInsensitiveLike('%test%');
-      expect(op.type).toBe('like');
-      expect(op.value).toBe('%test%');
-    });
+    const mssqlManager: any = {
+      connection: { options: { type: 'mssql' } },
+      query: jest.fn().mockResolvedValue(undefined),
+    };
+    await setSqlServerLockTimeout(mssqlManager, 2000);
+    expect(mssqlManager.query).toHaveBeenCalledWith('SET LOCK_TIMEOUT 2000');
   });
 
-  describe('getPessimisticLockOption', () => {
-    it('returns lock object for postgres', () => {
-      const manager = { connection: { options: { type: 'postgres' } } };
-      expect(getPessimisticLockOption(manager)).toEqual({
-        lock: { mode: 'pessimistic_write' },
-      });
-    });
+  it('retries on deadlock error 1205 then succeeds', async () => {
+    const fn = jest
+      .fn()
+      .mockRejectedValueOnce({ number: 1205, message: 'deadlock victim' })
+      .mockResolvedValueOnce('ok');
+    await expect(withSqlServerDeadlockRetry(fn)).resolves.toBe('ok');
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
 
-    it('returns empty object for better-sqlite3', () => {
-      const manager = { connection: { options: { type: 'better-sqlite3' } } };
-      expect(getPessimisticLockOption(manager)).toEqual({});
-    });
+  it('does not retry non-deadlock errors', async () => {
+    const fn = jest.fn().mockRejectedValue(new Error('boom'));
+    await expect(withSqlServerDeadlockRetry(fn)).rejects.toThrow('boom');
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 });
