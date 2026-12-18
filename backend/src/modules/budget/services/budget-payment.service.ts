@@ -112,14 +112,16 @@ export class BudgetPaymentService {
     };
 
     // Strategy 3: Multi-request / Multi-advance (One-Off Purchase or Direct with Advance Clearing)
+    // ttnb#383: aggregate links per period first (ordered locking), so each
+    // period is held exactly once per payment.
     const multiLinkStrategy = async () => {
       const links = await manager.find(PaymentRequest, {
         where: { PaymentID: paymentId },
       });
-      let totalReservedConsumed = 0;
-      let totalAvailableConsumed = 0;
-      let holdResult;
-
+      const perPeriod = new Map<
+        string,
+        { reserved: number; available: number }
+      >();
       for (const link of links) {
         let periodId = payment.BudgetPeriodID;
         if (link.RequestID) {
@@ -129,33 +131,42 @@ export class BudgetPaymentService {
           if (req?.BudgetPeriodID) periodId = req.BudgetPeriodID;
         }
         if (!periodId) continue;
+        const cur = perPeriod.get(periodId) || { reserved: 0, available: 0 };
+        cur.reserved += Number(link.AmountFromReserved || 0);
+        cur.available += Number(link.AmountFromAvailable || 0);
+        perPeriod.set(periodId, cur);
+      }
 
+      let totalReservedConsumed = 0;
+      let totalAvailableConsumed = 0;
+      let holdResult;
+      for (const periodId of Array.from(perPeriod.keys()).sort()) {
+        const { reserved, available } = perPeriod.get(periodId)!;
         const bp = await manager.findOne(BudgetPeriod, {
           where: { id: periodId },
           ...lockOption,
         });
         if (!bp) continue;
 
-        const amtReserved = Number(link.AmountFromReserved || 0);
-        bp.ReservedAmount = Math.max(
-          Number(bp.ReservedAmount) - amtReserved,
-          0,
-        );
+        bp.ReservedAmount = Math.max(Number(bp.ReservedAmount) - reserved, 0);
         await manager.save(bp);
 
-        totalReservedConsumed += amtReserved;
-        totalAvailableConsumed += Number(link.AmountFromAvailable || 0);
+        totalReservedConsumed += reserved;
+        totalAvailableConsumed += available;
 
         holdResult = await this.budgetHoldService.holdFund(
           manager,
           periodId,
-          amtReserved + Number(link.AmountFromAvailable || 0),
+          reserved + available,
           paymentId,
           undefined,
           undefined,
           'PAYABLE',
           forceHold,
         );
+        if (holdResult?.action === 'REROUTE') {
+          return holdResult;
+        }
       }
 
       payment.TotalReservedConsumed = totalReservedConsumed;

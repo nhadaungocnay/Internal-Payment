@@ -75,7 +75,11 @@ describe('BudgetReconcileService (Facade & Domain Integration)', () => {
 
       const mockManager = {
         connection: { options: { type: 'sqlite' } },
-        findOne: jest.fn().mockResolvedValue(bp),
+        findOne: jest
+          .fn()
+          .mockImplementation((entity: any) =>
+            Promise.resolve(entity === BudgetTransaction ? null : bp),
+          ),
         create: jest.fn().mockImplementation((entity, dto) => dto),
         save: jest.fn(),
       };
@@ -85,6 +89,35 @@ describe('BudgetReconcileService (Facade & Domain Integration)', () => {
       expect(mockManager.findOne).toHaveBeenCalled();
       expect(bp.ReservedAmount).toEqual(400); // 100 + 300
       expect(mockManager.save).toHaveBeenCalledTimes(2);
+    });
+
+    it('55. dedupes repeat hold with same idempotency key (ttnb#383)', async () => {
+      const bp: any = {
+        id: 'bp-1',
+        AllocatedAmount: 1000,
+        AdjustmentAmount: 0,
+        ReservedAmount: 100,
+        PayableAmount: 0,
+        AdvancedAmount: 0,
+        CommittedAmount: 0,
+      };
+      const existingTx: any = {
+        IdempotencyKey: 'ref-1:HOLD_PLAN:bp-1:300',
+        Status: 'HOLD_PLAN',
+      };
+      const mockManager = {
+        connection: { options: { type: 'sqlite' } },
+        findOne: jest.fn().mockImplementation((entity: any) =>
+          Promise.resolve(entity === BudgetTransaction ? existingTx : bp),
+        ),
+        create: jest.fn().mockImplementation((entity, dto) => dto),
+        save: jest.fn(),
+      };
+
+      await service.holdFund(mockManager as any, 'bp-1', 300, 'ref-1');
+
+      expect(bp.ReservedAmount).toEqual(100);
+      expect(mockManager.save).not.toHaveBeenCalled();
     });
 
     it('should throw when amount exceeds 5-bucket available balance', async () => {
@@ -100,7 +133,11 @@ describe('BudgetReconcileService (Facade & Domain Integration)', () => {
 
       const mockManager = {
         connection: { options: { type: 'sqlite' } },
-        findOne: jest.fn().mockResolvedValue(bp),
+        findOne: jest
+          .fn()
+          .mockImplementation((entity: any) =>
+            Promise.resolve(entity === BudgetTransaction ? null : bp),
+          ),
         create: jest.fn(),
         save: jest.fn(),
       };
@@ -123,7 +160,11 @@ describe('BudgetReconcileService (Facade & Domain Integration)', () => {
 
       const mockManager = {
         connection: { options: { type: 'sqlite' } },
-        findOne: jest.fn().mockResolvedValue(bp),
+        findOne: jest
+          .fn()
+          .mockImplementation((entity: any) =>
+            Promise.resolve(entity === BudgetTransaction ? null : bp),
+          ),
         create: jest.fn().mockImplementation((entity, dto) => dto),
         save: jest.fn(),
       };
@@ -283,7 +324,11 @@ describe('BudgetReconcileService (Facade & Domain Integration)', () => {
 
       const mockManager = {
         connection: { options: { type: 'sqlite' } },
-        findOne: jest.fn().mockResolvedValue(bp),
+        findOne: jest
+          .fn()
+          .mockImplementation((entity: any) =>
+            Promise.resolve(entity === BudgetTransaction ? null : bp),
+          ),
         createQueryBuilder: jest.fn().mockReturnValue({
           where: jest.fn().mockReturnThis(),
           andWhere: jest.fn().mockReturnThis(),
@@ -312,7 +357,11 @@ describe('BudgetReconcileService (Facade & Domain Integration)', () => {
 
       const mockManager = {
         connection: { options: { type: 'sqlite' } },
-        findOne: jest.fn().mockResolvedValue(bp),
+        findOne: jest
+          .fn()
+          .mockImplementation((entity: any) =>
+            Promise.resolve(entity === BudgetTransaction ? null : bp),
+          ),
         create: jest.fn().mockImplementation((entity, dto) => dto),
         save: jest.fn().mockImplementation((val) => Promise.resolve(val)),
       };

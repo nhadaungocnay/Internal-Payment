@@ -36,6 +36,14 @@ export class BudgetTransaction {
   @Column({ type: 'uuid', nullable: true })
   ReferenceID: string;
 
+  // Idempotency key for exactly-once posting per operation (ttnb#383).
+  // Nullable: historical rows have no key; uniqueness is enforced in the
+  // money services under the BudgetPeriod row lock, not by a DB constraint
+  // (SQL Server filtered unique indexes differ per dialect).
+  @Index()
+  @Column({ type: 'varchar', length: 200, nullable: true })
+  IdempotencyKey: string | null;
+
   @Column({ default: true })
   Active: boolean;
 

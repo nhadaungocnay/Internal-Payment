@@ -66,6 +66,22 @@ export class BudgetHoldService {
       }
     }
 
+    // Exactly-once posting (ttnb#383): same reference + period + hold type
+    // + amount already posted as an active hold -> skip, do not move money
+    // again. A cancelled hold does not block re-holding (rework).
+    const holdStatusByType = {
+      PLAN: 'HOLD_PLAN',
+      PAYABLE: 'HOLD_PAYABLE',
+      ADVANCE: 'HOLD_ADVANCE',
+    } as const;
+    const idempotencyKey = `${referenceId}:${holdStatusByType[holdType]}:${periodId}:${amount}`;
+    const existingHold = await manager.findOne(BudgetTransaction, {
+      where: { IdempotencyKey: idempotencyKey, Status: holdStatusByType[holdType] },
+    });
+    if (existingHold) {
+      return { action: 'PASS' };
+    }
+
     let statusStr = 'HOLD';
     if (holdType === 'PLAN') {
       bp.ReservedAmount = Number(bp.ReservedAmount) + amount;
@@ -88,6 +104,7 @@ export class BudgetHoldService {
       ReferenceID: sanitizeUuid(referenceId) as any,
       ExecutingDepartmentID: sanitizeUuid(departmentId) as any,
       BudgetOwnerID: sanitizeUuid(ownerId) as any,
+      IdempotencyKey: idempotencyKey,
     });
     await manager.save(tx);
     return { action: 'PASS' };

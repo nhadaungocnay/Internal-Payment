@@ -21,6 +21,15 @@ export class BudgetCommitService {
     });
     if (!bp) throw new BadRequestException('BudgetPeriod not found');
 
+    // Exactly-once commit (ttnb#383): same key already committed -> no-op.
+    const commitKey = `${referenceId}:COMMITTED:${periodId}:${amount}`;
+    const alreadyCommitted = await manager.findOne(BudgetTransaction, {
+      where: { IdempotencyKey: commitKey },
+    });
+    if (alreadyCommitted) {
+      return;
+    }
+
     const holdTx = await findHoldBudgetTransaction(
       manager,
       periodId,
@@ -45,6 +54,7 @@ export class BudgetCommitService {
 
       holdTx.Status = 'COMMITTED';
       holdTx.Amount = amount;
+      holdTx.IdempotencyKey = commitKey;
       await manager.save(holdTx);
     } else {
       bp.CommittedAmount = Number(bp.CommittedAmount) + amount;
@@ -56,6 +66,7 @@ export class BudgetCommitService {
         Calculation: '+',
         Status: 'COMMITTED',
         ReferenceID: sanitizeUuid(referenceId) as any,
+        IdempotencyKey: commitKey,
       });
       await manager.save(tx);
     }
@@ -125,6 +136,14 @@ export class BudgetCommitService {
     });
     if (!bp) throw new BadRequestException('BudgetPeriod not found');
 
+    const refundKey = `${referenceId}:REFUND_ADVANCE:${periodId}:${amount}`;
+    const alreadyRefunded = await manager.findOne(BudgetTransaction, {
+      where: { IdempotencyKey: refundKey },
+    });
+    if (alreadyRefunded) {
+      return;
+    }
+
     bp.AdvancedAmount = Number(bp.AdvancedAmount) - amount;
     if (bp.AdvancedAmount < 0) bp.AdvancedAmount = 0;
     await manager.save(bp);
@@ -135,6 +154,7 @@ export class BudgetCommitService {
       Calculation: '-',
       Status: 'REFUND_ADVANCE',
       ReferenceID: sanitizeUuid(referenceId) as any,
+      IdempotencyKey: refundKey,
     });
     await manager.save(tx);
   }
