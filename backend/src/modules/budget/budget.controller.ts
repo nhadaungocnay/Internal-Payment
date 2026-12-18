@@ -37,6 +37,12 @@ export class BudgetController {
     return this.budgetService.getBudgets(query);
   }
 
+  @Get('reports/summary')
+  @ApiOperation({ summary: 'Báo cáo ngân sách tổng hợp (dry-run số thật)' })
+  async getReportSummary(@Query() query: any) {
+    return this.budgetService.getReportSummary(query);
+  }
+
   @Get('master/periods')
   @ApiOperation({ summary: 'Lấy danh sách Master Data Kỳ' })
   async getMasterPeriods(@Query() query: any) {

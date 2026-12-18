@@ -30,6 +30,9 @@ export class BudgetPeriod extends BaseEntity {
   @Column({ type: 'uuid' })
   BudgetID: string;
 
+  @Column({ type: 'uuid', nullable: true })
+  CompanyID: string | null;
+
   @ManyToOne(() => Budget)
   @JoinColumn({ name: 'BudgetID', referencedColumnName: 'id' })
   Budget: Budget;

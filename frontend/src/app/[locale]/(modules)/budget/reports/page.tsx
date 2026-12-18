@@ -1,39 +1,40 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, Statistic, Row, Col } from 'antd';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { DollarOutlined, ExclamationCircleOutlined, SafetyOutlined, SwapOutlined } from '@ant-design/icons';
 import { useSystemFormatter } from '@/hooks/useSystemFormatter';
+import api from '@/lib/axios';
 
-const barData = [
-  { name: 'Q.Marketing', allocated: 500, expended: 200 },
-  { name: 'Q.IT', allocated: 300, expended: 280 },
-  { name: 'Q.Hành chính', allocated: 200, expended: 50 },
-  { name: 'Q.Khuyến mãi', allocated: 800, expended: 400 },
-];
-
-const pieData = [
-  { name: 'Di chuyển', value: 400 },
-  { name: 'Mua sắm', value: 300 },
-  { name: 'Sự kiện', value: 300 },
-  { name: 'Khác', value: 200 },
-];
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
-
-const lineData = [
-  { name: 'T1', chi: 40 },
-  { name: 'T2', chi: 30 },
-  { name: 'T3', chi: 20 },
-  { name: 'T4', chi: 27 },
-  { name: 'T5', chi: 18 },
-  { name: 'T6', chi: 23 },
-  { name: 'T7', chi: 34 },
-];
 
 export default function BudgetReportsPage() {
   const { systemCurrency } = useSystemFormatter();
   const unitLabel = `(Triệu ${systemCurrency})`;
+  const [summary, setSummary] = useState<any>(null);
+
+  // ttnb#390: real aggregates from GET /v1/budgets/reports/summary.
+  useEffect(() => {
+    api
+      .get('/v1/budgets/reports/summary')
+      .then((res: any) => setSummary(res.data?.data ?? res.data))
+      .catch(() => setSummary(null));
+  }, []);
+
+  const toMillions = (v: any) => Math.round((Number(v) || 0) / 1000000);
+  const totals = summary?.totals || {};
+  const barData = (summary?.byBudget || []).map((b: any) => ({
+    name: b.budgetName || b.budgetCode || 'Quỹ',
+    allocated: toMillions(b.allocated),
+    expended: toMillions(b.committed),
+  }));
+  const pieData = [
+    { name: 'Giữ chỗ', value: toMillions(totals.reserved) },
+    { name: 'Công nợ chờ chi', value: toMillions(totals.payable) },
+    { name: 'Tạm ứng', value: toMillions(totals.advanced) },
+    { name: 'Đã thực chi', value: toMillions(totals.committed) },
+  ].filter((d) => d.value > 0);
 
   return (
     <div>
@@ -43,22 +44,22 @@ export default function BudgetReportsPage() {
       <Row gutter={16} className="mb-6">
         <Col span={6}>
           <Card variant="borderless" className="bg-blue-50">
-            <Statistic title={`Tổng cấp phát ${unitLabel}`} value={1800} prefix={<DollarOutlined />} styles={{ content: { color: '#1890ff' } }} />
+            <Statistic title={`Tổng cấp phát ${unitLabel}`} value={toMillions(totals.allocated)} prefix={<DollarOutlined />} styles={{ content: { color: '#1890ff' } }} />
           </Card>
         </Col>
         <Col span={6}>
           <Card variant="borderless" className="bg-green-50">
-            <Statistic title={`Tổng đã chi ${unitLabel}`} value={930} prefix={<SafetyOutlined />} styles={{ content: { color: '#52c41a' } }} />
+            <Statistic title={`Tổng đã chi ${unitLabel}`} value={toMillions(totals.committed)} prefix={<SafetyOutlined />} styles={{ content: { color: '#52c41a' } }} />
           </Card>
         </Col>
         <Col span={6}>
           <Card variant="borderless" className="bg-orange-50">
-            <Statistic title={`Tổng đang giữ chỗ ${unitLabel}`} value={120} prefix={<SwapOutlined />} styles={{ content: { color: '#faad14' } }} />
+            <Statistic title={`Tổng đang giữ chỗ ${unitLabel}`} value={toMillions(totals.reserved)} prefix={<SwapOutlined />} styles={{ content: { color: '#faad14' } }} />
           </Card>
         </Col>
         <Col span={6}>
           <Card variant="borderless" className="bg-red-50">
-            <Statistic title="Cảnh báo vượt ngân sách" value={3} prefix={<ExclamationCircleOutlined />} styles={{ content: { color: '#f5222d' } }} suffix="Phiếu" />
+            <Statistic title="Cảnh báo vượt ngân sách" value={totals.warningCount || 0} prefix={<ExclamationCircleOutlined />} styles={{ content: { color: '#f5222d' } }} suffix="Phiếu" />
           </Card>
         </Col>
       </Row>
@@ -94,25 +95,6 @@ export default function BudgetReportsPage() {
                   </Pie>
                   <RechartsTooltip />
                 </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </Card>
-        </Col>
-      </Row>
-
-      <Row gutter={16} className="mt-6">
-        <Col span={24}>
-          <Card title={`Xu hướng chi tiêu theo Tháng ${unitLabel}`} variant="borderless">
-            <div style={{ width: '100%', height: 300 }}>
-              <ResponsiveContainer>
-                <LineChart data={lineData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <RechartsTooltip />
-                  <Legend />
-                  <Line type="monotone" dataKey="chi" name="Thực chi" stroke="#8884d8" activeDot={{ r: 8 }} />
-                </LineChart>
               </ResponsiveContainer>
             </div>
           </Card>

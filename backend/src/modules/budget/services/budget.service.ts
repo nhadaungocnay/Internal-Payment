@@ -68,6 +68,91 @@ export class BudgetService {
     };
   }
 
+  /**
+   * Real budget report summary (ttnb#390 / V2-13). Aggregates live
+   * BudgetPeriod rows; replaces the hardcoded demo numbers that were
+   * previously rendered on the reports page.
+   */
+  async getReportSummary(query?: any): Promise<any> {
+    const qb = this.budgetPeriodRepo
+      .createQueryBuilder('bp')
+      .leftJoinAndSelect('bp.Budget', 'budget');
+    if (query?.budgetPeriodId) {
+      qb.andWhere('bp.id = :id', { id: query.budgetPeriodId });
+    }
+    if (query?.companyId) {
+      qb.andWhere('bp.CompanyID = :companyId', { companyId: query.companyId });
+    }
+    const periods = await qb.getMany();
+
+    let totalAllocated = 0;
+    let totalAdjustment = 0;
+    let totalReserved = 0;
+    let totalPayable = 0;
+    let totalAdvanced = 0;
+    let totalCommitted = 0;
+    let warningCount = 0;
+    const byBudget = new Map<string, any>();
+
+    for (const bp of periods as any[]) {
+      const allocated = Number(bp.AllocatedAmount) || 0;
+      const adjustment = Number(bp.AdjustmentAmount) || 0;
+      const reserved = Number(bp.ReservedAmount) || 0;
+      const payable = Number(bp.PayableAmount) || 0;
+      const advanced = Number(bp.AdvancedAmount) || 0;
+      const committed = Number(bp.CommittedAmount) || 0;
+      const available =
+        allocated + adjustment - (reserved + payable + advanced + committed);
+      if (available < 0) warningCount += 1;
+
+      totalAllocated += allocated;
+      totalAdjustment += adjustment;
+      totalReserved += reserved;
+      totalPayable += payable;
+      totalAdvanced += advanced;
+      totalCommitted += committed;
+
+      const key = bp.BudgetID;
+      const agg =
+        byBudget.get(key) ||
+        {
+          budgetId: key,
+          budgetCode: bp.Budget?.BudgetCode || null,
+          budgetName: bp.Budget?.BudgetName || null,
+          allocated: 0,
+          committed: 0,
+          reserved: 0,
+          payable: 0,
+          available: 0,
+        };
+      agg.allocated += allocated + adjustment;
+      agg.committed += committed;
+      agg.reserved += reserved;
+      agg.payable += payable;
+      agg.available += available;
+      byBudget.set(key, agg);
+    }
+
+    return {
+      generatedAt: new Date().toISOString(),
+      totals: {
+        allocated: totalAllocated + totalAdjustment,
+        allocatedPrincipal: totalAllocated,
+        adjustment: totalAdjustment,
+        committed: totalCommitted,
+        reserved: totalReserved,
+        payable: totalPayable,
+        advanced: totalAdvanced,
+        available:
+          totalAllocated +
+          totalAdjustment -
+          (totalReserved + totalPayable + totalAdvanced + totalCommitted),
+        warningCount,
+      },
+      byBudget: Array.from(byBudget.values()),
+    };
+  }
+
   async getBudgets(query?: any): Promise<Budget[]> {
     const qb = this.budgetRepo
       .createQueryBuilder('b')
