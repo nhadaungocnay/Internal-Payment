@@ -78,6 +78,7 @@ export class WorkflowEngineService {
 
       while (activeTransitionId) {
         let needsFollowUp = false;
+        let stageExecuted: string[] = [];
 
         const txn = await manager.findOne(Transaction, {
           where: { id: transactionId },
@@ -169,7 +170,11 @@ export class WorkflowEngineService {
                 : 'TREE_VOTE_REJECT',
             FromStatusName: txn.StatusName,
             ToStatusName: txn.StatusName,
-            Comment: payload?.comment || '',
+            Comment:
+            (payload?.comment || '') +
+            (stageExecuted.length > 0
+              ? ` [stage: ${stageExecuted.join(',')}]`
+              : ''),
             CreatedBy: createdByName,
           });
           await manager.save(WorkflowHistory, history);
@@ -527,7 +532,7 @@ export class WorkflowEngineService {
             const toStatusObj =
               (transition as any).ToStatus ||
               (transition as any).ToWorkflowStatus;
-            await this.financialStageHookService.onStageTransition({
+            stageExecuted = await this.financialStageHookService.onStageTransition({
               fromStage: this.financialStageHookService.resolveStage(
                 (transition as any).FromStatus ||
                   (transition as any).FromWorkflowStatus,

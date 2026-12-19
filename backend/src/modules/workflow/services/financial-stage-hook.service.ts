@@ -222,6 +222,11 @@ export class FinancialStageHookService {
       return executed;
     }
 
+    if (executed.length > 0) {
+      this.logger.log(
+        `Stage ${fromBucket} -> ${toBucket} (txn ${transaction?.id}): ${executed.join(', ')}`,
+      );
+    }
     return executed;
   }
 }
