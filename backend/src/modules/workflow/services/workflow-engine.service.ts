@@ -144,6 +144,20 @@ export class WorkflowEngineService {
           activeTransitionId === 'TREE_APPROVE' ||
           activeTransitionId === 'TREE_REJECT'
         ) {
+          // ttnb#406 (FIX-01): synthetic tree votes are only valid while the
+          // transaction is parked awaiting an approver. Without a parked
+          // approver there is nothing to vote on — fail closed instead of
+          // letting any authenticated user self-activate approval.
+          const parkedApprovers = [
+            txn.CurrentApproverID,
+            ...((txn.AdditionalApprovers as any) || []),
+          ].filter((v) => !!v && v !== '');
+          if (parkedApprovers.length === 0) {
+            throw new ForbiddenException(
+              'Giao dịch chưa được giao cho người duyệt nào',
+            );
+          }
+
           const history = manager.create(WorkflowHistory, {
             TransactionID: transactionId,
             TransitionID: undefined,
@@ -263,11 +277,21 @@ export class WorkflowEngineService {
                   t.TransitionName.toLowerCase() === 'reject',
               );
             } else {
-              matchedTransition = nextTransitions.find(
+              // ttnb#406: unconditional fallback only when exactly one
+              // non-reject candidate exists; otherwise fail closed instead
+              // of guessing the first transition.
+              const candidates = nextTransitions.filter(
                 (t) =>
-                  t.TransitionName.toLowerCase() !== 'từ chối' &&
-                  t.TransitionName.toLowerCase() !== 'reject',
+                  !t.TransitionName.toLowerCase().includes('từ chối') &&
+                  !t.TransitionName.toLowerCase().includes('reject'),
               );
+              if (candidates.length === 1) {
+                matchedTransition = candidates[0];
+              } else if (candidates.length > 1) {
+                throw new BadRequestException(
+                  'Không xác định được bước chuyển sau duyệt cho giao dịch này',
+                );
+              }
             }
           }
 
