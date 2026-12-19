@@ -19,7 +19,7 @@ import { ScriptExecutorService } from './script-executor.service';
 import { ApprovalRouterService } from './approval-router.service';
 import { WorkflowExecutorFactory } from '../executors/workflow-executor.factory';
 import { WorkflowValidatorFactory } from '../validators/workflow-validator.factory';
-import { PaymentBudgetHoldExecutor } from '../executors/payment-budget-hold.executor';
+import { PayableStageHandler } from '../stage-handlers/payable-stage.handler';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
 import { BudgetHoldService } from '../../budget/services/budget-hold.service';
 import { BudgetPaymentService } from '../../budget/services/budget-payment.service';
@@ -31,8 +31,6 @@ import { OverBudgetPolicyService } from '../../budget/services/over-budget-polic
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
 import { AssignToFieldExecutor } from '../executors/assign-to-field.executor';
 import { ApprovalTransitionExecutor } from '../executors/approval-transition.executor';
-import { PaymentBudgetCommitExecutor } from '../executors/payment-budget-commit.executor';
-import { PaymentStandardCancelExecutor } from '../executors/payment-standard-cancel.executor';
 
 describe('Workflow Budget Condition Branching (Integration - PAY-TYPE3)', () => {
   let dataSource: DataSource;
@@ -99,7 +97,7 @@ describe('Workflow Budget Condition Branching (Integration - PAY-TYPE3)', () => 
         adjustmentService,
       ),
     );
-    const paymentType3HoldExecutor = new PaymentBudgetHoldExecutor(
+    const paymentType3HoldExecutor = new PayableStageHandler(
       reconcileService,
       emitter as any,
     );
@@ -108,15 +106,11 @@ describe('Workflow Budget Condition Branching (Integration - PAY-TYPE3)', () => 
       approvalTreeResolver,
       approvalRouter,
     );
-    const paymentBudgetCommitExecutor = new PaymentBudgetCommitExecutor();
-    const paymentStandardCancelExecutor = new PaymentStandardCancelExecutor();
 
     const executorInstanceMap = new Map<any, any>([
-      [PaymentBudgetHoldExecutor, paymentType3HoldExecutor],
+      [PayableStageHandler, paymentType3HoldExecutor],
       [AssignToFieldExecutor, assignToFieldExecutor],
       [ApprovalTransitionExecutor, approvalTransitionExecutor],
-      [PaymentBudgetCommitExecutor, paymentBudgetCommitExecutor],
-      [PaymentStandardCancelExecutor, paymentStandardCancelExecutor],
     ]);
 
     const moduleRef = {

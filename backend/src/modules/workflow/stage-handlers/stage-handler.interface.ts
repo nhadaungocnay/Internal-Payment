@@ -30,14 +30,17 @@ export async function applyBudgetReroute(
   ctx: StageHandlerContext,
   result: any,
   eventEmitter: EventEmitter2,
+  assignApprover = true,
 ): Promise<boolean> {
   if (!result || result.action !== 'REROUTE') return false;
   const { txn, manager } = ctx;
-  txn.CurrentApproverID = result.approverId;
-  txn.AdditionalApprovers = null as any;
-  txn.AssigneeChangedAt = new Date();
-  txn.CurrentPriority = -1;
-  await manager.save(txn);
+  if (assignApprover) {
+    txn.CurrentApproverID = result.approverId;
+    txn.AdditionalApprovers = null as any;
+    txn.AssigneeChangedAt = new Date();
+    txn.CurrentPriority = -1;
+    await manager.save(txn);
+  }
   eventEmitter.emit('notify.SYS_OVER_BUDGET_APPROVAL_REQUIRED', {
     eventCode: 'SYS_OVER_BUDGET_APPROVAL_REQUIRED',
     transactionId: txn.id,

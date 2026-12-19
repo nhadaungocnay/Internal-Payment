@@ -5,6 +5,8 @@ import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.enti
 import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
 import { Payroll } from '../../../entities/payroll/Payroll.entity';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
+import { WorkflowElementExecutor } from '../executors/workflow-element-executor.interface';
+import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import {
   StageHandler,
   StageHandlerContext,
@@ -18,7 +20,7 @@ import {
  * Payroll holds per detail line; the first REROUTE wins.
  */
 @Injectable()
-export class PayableStageHandler implements StageHandler {
+export class PayableStageHandler implements StageHandler, WorkflowElementExecutor {
   readonly bucket = 'PAYABLE' as const;
 
   constructor(
@@ -112,4 +114,45 @@ export class PayableStageHandler implements StageHandler {
 
     return [];
   }
+
+  /**
+   * Executor entry for PAYMENT_BUDGET_HOLD (ttnb#448): used by the
+   * manager-approve transition where the bucket does not change
+   * (PAYABLE -> PAYABLE), so the stage dispatch cannot see it.
+   * Params.forceHold=true skips the over-budget policy re-check because
+   * the manager approval IS the policy decision.
+   */
+  async execute(
+    manager: any,
+    txn: Transaction,
+    payload: any,
+    context?: any,
+  ): Promise<void> {
+    if (context) context.needsFollowUp = true;
+    const payment = await manager.findOne(PaymentEntity, {
+      where: { TransactionNodeID: txn.id },
+      relations: { Request: true },
+    });
+    if (!payment) return;
+    const forceHold = payload?.Params?.forceHold === true;
+    const result: any = await this.budgetReconcileService.holdPaymentBudget(
+      manager,
+      payment.id,
+      forceHold,
+    );
+    await applyBudgetReroute(
+      {
+        manager,
+        txn,
+        fromBucket: 'PAYABLE',
+        toBucket: 'PAYABLE',
+        toIsFinal: false,
+        userId: context?.currentUser?.id,
+      },
+      result,
+      this.eventEmitter,
+      payload?.Params?.assignOnReroute === true,
+    );
+  }
+
 }
