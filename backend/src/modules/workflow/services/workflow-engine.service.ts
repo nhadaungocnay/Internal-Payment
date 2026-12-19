@@ -545,7 +545,13 @@ export class WorkflowEngineService {
           TransitionName: transition.TransitionName,
           FromStatusName: transition.FromStatus?.StatusName || 'Start',
           ToStatusName: nextStatus.StatusName,
-          Comment: payload?.comment || '',
+          // ttnb#460: record stage money ops on every transition history,
+          // not only the tree-vote branch.
+          Comment:
+            (payload?.comment || '') +
+            (stageExecuted.length > 0
+              ? ` [stage: ${stageExecuted.join(',')}]`
+              : ''),
           CreatedBy: createdByName,
         });
         await manager.save(WorkflowHistory, history);
