@@ -230,7 +230,11 @@ export class WorkflowEngineService {
               }
             } else {
               // ORG or ALL
-              await this.approvalRouter.findNextApprover(txn, manager);
+              await this.approvalRouter.findNextApprover(
+                txn,
+                manager,
+                (txn as any).ActiveApprovalTreeID || undefined,
+              );
               if (!txn.CurrentApproverID || txn.CurrentApproverID === '') {
                 txn.ApprovalResult = 'APPROVED';
               } else {

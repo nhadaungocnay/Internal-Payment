@@ -15,6 +15,8 @@ import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { UpdatePaymentDto } from '../dto/update-payment.dto';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
 import { PaymentLinkService } from './payment-link.service';
+import { ApprovalTree } from '../../../entities/master-data/ApprovalTree.entity';
+import { resolveFirstExpenseCategoryId } from '../utils/cost-category.util';
 import { assertEditableFields } from '../../workflow/utils/editable-fields.util';
 
 @Injectable()
@@ -168,6 +170,31 @@ export class PaymentMutationService {
 
       // Re-save Payment
       const savedPmt = await manager.save(PaymentEntity, pmt);
+
+      // ttnb#410: when details changed, re-resolve the accounting-cost
+      // tree from the new first detail's expense category.
+      if (payload.Details && payload.Details.length > 0) {
+        const categoryId = await resolveFirstExpenseCategoryId(
+          manager,
+          savedPmt.id,
+        );
+        if (categoryId) {
+          const costTree = await manager.findOne(ApprovalTree, {
+            where: {
+              ApprovalTreeType: 'ACCOUNTING_COST',
+              ExpenseCategoryID: categoryId,
+              Active: true,
+            } as any,
+          });
+          if (costTree) {
+            await manager.update(
+              'Transaction',
+              { id: txNode.id },
+              { CostApprovalTreeID: costTree.id },
+            );
+          }
+        }
+      }
 
       // Update Title in TransactionNode
       if (payload.Title !== undefined) {

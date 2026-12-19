@@ -42,12 +42,14 @@ export class ApprovalTransitionExecutor implements WorkflowElementExecutor {
       } else {
         txn.ApprovalTreeID = tree.id;
       }
+      txn.ActiveApprovalTreeID = tree.id;
+      txn.ActiveApprovalTreeType = treeTypeCode;
       txn.ApprovalTreeVersion = tree.Version || 1;
       txn.ApprovalType = tree.ApprovalType || 'ORG';
       txn.ApprovalResult = '';
       txn.CurrentPriority = 0;
 
-      await this.approvalRouter.findNextApprover(txn, manager);
+      await this.approvalRouter.findNextApprover(txn, manager, tree.id);
 
       // ttnb#384: cost tree resolved but nobody to approve -> hand the
       // transaction to the category accountant instead of auto-approving.

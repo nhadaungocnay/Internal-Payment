@@ -151,6 +151,13 @@ export class Transaction {
   @Column({ name: 'WorkflowVersion', type: 'int', nullable: true })
   WorkflowVersion: number;
 
+  // ttnb#410: which tree is currently driving approvals on this node.
+  @Column({ name: 'ActiveApprovalTreeID', type: 'uuid', nullable: true })
+  ActiveApprovalTreeID: string | null;
+
+  @Column({ name: 'ActiveApprovalTreeType', type: 'varchar', length: 30, nullable: true })
+  ActiveApprovalTreeType: string | null;
+
   @Column({ name: 'ApprovalType', type: 'varchar', length: 20, nullable: true })
   ApprovalType: string;
 

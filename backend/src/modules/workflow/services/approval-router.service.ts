@@ -199,30 +199,34 @@ export class ApprovalRouterService {
   async findNextApprover(
     txn: Transaction,
     manager: EntityManager,
+    treeIdOverride?: string | null,
   ): Promise<void> {
-    if (!txn.ApprovalTreeID) {
+    // ttnb#410: explicit tree wins (ACCOUNTING_COST activation passes its
+    // own tree; the department tree on the node must not be read instead).
+    const effectiveTreeId = treeIdOverride || txn.ApprovalTreeID;
+    if (!effectiveTreeId) {
       this.logger.warn(`Transaction ${txn.id} missing ApprovalTreeID`);
       return;
     }
 
     const tree = await manager.findOne(ApprovalTree, {
-      where: { id: txn.ApprovalTreeID },
+      where: { id: effectiveTreeId },
     });
     if (!tree) {
-      this.logger.warn(`ApprovalTree not found for ${txn.ApprovalTreeID}`);
+      this.logger.warn(`ApprovalTree not found for ${effectiveTreeId}`);
       return;
     }
 
     const approvalType = txn.ApprovalType || tree.ApprovalType || 'ORG';
 
     const details = await manager.find(ApprovalDetail, {
-      where: { ApprovalTreeID: txn.ApprovalTreeID, Active: true },
+      where: { ApprovalTreeID: effectiveTreeId, Active: true },
       order: { Priority: 'ASC' },
     });
 
     if (details.length === 0) {
       this.logger.warn(
-        `ApprovalTree ${txn.ApprovalTreeID} has no active details`,
+        `ApprovalTree ${effectiveTreeId} has no active details`,
       );
       return;
     }
@@ -527,6 +531,11 @@ export class ApprovalRouterService {
       return;
     }
     txn.CurrentAssigneeID = employeeId;
+    // ttnb#410: park the transaction on the accountant so the engine's
+    // tree-vote gate applies (assignee alone does not park it).
+    if (!txn.CurrentApproverID) {
+      txn.CurrentApproverID = employeeId;
+    }
     txn.AssigneeChangedAt = new Date();
     await manager.save(txn);
     await this.sendNotification(employeeId, txn, manager);
