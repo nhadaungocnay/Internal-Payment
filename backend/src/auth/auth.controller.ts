@@ -37,17 +37,23 @@ export class AuthController {
     return safe;
   }
 
-  private setRefreshCookie(res: Response, refreshToken: string) {
-    res.cookie('refresh_token', refreshToken, {
+  private refreshCookieOptions() {
+    return {
       httpOnly: true,
       path: '/auth',
-      sameSite: 'lax',
+      sameSite: 'lax' as const,
       // Secure only over HTTPS origins (or explicit override): a Secure
       // cookie is never sent over plain HTTP LAN deployments.
       secure:
         process.env.COOKIE_SECURE === 'true' ||
         (process.env.NODE_ENV === 'production' &&
           (process.env.CORS_ORIGIN || '').startsWith('https')),
+    };
+  }
+
+  private setRefreshCookie(res: Response, refreshToken: string) {
+    res.cookie('refresh_token', refreshToken, {
+      ...this.refreshCookieOptions(),
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
   }
@@ -80,7 +86,7 @@ export class AuthController {
       req.user.id,
       refreshToken || req.cookies?.refresh_token,
     );
-    res.clearCookie('refresh_token', { path: '/auth' });
+    res.clearCookie('refresh_token', this.refreshCookieOptions());
     return { success: true };
   }
 
