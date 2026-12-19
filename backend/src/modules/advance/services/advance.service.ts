@@ -12,6 +12,7 @@ import { AdvancePayment } from '../../../entities/advance/AdvancePayment.entity'
 import { AdvanceRefund } from '../../../entities/advance/AdvanceRefund.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { applyBusinessRls } from '../../../utils/rls.helper';
+import { assertTransactionVisible } from '../../../utils/rls.helper';
 import { TransactionService } from '../../transaction/services/transaction.service';
 import { BudgetService } from '../../budget/services/budget.service';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
@@ -493,7 +494,7 @@ export class AdvanceService {
     return { data, total };
   }
 
-  async findOneRefund(id: string) {
+  async findOneRefund(id: string, user?: any) {
     const isIdUuid = isUUID(id);
     const data = await this.dataSource.getRepository(AdvanceRefund).findOne({
       where: isIdUuid
@@ -513,6 +514,20 @@ export class AdvanceService {
       },
     });
     if (!data) throw new NotFoundException(`AdvanceRefund ${id} not found`);
+
+    await assertTransactionVisible(
+      this.dataSource.manager,
+      {
+        transactionId: data.TransactionNodeID,
+        createdBy: (data.TransactionNode as any)?.CreatedBy,
+        employeeIds: [
+          data.RequesterID,
+          (data.Advance as any)?.RequesterID,
+          (data.Advance as any)?.AccountantID,
+        ],
+      },
+      user,
+    );
 
     let statusProperties = null;
     let isFinal = false;
@@ -535,7 +550,7 @@ export class AdvanceService {
     };
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, user?: any) {
     const isIdUuid = isUUID(id);
     const data = await this.advanceRepo.findOne({
       where: isIdUuid
@@ -556,6 +571,16 @@ export class AdvanceService {
       },
     });
     if (!data) throw new NotFoundException(`Advance ${id} not found`);
+
+    await assertTransactionVisible(
+      this.dataSource.manager,
+      {
+        transactionId: data.TransactionNodeID,
+        createdBy: (data.TransactionNode as any)?.CreatedBy,
+        employeeIds: [data.RequesterID, data.AccountantID],
+      },
+      user,
+    );
 
     const [advancePayments, advanceRefunds, wfs] = await Promise.all([
       this.dataSource.getRepository(AdvancePayment).find({

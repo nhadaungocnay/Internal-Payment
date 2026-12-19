@@ -215,6 +215,15 @@ export class GlobalPermissionsGuard implements CanActivate {
     let action: 'read' | 'create' | 'update' | 'delete' = 'read';
     if (request.path && request.path.endsWith('/bulk-delete'))
       action = 'delete';
+    else if (
+      method === 'POST' &&
+      ['/submit', '/transition', '/receive-original', '/salary-deductions/run'].some(
+        (s) => (request.path || '').includes(s),
+      )
+    )
+      // ttnb#419: action-style POSTs mutate existing documents, so they
+      // require update permission, not create.
+      action = 'update';
     else if (method === 'POST') action = 'create';
     else if (method === 'PUT' || method === 'PATCH') action = 'update';
     else if (method === 'DELETE') action = 'delete';

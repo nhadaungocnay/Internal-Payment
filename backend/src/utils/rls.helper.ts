@@ -1,4 +1,5 @@
-import { Brackets, SelectQueryBuilder } from 'typeorm';
+import { Brackets, EntityManager, SelectQueryBuilder } from 'typeorm';
+import { NotFoundException } from '@nestjs/common';
 import { TransactionWatcher } from '../entities/transaction/TransactionWatcher.entity';
 
 /**
@@ -37,4 +38,43 @@ export function applyBusinessRls(
       b.orWhere(watcherExists, { uid: userId });
     }),
   );
+}
+
+
+const PRIVILEGED_ROLES = ['ADMIN', 'CFO', 'ACCOUNTANT'];
+
+/**
+ * ttnb#419: object-level visibility gate for detail/history reads.
+ * Privileged roles pass; otherwise the user must be the creator, a named
+ * employee on the document (requester/buyer/accountant), or a watcher.
+ * Throws NotFound (not Forbidden) so existence does not leak.
+ */
+export async function assertTransactionVisible(
+  manager: EntityManager,
+  target: {
+    transactionId: string;
+    createdBy?: string | null;
+    employeeIds?: Array<string | null | undefined>;
+  },
+  user: any,
+): Promise<void> {
+  if (!user) return;
+  const roles: string[] = (user.roles || user.Roles || []).map((r: any) =>
+    String(typeof r === 'string' ? r : r?.RoleCode || r?.code || '').toUpperCase(),
+  );
+  if (roles.some((r) => PRIVILEGED_ROLES.includes(r))) return;
+
+  const userId = user.id || user.userId;
+  const employeeId = user.employeeId || user.EmployeeID;
+  if (target.createdBy && userId && target.createdBy === userId) return;
+  if (employeeId && (target.employeeIds || []).includes(employeeId)) return;
+
+  if (userId && target.transactionId) {
+    const watcher = await manager.findOne(TransactionWatcher, {
+      where: { TransactionID: target.transactionId, UserID: userId } as any,
+    });
+    if (watcher) return;
+  }
+
+  throw new NotFoundException('Không tìm thấy tài nguyên');
 }

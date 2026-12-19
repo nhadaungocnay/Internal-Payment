@@ -40,8 +40,8 @@ export class TransactionController {
   @Get()
   @Permissions({ model: '/transaction/list', action: 'read' })
   @ApiOperation({ summary: 'Lấy danh sách giao dịch' })
-  async getTransactions(@Query() query: any) {
-    const [data, total] = await this.transactionService.findAll(query);
+  async getTransactions(@Query() query: any, @Req() req: any) {
+    const [data, total] = await this.transactionService.findAll(query, req.user);
     return { data, total };
   }
 
@@ -49,16 +49,16 @@ export class TransactionController {
   @Permissions({ model: '/transaction/list', action: 'read' })
   @ApiOperation({ summary: 'Lấy chi tiết một giao dịch' })
   @ApiParam({ name: 'id', description: 'Transaction ID' })
-  async getTransaction(@Param('id') id: string) {
-    return this.transactionService.findOne(id);
+  async getTransaction(@Param('id') id: string, @Req() req: any) {
+    return this.transactionService.findOne(id, req.user);
   }
 
   @Get(':id/history')
   @Permissions({ model: '/transaction/list', action: 'read' })
   @ApiOperation({ summary: 'Lấy lịch sử giao dịch' })
   @ApiParam({ name: 'id', description: 'Transaction ID' })
-  async getHistory(@Param('id') id: string) {
-    return this.transactionService.getHistory(id);
+  async getHistory(@Param('id') id: string, @Req() req: any) {
+    return this.transactionService.getHistory(id, req.user);
   }
 
   @Get(':id/related')

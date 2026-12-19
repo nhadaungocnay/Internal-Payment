@@ -6,6 +6,10 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { EntityManager, Repository, FindOptionsWhere, In } from 'typeorm';
+import {
+  applyBusinessRls,
+  assertTransactionVisible,
+} from '../../../utils/rls.helper';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { ApprovalTree } from '../../../entities/master-data/ApprovalTree.entity';
@@ -220,7 +224,36 @@ export class TransactionService {
     return manager.save(Transaction, node);
   }
 
-  async findAll(query?: any): Promise<[Transaction[], number]> {
+  async findAll(query?: any, user?: any): Promise<[Transaction[], number]> {
+    // ttnb#419: non-privileged users only see own/watcher transactions.
+    const page0 = Math.max(Number(query?.page) || 1, 1);
+    const limit0 = Math.min(Math.max(Number(query?.limit) || 50, 1), 200);
+    const roles0: string[] = (user?.roles || []).map((r: any) =>
+      String(typeof r === 'string' ? r : r?.RoleCode || r?.code || '').toUpperCase(),
+    );
+    const privileged0 = roles0.some((r) =>
+      ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r),
+    );
+    if (user && !privileged0) {
+      const qb = this.txRepo
+        .createQueryBuilder('tx')
+        .orderBy('tx.CreatedAt', 'DESC')
+        .skip((page0 - 1) * limit0)
+        .take(limit0);
+      if (query?.search) {
+        qb.andWhere('LOWER(tx.Title) LIKE LOWER(:q)', {
+          q: `%${query.search}%`,
+        });
+      }
+      if (query?.transactionTypeId) {
+        qb.andWhere('tx.TransactionTypeID = :tid', {
+          tid: query.transactionTypeId,
+        });
+      }
+      applyBusinessRls(qb, user, { txAlias: 'tx' });
+      return qb.getManyAndCount();
+    }
+
     const where: FindOptionsWhere<Transaction> = {};
     if (query?.search) {
       where.Title = caseInsensitiveLike(
@@ -245,15 +278,35 @@ export class TransactionService {
     });
   }
 
-  async findOne(id: string): Promise<Transaction> {
+  async findOne(id: string, user?: any): Promise<Transaction> {
     const node = await this.txRepo.findOne({ where: { id: id } });
     if (!node) {
       throw new NotFoundException(`Transaction with ID ${id} not found`);
     }
+    await assertTransactionVisible(
+      this.txRepo.manager,
+      { transactionId: node.id, createdBy: (node as any).CreatedBy },
+      user,
+    );
     return node;
   }
 
-  async getHistory(transactionId: string): Promise<any[]> {
+  async getHistory(transactionId: string, user?: any): Promise<any[]> {
+    if (user) {
+      const node = await this.txRepo.findOne({
+        where: { id: transactionId },
+      });
+      if (!node) {
+        throw new NotFoundException(
+          `Transaction with ID ${transactionId} not found`,
+        );
+      }
+      await assertTransactionVisible(
+        this.txRepo.manager,
+        { transactionId: node.id, createdBy: (node as any).CreatedBy },
+        user,
+      );
+    }
     const historyList = await this.txRepo.manager.find(WorkflowHistory, {
       where: { TransactionID: transactionId },
       order: { CreatedAt: 'ASC' },

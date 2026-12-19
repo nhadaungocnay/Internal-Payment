@@ -1,4 +1,4 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { SearchService } from '../services/search.service';
@@ -11,7 +11,7 @@ export class SearchController {
 
   @Get()
   @ApiOperation({ summary: 'Tìm kiếm tập trung (Global Search)' })
-  async search(@Query('q') q: string) {
-    return this.searchService.search(q, 10);
+  async search(@Query('q') q: string, @Req() req: any) {
+    return this.searchService.search(q, 10, req.user);
   }
 }

@@ -34,8 +34,8 @@ export class RequestController {
   }
 
   @Get(':id')
-  async findOne(@Param('id') id: string) {
-    const data = await this.requestService.findOne(id);
+  async findOne(@Param('id') id: string, @Req() req: any) {
+    const data = await this.requestService.findOne(id, req.user);
     return { statusCode: 200, data };
   }
 

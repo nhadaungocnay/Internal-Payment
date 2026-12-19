@@ -61,8 +61,8 @@ export class AdvanceController {
   }
 
   @Get(':id')
-  async findOneAdvance(@Param('id') id: string) {
-    return this.advanceService.findOne(id);
+  async findOneAdvance(@Param('id') id: string, @Req() req: any) {
+    return this.advanceService.findOne(id, req.user);
   }
 
   @UseGuards(ThrottlerGuard)

@@ -43,7 +43,7 @@ export class AdvanceRefundController {
   }
 
   @Get(':id')
-  async findOneRefund(@Param('id') id: string) {
-    return this.advanceService.findOneRefund(id);
+  async findOneRefund(@Param('id') id: string, @Req() req: any) {
+    return this.advanceService.findOneRefund(id, req.user);
   }
 }

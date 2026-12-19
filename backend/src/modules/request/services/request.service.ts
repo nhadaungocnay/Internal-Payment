@@ -15,6 +15,7 @@ import { Department } from '../../../entities/master-data/Department.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { resolveEmployeeName } from '../../../utils/identity.util';
 import { applyBusinessRls } from '../../../utils/rls.helper';
+import { assertTransactionVisible } from '../../../utils/rls.helper';
 import { ApprovalTree } from '../../../entities/master-data/ApprovalTree.entity';
 import { Product } from '../../../entities/master-data/Product.entity';
 import { Expense } from '../../../entities/master-data/Expense.entity';
@@ -263,7 +264,7 @@ export class RequestService {
     return { data, total };
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, user?: any) {
     const isIdUuid = isUUID(id);
     const req = await this.requestRepo.findOne({
       where: isIdUuid
@@ -287,6 +288,18 @@ export class RequestService {
     if (!req) {
       throw new NotFoundException(`Request with ID ${id} not found`);
     }
+
+    // ttnb#419: object-level visibility (creator / named employees /
+    // watcher / privileged roles), 404-style for strangers.
+    await assertTransactionVisible(
+      this.dataSource.manager,
+      {
+        transactionId: req.TransactionNodeID,
+        createdBy: (req.TransactionNode as any)?.CreatedBy,
+        employeeIds: [req.RequesterID, req.BuyerID],
+      },
+      user,
+    );
 
     // Inject RequesterName and BuyerName — withDeleted true so soft-deleted still shows
     let requesterName = req.RequesterID;
