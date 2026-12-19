@@ -30,11 +30,11 @@ Mở trình duyệt tại `http://localhost:3000`.
 
 ---
 
-## Cách 2: Triển khai Production bằng Docker Compose (PostgreSQL 15 — Khuyên dùng)
+## Cách 2: Triển khai Production bằng Docker Compose (SQL Server 2022 — Khuyên dùng)
 
 1. Tạo file `.env` ở thư mục gốc (hoặc trong `backend/.env` tùy cấu hình `docker-compose.yml`), điền đầy đủ các biến bảo mật:
    - `JWT_SECRET`: Chuỗi ngẫu nhiên ≥ 32 ký tự
-   - `DB_TYPE=postgres`, `DB_HOST`, `DB_PORT=5432`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE`
+   - `DB_TYPE=mssql`, `DB_HOST`, `DB_PORT=1433`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE`
    - `CORS_ORIGINS`: Domain thật của Frontend (ví dụ `https://pay.company.com`)
    - Cấu hình SMTP nếu bật gửi email thông báo
 2. Khởi chạy toàn bộ hệ thống:
@@ -42,7 +42,7 @@ Mở trình duyệt tại `http://localhost:3000`.
    docker-compose up -d --build
    ```
 3. Kiểm tra trạng thái:
-   - Health check Backend: `GET http://localhost:3001/health` → `200 OK`
+   - Health check Backend: `GET http://localhost:3002/health` → `200 OK`
    - Setup status: `GET http://localhost:3001/system-setup/status` → `200 OK`
 
 ---
@@ -68,7 +68,7 @@ Mở trình duyệt tại `http://localhost:3000`.
 
 ### Yêu cầu hệ thống
 - **Node.js 20 LTS** + `npm`
-- **PostgreSQL 15+** hoặc **SQL Server 2022+** (tạo sẵn 1 database trống, ví dụ `internal_payment`)
+- **SQL Server 2022+** (tạo sẵn 1 database trống, ví dụ `InternalPayment`)
 - **PM2** (`npm install -g pm2`)
 - **Nginx** (hoặc Caddy) để làm Reverse Proxy & bọc HTTPS/SSL
 
@@ -76,7 +76,7 @@ Mở trình duyệt tại `http://localhost:3000`.
 ```bash
 cd backend
 cp .env.example .env
-# Sửa .env: NODE_ENV=production, PORT=3001, DB_TYPE=postgres (hoặc mssql),
+# Sửa .env: NODE_ENV=production, PORT=3002, DB_TYPE=mssql,
 # DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD, DB_DATABASE, JWT_SECRET, CORS_ORIGINS
 npm ci
 npm run build
@@ -135,4 +135,4 @@ sudo certbot --nginx -d your-domain.com
 
 1. **Khởi tạo hệ thống:** Truy cập `https://your-domain.com` → hệ thống tự điều hướng tới `/vi/setup` để tạo tài khoản Admin và thông tin công ty.
 2. **Bảo mật:** Đảm bảo `JWT_SECRET` ≥ 32 ký tự, `CORS_ORIGINS` giới hạn đúng domain, và toàn bộ traffic chạy qua **HTTPS**.
-3. **Sao lưu:** Thiết lập cron backup database định kỳ (`pg_dump` cho PostgreSQL hoặc `BACKUP DATABASE` cho SQL Server).
+3. **Sao lưu:** Thiết lập cron backup định kỳ bằng `scripts/backup.sh` (SQL Server `BACKUP DATABASE`).

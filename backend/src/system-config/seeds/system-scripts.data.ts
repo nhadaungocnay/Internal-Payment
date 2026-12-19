@@ -205,6 +205,29 @@ export const rawSystemScriptRegistryData = [
     Description:
       'Bắn sự kiện hệ thống hoặc workflow qua Pub/Sub EventEmitter2.',
   },
+  {
+    id: 'd0000000-0000-0000-0000-00000000001d',
+    ScriptCode: 'PAYROLL_BUDGET_CHECK',
+    ScriptName: 'Kiểm tra ngân sách kỳ lương',
+    ScriptType: 'VALIDATOR',
+    Category: 'BUDGET',
+    Tags: ['PAYROLL'],
+    RecipeGroup: 'RECIPE_PAYROLL',
+    RecipeRole: 'VALIDATOR',
+    Description:
+      'Kiểm tra ngân sách còn lại cho từng dòng lương theo kỳ ngân sách, cộng dồn trong cùng kỳ.',
+  },
+  {
+    id: 'd0000000-0000-0000-0000-00000000001e',
+    ScriptCode: 'NO_SELF_APPROVAL_VALIDATOR',
+    ScriptName: 'Chặn tự duyệt',
+    ScriptType: 'VALIDATOR',
+    Category: 'APPROVAL',
+    Tags: ['COMMON'],
+    RecipeGroup: 'RECIPE_APPROVAL',
+    RecipeRole: 'VALIDATOR',
+    Description: 'Chặn người tạo chứng từ tự phê duyệt chứng từ của chính mình.',
+  },
 ];
 
 const AUTO_HANDLED_BUDGET_SCRIPTS = new Set([

@@ -8,8 +8,8 @@ Tài liệu này hướng dẫn chi tiết cách cài đặt và triển khai H�
 - **Node.js**: Phiên bản **22+** (bắt buộc cho `isolated-vm@6.x`, đã thử nghiệm trên Node 22 & v24.14.0).
 - **Cơ sở dữ liệu**:
   - **Môi trường Dev**: Sử dụng SQLite (Không cần cài đặt thêm).
-  - **Môi trường Production**: PostgreSQL 15 (mặc định qua Docker Compose).
-- **Docker & Docker Compose** (Dùng để dựng PostgreSQL, Backend và Frontend ở Production).
+  - **Môi trường Production**: SQL Server 2022 (mặc định qua Docker Compose).
+- **Docker & Docker Compose** (Dùng để dựng SQL Server, Backend và Frontend ở Production).
 
 ---
 
@@ -49,8 +49,8 @@ PORT=3001
 NEXT_PUBLIC_API_URL=http://localhost:3002
 ```
 
-### Bước 3: Tự động khởi tạo dữ liệu mặc định (Auto-seeding)
-Hệ thống sẽ tự động khởi tạo vai trò quản trị `ADMIN`, tài khoản đăng nhập mặc định `admin` / `admin` và các danh mục hệ thống cơ bản ngay khi ứng dụng Backend được khởi động lần đầu tiên. Do đó bạn không cần chạy thêm bất kỳ lệnh seeding thủ công nào.
+### Bước 3: Khởi tạo lần đầu (Setup)
+Đặt `ALLOW_SETUP=true` trong cửa sổ cài đặt đầu tiên, rồi mở màn hình `/setup` để tạo công ty và tài khoản admin. Sau khi cài xong đặt lại `ALLOW_SETUP=false`. (Tài khoản seed `admin` mặc định chỉ được tạo khi `NODE_ENV` là `development` hoặc `test`.)
 
 ### Bước 4: Khởi chạy chế độ Development
 - **Khởi chạy Backend (Cổng 3002)**:
@@ -67,14 +67,14 @@ Truy cập ứng dụng tại địa chỉ: [http://localhost:3001](http://local
 
 ---
 
-## 3. Triển khai Production (với Docker Compose & PostgreSQL)
+## 3. Triển khai Production (với Docker Compose & SQL Server)
 
 ### Bước 1: Thiết lập biến môi trường Production
 Tạo file `.env` ở thư mục gốc với các biến bắt buộc (không dùng mật khẩu mặc định):
 ```env
-DB_USERNAME=postgres
+DB_USERNAME=sa
 DB_PASSWORD=<STRONG_RANDOM_DB_PASSWORD>
-DB_DATABASE=internal_payment
+DB_DATABASE=InternalPayment
 JWT_SECRET=<STRONG_RANDOM_SECRET_AT_LEAST_32_CHARS>
 CORS_ORIGIN=https://your-domain.example.com
 NEXT_PUBLIC_API_URL=https://api.your-domain.example.com
@@ -89,12 +89,12 @@ Container `backend` chạy với `DB_SYNCHRONIZE=false` và `DB_MIGRATIONS_RUN=t
 ### Bước 3: Chạy Production thủ công (Không dùng Docker)
 ```env
 PORT=3002
-DB_TYPE=postgres
+DB_TYPE=mssql
 DB_HOST=localhost
-DB_PORT=5432
-DB_USERNAME=postgres
+DB_PORT=1433
+DB_USERNAME=sa
 DB_PASSWORD=<STRONG_RANDOM_DB_PASSWORD>
-DB_DATABASE=internal_payment
+DB_DATABASE=InternalPayment
 DB_SYNCHRONIZE=false
 DB_MIGRATIONS_RUN=true
 JWT_SECRET=<STRONG_RANDOM_SECRET_AT_LEAST_32_CHARS>
@@ -115,16 +115,16 @@ CORS_ORIGIN=https://your-domain.example.com
   ```
   *(Để chạy cổng khác 3000 mặc định của Next.js, cấu hình `PORT=3001` trong file `.env` trước khi build)*
 
-### Bước 4: Reverse Proxy HTTPS/TLS & Backup PostgreSQL
+### Bước 4: Reverse Proxy HTTPS/TLS & Backup
 - Sử dụng mẫu cấu hình HTTPS/TLS tại `nginx/ssl.conf.example` (chỉ thay `your-domain.example.com` và đường dẫn chứng chỉ SSL).
-- Chạy backup PostgreSQL định kỳ (mặc định giữ 14 ngày):
+- Chạy backup SQL Server định kỳ bằng `scripts/backup.sh` (thư mục đích cấu hình qua `BACKUP_DIR`, giữ mặc định 7 ngày qua `RETENTION_DAYS`):
   ```bash
-  ./scripts/backup-postgres.sh
+  ./scripts/backup.sh
   ```
 
-### Bước 5: Triển khai với SQL Server (MSSQL)
-Nếu dùng SQL Server 2022 thay cho PostgreSQL, sử dụng file Compose riêng:
+### Bước 5: Dùng SQL Server ngoài (External DB)
+`docker-compose.yml` mặc định đã bundled SQL Server 2022. Nếu doanh nghiệp dùng SQL Server có sẵn, dùng file Compose riêng (không kèm container DB):
 ```bash
-docker compose -f docker-compose.mssql.yml up -d --build
+docker compose -f docker-compose.external-db.yml up -d --build
 ```
 *(Đặt `DB_PASSWORD` đủ độ phức tạp của SQL Server, `DB_ENCRYPT=true`, `DB_TRUST_SERVER_CERT=false` nếu dùng chứng chỉ hợp lệ.)*
