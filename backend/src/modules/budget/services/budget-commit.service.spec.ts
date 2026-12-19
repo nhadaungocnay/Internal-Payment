@@ -124,4 +124,87 @@ describe('BudgetCommitService multi-row commit (ttnb#450)', () => {
     expect(Number(bp!.CommittedAmount)).toBe(100);
     expect(Number(bp!.PayableAmount)).toBe(0);
   });
+
+  it('commitAdvanceClearance rejects portion over held without mutating (ttnb#462)', async () => {
+    const bpId = await seedPeriod(0);
+    const bpRepo = dataSource.getRepository(BudgetPeriod);
+    const bp = await bpRepo.findOneBy({ id: bpId });
+    bp!.AdvancedAmount = 1000 as any;
+    await bpRepo.save(bp!);
+    const advTxId = uuidv4();
+    await seedHold(bpId, advTxId, 100, 'hold-adv-1');
+    // flip seeded row to HOLD_ADVANCE semantics via direct update
+    await dataSource.getRepository(BudgetTransaction).update(
+      { IdempotencyKey: 'hold-adv-1' },
+      { Status: 'HOLD_ADVANCE' } as any,
+    );
+
+    await expect(
+      dataSource.transaction((m) =>
+        service.commitAdvanceClearance(m, bpId, 500, 200, uuidv4(), advTxId),
+      ),
+    ).rejects.toThrow(/vượt số tạm ứng còn giữ/);
+
+    const after = await bpRepo.findOneBy({ id: bpId });
+    expect(Number(after!.AdvancedAmount)).toBe(1000);
+    expect(Number(after!.CommittedAmount)).toBe(0);
+    const clearingRows = await dataSource
+      .getRepository(BudgetTransaction)
+      .find({ where: { IdempotencyKey: 'hold-adv-1' } });
+    expect(clearingRows).toHaveLength(1);
+  });
+
+  it('refundAdvanceFund rejects amount over held without mutating (ttnb#462)', async () => {
+    const bpId = await seedPeriod(0);
+    const bpRepo = dataSource.getRepository(BudgetPeriod);
+    const bp = await bpRepo.findOneBy({ id: bpId });
+    bp!.AdvancedAmount = 1000 as any;
+    await bpRepo.save(bp!);
+    const advTxId = uuidv4();
+    await seedHold(bpId, advTxId, 100, 'hold-adv-2');
+    await dataSource.getRepository(BudgetTransaction).update(
+      { IdempotencyKey: 'hold-adv-2' },
+      { Status: 'HOLD_ADVANCE' } as any,
+    );
+
+    await expect(
+      dataSource.transaction((m) =>
+        service.refundAdvanceFund(m, bpId, 150, advTxId),
+      ),
+    ).rejects.toThrow(/vượt số tạm ứng còn giữ/);
+
+    const after = await bpRepo.findOneBy({ id: bpId });
+    expect(Number(after!.AdvancedAmount)).toBe(1000);
+    const hold = await dataSource
+      .getRepository(BudgetTransaction)
+      .findOneBy({ IdempotencyKey: 'hold-adv-2' });
+    expect(hold!.Status).toBe('HOLD_ADVANCE');
+    expect(Number(hold!.Amount)).toBe(100);
+  });
+
+  it('refundAdvanceFund partial refund still shrinks the hold', async () => {
+    const bpId = await seedPeriod(0);
+    const bpRepo = dataSource.getRepository(BudgetPeriod);
+    const bp = await bpRepo.findOneBy({ id: bpId });
+    bp!.AdvancedAmount = 1000 as any;
+    await bpRepo.save(bp!);
+    const advTxId = uuidv4();
+    await seedHold(bpId, advTxId, 100, 'hold-adv-3');
+    await dataSource.getRepository(BudgetTransaction).update(
+      { IdempotencyKey: 'hold-adv-3' },
+      { Status: 'HOLD_ADVANCE' } as any,
+    );
+
+    await dataSource.transaction((m) =>
+      service.refundAdvanceFund(m, bpId, 40, advTxId),
+    );
+
+    const after = await bpRepo.findOneBy({ id: bpId });
+    expect(Number(after!.AdvancedAmount)).toBe(960);
+    const hold = await dataSource
+      .getRepository(BudgetTransaction)
+      .findOneBy({ IdempotencyKey: 'hold-adv-3' });
+    expect(Number(hold!.Amount)).toBe(60);
+    expect(hold!.Status).toBe('HOLD_ADVANCE');
+  });
 });

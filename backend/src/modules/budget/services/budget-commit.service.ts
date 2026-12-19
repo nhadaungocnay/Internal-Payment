@@ -191,6 +191,20 @@ export class BudgetCommitService {
     });
     if (alreadyCleared) return;
 
+    // ttnb#462: resolve + guard the advance hold BEFORE mutating the
+    // period or writing the ledger row (previously the check ran after
+    // both writes and relied on outer rollback to undo them).
+    const advTx = await manager.findOne(BudgetTransaction, {
+      where: {
+        ReferenceID: advanceTxId,
+        BudgetPeriodID: periodId,
+        Status: 'HOLD_ADVANCE',
+      } as any,
+    });
+    if (advTx && portion > Number(advTx.Amount)) {
+      throw new BadRequestException('Phần cấn trừ vượt số tạm ứng còn giữ');
+    }
+
     const nextAdvanced = Number(bp.AdvancedAmount) - portion;
     if (nextAdvanced < 0) {
       throw new BadRequestException(
@@ -213,19 +227,7 @@ export class BudgetCommitService {
 
     // Shrink the original advance hold by the cleared portion; flip it
     // only when nothing of the advance remains held.
-    const advTx = await manager.findOne(BudgetTransaction, {
-      where: {
-        ReferenceID: advanceTxId,
-        BudgetPeriodID: periodId,
-        Status: 'HOLD_ADVANCE',
-      } as any,
-    });
     if (advTx) {
-      if (portion > Number(advTx.Amount)) {
-        throw new BadRequestException(
-          'Phần cấn trừ vượt số tạm ứng còn giữ',
-        );
-      }
       const remainingHeld = Number(advTx.Amount) - portion;
       if (remainingHeld <= 0) {
         // Amount 0: the clearing tx above already carries the COMMITTED
@@ -262,6 +264,21 @@ export class BudgetCommitService {
       return;
     }
 
+    // ttnb#462: resolve + guard the original hold BEFORE mutating, so an
+    // over-refund throws instead of silently eating other holds.
+    const holdTx = await manager.findOne(BudgetTransaction, {
+      where: {
+        ReferenceID: referenceId,
+        BudgetPeriodID: periodId,
+        Status: 'HOLD_ADVANCE',
+      } as any,
+    });
+    if (holdTx && amount > Number(holdTx.Amount)) {
+      throw new BadRequestException(
+        'Số tiền hoàn vượt số tạm ứng còn giữ',
+      );
+    }
+
     bp.AdvancedAmount = Number(bp.AdvancedAmount) - amount;
     if (bp.AdvancedAmount < 0) {
       throw new BadRequestException(
@@ -282,13 +299,6 @@ export class BudgetCommitService {
 
     // ttnb#432: shrink the original HOLD_ADVANCE hold by the refunded
     // amount so reconcile and orphan-recovery see the true remainder.
-    const holdTx = await manager.findOne(BudgetTransaction, {
-      where: {
-        ReferenceID: referenceId,
-        BudgetPeriodID: periodId,
-        Status: 'HOLD_ADVANCE',
-      } as any,
-    });
     if (holdTx) {
       const remainingHeld = Number(holdTx.Amount) - amount;
       if (remainingHeld <= 0) {
