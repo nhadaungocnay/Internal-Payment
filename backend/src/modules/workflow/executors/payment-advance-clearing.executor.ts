@@ -1,14 +1,21 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { EntityManager, MoreThan } from 'typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Payment } from '../../../entities/payment/Payment.entity';
 import { Advance } from '../../../entities/advance/Advance.entity';
 import { AdvancePayment } from '../../../entities/advance/AdvancePayment.entity';
 import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
+import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 
 @Injectable()
 export class PaymentAdvanceClearingExecutor implements WorkflowElementExecutor {
+  private readonly logger = new Logger(PaymentAdvanceClearingExecutor.name);
+
+  constructor(
+    private readonly budgetReconcileService: BudgetReconcileService,
+  ) {}
+
   async execute(
     manager: EntityManager,
     txn: Transaction,
@@ -26,9 +33,17 @@ export class PaymentAdvanceClearingExecutor implements WorkflowElementExecutor {
       return; // Không yêu cầu cấn trừ tạm ứng
     }
 
-    let remainingToClear = Number(
-      resolveEffectivePaymentAmount(payment),
+    // ttnb#413: already-cleared portions (retry) reduce what is left to do.
+    const existingLinks = await manager.find(AdvancePayment, {
+      where: { PaymentID: payment.id },
+    });
+    const alreadyCleared = (existingLinks || []).reduce(
+      (sum, l) => sum + (Number(l.ClearingAmount) || 0),
+      0,
     );
+
+    let remainingToClear =
+      resolveEffectivePaymentAmount(payment) - alreadyCleared;
 
     if (remainingToClear <= 0) return;
 
@@ -66,6 +81,19 @@ export class PaymentAdvanceClearingExecutor implements WorkflowElementExecutor {
       adv.ClearingAmount = Number(adv.ClearingAmount || 0) + clearingAmount;
       adv.RemainingClearingAmount = newRemaining;
       await manager.save(Advance, adv);
+
+      // Move this portion Advanced -> Committed in the budget ledger.
+      // The advance hold was posted with ReferenceID = advance's txn id.
+      if (adv.BudgetPeriodID) {
+        await this.budgetReconcileService.commitAdvanceClearance(
+          manager,
+          adv.BudgetPeriodID,
+          clearingAmount,
+          clearingAmount,
+          txn.id,
+          adv.TransactionNodeID,
+        );
+      }
 
       remainingToClear -= clearingAmount;
     }

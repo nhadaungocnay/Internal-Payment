@@ -81,9 +81,17 @@ export class BudgetCommitService {
     periodId: string,
     totalPaymentAmount: number,
     advancedAmountToClear: number,
-    referenceId: string, // the payment request ID
+    referenceId: string, // the payment transaction node ID (ttnb#413)
     advanceTxId: string, // the transaction ID that held the advance
   ): Promise<void> {
+    // ttnb#413: called PER cleared portion. Moves exactly that portion
+    // Advanced -> Committed and writes its own COMMITTED ledger row.
+    // The remainder of the payment (not covered by advances) settles via
+    // the normal commit path, so Committed grows by the payment total
+    // exactly once. Payable is untouched here.
+    const portion = advancedAmountToClear;
+    if (portion <= 0) return;
+
     const lockOption = getPessimisticLockOption(manager);
     const bp = await manager.findOne(BudgetPeriod, {
       where: { id: periodId },
@@ -91,38 +99,44 @@ export class BudgetCommitService {
     });
     if (!bp) throw new BadRequestException('BudgetPeriod not found');
 
-    // 1. Reduce AdvancedAmount by what was held initially
-    bp.AdvancedAmount = Number(bp.AdvancedAmount) - advancedAmountToClear;
-    if (bp.AdvancedAmount < 0) bp.AdvancedAmount = 0;
+    const clearingKey = `${referenceId}:ADVANCE_CLEARING:${advanceTxId}:${portion}`;
+    const alreadyCleared = await manager.findOne(BudgetTransaction, {
+      where: { IdempotencyKey: clearingKey },
+    });
+    if (alreadyCleared) return;
 
-    // 2. Increase CommittedAmount by the actual final total
-    bp.CommittedAmount = Number(bp.CommittedAmount) + totalPaymentAmount;
-
-    // 3. If totalPaymentAmount > advancedAmountToClear, release difference held in Payable
-    const difference = totalPaymentAmount - advancedAmountToClear;
-    if (difference > 0) {
-      const payableTx = await findHoldBudgetTransaction(
-        manager,
-        periodId,
-        referenceId,
-        ['HOLD_PAYABLE'],
-      );
-      if (payableTx) {
-        bp.PayableAmount = Number(bp.PayableAmount) - Number(payableTx.Amount);
-        if (bp.PayableAmount < 0) bp.PayableAmount = 0;
-        payableTx.Status = 'COMMITTED';
-        await manager.save(payableTx);
-      }
-    }
-
+    bp.AdvancedAmount = Math.max(
+      Number(bp.AdvancedAmount) - portion,
+      0,
+    );
+    bp.CommittedAmount = Number(bp.CommittedAmount) + portion;
     await manager.save(bp);
 
-    // Update original Advance hold to COMMITTED
+    const clearingTx = manager.create(BudgetTransaction, {
+      BudgetPeriodID: sanitizeUuid(periodId) as any,
+      Amount: portion,
+      Calculation: '+',
+      Status: 'COMMITTED',
+      ReferenceID: sanitizeUuid(referenceId) as any,
+      IdempotencyKey: clearingKey,
+    });
+    await manager.save(clearingTx);
+
+    // Shrink the original advance hold by the cleared portion; flip it
+    // only when nothing of the advance remains held.
     const advTx = await manager.findOne(BudgetTransaction, {
       where: { ReferenceID: advanceTxId, Status: 'HOLD_ADVANCE' },
     });
     if (advTx) {
-      advTx.Status = 'COMMITTED';
+      const remainingHeld = Number(advTx.Amount) - portion;
+      if (remainingHeld <= 0) {
+        // Amount 0: the clearing tx above already carries the COMMITTED
+        // amount; counting it here too would double-count in reconcile.
+        advTx.Status = 'COMMITTED';
+        advTx.Amount = 0;
+      } else {
+        advTx.Amount = remainingHeld;
+      }
       await manager.save(advTx);
     }
   }
