@@ -52,6 +52,7 @@ export class WorkflowDesignerService {
         allowGlobal: status.PropertiesJSON?.ui?.allowGlobal || false,
         properties: status.PropertiesJSON?.properties || [],
         IsFinal: status.IsFinal || false,
+        SemanticStage: status.SemanticStage || null,
         PropertiesJSON: status.PropertiesJSON,
         ...status.PropertiesJSON,
       },
@@ -190,6 +191,20 @@ export class WorkflowDesignerService {
         };
 
         status.IsFinal = node.data?.IsFinal || false;
+
+        // ttnb#429 (R2-05): persist the bucket assigned on the designer
+        // board. Accept values from node.data.SemanticStage (board drag)
+        // or custom props; ignore anything outside the known stage set.
+        const VALID_STAGES = new Set([
+          'AVAILABLE', 'RESERVED', 'PAYABLE', 'ADVANCED', 'COMMITTED',
+          'DRAFT', 'IN_REVIEW', 'APPROVED', 'PAID', 'REJECTED', 'CANCELLED',
+        ]);
+        const requestedStage = String(
+          node.data?.SemanticStage || (customProps as any)?.SemanticStage || '',
+        ).toUpperCase();
+        if (VALID_STAGES.has(requestedStage)) {
+          status.SemanticStage = requestedStage as any;
+        }
 
         const savedStatus = await manager.save(status);
         idMap[node.id] = savedStatus.id;
