@@ -1,4 +1,9 @@
-import { Injectable, Logger, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ForbiddenException,
+  BadRequestException,
+} from '@nestjs/common';
 import { EntityManager, Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
@@ -283,13 +288,14 @@ export class ApprovalRouterService {
             'Không thể tự duyệt hoặc bỏ qua toàn bộ người duyệt cho yêu cầu do chính mình tạo',
           );
         }
-        txn.CurrentApproverID = null as any;
-        txn.AdditionalApprovers = null as any;
-        txn.ApprovalResult = 'APPROVED';
-        txn.AssigneeChangedAt = new Date();
-        await manager.save(Transaction, txn);
+        // ttnb#407: fail closed — a tree with nobody to approve must
+        // never auto-approve. (Creator-only skip already threw above.)
+        throw new BadRequestException(
+          'Cây phê duyệt không có người duyệt khả dụng nào',
+        );
       }
     } else if (approvalType === 'ALL') {
+      const startIndexAll = currentIndex;
       let skippedCreatorAll = false;
       while (currentIndex < details.length) {
         const currentDetail = details[currentIndex];
@@ -338,6 +344,12 @@ export class ApprovalRouterService {
           'Không thể tự duyệt hoặc bỏ qua toàn bộ người duyệt cho yêu cầu do chính mình tạo',
         );
       }
+      if (startIndexAll === 0 && details.length > 0) {
+        // ttnb#407: never resolved a single approver from the first level.
+        throw new BadRequestException(
+          'Cây phê duyệt không có người duyệt khả dụng nào',
+        );
+      }
       txn.CurrentApproverID = null as any;
       txn.AdditionalApprovers = null as any;
       txn.ApprovalResult = 'APPROVED';
@@ -345,6 +357,8 @@ export class ApprovalRouterService {
       await manager.save(Transaction, txn);
     } else {
       // ORG mode
+      const startIndexOrg = currentIndex;
+      let assignedAnyOrg = false;
       const hasLimit = details.some((d) => Number(d.Limit) > 0);
       const amount = await this.getTransactionAmount(txn, manager);
       let skippedCreatorOrg = false;
@@ -391,6 +405,7 @@ export class ApprovalRouterService {
         }
 
         if (targetId) {
+          assignedAnyOrg = true;
           txn.CurrentPriority = currentIndex + 1;
           txn.CurrentApproverID = targetId;
           txn.AdditionalApprovers = null as any;
@@ -407,6 +422,12 @@ export class ApprovalRouterService {
       if (skippedCreatorOrg) {
         throw new ForbiddenException(
           'Không thể tự duyệt hoặc bỏ qua toàn bộ người duyệt cho yêu cầu do chính mình tạo',
+        );
+      }
+      if (!assignedAnyOrg && startIndexOrg === 0 && details.length > 0) {
+        // ttnb#407: never resolved a single approver from the first level.
+        throw new BadRequestException(
+          'Cây phê duyệt không có người duyệt khả dụng nào',
         );
       }
       this.logger.log(`No more approvers for ORG. Flow ended.`);

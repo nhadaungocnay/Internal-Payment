@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
@@ -72,6 +72,14 @@ export class ApprovalTransitionExecutor implements WorkflowElementExecutor {
       }
 
       if (!txn.CurrentApproverID || txn.CurrentApproverID === '') {
+        // ttnb#407: legit completion only when earlier levels already ran
+        // (CurrentPriority advanced). At the first level, no approver
+        // resolved means misconfiguration — fail closed.
+        if (!txn.CurrentPriority || txn.CurrentPriority === 0) {
+          throw new BadRequestException(
+            'Cây phê duyệt không có người duyệt khả dụng nào',
+          );
+        }
         txn.ApprovalResult = 'APPROVED';
         if (context) {
           context.needsFollowUp = true;
