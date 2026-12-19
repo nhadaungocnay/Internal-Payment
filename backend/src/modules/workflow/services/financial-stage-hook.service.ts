@@ -159,6 +159,8 @@ export class FinancialStageHookService {
       return executed;
     }
 
+    // ttnb#461 (AUDIT2-12): REJECTED/CANCELLED semantic stages release
+    // budget even when the status was not flagged IsFinal.
     const isRejectOrCancel =
       toIsFinal === true || toStage === 'REJECTED' || toStage === 'CANCELLED';
 
@@ -238,7 +240,7 @@ export class FinancialStageHookService {
         txn: transaction,
         fromBucket,
         toBucket,
-        toIsFinal: Boolean(toIsFinal),
+        toIsFinal: isRejectOrCancel,
         userId,
       });
       executed.push(...ops);

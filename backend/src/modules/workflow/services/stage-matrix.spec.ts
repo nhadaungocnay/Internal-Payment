@@ -60,6 +60,9 @@ describe('SemanticStage transition matrix 5x5 (ttnb#449)', () => {
     { from: 'PAYABLE', to: 'AVAILABLE', toIsFinal: true, expected: ['RELEASE_BUDGET'], handler: 'available' },
     { from: 'PAYABLE', to: 'AVAILABLE', toIsFinal: false, expected: [], handler: 'available' },
     { from: 'PAYABLE', to: 'RESERVED', expected: ['HOLD_BUDGET'], handler: 'reserved' },
+    // ttnb#461: REJECTED/CANCELLED release even without IsFinal flag.
+    { from: 'PAYABLE', to: 'REJECTED', expected: ['RELEASE_BUDGET'], handler: 'available' },
+    { from: 'RESERVED', to: 'CANCELLED', expected: ['RELEASE_BUDGET'], handler: 'available' },
     // From ADVANCED
     { from: 'ADVANCED', to: 'COMMITTED', expected: ['COMMIT_BUDGET'], handler: 'committed' },
     { from: 'ADVANCED', to: 'AVAILABLE', toIsFinal: true, expected: ['RELEASE_BUDGET'], handler: 'available' },
