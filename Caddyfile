@@ -37,6 +37,42 @@
 		reverse_proxy backend:3002
 	}
 
+	handle /users* {
+		reverse_proxy backend:3002
+	}
+
+	handle /roles* {
+		reverse_proxy backend:3002
+	}
+
+	handle /org* {
+		reverse_proxy backend:3002
+	}
+
+	handle /menus* {
+		reverse_proxy backend:3002
+	}
+
+	handle /expense* {
+		reverse_proxy backend:3002
+	}
+
+	handle /product* {
+		reverse_proxy backend:3002
+	}
+
+	handle /excel* {
+		reverse_proxy backend:3002
+	}
+
+	handle /approval* {
+		reverse_proxy backend:3002
+	}
+
+	handle /budget-department* {
+		reverse_proxy backend:3002
+	}
+
 	handle {
 		reverse_proxy frontend:3001
 	}
