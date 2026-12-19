@@ -30,11 +30,19 @@ import { BudgetCronService } from '../../budget/services/budget-cron.service';
 import { OverBudgetPolicyService } from '../../budget/services/over-budget-policy.service';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
 import { AssignToFieldExecutor } from '../executors/assign-to-field.executor';
+import { FinancialStageHookService } from './financial-stage-hook.service';
+import { AvailableStageHandler } from '../stage-handlers/available-stage.handler';
+import { ReservedStageHandler } from '../stage-handlers/reserved-stage.handler';
+import { AdvancedStageHandler } from '../stage-handlers/advanced-stage.handler';
+import { CommittedStageHandler } from '../stage-handlers/committed-stage.handler';
+import { PaymentAdvanceClearingExecutor } from '../executors/payment-advance-clearing.executor';
 import { ApprovalTransitionExecutor } from '../executors/approval-transition.executor';
 
 describe('Workflow Budget Condition Branching (Integration - PAY-TYPE3)', () => {
   let dataSource: DataSource;
   let workflowEngine: WorkflowEngineService;
+  let stageEngine: WorkflowEngineService;
+  let stageSubmitTransitionId: string;
   let conditionEvaluator: ConditionEvaluatorService;
   let scriptExecutor: ScriptExecutorService;
   let executorFactory: WorkflowExecutorFactory;
@@ -360,6 +368,41 @@ describe('Workflow Budget Condition Branching (Integration - PAY-TYPE3)', () => 
       }),
     ]);
 
+    // ttnb#455: stage-only submit transition (no manual money
+    // postFunction) + engine wired with the real FinancialStageHookService.
+    stageSubmitTransitionId = uuidv4();
+    await trRepo.save(
+      trRepo.create({
+        id: stageSubmitTransitionId,
+        WorkflowID: wfId,
+        FromStatusID: statusDraftId,
+        ToStatusID: statusCheckBudgetId,
+        TransitionName: 'Gửi duyệt qua stage (Submit)',
+        PropertiesJSON: {},
+      }),
+    );
+    const stageHook = new FinancialStageHookService(
+      new AvailableStageHandler(reconcileService),
+      new ReservedStageHandler(reconcileService, emitter as any),
+      paymentType3HoldExecutor,
+      new AdvancedStageHandler(reconcileService),
+      new CommittedStageHandler(
+        reconcileService,
+        new PaymentAdvanceClearingExecutor(reconcileService),
+      ),
+    );
+    stageEngine = new WorkflowEngineService(
+      dataSource,
+      conditionEvaluator,
+      scriptExecutor,
+      approvalRouter,
+      {} as any,
+      executorFactory,
+      validatorFactory,
+      approvalTreeResolver,
+      stageHook,
+    );
+
     // Seed Master Budget Period
     budgetId = uuidv4();
     periodId = uuidv4();
@@ -548,5 +591,50 @@ describe('Workflow Budget Condition Branching (Integration - PAY-TYPE3)', () => 
       .getRepository(Transaction)
       .findOneBy({ id: txn.id });
     expect(updatedTxn?.StatusID).toBe(statusInProgressId);
+  });
+
+  it('5. Stage-only submit auto-branches to IN_PROGRESS when budget is sufficient (ttnb#455)', async () => {
+    const { txn, bp } = await createTestPayment({
+      amount: 4000000,
+      allocatedAmount: 10000000,
+      policy: 'REQUIRE_MANAGER_APPROVAL',
+    });
+
+    const result = await stageEngine.executeTransition(
+      txn.id,
+      stageSubmitTransitionId,
+      {},
+      { id: 'user-requester', fullName: 'Requester' },
+    );
+
+    expect(result.success).toBe(true);
+    expect(result.finalStatusCode).toBe('IN_PROGRESS');
+    const updatedBp = await dataSource
+      .getRepository(BudgetPeriod)
+      .findOneBy({ id: bp.id });
+    expect(Number(updatedBp?.PayableAmount)).toBe(4000000);
+  });
+
+  it('6. Stage-only submit auto-branches to WAIT_BUDGET_APPROVAL and assigns manager when over budget (ttnb#455)', async () => {
+    const { txn } = await createTestPayment({
+      amount: 12000000,
+      allocatedAmount: 10000000,
+      policy: 'REQUIRE_MANAGER_APPROVAL',
+    });
+
+    const result = await stageEngine.executeTransition(
+      txn.id,
+      stageSubmitTransitionId,
+      {},
+      { id: 'user-requester', fullName: 'Requester' },
+    );
+
+    expect(result.success).toBe(true);
+    expect(result.finalStatusCode).toBe('WAIT_BUDGET_APPROVAL');
+    const updatedTxn = await dataSource
+      .getRepository(Transaction)
+      .findOneBy({ id: txn.id });
+    expect(updatedTxn?.StatusID).toBe(statusWaitBudgetId);
+    expect(updatedTxn?.CurrentApproverID).toBe(budgetManagerId);
   });
 });

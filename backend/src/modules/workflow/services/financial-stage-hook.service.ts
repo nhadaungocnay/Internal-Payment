@@ -87,7 +87,12 @@ export class FinancialStageHookService {
   }
 
   resolveStage(status?: Partial<WorkflowStatus> | null): SemanticStage {
-    if (status?.SemanticStage) return status.SemanticStage;
+    // ttnb#455: 'IN_REVIEW' was the column default for statuses never
+    // assigned to a bucket, so it must fall through to the StatusCode
+    // mapping below instead of short-circuiting every status to PAYABLE.
+    if (status?.SemanticStage && status.SemanticStage !== 'IN_REVIEW') {
+      return status.SemanticStage;
+    }
     const code = (status?.StatusCode || '').toUpperCase();
     if (
       status?.IsInitial ||

@@ -63,7 +63,6 @@ export class WorkflowStatus {
     type: 'varchar',
     length: 32,
     nullable: true,
-    default: 'IN_REVIEW',
   })
   SemanticStage: SemanticStage;
 }

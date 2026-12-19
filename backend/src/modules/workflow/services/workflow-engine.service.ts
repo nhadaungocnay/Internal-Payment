@@ -59,6 +59,9 @@ export class WorkflowEngineService {
     return this.dataSource.transaction(async (manager) => {
       let activeTransitionId: string | null = transitionId;
       let finalStatusCode: string | undefined = undefined;
+      // ttnb#455: engine-driven follow-up iterations skip the parked-
+      // approver guard below (the initiating user passed it already).
+      let isSystemFollowUp = false;
 
       let createdByName = 'System';
       const user = await manager.findOne(User, {
@@ -77,6 +80,8 @@ export class WorkflowEngineService {
       }
 
       while (activeTransitionId) {
+        const systemFollowUp = isSystemFollowUp;
+        isSystemFollowUp = false;
         let needsFollowUp = false;
         let stageExecuted: string[] = [];
 
@@ -107,8 +112,9 @@ export class WorkflowEngineService {
 
         // C-02 Fix: Protect all transitions if an approver is currently assigned
         if (
-          (txn.CurrentApproverID && txn.CurrentApproverID !== '') ||
-          (txn.AdditionalApprovers && txn.AdditionalApprovers.length > 0)
+          !systemFollowUp &&
+          ((txn.CurrentApproverID && txn.CurrentApproverID !== '') ||
+            (txn.AdditionalApprovers && txn.AdditionalApprovers.length > 0))
         ) {
           const approvers = [
             txn.CurrentApproverID,
@@ -324,6 +330,7 @@ export class WorkflowEngineService {
 
           if (matchedTransition) {
             activeTransitionId = matchedTransition.id;
+            isSystemFollowUp = true;
           } else {
             await manager.save(Transaction, txn);
             return { success: true, nextStatus: txn.StatusCode };
@@ -516,6 +523,16 @@ export class WorkflowEngineService {
               manager,
               userId: currentUser?.id,
             });
+            // ttnb#455 (AUDIT2-06): a stage hold/reroute must trigger the
+            // same conditional follow-up branching the legacy executor
+            // path had via context.needsFollowUp (submit -> CHECK_BUDGET
+            // -> PASS/FAIL), otherwise over-budget docs park mid-status.
+            if (
+              stageExecuted.includes('HOLD_BUDGET') ||
+              stageExecuted.includes('HOLD_REROUTED')
+            ) {
+              needsFollowUp = true;
+            }
           }
         }
 
@@ -596,6 +613,7 @@ export class WorkflowEngineService {
           }
           if (autoTransition) {
             activeTransitionId = autoTransition.id;
+            isSystemFollowUp = true;
           } else {
             activeTransitionId = null;
           }
