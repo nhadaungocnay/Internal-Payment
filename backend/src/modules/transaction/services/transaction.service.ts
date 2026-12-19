@@ -8,6 +8,7 @@ import {
 import { EntityManager, Repository, FindOptionsWhere, In } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
+import { ApprovalTree } from '../../../entities/master-data/ApprovalTree.entity';
 import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
 import { WorkflowHistory } from '../../../entities/workflow/WorkflowHistory.entity';
 import { Workflow } from '../../../entities/workflow/Workflow.entity';
@@ -106,6 +107,27 @@ export class TransactionService {
       }
     }
 
+    // ttnb#408 (FIX-03): a client-chosen approval tree must exist, be
+    // active, non-template and DEPARTMENT type; snapshot its version so
+    // later tree edits do not silently change this transaction's rules.
+    let approvalTreeVersion: number | null = null;
+    if (payload?.ApprovalTreeID) {
+      const chosenTree = await manager.findOne(ApprovalTree, {
+        where: { id: sanitizeUuid(payload.ApprovalTreeID) } as any,
+      });
+      if (
+        !chosenTree ||
+        !(chosenTree as any).Active ||
+        (chosenTree as any).IsTemplate ||
+        (chosenTree as any).ApprovalTreeType !== 'DEPARTMENT'
+      ) {
+        throw new BadRequestException(
+          'Cây phê duyệt không hợp lệ hoặc không còn hoạt động',
+        );
+      }
+      approvalTreeVersion = (chosenTree as any).Version ?? null;
+    }
+
     const node = manager.create(Transaction, {
       TransactionSEQ: seq,
       TransactionTypeID: transactionTypeId,
@@ -122,6 +144,7 @@ export class TransactionService {
       WorkflowName: wfName,
       CreatedBy: (createdBy || null) as any,
       ApprovalTreeID: sanitizeUuid(payload?.ApprovalTreeID) as any,
+      ApprovalTreeVersion: approvalTreeVersion as any,
     });
 
     const savedNode = await manager.save(Transaction, node);
