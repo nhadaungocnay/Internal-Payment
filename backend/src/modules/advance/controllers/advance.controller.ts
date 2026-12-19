@@ -11,6 +11,8 @@ import {
 } from '@nestjs/common';
 import { AdvanceService } from '../services/advance.service';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../../../auth/guards/roles.guard';
+import { Roles } from '../../../auth/decorators/roles.decorator';
 import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
 
 @Controller('v1/advance')
@@ -28,6 +30,8 @@ export class AdvanceController {
 
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN', 'ACCOUNTANT')
   @Post('salary-deductions/run')
   async runSalaryDeductions(@Req() req: any) {
     const userId = req.user?.id || 'system';

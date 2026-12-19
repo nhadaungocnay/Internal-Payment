@@ -236,29 +236,31 @@ export class AttachmentService {
     if (referenceId) where.ReferenceID = referenceId;
 
     // Enforce authorization for referenced attachments
-    if (referenceId && userId) {
+    // ttnb#437: without a specific reference, never list by model alone.
+    if (!referenceId) {
+      return [];
+    }
+    let onlyOwnUploads = false;
+    if (userId) {
       const hasAccess = await this.checkAttachmentAccess(
         referenceId,
         '',
         userId,
         userRoles,
       );
-      if (!hasAccess) {
-        const userUploadedCount = await this.attachmentRepo.count({
-          where: { ReferenceID: referenceId, UploadedBy: userId },
-        });
-        if (userUploadedCount === 0) {
-          return [];
-        }
-      }
+      // No full access -> only this user's own uploads are visible.
+      onlyOwnUploads = !hasAccess;
     }
 
     const rows = await this.attachmentRepo.find({
       where,
       order: { CreatedAt: 'DESC' },
     });
+    const visibleRows = onlyOwnUploads
+      ? rows.filter((r: any) => r.UploadedBy === userId)
+      : rows;
     // ttnb#416: never expose the physical storage path to clients.
-    return rows.map((row) => {
+    return visibleRows.map((row) => {
       const { StoragePath, ...rest } = row as any;
       void StoragePath;
       return rest;

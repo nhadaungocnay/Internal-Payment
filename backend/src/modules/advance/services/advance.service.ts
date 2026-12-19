@@ -1,9 +1,11 @@
 import {
+  Logger,
   Injectable,
   NotFoundException,
   BadRequestException,
   ForbiddenException,
 } from '@nestjs/common';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { isUUID } from 'class-validator';
@@ -29,6 +31,7 @@ import { RequestContextStorage } from '../../../common/context/request-context.s
 
 @Injectable()
 export class AdvanceService {
+  private readonly logger = new Logger(AdvanceService.name);
   constructor(
     @InjectRepository(AdvanceEntity)
     private readonly advanceRepo: Repository<AdvanceEntity>,
@@ -359,6 +362,24 @@ export class AdvanceService {
    * existing SALARY_DEDUCTION refund, create a deduction refund for the
    * remaining amount and clear the debt. Idempotent per advance.
    */
+  // ttnb#439: daily sweep so overdue advances enter salary deduction
+  // without a manual trigger.
+  @Cron(CronExpression.EVERY_DAY_AT_1AM)
+  async scheduledSalaryDeductionSweep(): Promise<void> {
+    try {
+      const created = await this.createSalaryDeductionRefundsForOverdue('system');
+      if (created.length > 0) {
+        this.logger.log(
+          `Salary deduction sweep created ${created.length} refund(s)`,
+        );
+      }
+    } catch (err) {
+      this.logger.error(
+        `Salary deduction sweep failed: ${(err as Error).message}`,
+      );
+    }
+  }
+
   async createSalaryDeductionRefundsForOverdue(userId: string = 'system') {
     return this.dataSource.transaction(async (manager) => {
       const today = new Date();

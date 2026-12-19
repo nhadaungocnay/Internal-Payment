@@ -17,7 +17,6 @@ import LanguageSwitcher from '@/components/common/LanguageSwitcher';
 import NotificationBell from '@/components/shared/Notification/NotificationBell';
 import EmployeeRequiredBlockPage from '@/components/shared/EmployeeRequiredBlockPage';
 import { apiClient } from '@/lib/axios';
-import { io, Socket } from 'socket.io-client';
 
 const { Header, Sider, Content } = Layout;
 
@@ -117,36 +116,8 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, router, logout]);
 
-  useEffect(() => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
-    if (!token || !user?.id) return;
+  // ttnb#440: websocket gateway stub removed; notifications poll instead.
 
-    const socketUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
-    const socket: Socket = io(socketUrl, {
-      auth: { token },
-      transports: ['websocket'],
-    });
-
-    socket.on('connect', () => {
-      console.log('Connected to WebSocket server');
-    });
-
-    socket.on('notification', (data) => {
-      if (data && data.message) {
-        const type = (data.type || 'info') as 'success' | 'info' | 'warning' | 'error';
-        notification[type]({
-          message: data.message,
-          description: data.description,
-          placement: 'topRight',
-          duration: 5,
-        });
-      }
-    });
-
-    return () => {
-      socket.disconnect();
-    };
-  }, [user?.id]);
 
   // Dynamically build the nested menu tree from database menus list
   const menuItems = useMemo(() => {

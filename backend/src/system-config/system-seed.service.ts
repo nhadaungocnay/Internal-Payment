@@ -181,7 +181,12 @@ export class SystemSeedService implements OnApplicationBootstrap {
       );
 
       // 2. Seed Admin User
-      if (process.env.NODE_ENV !== 'production') {
+      // ttnb#436: explicit allowlist only — unset NODE_ENV must never
+      // create the known-password admin.
+      if (
+        process.env.NODE_ENV === 'development' ||
+        process.env.NODE_ENV === 'test'
+      ) {
         const userId = '00000000-0000-0000-0000-000000000002';
         let adminUser = await manager.findOne(User, {
           where: [{ id: userId }, { Username: 'admin' }],

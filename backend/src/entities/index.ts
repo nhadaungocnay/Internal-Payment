@@ -15,7 +15,6 @@ import { Attachment } from './core/Attachment.entity';
 import { Comment } from './core/Comment.entity';
 import { Notification } from './core/Notification.entity';
 import { AuditLog } from './core/AuditLog.entity';
-import { JobSchedule } from './core/JobSchedule.entity';
 
 // Master Data Entities
 import { Department } from './master-data/Department.entity';
@@ -107,7 +106,6 @@ export {
   Comment,
   Notification,
   AuditLog,
-  JobSchedule,
   Department,
   Employee,
   ApprovalPosition,
@@ -186,7 +184,6 @@ export const ALL_ENTITIES = [
   Comment,
   Notification,
   AuditLog,
-  JobSchedule,
   Department,
   Employee,
   ApprovalPosition,
