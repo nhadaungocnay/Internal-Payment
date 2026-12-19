@@ -72,18 +72,13 @@ export class ApprovalTransitionExecutor implements WorkflowElementExecutor {
       }
 
       if (!txn.CurrentApproverID || txn.CurrentApproverID === '') {
-        // ttnb#407: legit completion only when earlier levels already ran
-        // (CurrentPriority advanced). At the first level, no approver
-        // resolved means misconfiguration — fail closed.
-        if (!txn.CurrentPriority || txn.CurrentPriority === 0) {
-          throw new BadRequestException(
-            'Cây phê duyệt không có người duyệt khả dụng nào',
-          );
-        }
-        txn.ApprovalResult = 'APPROVED';
-        if (context) {
-          context.needsFollowUp = true;
-        }
+        // ttnb#407: this executor starts (or restarts) the tree at level 0;
+        // finishing with no approver means the tree resolves nobody.
+        // Mid-tree completion is handled by the engine's tree-vote path,
+        // not here. Fail closed.
+        throw new BadRequestException(
+          'Cây phê duyệt không có người duyệt khả dụng nào',
+        );
       }
     } else {
       this.logger.warn(
