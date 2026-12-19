@@ -55,6 +55,7 @@ export class AdvanceRefundApproveExecutor implements WorkflowElementExecutor {
         adv.BudgetPeriodID,
         amount,
         adv.TransactionNodeID,
+        `${txn.id}:REFUND:${refund.id}`,
       );
     }
   }

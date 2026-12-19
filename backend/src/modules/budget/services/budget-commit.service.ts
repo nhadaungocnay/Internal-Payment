@@ -157,9 +157,18 @@ export class BudgetCommitService {
     // Shrink the original advance hold by the cleared portion; flip it
     // only when nothing of the advance remains held.
     const advTx = await manager.findOne(BudgetTransaction, {
-      where: { ReferenceID: advanceTxId, Status: 'HOLD_ADVANCE' },
+      where: {
+        ReferenceID: advanceTxId,
+        BudgetPeriodID: periodId,
+        Status: 'HOLD_ADVANCE',
+      } as any,
     });
     if (advTx) {
+      if (portion > Number(advTx.Amount)) {
+        throw new BadRequestException(
+          'Phần cấn trừ vượt số tạm ứng còn giữ',
+        );
+      }
       const remainingHeld = Number(advTx.Amount) - portion;
       if (remainingHeld <= 0) {
         // Amount 0: the clearing tx above already carries the COMMITTED
@@ -178,6 +187,7 @@ export class BudgetCommitService {
     periodId: string,
     amount: number,
     referenceId: string,
+    refundKeyOverride?: string,
   ): Promise<void> {
     const lockOption = getPessimisticLockOption(manager);
     const bp = await manager.findOne(BudgetPeriod, {
@@ -186,7 +196,8 @@ export class BudgetCommitService {
     });
     if (!bp) throw new BadRequestException('BudgetPeriod not found');
 
-    const refundKey = `${referenceId}:REFUND_ADVANCE:${periodId}:${amount}`;
+    const refundKey =
+      refundKeyOverride || `${referenceId}:REFUND_ADVANCE:${periodId}:${amount}`;
     const alreadyRefunded = await manager.findOne(BudgetTransaction, {
       where: { IdempotencyKey: refundKey },
     });
@@ -211,5 +222,25 @@ export class BudgetCommitService {
       IdempotencyKey: refundKey,
     });
     await manager.save(tx);
+
+    // ttnb#432: shrink the original HOLD_ADVANCE hold by the refunded
+    // amount so reconcile and orphan-recovery see the true remainder.
+    const holdTx = await manager.findOne(BudgetTransaction, {
+      where: {
+        ReferenceID: referenceId,
+        BudgetPeriodID: periodId,
+        Status: 'HOLD_ADVANCE',
+      } as any,
+    });
+    if (holdTx) {
+      const remainingHeld = Number(holdTx.Amount) - amount;
+      if (remainingHeld <= 0) {
+        holdTx.Status = 'CANCELLED';
+        holdTx.Amount = 0;
+      } else {
+        holdTx.Amount = remainingHeld;
+      }
+      await manager.save(holdTx);
+    }
   }
 }

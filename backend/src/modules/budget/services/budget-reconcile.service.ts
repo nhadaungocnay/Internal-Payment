@@ -155,12 +155,14 @@ export class BudgetReconcileService {
     periodId: string,
     amount: number,
     referenceId: string,
+    refundKey?: string,
   ) {
     return this.commitService.refundAdvanceFund(
       manager,
       periodId,
       amount,
       referenceId,
+      refundKey,
     );
   }
 
