@@ -409,6 +409,7 @@ describe('BudgetReconcileService (Facade & Domain Integration)', () => {
           andWhere: jest.fn().mockReturnThis(),
           getOne: jest.fn().mockResolvedValue(holdTx),
         }),
+        find: jest.fn().mockResolvedValue([holdTx]),
         save: jest.fn().mockImplementation((val) => Promise.resolve(val)),
       };
 

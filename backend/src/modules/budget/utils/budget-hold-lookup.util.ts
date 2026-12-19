@@ -16,7 +16,11 @@ export async function findHoldBudgetTransaction(
     const qb = manager
       .createQueryBuilder(BudgetTransaction, 'tx')
       .where('tx.ReferenceID = :refId', { refId })
-      .andWhere('tx.Status IN (:...statuses)', { statuses });
+      .andWhere('tx.Status IN (:...statuses)', { statuses })
+      // ttnb#450: deterministic pick when several hold rows share one
+      // reference+period (payroll per-detail holds).
+      .orderBy('tx.TransactionDate', 'ASC')
+      .addOrderBy('tx.id', 'ASC');
     if (periodId) {
       qb.andWhere('tx.BudgetPeriodID = :periodId', { periodId });
     }

@@ -1,5 +1,6 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
-import { EntityManager } from 'typeorm';
+import { EntityManager, In } from 'typeorm';
+import { Payment } from '../../../entities/payment/Payment.entity';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
@@ -7,7 +8,6 @@ import {
   getPessimisticLockOption,
   setSqlServerLockTimeout,
 } from '../../../utils/db.util';
-import { findHoldBudgetTransaction } from '../utils/budget-hold-lookup.util';
 
 @Injectable()
 export class BudgetCommitService {
@@ -24,84 +24,141 @@ export class BudgetCommitService {
       ...lockOption,
     });
     if (!bp) throw new BadRequestException('BudgetPeriod not found');
+    if (amount <= 0) return;
 
-    const holdTx = await findHoldBudgetTransaction(
-      manager,
-      periodId,
-      referenceId,
-      ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'],
-    );
+    const HOLD_STATUSES = ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'];
+    // ttnb#450 (AUDIT2-01): a reference may hold several rows in one period
+    // (payroll holds per detail line). Commit across ALL of them in a
+    // stable order instead of whichever single row an unordered getOne
+    // happens to return, which threw whenever the picked row was smaller
+    // than the amount being committed.
+    let refUsed = referenceId;
+    let holdRows = await manager.find(BudgetTransaction, {
+      where: { ReferenceID: refUsed, BudgetPeriodID: periodId, Status: In(HOLD_STATUSES) } as any,
+      order: { TransactionDate: 'ASC', id: 'ASC' } as any,
+    });
+    if (holdRows.length === 0) {
+      const linkedPayment = await manager.findOne(Payment, {
+        where: { TransactionNodeID: referenceId },
+        select: { id: true },
+      });
+      if (linkedPayment?.id && linkedPayment.id !== referenceId) {
+        refUsed = linkedPayment.id;
+        holdRows = await manager.find(BudgetTransaction, {
+          where: { ReferenceID: refUsed, BudgetPeriodID: periodId, Status: In(HOLD_STATUSES) } as any,
+          order: { TransactionDate: 'ASC', id: 'ASC' } as any,
+        });
+      }
+    }
 
     // ttnb#414 (FIX-09): committing without a hold is an error, never a
     // blind Committed increase. Idempotent replay is still a no-op: a
-    // fully-committed hold carries the commit key on itself.
-    if (!holdTx) {
-      const commitKey = `${referenceId}:COMMITTED:${periodId}:${amount}`;
-      const alreadyCommitted = await manager.findOne(BudgetTransaction, {
-        where: { IdempotencyKey: commitKey },
-      });
+    // fully-committed call carries its commit key on the flipped row(s).
+    if (holdRows.length === 0) {
+      const commitKeyPrefix = `${referenceId}:COMMITTED:${periodId}:${amount}`;
+      const alreadyCommitted = await manager
+        .createQueryBuilder(BudgetTransaction, 'tx')
+        .where('tx.IdempotencyKey = :exact', { exact: commitKeyPrefix })
+        .orWhere('tx.IdempotencyKey LIKE :prefix', {
+          prefix: `${commitKeyPrefix}:%`,
+        })
+        .getOne();
       if (alreadyCommitted) return;
       throw new BadRequestException(
         'Không tìm thấy khoản giữ ngân sách để chốt chi',
       );
     }
 
-    const heldAmount = Number(holdTx.Amount) || 0;
-    if (amount > heldAmount) {
+    const totalHeld = holdRows.reduce(
+      (sum, r) => sum + (Number(r.Amount) || 0),
+      0,
+    );
+    if (amount > totalHeld) {
       throw new BadRequestException(
-        `Số tiền chốt (${amount}) vượt số đã giữ (${heldAmount})`,
+        `Số tiền chốt (${amount}) vượt số đã giữ (${totalHeld})`,
       );
     }
 
-    // Partial-safe idempotency: one key per (hold row, portion amount,
-    // remaining sequence). The portion tx created below carries it.
-    const portionKey = `${referenceId}:COMMITTED:${periodId}:${amount}:${holdTx.id}`;
-    const alreadyPortioned = await manager.findOne(BudgetTransaction, {
-      where: { IdempotencyKey: portionKey },
-    });
-    if (alreadyPortioned) return;
+    // Plan first, mutate after: consume rows in order, min(row, remaining).
+    // Partial-safe idempotency: one key per (hold row, portion amount).
+    interface PlanEntry {
+      row: BudgetTransaction;
+      portion: number;
+      portionKey: string;
+      alreadyDone: boolean;
+    }
+    const plan: PlanEntry[] = [];
+    let remainingToCommit = amount;
+    for (const row of holdRows) {
+      if (remainingToCommit <= 0) break;
+      const portion = Math.min(Number(row.Amount) || 0, remainingToCommit);
+      if (portion <= 0) continue;
+      const portionKey = `${referenceId}:COMMITTED:${periodId}:${portion}:${row.id}`;
+      const alreadyPortioned = await manager.findOne(BudgetTransaction, {
+        where: { IdempotencyKey: portionKey },
+      });
+      plan.push({ row, portion, portionKey, alreadyDone: !!alreadyPortioned });
+      remainingToCommit -= portion;
+    }
 
-    const subtractFrom = (current: number): number => {
-      const next = current - amount;
-      if (next < 0) {
+    // Bucket sufficiency check over the not-yet-applied portions, before
+    // any mutation (replays skip already-applied portions).
+    const perStatus = new Map<string, number>();
+    for (const e of plan) {
+      if (e.alreadyDone) continue;
+      perStatus.set(e.row.Status, (perStatus.get(e.row.Status) || 0) + e.portion);
+    }
+    const bucketOf = (status: string): number => {
+      if (status === 'HOLD_PLAN') return Number(bp.ReservedAmount) || 0;
+      if (status === 'HOLD_PAYABLE') return Number(bp.PayableAmount) || 0;
+      return Number(bp.AdvancedAmount) || 0;
+    };
+    for (const [status, total] of perStatus.entries()) {
+      if (bucketOf(status) < total) {
         throw new BadRequestException(
           'Số dư ngân sách không đủ cho khoản đã giữ',
         );
       }
-      return next;
-    };
-
-    if (holdTx.Status === 'HOLD_PLAN') {
-      bp.ReservedAmount = subtractFrom(Number(bp.ReservedAmount));
-    } else if (holdTx.Status === 'HOLD_PAYABLE') {
-      bp.PayableAmount = subtractFrom(Number(bp.PayableAmount));
-    } else if (holdTx.Status === 'HOLD_ADVANCE') {
-      bp.AdvancedAmount = subtractFrom(Number(bp.AdvancedAmount));
     }
 
-    bp.CommittedAmount = Number(bp.CommittedAmount) + amount;
-    await manager.save(bp);
+    let committedNow = 0;
+    for (const e of plan) {
+      if (e.alreadyDone) continue;
+      const { row, portion, portionKey } = e;
+      if (row.Status === 'HOLD_PLAN') {
+        bp.ReservedAmount = Number(bp.ReservedAmount) - portion;
+      } else if (row.Status === 'HOLD_PAYABLE') {
+        bp.PayableAmount = Number(bp.PayableAmount) - portion;
+      } else if (row.Status === 'HOLD_ADVANCE') {
+        bp.AdvancedAmount = Number(bp.AdvancedAmount) - portion;
+      }
+      committedNow += portion;
 
-    const remaining = heldAmount - amount;
-    if (remaining <= 0) {
-      // Final portion: flip the hold row itself (keeps ledger sum exact).
-      holdTx.Status = 'COMMITTED';
-      holdTx.Amount = amount;
-      holdTx.IdempotencyKey = portionKey;
-      await manager.save(holdTx);
-    } else {
-      // Partial: write a COMMITTED portion row, shrink the hold.
-      const portionTx = manager.create(BudgetTransaction, {
-        BudgetPeriodID: sanitizeUuid(periodId) as any,
-        Amount: amount,
-        Calculation: '+',
-        Status: 'COMMITTED',
-        ReferenceID: sanitizeUuid(referenceId) as any,
-        IdempotencyKey: portionKey,
-      });
-      await manager.save(portionTx);
-      holdTx.Amount = remaining;
-      await manager.save(holdTx);
+      const rowRemaining = (Number(row.Amount) || 0) - portion;
+      if (rowRemaining <= 0) {
+        // Final portion: flip the hold row itself (keeps ledger sum exact).
+        row.Status = 'COMMITTED';
+        row.Amount = portion;
+        row.IdempotencyKey = portionKey;
+        await manager.save(row);
+      } else {
+        // Partial: write a COMMITTED portion row, shrink the hold.
+        const portionTx = manager.create(BudgetTransaction, {
+          BudgetPeriodID: sanitizeUuid(periodId) as any,
+          Amount: portion,
+          Calculation: '+',
+          Status: 'COMMITTED',
+          ReferenceID: sanitizeUuid(referenceId) as any,
+          IdempotencyKey: portionKey,
+        });
+        await manager.save(portionTx);
+        row.Amount = rowRemaining;
+        await manager.save(row);
+      }
+    }
+    if (committedNow > 0) {
+      bp.CommittedAmount = Number(bp.CommittedAmount) + committedNow;
+      await manager.save(bp);
     }
   }
 
