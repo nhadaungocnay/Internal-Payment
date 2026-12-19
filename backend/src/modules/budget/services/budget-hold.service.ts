@@ -40,6 +40,7 @@ export class BudgetHoldService {
     ownerId?: string,
     holdType: 'PLAN' | 'PAYABLE' | 'ADVANCE' = 'PLAN',
     forceHold = false,
+    idempotencyKey?: string,
   ): Promise<{ action: string; approverId?: string } | void> {
     // ttnb#399: retry deadlock victims (SQL Server error 1205/1222).
     // Safe because the BudgetPeriod row lock + idempotency key make a
@@ -54,6 +55,7 @@ export class BudgetHoldService {
         ownerId,
         holdType,
         forceHold,
+        idempotencyKey,
       ),
     );
   }
@@ -67,6 +69,7 @@ export class BudgetHoldService {
     ownerId?: string,
     holdType: 'PLAN' | 'PAYABLE' | 'ADVANCE' = 'PLAN',
     forceHold = false,
+    idempotencyKey?: string,
   ): Promise<{ action: string; approverId?: string } | void> {
     await setSqlServerLockTimeout(manager);
     const lockOption = getPessimisticLockOption(manager);
@@ -106,9 +109,11 @@ export class BudgetHoldService {
       PAYABLE: 'HOLD_PAYABLE',
       ADVANCE: 'HOLD_ADVANCE',
     } as const;
-    const idempotencyKey = `${referenceId}:${holdStatusByType[holdType]}:${periodId}:${amount}`;
+    const effectiveKey =
+      idempotencyKey ||
+      `${referenceId}:${holdStatusByType[holdType]}:${periodId}:${amount}`;
     const existingHold = await manager.findOne(BudgetTransaction, {
-      where: { IdempotencyKey: idempotencyKey, Status: holdStatusByType[holdType] },
+      where: { IdempotencyKey: effectiveKey, Status: holdStatusByType[holdType] },
     });
     if (existingHold) {
       return { action: 'PASS' };
@@ -136,7 +141,7 @@ export class BudgetHoldService {
       ReferenceID: sanitizeUuid(referenceId) as any,
       ExecutingDepartmentID: sanitizeUuid(departmentId) as any,
       BudgetOwnerID: sanitizeUuid(ownerId) as any,
-      IdempotencyKey: idempotencyKey,
+      IdempotencyKey: effectiveKey,
     });
     await manager.save(tx);
     return { action: 'PASS' };

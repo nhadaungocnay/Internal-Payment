@@ -28,6 +28,9 @@ export class PayrollBudgetValidator implements WorkflowElementValidator {
 
     let firstInsufficient: PayrollDetail | null = null;
     const now = new Date();
+    // ttnb#431: remaining available per period, consumed line by line so
+    // two lines against the same period cannot both pass on the same money.
+    const remainingByPeriod = new Map<string, number>();
 
     // Scan ALL N rows (no short-circuit, full audit completeness)
     for (const detail of payroll.Details) {
@@ -54,6 +57,16 @@ export class PayrollBudgetValidator implements WorkflowElementValidator {
         allocated + adjustment - (reserved + payable + advanced + committed);
 
       const requiredAmount = Number(detail.Amount) || 0;
+      if (!remainingByPeriod.has(detail.BudgetPeriodID)) {
+        remainingByPeriod.set(detail.BudgetPeriodID, available);
+      }
+      const remainingForPeriod = remainingByPeriod.get(
+        detail.BudgetPeriodID,
+      ) as number;
+      remainingByPeriod.set(
+        detail.BudgetPeriodID,
+        remainingForPeriod - requiredAmount,
+      );
 
       // ttnb#397: shared 4-outcome decision. Only BLOCK throws; REROUTE
       // rows pass validation here and wait for budget-manager approval
@@ -62,9 +75,9 @@ export class PayrollBudgetValidator implements WorkflowElementValidator {
       const outcome = decideOverBudget({
         policy,
         requestedAmount: requiredAmount,
-        available,
+        available: remainingForPeriod,
       });
-      detail.BudgetCheckMessage = `Checked at ${now.toISOString()}: Available ${available}, Required ${requiredAmount}, Policy ${policy}, Outcome ${outcome}`;
+      detail.BudgetCheckMessage = `Checked at ${now.toISOString()}: Available ${remainingForPeriod}, Required ${requiredAmount}, Policy ${policy}, Outcome ${outcome}`;
       detail.BudgetCheckedAt = now;
       if (outcome === 'BLOCK') {
         detail.BudgetCheckStatus = 'INSUFFICIENT';

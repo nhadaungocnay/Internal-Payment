@@ -1,29 +1,35 @@
 import {
   Injectable,
-  ConflictException,
   BadRequestException,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { EntityManager } from 'typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Payment } from '../../../entities/payment/Payment.entity';
-import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
-import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
+import { PaymentProfile } from '../../../entities/payment/PaymentProfile.entity';
+import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
 import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
-import { sanitizeUuid } from '../../../utils/uuid.util';
-import { setSqlServerLockTimeout } from '../../../utils/db.util';
+import { applyBudgetReroute } from '../stage-handlers/stage-handler.interface';
 
+/**
+ * Child-payment overpayment top-up (ttnb#430 / R2-06).
+ * Holds only the portion exceeding the master profile's remaining
+ * amount, through the standard holdFund path (policy + idempotency),
+ * under a locked PaymentProfile row.
+ */
 @Injectable()
 export class ChildPaymentHoldExecutor implements WorkflowElementExecutor {
+  constructor(
+    private readonly budgetReconcileService: BudgetReconcileService,
+    private readonly eventEmitter: EventEmitter2,
+  ) {}
+
   async execute(
     manager: EntityManager,
     txn: Transaction,
     payload: any,
   ): Promise<void> {
-    const dbType = manager.connection.options.type as string;
-    await setSqlServerLockTimeout(manager);
-    const isSqlite = dbType === 'better-sqlite3' || dbType === 'sqlite';
-
     const payment = await manager.findOne(Payment, {
       where: { TransactionNodeID: txn.id },
       relations: { PaymentProfile: true },
@@ -32,20 +38,21 @@ export class ChildPaymentHoldExecutor implements WorkflowElementExecutor {
     if (!payment) {
       throw new BadRequestException('Payment not found for transaction');
     }
-
-    // Overpayment calculation against Master Profile
     if (!payment.PaymentProfile) {
       return;
     }
 
-    const remainingOnMaster = Number(
-      payment.PaymentProfile.RemainingAmount || 0,
-    );
-    const requestedAmount = Number(
-      resolveEffectivePaymentAmount(payment),
-    );
-    const overpaymentAmount = Math.max(0, requestedAmount - remainingOnMaster);
+    const isSqlite = manager.connection.options.type === 'better-sqlite3' ||
+      (manager.connection.options.type as string) === 'sqlite';
+    const profile = await manager.findOne(PaymentProfile, {
+      where: { id: payment.PaymentProfile.id },
+      ...(isSqlite ? {} : { lock: { mode: 'pessimistic_write' as const } }),
+    });
+    if (!profile) return;
 
+    const remainingOnMaster = Number(profile.RemainingAmount || 0);
+    const requestedAmount = resolveEffectivePaymentAmount(payment);
+    const overpaymentAmount = Math.max(0, requestedAmount - remainingOnMaster);
     if (overpaymentAmount <= 0) {
       return; // Không vượt hạn mức HĐ, đã được lock ở Master
     }
@@ -55,47 +62,32 @@ export class ChildPaymentHoldExecutor implements WorkflowElementExecutor {
       throw new BadRequestException('BudgetPeriod not found for Payment');
     }
 
-    // ttnb#415: exactly-once overpayment hold per payment/period/amount.
-    const holdKey = `${payment.id}:HOLD_PAYABLE:${periodId}:${overpaymentAmount}`;
-    const existingHold = await manager.findOne(BudgetTransaction, {
-      where: { IdempotencyKey: holdKey },
-    });
-    if (existingHold) {
-      return;
-    }
+    const result: any = await this.budgetReconcileService.holdFund(
+      manager,
+      periodId,
+      overpaymentAmount,
+      payment.id,
+      undefined,
+      undefined,
+      'PAYABLE',
+    );
 
-    try {
-      const bp = await manager.findOne(BudgetPeriod, {
-        where: { id: periodId },
-        ...(isSqlite ? {} : { lock: { mode: 'pessimistic_write' } }),
-      });
+    await applyBudgetReroute(
+      {
+        manager,
+        txn,
+        fromBucket: 'AVAILABLE',
+        toBucket: 'PAYABLE',
+        toIsFinal: false,
+      },
+      result,
+      this.eventEmitter,
+    );
 
-      if (!bp) {
-        throw new BadRequestException('BudgetPeriod not found');
-      }
-
-      bp.PayableAmount = Number(bp.PayableAmount) + overpaymentAmount;
-      await manager.save(bp);
-
-      payment.TotalAvailableConsumed = overpaymentAmount;
-      await manager.save(payment);
-
-      const tx = manager.create(BudgetTransaction, {
-        BudgetPeriodID: sanitizeUuid(periodId) as any,
-        Amount: overpaymentAmount,
-        Calculation: '+',
-        Status: 'HOLD_PAYABLE',
-        ReferenceID: sanitizeUuid(payment.id) as any,
-        IdempotencyKey: holdKey,
-      });
-      await manager.save(tx);
-    } catch (error: any) {
-      if (error?.code === '55P03' || error?.code === '40P01') {
-        throw new ConflictException(
-          'Hệ thống đang bận xử lý ngân sách đồng thời. Vui lòng thử lại sau giây lát.',
-        );
-      }
-      throw error;
-    }
+    // Accumulate (the master/child hold may already have recorded a
+    // consumed-available portion); never overwrite.
+    payment.TotalAvailableConsumed =
+      (Number(payment.TotalAvailableConsumed) || 0) + overpaymentAmount;
+    await manager.save(Payment, payment);
   }
 }

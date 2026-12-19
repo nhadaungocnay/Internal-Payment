@@ -88,6 +88,8 @@ export class BudgetReconcileService {
     departmentId?: string,
     ownerId?: string,
     holdType: 'PLAN' | 'PAYABLE' | 'ADVANCE' = 'PLAN',
+    forceHold = false,
+    idempotencyKey?: string,
   ) {
     return this.holdService.holdFund(
       manager,
@@ -97,6 +99,8 @@ export class BudgetReconcileService {
       departmentId,
       ownerId,
       holdType,
+      forceHold,
+      idempotencyKey,
     );
   }
 

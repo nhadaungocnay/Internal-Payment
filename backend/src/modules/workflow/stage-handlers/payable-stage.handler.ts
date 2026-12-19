@@ -81,6 +81,8 @@ export class PayableStageHandler implements StageHandler, WorkflowElementExecuto
             undefined,
             undefined,
             'PAYABLE',
+            false,
+            `${ctx.txn.id}:PAYROLL_DETAIL:${detail.id}`,
           );
           if (result?.action === 'REROUTE') {
             await applyBudgetReroute(ctx, result, this.eventEmitter);
