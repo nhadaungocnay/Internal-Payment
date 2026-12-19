@@ -51,6 +51,7 @@ services:
       - DB_TRUST_SERVER_CERT=${DB_TRUST_SERVER_CERT:-true}
       - DB_SYNCHRONIZE=false
       - DB_MIGRATIONS_RUN=true
+      - ALLOW_SETUP=${ALLOW_SETUP:-false}
       - JWT_SECRET=${JWT_SECRET:?JWT_SECRET must be set}
       - CORS_ORIGIN=${CORS_ORIGIN:?CORS_ORIGIN must be set}
       - PORT=3002

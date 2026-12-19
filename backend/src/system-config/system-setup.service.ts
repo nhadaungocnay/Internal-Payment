@@ -1,4 +1,8 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { User } from '../entities/core/User.entity';
@@ -35,6 +39,13 @@ export class SystemSetupService {
   }
 
   async executeSetup(dto: CreateSetupDto) {
+    // ttnb#417: first-run setup is disabled unless the operator explicitly
+    // enables it (ALLOW_SETUP=true) for the install window.
+    if (process.env.ALLOW_SETUP !== 'true') {
+      throw new ForbiddenException(
+        'Setup bị khóa. Đặt ALLOW_SETUP=true để cài đặt lần đầu.',
+      );
+    }
     const status = await this.checkSetupStatus();
     if (!status.needsSetup) {
       throw new BadRequestException(
@@ -43,6 +54,22 @@ export class SystemSetupService {
     }
 
     return this.dataSource.transaction(async (manager) => {
+      // Re-check inside the transaction: a concurrent initialize may have
+      // committed an ADMIN assignment since the outer check.
+      const adminRoleAgain = await manager.findOne(Role, {
+        where: { RoleCode: 'ADMIN' },
+      });
+      if (adminRoleAgain) {
+        const assigned = await manager.count(UserRole, {
+          where: { RoleID: adminRoleAgain.id },
+        });
+        if (assigned > 0) {
+          throw new BadRequestException(
+            'Hệ thống đã được cài đặt. Không thể chạy lại Setup Wizard.',
+          );
+        }
+      }
+
       // 1. Create or get ADMIN role
       let adminRole = await manager.findOne(Role, {
         where: { RoleCode: 'ADMIN' },
