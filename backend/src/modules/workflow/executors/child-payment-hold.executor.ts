@@ -55,6 +55,15 @@ export class ChildPaymentHoldExecutor implements WorkflowElementExecutor {
       throw new BadRequestException('BudgetPeriod not found for Payment');
     }
 
+    // ttnb#415: exactly-once overpayment hold per payment/period/amount.
+    const holdKey = `${payment.id}:HOLD_PAYABLE:${periodId}:${overpaymentAmount}`;
+    const existingHold = await manager.findOne(BudgetTransaction, {
+      where: { IdempotencyKey: holdKey },
+    });
+    if (existingHold) {
+      return;
+    }
+
     try {
       const bp = await manager.findOne(BudgetPeriod, {
         where: { id: periodId },
@@ -77,6 +86,7 @@ export class ChildPaymentHoldExecutor implements WorkflowElementExecutor {
         Calculation: '+',
         Status: 'HOLD_PAYABLE',
         ReferenceID: sanitizeUuid(payment.id) as any,
+        IdempotencyKey: holdKey,
       });
       await manager.save(tx);
     } catch (error: any) {

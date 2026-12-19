@@ -54,12 +54,38 @@ export class PaymentType2CancelExecutor implements WorkflowElementExecutor {
       const available = Number(link.AmountFromAvailable || 0);
       const portion = reserved + available;
 
-      bp.PayableAmount = Number(bp.PayableAmount) - portion;
-      if (bp.PayableAmount < 0) bp.PayableAmount = 0;
+      // ttnb#415: exactly-once cancel per payment/period/portion.
+      const cancelKey = `${payment.id}:CANCEL_PAYABLE:${periodId}:${portion}`;
+      const alreadyCancelled = await manager.findOne(BudgetTransaction, {
+        where: { IdempotencyKey: cancelKey },
+      });
+      if (alreadyCancelled) continue;
+
+      const nextPayable = Number(bp.PayableAmount) - portion;
+      if (nextPayable < 0) {
+        throw new BadRequestException(
+          'Số dư Payable không đủ cho khoản hủy thanh toán',
+        );
+      }
+      bp.PayableAmount = nextPayable;
 
       bp.ReservedAmount = Number(bp.ReservedAmount) + reserved;
 
       await manager.save(bp);
+
+      // Flip the original holds for this payment/period to CANCELLED so
+      // later lookups and reconcile do not see them as still held.
+      const holdTxs = await manager.find(BudgetTransaction, {
+        where: {
+          ReferenceID: payment.id,
+          BudgetPeriodID: periodId,
+          Status: 'HOLD_PAYABLE',
+        } as any,
+      });
+      for (const htx of holdTxs) {
+        htx.Status = 'CANCELLED';
+        await manager.save(BudgetTransaction, htx);
+      }
 
       const tx = manager.create(BudgetTransaction, {
         BudgetPeriodID: sanitizeUuid(periodId) as any,
@@ -67,6 +93,7 @@ export class PaymentType2CancelExecutor implements WorkflowElementExecutor {
         Calculation: '-',
         Status: 'CANCEL_PAYABLE',
         ReferenceID: sanitizeUuid(payment.id) as any,
+        IdempotencyKey: cancelKey,
       });
       await manager.save(tx);
     }

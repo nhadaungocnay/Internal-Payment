@@ -90,6 +90,13 @@ export class BudgetAdjustmentService {
       }
     }
 
+    // ttnb#415: exactly-once adjustment per (reference, period, amount).
+    const adjustKey = `${referenceId}:ADJUSTED:${periodId}:${amount}`;
+    const alreadyAdjusted = await manager.findOne(BudgetTransaction, {
+      where: { IdempotencyKey: adjustKey, Status: 'ADJUSTED' },
+    });
+    if (alreadyAdjusted) return;
+
     bp.AdjustmentAmount = Number(bp.AdjustmentAmount) + amount;
     await manager.save(bp);
 
@@ -98,6 +105,7 @@ export class BudgetAdjustmentService {
       Amount: Math.abs(amount),
       Calculation: amount >= 0 ? '+' : '-',
       Status: 'ADJUSTED',
+      IdempotencyKey: adjustKey,
       ReferenceID: sanitizeUuid(referenceId) as any,
     });
     await manager.save(tx);

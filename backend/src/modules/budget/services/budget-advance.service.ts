@@ -29,6 +29,16 @@ export class BudgetAdvanceService {
       })
       .getOne();
 
+    // ttnb#415: already disbursed (hold flipped to HOLD_ADVANCE) -> no-op.
+    const alreadyDisbursed = await manager.findOne(BudgetTransaction, {
+      where: {
+        ReferenceID: referenceId,
+        BudgetPeriodID: periodId,
+        Status: 'HOLD_ADVANCE',
+      } as any,
+    });
+    if (alreadyDisbursed) return;
+
     if (holdTx) {
       if (holdTx.Status === 'HOLD_PLAN') {
         bp.ReservedAmount = Number(bp.ReservedAmount) - Number(holdTx.Amount);
@@ -42,7 +52,7 @@ export class BudgetAdvanceService {
       await manager.save(bp);
 
       holdTx.Status = 'HOLD_ADVANCE';
-      holdTx.Amount = amount;
+      // Keep original held amount on the ledger row (bucket moves by it).
       await manager.save(holdTx);
     } else {
       bp.AdvancedAmount = Number(bp.AdvancedAmount) + amount;
@@ -54,6 +64,7 @@ export class BudgetAdvanceService {
         Calculation: '+',
         Status: 'HOLD_ADVANCE',
         ReferenceID: sanitizeUuid(referenceId) as any,
+        IdempotencyKey: `${referenceId}:HOLD_ADVANCE:${periodId}:${amount}`,
       });
       await manager.save(tx);
     }
