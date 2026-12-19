@@ -99,3 +99,45 @@ describe('SemanticStage transition matrix 5x5 (ttnb#449)', () => {
     }
   });
 });
+
+describe('resolveStage/toBucket unknown handling (ttnb#458)', () => {
+  const service = new FinancialStageHookService(
+    undefined as any,
+    undefined as any,
+    undefined as any,
+    undefined as any,
+    undefined as any,
+    undefined as any,
+  );
+
+  it('IN_REVIEW falls through to StatusCode mapping', () => {
+    expect(
+      service.resolveStage({
+        SemanticStage: 'IN_REVIEW',
+        StatusCode: 'DRAFT',
+        IsInitial: true,
+      } as any),
+    ).toBe('AVAILABLE');
+    expect(
+      service.resolveStage({
+        SemanticStage: 'IN_REVIEW',
+        StatusCode: 'APPROVED',
+      } as any),
+    ).toBe('COMMITTED');
+  });
+
+  it('known in-flight codes map to PAYABLE incl. AWAITING_/WAIT_ prefixes', () => {
+    expect(service.resolveStage({ StatusCode: 'IN_PROGRESS' } as any)).toBe('PAYABLE');
+    expect(service.resolveStage({ StatusCode: 'AWAITING_APPROVAL' } as any)).toBe('PAYABLE');
+    expect(service.resolveStage({ StatusCode: 'WAIT_CFO_APPROVE' } as any)).toBe('PAYABLE');
+    expect(service.resolveStage({ StatusCode: 'CHECK_BUDGET' } as any)).toBe('PAYABLE');
+  });
+
+  it('unknown codes stay IN_REVIEW and bucket UNKNOWN (no silent PAYABLE)', () => {
+    expect(service.resolveStage({ StatusCode: 'CLOSED' } as any)).toBe('IN_REVIEW');
+    expect(service.toBucket('IN_REVIEW')).toBe('UNKNOWN');
+    expect(service.toBucket('CLOSED')).toBe('UNKNOWN');
+    expect(service.toBucket('APPROVED')).toBe('COMMITTED');
+    expect(service.toBucket('PAYABLE')).toBe('PAYABLE');
+  });
+});

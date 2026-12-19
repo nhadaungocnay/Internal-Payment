@@ -52,6 +52,8 @@ export class WorkflowDesignerService {
         allowGlobal: status.PropertiesJSON?.ui?.allowGlobal || false,
         properties: status.PropertiesJSON?.properties || [],
         IsFinal: status.IsFinal || false,
+        IsInitial: status.IsInitial || false,
+        StatusCode: status.StatusCode || null,
         SemanticStage: status.SemanticStage || null,
         PropertiesJSON: status.PropertiesJSON,
         ...status.PropertiesJSON,

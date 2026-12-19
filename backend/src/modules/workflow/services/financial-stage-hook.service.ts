@@ -68,7 +68,9 @@ export class FinancialStageHookService {
     }
   }
 
-  toBucket(stage?: SemanticStage | string | null): BudgetBucketStage {
+  toBucket(
+    stage?: SemanticStage | string | null,
+  ): BudgetBucketStage | 'UNKNOWN' {
     const s = (stage || '').toUpperCase();
     if (
       s === 'AVAILABLE' ||
@@ -79,11 +81,15 @@ export class FinancialStageHookService {
       return 'AVAILABLE';
     }
     if (s === 'RESERVED') return 'RESERVED';
+    if (s === 'PAYABLE') return 'PAYABLE';
     if (s === 'ADVANCED') return 'ADVANCED';
     if (s === 'COMMITTED' || s === 'APPROVED' || s === 'PAID') {
       return 'COMMITTED';
     }
-    return 'PAYABLE';
+    // ttnb#458 (AUDIT2-09): unrecognized stages must not silently become
+    // PAYABLE (which would hold/commit money for a final status such as
+    // CLOSED). The hook no-ops with a warning instead.
+    return 'UNKNOWN';
   }
 
   resolveStage(status?: Partial<WorkflowStatus> | null): SemanticStage {
@@ -96,12 +102,14 @@ export class FinancialStageHookService {
     const code = (status?.StatusCode || '').toUpperCase();
     if (
       status?.IsInitial ||
-      ['DRAFT', 'NEW', 'REWORK', 'RETURNED'].includes(code)
+      ['DRAFT', 'NEW', 'REWORK', 'RETURNED', 'START'].includes(code)
     ) {
       return 'AVAILABLE';
     }
     if (['REJECTED', 'DECLINED'].includes(code)) return 'REJECTED';
-    if (['CANCELLED', 'CANCELED', 'VOID'].includes(code)) return 'CANCELLED';
+    if (['CANCELLED', 'CANCELED', 'CANCALLED', 'VOID'].includes(code)) {
+      return 'CANCELLED';
+    }
     if (['ADVANCED', 'ADVANCE_DISBURSED', 'DISBURSED'].includes(code)) {
       return 'ADVANCED';
     }
@@ -112,7 +120,24 @@ export class FinancialStageHookService {
     ) {
       return 'COMMITTED';
     }
-    return 'PAYABLE';
+    // Known in-flight codes hold as PAYABLE; anything else stays
+    // IN_REVIEW, which toBucket maps to UNKNOWN (hook no-op + warning).
+    if (
+      [
+        'IN_PROGRESS',
+        'IN_REVIEW',
+        'CHECK_BUDGET',
+        'WAIT_BUDGET_APPROVAL',
+        'PENDING',
+        'SUBMITTED',
+        'PROCESSING',
+      ].includes(code) ||
+      code.startsWith('AWAITING_') ||
+      code.startsWith('WAIT_')
+    ) {
+      return 'PAYABLE';
+    }
+    return 'IN_REVIEW';
   }
 
   async onStageTransition(params: StageTransitionParams): Promise<string[]> {
@@ -123,6 +148,14 @@ export class FinancialStageHookService {
     const executed: string[] = [];
 
     if (fromBucket === toBucket) {
+      return executed;
+    }
+
+    if (fromBucket === 'UNKNOWN' || toBucket === 'UNKNOWN') {
+      this.logger.warn(
+        `Stage transition with unknown bucket ${fromBucket} -> ${toBucket} ` +
+          `(txn ${transaction?.id}): money skipped, assign SemanticStage on the status`,
+      );
       return executed;
     }
 

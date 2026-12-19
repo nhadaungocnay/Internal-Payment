@@ -61,6 +61,40 @@ export function inferBucket(node: any): string {
   if (['DRAFT', 'REJECTED', 'CANCELLED'].includes(stage)) return 'AVAILABLE';
   if (['APPROVED', 'PAID'].includes(stage)) return 'COMMITTED';
 
+  // ttnb#458: mirror the BE StatusCode mapping (resolveStage) before
+  // falling back to label heuristics for display.
+  const code = String(node?.data?.StatusCode || node?.data?.code || '').toUpperCase();
+  if (
+    node?.data?.IsInitial ||
+    node?.data?.isInitial ||
+    ['DRAFT', 'NEW', 'REWORK', 'RETURNED', 'START'].includes(code)
+  ) {
+    return 'AVAILABLE';
+  }
+  if (['REJECTED', 'DECLINED', 'CANCELLED', 'CANCELED', 'CANCALLED', 'VOID'].includes(code)) {
+    return 'AVAILABLE';
+  }
+  if (['ADVANCED', 'ADVANCE_DISBURSED', 'DISBURSED'].includes(code)) return 'ADVANCED';
+  if (['APPROVED', 'COMPLETED', 'DONE', 'FINISHED', 'PAID', 'SETTLED'].includes(code)) {
+    return 'COMMITTED';
+  }
+  if (
+    code &&
+    ([
+      'IN_PROGRESS',
+      'IN_REVIEW',
+      'CHECK_BUDGET',
+      'WAIT_BUDGET_APPROVAL',
+      'PENDING',
+      'SUBMITTED',
+      'PROCESSING',
+    ].includes(code) ||
+      code.startsWith('AWAITING_') ||
+      code.startsWith('WAIT_'))
+  ) {
+    return 'PAYABLE';
+  }
+
   const text = `${node?.data?.label || ''} ${node?.data?.code || ''}`.toLowerCase();
   if (
     node?.data?.isInitial ||
