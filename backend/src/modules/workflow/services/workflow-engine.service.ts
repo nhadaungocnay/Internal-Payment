@@ -200,21 +200,39 @@ export class WorkflowEngineService {
                   FromStatusID: currentStatusId,
                 },
               });
-              const approves = histories.filter(
-                (h) => h.TransitionName === 'TREE_VOTE_APPROVE',
-              ).length;
-              const totalVoters =
-                1 +
-                (txn.AdditionalApprovers ? txn.AdditionalApprovers.length : 0) +
-                histories.length -
-                1;
+              // ttnb#422: distinct voters only; quorum from park-time
+              // snapshot when present, never from history length.
+              const voterNames = new Set(
+                histories
+                  .filter((h) => h.TransitionName === 'TREE_VOTE_APPROVE')
+                  .map((h) => h.CreatedBy),
+              );
+              const approves = voterNames.size;
+              const snapshot: string[] | null =
+                (txn as any).VoterSnapshot || null;
+              const totalVoters = snapshot
+                ? snapshot.length
+                : 1 +
+                  (txn.AdditionalApprovers
+                    ? txn.AdditionalApprovers.length
+                    : 0);
+              const snapThreshold = (txn as any).VoteThresholdSnapshot || 0;
+              const effectiveThreshold = snapThreshold > 0 ? snapThreshold : threshold;
               const quorum =
-                threshold > 0 ? threshold : Math.floor(totalVoters / 2) + 1;
+                effectiveThreshold > 0
+                  ? effectiveThreshold
+                  : Math.floor(totalVoters / 2) + 1;
 
               const activeApprs = [
                 txn.CurrentApproverID,
                 ...(txn.AdditionalApprovers || []),
-              ].filter((id) => id && id !== '' && id !== user?.EmployeeID);
+              ].filter(
+                (id) =>
+                  id &&
+                  id !== '' &&
+                  id !== user?.EmployeeID &&
+                  id !== user?.id,
+              );
               txn.CurrentApproverID =
                 activeApprs.length > 0 ? activeApprs[0] : (null as any);
               txn.AdditionalApprovers =
@@ -339,12 +357,30 @@ export class WorkflowEngineService {
           (transition.ToStatus as any)?.Status?.Category?.CategoryCode ||
           (transition.ToStatus as any)?.Status?.Category?.Code ||
           '';
+        // ttnb#422: explicit requiresApproval flag wins over the legacy
+        // name/category heuristic (DECISION-049 auto-skip in the router
+        // remains the tree-level mechanism; this gate covers real
+        // transitions outside the parked-tree intercept).
+        const rawProps: any =
+          typeof transition.PropertiesJSON === 'string'
+            ? (() => {
+                try {
+                  return JSON.parse(transition.PropertiesJSON);
+                } catch {
+                  return {};
+                }
+              })()
+            : transition.PropertiesJSON || {};
         const isApprovalTransition =
-          !isSubmitTransition &&
-          (tNameLower.includes('duyệt') ||
-            tNameLower.includes('approve') ||
-            tNameLower.includes('chấp thuận') ||
-            ['APPROVED', 'COMPLETED', 'DONE'].includes(toCategoryCode));
+          rawProps.requiresApproval === true
+            ? true
+            : rawProps.requiresApproval === false
+              ? false
+              : !isSubmitTransition &&
+                (tNameLower.includes('duyệt') ||
+                  tNameLower.includes('approve') ||
+                  tNameLower.includes('chấp thuận') ||
+                  ['APPROVED', 'COMPLETED', 'DONE'].includes(toCategoryCode));
         if (
           isApprovalTransition &&
           txn.CreatedBy &&

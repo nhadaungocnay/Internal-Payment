@@ -158,6 +158,13 @@ export class Transaction {
   @Column({ name: 'ActiveApprovalTreeType', type: 'varchar', length: 30, nullable: true })
   ActiveApprovalTreeType: string | null;
 
+  // ttnb#422: voter/threshold snapshot taken when a VOTE tree parks.
+  @Column({ name: 'VoterSnapshot', type: 'simple-json', nullable: true })
+  VoterSnapshot: string[] | null;
+
+  @Column({ name: 'VoteThresholdSnapshot', type: 'int', nullable: true })
+  VoteThresholdSnapshot: number | null;
+
   @Column({ name: 'ApprovalType', type: 'varchar', length: 20, nullable: true })
   ApprovalType: string;
 

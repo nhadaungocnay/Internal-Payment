@@ -280,6 +280,9 @@ export class ApprovalRouterService {
       if (targetIds.length > 0) {
         txn.CurrentApproverID = targetIds[0];
         txn.AdditionalApprovers = targetIds.slice(1);
+        // ttnb#422: freeze voter roster + threshold for this vote round.
+        (txn as any).VoterSnapshot = [...targetIds];
+        (txn as any).VoteThresholdSnapshot = tree.VoteThreshold || 0;
         txn.CurrentPriority = 1;
         txn.AssigneeChangedAt = new Date();
         await manager.save(Transaction, txn);
