@@ -7,6 +7,7 @@ import { EntityManager } from 'typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Payment } from '../../../entities/payment/Payment.entity';
 import { PaymentProfile } from '../../../entities/payment/PaymentProfile.entity';
+import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
 import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
@@ -60,6 +61,23 @@ export class ChildPaymentHoldExecutor implements WorkflowElementExecutor {
     const periodId = payment.BudgetPeriodID;
     if (!periodId) {
       throw new BadRequestException('BudgetPeriod not found for Payment');
+    }
+
+    // ttnb#456: the stage hook runs first now; if it already held the
+    // full requested amount for this payment, a top-up would double-hold.
+    const existingHolds = await manager.find(BudgetTransaction, {
+      where: {
+        ReferenceID: payment.id,
+        BudgetPeriodID: periodId,
+        Status: 'HOLD_PAYABLE',
+      } as any,
+    });
+    const alreadyHeld = (existingHolds || []).reduce(
+      (s, r) => s + (Number(r.Amount) || 0),
+      0,
+    );
+    if (alreadyHeld >= requestedAmount) {
+      return;
     }
 
     const result: any = await this.budgetReconcileService.holdFund(

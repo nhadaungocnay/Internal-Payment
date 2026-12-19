@@ -469,6 +469,39 @@ export class WorkflowEngineService {
         txn.StatusName = nextStatus.Status?.StatusName || nextStatus.StatusName;
         await manager.save(Transaction, txn);
 
+        if (this.financialStageHookService) {
+          // ttnb#447/#456: stage hook runs BEFORE postFunctions and is the
+          // only bucket-money path; manual postFunctions that remain are
+          // same-bucket exceptions (force-hold) or bookkeeping.
+          {
+            const toStatusObj =
+              (transition as any).ToStatus ||
+              (transition as any).ToWorkflowStatus;
+            stageExecuted = await this.financialStageHookService.onStageTransition({
+              fromStage: this.financialStageHookService.resolveStage(
+                (transition as any).FromStatus ||
+                  (transition as any).FromWorkflowStatus,
+              ),
+              toStage: this.financialStageHookService.resolveStage(toStatusObj),
+              toIsFinal: Boolean(toStatusObj?.IsFinal),
+              transaction: txn,
+              manager,
+              userId: currentUser?.id,
+            });
+            // ttnb#455 (AUDIT2-06): a stage hold/reroute must trigger the
+            // same conditional follow-up branching the legacy executor
+            // path had via context.needsFollowUp (submit -> CHECK_BUDGET
+            // -> PASS/FAIL), otherwise over-budget docs park mid-status.
+            if (
+              stageExecuted.includes('HOLD_BUDGET') ||
+              stageExecuted.includes('HOLD_REROUTED')
+            ) {
+              needsFollowUp = true;
+            }
+          }
+        }
+
+
         if (
           properties?.postFunctions &&
           Array.isArray(properties.postFunctions)
@@ -500,38 +533,6 @@ export class WorkflowEngineService {
               throw new BadRequestException(
                 `Executor không tồn tại: ${pfType}`,
               );
-            }
-          }
-        }
-
-        if (this.financialStageHookService) {
-          // ttnb#447: stage hook is the only money path; manual money
-          // postFunctions are no longer a thing (force-hold on the
-          // manager-approve transition is same-bucket, hook no-ops there).
-          {
-            const toStatusObj =
-              (transition as any).ToStatus ||
-              (transition as any).ToWorkflowStatus;
-            stageExecuted = await this.financialStageHookService.onStageTransition({
-              fromStage: this.financialStageHookService.resolveStage(
-                (transition as any).FromStatus ||
-                  (transition as any).FromWorkflowStatus,
-              ),
-              toStage: this.financialStageHookService.resolveStage(toStatusObj),
-              toIsFinal: Boolean(toStatusObj?.IsFinal),
-              transaction: txn,
-              manager,
-              userId: currentUser?.id,
-            });
-            // ttnb#455 (AUDIT2-06): a stage hold/reroute must trigger the
-            // same conditional follow-up branching the legacy executor
-            // path had via context.needsFollowUp (submit -> CHECK_BUDGET
-            // -> PASS/FAIL), otherwise over-budget docs park mid-status.
-            if (
-              stageExecuted.includes('HOLD_BUDGET') ||
-              stageExecuted.includes('HOLD_REROUTED')
-            ) {
-              needsFollowUp = true;
             }
           }
         }

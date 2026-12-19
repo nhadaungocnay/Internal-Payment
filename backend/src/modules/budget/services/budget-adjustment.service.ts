@@ -74,6 +74,13 @@ export class BudgetAdjustmentService {
     });
     if (!bp) throw new BadRequestException('BudgetPeriod not found');
 
+    // ttnb#415: exactly-once adjustment per (reference, period, amount).
+    const adjustKey = `${referenceId}:ADJUSTED:${periodId}:${amount}`;
+    const alreadyAdjusted = await manager.findOne(BudgetTransaction, {
+      where: { IdempotencyKey: adjustKey, Status: 'ADJUSTED' },
+    });
+    if (alreadyAdjusted) return;
+
     if (amount < 0) {
       const available =
         Number(bp.AllocatedAmount) +
@@ -89,13 +96,6 @@ export class BudgetAdjustmentService {
         );
       }
     }
-
-    // ttnb#415: exactly-once adjustment per (reference, period, amount).
-    const adjustKey = `${referenceId}:ADJUSTED:${periodId}:${amount}`;
-    const alreadyAdjusted = await manager.findOne(BudgetTransaction, {
-      where: { IdempotencyKey: adjustKey, Status: 'ADJUSTED' },
-    });
-    if (alreadyAdjusted) return;
 
     bp.AdjustmentAmount = Number(bp.AdjustmentAmount) + amount;
     await manager.save(bp);
