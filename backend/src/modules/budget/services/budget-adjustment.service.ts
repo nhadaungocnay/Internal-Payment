@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
@@ -8,6 +8,7 @@ import { findHoldBudgetTransaction } from '../utils/budget-hold-lookup.util';
 
 @Injectable()
 export class BudgetAdjustmentService {
+  private readonly logger = new Logger(BudgetAdjustmentService.name);
   async cancelFund(
     manager: EntityManager,
     periodId: string,
@@ -29,15 +30,29 @@ export class BudgetAdjustmentService {
     );
 
     if (holdTx) {
+      // ttnb#414: release exactly what was held, regardless of the
+      // amount parameter (which may be a stale caller-side number).
+      const heldAmount = Number(holdTx.Amount) || 0;
+      if (Number(amount) !== heldAmount) {
+        this.logger.warn(
+          `cancelFund amount mismatch ref=${referenceId}: param=${amount} held=${heldAmount}; releasing held amount`,
+        );
+      }
+      const subtractFrom = (current: number): number => {
+        const next = current - heldAmount;
+        if (next < 0) {
+          throw new BadRequestException(
+            'Số dư ngân sách không đủ cho khoản đã giữ',
+          );
+        }
+        return next;
+      };
       if (holdTx.Status === 'HOLD_PLAN') {
-        bp.ReservedAmount = Number(bp.ReservedAmount) - amount;
-        if (bp.ReservedAmount < 0) bp.ReservedAmount = 0;
+        bp.ReservedAmount = subtractFrom(Number(bp.ReservedAmount));
       } else if (holdTx.Status === 'HOLD_PAYABLE') {
-        bp.PayableAmount = Number(bp.PayableAmount) - amount;
-        if (bp.PayableAmount < 0) bp.PayableAmount = 0;
+        bp.PayableAmount = subtractFrom(Number(bp.PayableAmount));
       } else if (holdTx.Status === 'HOLD_ADVANCE') {
-        bp.AdvancedAmount = Number(bp.AdvancedAmount) - amount;
-        if (bp.AdvancedAmount < 0) bp.AdvancedAmount = 0;
+        bp.AdvancedAmount = subtractFrom(Number(bp.AdvancedAmount));
       }
       holdTx.Status = 'CANCELLED';
       await manager.save(holdTx);

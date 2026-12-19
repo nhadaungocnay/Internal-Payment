@@ -25,15 +25,6 @@ export class BudgetCommitService {
     });
     if (!bp) throw new BadRequestException('BudgetPeriod not found');
 
-    // Exactly-once commit (ttnb#383): same key already committed -> no-op.
-    const commitKey = `${referenceId}:COMMITTED:${periodId}:${amount}`;
-    const alreadyCommitted = await manager.findOne(BudgetTransaction, {
-      where: { IdempotencyKey: commitKey },
-    });
-    if (alreadyCommitted) {
-      return;
-    }
-
     const holdTx = await findHoldBudgetTransaction(
       manager,
       periodId,
@@ -41,38 +32,76 @@ export class BudgetCommitService {
       ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'],
     );
 
-    if (holdTx) {
-      if (holdTx.Status === 'HOLD_PLAN') {
-        bp.ReservedAmount = Number(bp.ReservedAmount) - Number(holdTx.Amount);
-        if (bp.ReservedAmount < 0) bp.ReservedAmount = 0;
-      } else if (holdTx.Status === 'HOLD_PAYABLE') {
-        bp.PayableAmount = Number(bp.PayableAmount) - Number(holdTx.Amount);
-        if (bp.PayableAmount < 0) bp.PayableAmount = 0;
-      } else if (holdTx.Status === 'HOLD_ADVANCE') {
-        bp.AdvancedAmount = Number(bp.AdvancedAmount) - Number(holdTx.Amount);
-        if (bp.AdvancedAmount < 0) bp.AdvancedAmount = 0;
+    // ttnb#414 (FIX-09): committing without a hold is an error, never a
+    // blind Committed increase. Idempotent replay is still a no-op: a
+    // fully-committed hold carries the commit key on itself.
+    if (!holdTx) {
+      const commitKey = `${referenceId}:COMMITTED:${periodId}:${amount}`;
+      const alreadyCommitted = await manager.findOne(BudgetTransaction, {
+        where: { IdempotencyKey: commitKey },
+      });
+      if (alreadyCommitted) return;
+      throw new BadRequestException(
+        'Không tìm thấy khoản giữ ngân sách để chốt chi',
+      );
+    }
+
+    const heldAmount = Number(holdTx.Amount) || 0;
+    if (amount > heldAmount) {
+      throw new BadRequestException(
+        `Số tiền chốt (${amount}) vượt số đã giữ (${heldAmount})`,
+      );
+    }
+
+    // Partial-safe idempotency: one key per (hold row, portion amount,
+    // remaining sequence). The portion tx created below carries it.
+    const portionKey = `${referenceId}:COMMITTED:${periodId}:${amount}:${holdTx.id}`;
+    const alreadyPortioned = await manager.findOne(BudgetTransaction, {
+      where: { IdempotencyKey: portionKey },
+    });
+    if (alreadyPortioned) return;
+
+    const subtractFrom = (current: number): number => {
+      const next = current - amount;
+      if (next < 0) {
+        throw new BadRequestException(
+          'Số dư ngân sách không đủ cho khoản đã giữ',
+        );
       }
+      return next;
+    };
 
-      bp.CommittedAmount = Number(bp.CommittedAmount) + amount;
-      await manager.save(bp);
+    if (holdTx.Status === 'HOLD_PLAN') {
+      bp.ReservedAmount = subtractFrom(Number(bp.ReservedAmount));
+    } else if (holdTx.Status === 'HOLD_PAYABLE') {
+      bp.PayableAmount = subtractFrom(Number(bp.PayableAmount));
+    } else if (holdTx.Status === 'HOLD_ADVANCE') {
+      bp.AdvancedAmount = subtractFrom(Number(bp.AdvancedAmount));
+    }
 
+    bp.CommittedAmount = Number(bp.CommittedAmount) + amount;
+    await manager.save(bp);
+
+    const remaining = heldAmount - amount;
+    if (remaining <= 0) {
+      // Final portion: flip the hold row itself (keeps ledger sum exact).
       holdTx.Status = 'COMMITTED';
       holdTx.Amount = amount;
-      holdTx.IdempotencyKey = commitKey;
+      holdTx.IdempotencyKey = portionKey;
       await manager.save(holdTx);
     } else {
-      bp.CommittedAmount = Number(bp.CommittedAmount) + amount;
-      await manager.save(bp);
-
-      const tx = manager.create(BudgetTransaction, {
+      // Partial: write a COMMITTED portion row, shrink the hold.
+      const portionTx = manager.create(BudgetTransaction, {
         BudgetPeriodID: sanitizeUuid(periodId) as any,
         Amount: amount,
         Calculation: '+',
         Status: 'COMMITTED',
         ReferenceID: sanitizeUuid(referenceId) as any,
-        IdempotencyKey: commitKey,
+        IdempotencyKey: portionKey,
       });
-      await manager.save(tx);
+      await manager.save(portionTx);
+      holdTx.Amount = remaining;
+      await manager.save(holdTx);
     }
   }
 
@@ -105,10 +134,13 @@ export class BudgetCommitService {
     });
     if (alreadyCleared) return;
 
-    bp.AdvancedAmount = Math.max(
-      Number(bp.AdvancedAmount) - portion,
-      0,
-    );
+    const nextAdvanced = Number(bp.AdvancedAmount) - portion;
+    if (nextAdvanced < 0) {
+      throw new BadRequestException(
+        'Số dư Advanced không đủ cho phần cấn trừ',
+      );
+    }
+    bp.AdvancedAmount = nextAdvanced;
     bp.CommittedAmount = Number(bp.CommittedAmount) + portion;
     await manager.save(bp);
 
@@ -163,7 +195,11 @@ export class BudgetCommitService {
     }
 
     bp.AdvancedAmount = Number(bp.AdvancedAmount) - amount;
-    if (bp.AdvancedAmount < 0) bp.AdvancedAmount = 0;
+    if (bp.AdvancedAmount < 0) {
+      throw new BadRequestException(
+        'Số dư Advanced không đủ cho số hoàn',
+      );
+    }
     await manager.save(bp);
 
     const tx = manager.create(BudgetTransaction, {
