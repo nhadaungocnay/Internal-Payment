@@ -244,6 +244,81 @@ describe('BudgetReconcileService (Facade & Domain Integration)', () => {
       expect(btx.Status).toEqual('CANCELLED');
     });
 
+    it('55. CONTRACT rollback with zero reserved consumed restores no phantom Reserved (ttnb#411)', async () => {
+      const payment: any = {
+        id: 'payment-1',
+        PaymentType: 'CONTRACT_FROM_REQUEST',
+        BudgetPeriodID: 'bp-1',
+        TotalAmount: 300,
+        AccountantTotalAmount: 300,
+        TotalReservedConsumed: 0,
+        Request: null,
+        TransactionNode: {
+          TransactionType: { PaymentBehavior: 'CONTRACT_FROM_REQUEST' },
+        },
+      };
+      const bp: any = {
+        id: 'bp-1', AllocatedAmount: 1000, AdjustmentAmount: 0,
+        ReservedAmount: 50, PayableAmount: 300, AdvancedAmount: 0, CommittedAmount: 0,
+      };
+      const btx: any = { BudgetPeriodID: 'bp-1', Amount: 300, Status: 'HOLD_PAYABLE', ReferenceID: 'payment-1' };
+      const mockManager = {
+        connection: { options: { type: 'sqlite' } },
+        findOne: jest.fn().mockImplementation((entity: any) => {
+          if (entity.name === 'Payment') return Promise.resolve(payment);
+          if (entity.name === 'BudgetPeriod') return Promise.resolve(bp);
+          return Promise.resolve(null);
+        }),
+        find: jest.fn().mockImplementation((entity: any) =>
+          Promise.resolve(entity.name === 'BudgetTransaction' ? [btx] : []),
+        ),
+        create: jest.fn().mockImplementation((_e: any, dto: any) => dto),
+        save: jest.fn().mockImplementation((...a: any[]) => Promise.resolve(a[a.length - 1])),
+      };
+      await service.rollbackPaymentBudget(mockManager as any, 'payment-1');
+      expect(bp.ReservedAmount).toEqual(50);
+      expect(bp.PayableAmount).toEqual(0);
+    });
+
+    it('56. repeat rollback does not restore Reserved twice (ttnb#411)', async () => {
+      const payment: any = {
+        id: 'payment-1',
+        PaymentType: 'CONTRACT_FROM_REQUEST',
+        BudgetPeriodID: 'bp-1',
+        TotalAmount: 300,
+        AccountantTotalAmount: 300,
+        TotalReservedConsumed: 200,
+        Request: null,
+        TransactionNode: {
+          TransactionType: { PaymentBehavior: 'CONTRACT_FROM_REQUEST' },
+        },
+      };
+      const bp: any = {
+        id: 'bp-1', AllocatedAmount: 1000, AdjustmentAmount: 0,
+        ReservedAmount: 100, PayableAmount: 300, AdvancedAmount: 0, CommittedAmount: 0,
+      };
+      const btx: any = { BudgetPeriodID: 'bp-1', Amount: 300, Status: 'HOLD_PAYABLE', ReferenceID: 'payment-1' };
+      const mockManager = {
+        connection: { options: { type: 'sqlite' } },
+        findOne: jest.fn().mockImplementation((entity: any) => {
+          if (entity.name === 'Payment') return Promise.resolve(payment);
+          if (entity.name === 'BudgetPeriod') return Promise.resolve(bp);
+          return Promise.resolve(null);
+        }),
+        find: jest.fn().mockImplementation((entity: any) =>
+          Promise.resolve(
+            entity.name === 'BudgetTransaction' && btx.Status === 'HOLD_PAYABLE' ? [btx] : [],
+          ),
+        ),
+        create: jest.fn().mockImplementation((_e: any, dto: any) => dto),
+        save: jest.fn().mockImplementation((...a: any[]) => Promise.resolve(a[a.length - 1])),
+      };
+      await service.rollbackPaymentBudget(mockManager as any, 'payment-1');
+      expect(bp.ReservedAmount).toEqual(300);
+      await service.rollbackPaymentBudget(mockManager as any, 'payment-1');
+      expect(bp.ReservedAmount).toEqual(300);
+    });
+
     it('should NOT rollback budget if in Rework status unless forced', async () => {
       const payment: any = {
         id: 'payment-1',

@@ -231,10 +231,14 @@ export class BudgetPaymentService {
       (payment as any).PaymentType ||
       'DIRECT_EXPENSE';
 
-    // Cancel all HOLD_PAYABLE transactions
+    // Cancel all HOLD_PAYABLE transactions.
+    // ttnb#411: remember whether THIS run cancelled anything. Reserved
+    // restoration below must only run for holds cancelled now; otherwise
+    // a repeat rollback re-adds Reserved (phantom money) every call.
     const budgetTxs = await manager.find(BudgetTransaction, {
       where: { ReferenceID: paymentId, Status: 'HOLD_PAYABLE' },
     });
+    const cancelledAny = budgetTxs.length > 0;
     for (const btx of budgetTxs) {
       const bp = await manager.findOne(BudgetPeriod, {
         where: { id: btx.BudgetPeriodID },
@@ -251,7 +255,11 @@ export class BudgetPaymentService {
       await manager.save(btx);
     }
 
-    // Restore ReservedAmount
+    if (!cancelledAny) {
+      return;
+    }
+
+    // Restore ReservedAmount (only for holds cancelled in this run)
     if (behavior === 'CONTRACT_FROM_REQUEST') {
       const periodId =
         payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
@@ -261,9 +269,11 @@ export class BudgetPaymentService {
           ...lockOption,
         });
         if (bp) {
+          // ttnb#411: restore exactly what the hold consumed. No fallback
+          // to TotalAmount — when nothing was consumed, nothing returns.
           bp.ReservedAmount =
             Number(bp.ReservedAmount) +
-            Number(payment.TotalReservedConsumed || payment.TotalAmount || 0);
+            Number(payment.TotalReservedConsumed || 0);
           await manager.save(bp);
         }
       }
@@ -292,7 +302,7 @@ export class BudgetPaymentService {
             bp.ReservedAmount =
               Number(bp.ReservedAmount) + Number(link.AmountFromReserved);
             await manager.save(bp);
-            if (reqTxNodeId) {
+            if (reqTxNodeId && Number(link.AmountFromReserved) > 0) {
               const restoreTx = manager.create(BudgetTransaction, {
                 BudgetPeriodID: periodId as any,
                 Amount: Number(link.AmountFromReserved),
