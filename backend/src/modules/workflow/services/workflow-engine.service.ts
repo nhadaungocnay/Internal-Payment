@@ -498,37 +498,10 @@ export class WorkflowEngineService {
         }
 
         if (this.financialStageHookService) {
-          // ttnb#381: legacy/manual money executors suppress the stage hook
-          // for this transition so money moves exactly once. Seeded
-          // workflows no longer attach these; see system-seed WF_PAY_TYPE3.
-          const MANUAL_FIN_SCRIPTS = new Set([
-            'BUDGET_HOLD',
-            'BUDGET_COMMIT',
-            'BUDGET_RELEASE',
-            'BUDGET_CANCEL',
-            'MASTER_TYPE4_LOCK',
-            'MASTER_TYPE1_LOCK',
-            'PAYMENT_BUDGET_HOLD',
-            'PAYMENT_TYPE2_HOLD',
-            'PAYMENT_TYPE3_HOLD',
-            'PAYMENT_BUDGET_COMMIT',
-            'PAYMENT_STANDARD_CANCEL',
-            'PAYMENT_TYPE2_CANCEL',
-            'CHILD_PAYMENT_HOLD',
-            'CHILD_PAYMENT_CANCEL',
-            'PAYROLL_BUDGET_HOLD',
-            'PAYROLL_BUDGET_COMMIT',
-            'PAYROLL_BUDGET_CANCEL',
-            'BUDGET_ADJUST',
-            'BUDGET_TRANSFER',
-            'BUDGET_CANCEL_ADJUST',
-          ]);
-          const hasManualFin =
-            Array.isArray(properties?.postFunctions) &&
-            properties.postFunctions.some((pf: any) =>
-              MANUAL_FIN_SCRIPTS.has(pf.type || pf.code || pf.ScriptCode),
-            );
-          if (!hasManualFin) {
+          // ttnb#447: stage hook is the only money path; manual money
+          // postFunctions are no longer a thing (force-hold on the
+          // manager-approve transition is same-bucket, hook no-ops there).
+          {
             const toStatusObj =
               (transition as any).ToStatus ||
               (transition as any).ToWorkflowStatus;

@@ -781,11 +781,6 @@ export class TestDataService {
           PropertiesJSON: {
             postFunctions: [
               {
-                ScriptCode: 'BUDGET_HOLD',
-                ScriptName: 'Tạm giữ ngân sách (BUDGET_HOLD)',
-                order: 1,
-              },
-              {
                 id: 'scr00000-0000-0000-0000-000000000007',
                 ScriptCode: 'APPROVAL_TRANSITION',
                 ScriptName: 'Định tuyến duyệt (APPROVAL_TRANSITION)',
@@ -906,11 +901,6 @@ export class TestDataService {
           ScreenCode: 'REQUEST_DETAIL',
           PropertiesJSON: {
             postFunctions: [
-              {
-                ScriptCode: 'BUDGET_HOLD',
-                ScriptName: 'Tạm giữ ngân sách (BUDGET_HOLD)',
-                order: 1,
-              },
             ],
           },
         },
