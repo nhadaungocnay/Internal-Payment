@@ -40,28 +40,9 @@ export function useWorkflowCanvasHandlers({
   screenToFlowPosition,
   setLoading,
 }: UseWorkflowCanvasHandlersProps) {
-  const checkBudgetReleaseWarning = (sourceId: string, targetId: string, onConfirm: (addRelease: boolean) => void) => {
-    const targetNode = nodes.find(n => n.id === targetId);
-    const isTargetFailure = targetNode && ['Cancelled', 'Rejected', 'Huỷ bỏ', 'Từ chối'].includes(targetNode.data.label);
-    
-    if (isTargetFailure) {
-      const incomingEdges = edges.filter(e => e.target === sourceId);
-      const hasBudgetHold = incomingEdges.some(e => 
-        e.data?.postFunctions?.some((script: any) => script.ScriptCode === 'BUDGET_HOLD')
-      );
-
-      if (hasBudgetHold) {
-        Modal.confirm({
-          title: 'Cảnh báo Ngân sách',
-          content: 'Bạn đang tạo luồng rẽ nhánh kết thúc từ một bước có giữ ngân sách. Nếu tờ trình đi vào đường này, ngân sách có thể bị giam vĩnh viễn. Bạn có muốn hệ thống tự động cắm hàm "Hoàn tiền" (budget-release) vào đường này không?',
-          onOk: () => onConfirm(true),
-          onCancel: () => onConfirm(false),
-          okText: 'Có',
-          cancelText: 'Không (Tự cấu hình)'
-        });
-        return;
-      }
-    }
+  // Budget release is handled by AvailableStageHandler when a transaction
+  // enters a final AVAILABLE status — no BUDGET_RELEASE script to insert.
+  const checkBudgetReleaseWarning = (_sourceId: string, _targetId: string, onConfirm: (addRelease: boolean) => void) => {
     onConfirm(false);
   };
 
@@ -75,9 +56,6 @@ export function useWorkflowCanvasHandlers({
           style: { strokeWidth: 2, stroke: '#8993a4' },
           markerEnd: { type: MarkerType.ArrowClosed, color: '#8993a4' }
         };
-        if (addRelease) {
-           newEdge.data = { postFunctions: [{ ScriptCode: 'BUDGET_RELEASE', Params: {} }] };
-        }
         return addEdge(newEdge, eds);
       });
     });
@@ -277,9 +255,6 @@ export function useWorkflowCanvasHandlers({
               target: values.toStatus,
               label: values.name || ''
             };
-            if (addRelease) {
-               newEdge.data = { postFunctions: [{ ScriptCode: 'BUDGET_RELEASE', Params: {} }] };
-            }
             newEdges.push(newEdge);
             return newEdges;
           });
