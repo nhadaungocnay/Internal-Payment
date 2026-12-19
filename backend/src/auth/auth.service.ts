@@ -2,6 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { assertStrongJwtSecret } from './jwt-secret.util';
 
 @Injectable()
 export class AuthService {
@@ -23,6 +24,14 @@ export class AuthService {
   }
 
   private getRefreshSecret(): string {
+    // ttnb#418: never derive the refresh secret from the access secret in
+    // production; dev/test keep the derived fallback for convenience.
+    if (process.env.NODE_ENV === 'production') {
+      return assertStrongJwtSecret(
+        process.env.JWT_REFRESH_SECRET,
+        'JWT_REFRESH_SECRET',
+      );
+    }
     return (
       process.env.JWT_REFRESH_SECRET ||
       `${process.env.JWT_SECRET || 'fallback'}_refresh`

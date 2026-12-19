@@ -1,4 +1,8 @@
-import { Injectable, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  ConflictException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
 import { User } from '../entities/core/User.entity';
@@ -95,8 +99,11 @@ export class UsersService {
       }
     }
 
-    // Hash password
-    const passwordHash = await bcrypt.hash(Password || '123456', 10);
+    // Hash password (ttnb#418: never fall back to a known default)
+    if (!Password) {
+      throw new BadRequestException('Password is required');
+    }
+    const passwordHash = await bcrypt.hash(Password, 10);
 
     const newUser = this.usersRepository.create({
       ...userData,
