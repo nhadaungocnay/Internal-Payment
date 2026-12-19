@@ -250,6 +250,10 @@ export class TransactionService {
           tid: query.transactionTypeId,
         });
       }
+      const companyIdQb = sanitizeUuid(query?.companyId as any);
+      if (companyIdQb) {
+        qb.andWhere('tx.CompanyID = :cid', { cid: companyIdQb });
+      }
       applyBusinessRls(qb, user, { txAlias: 'tx' });
       return qb.getManyAndCount();
     }
@@ -263,6 +267,10 @@ export class TransactionService {
     }
     if (query?.transactionTypeId) {
       where.TransactionTypeID = query.transactionTypeId;
+    }
+    const companyId = sanitizeUuid(query?.companyId as any);
+    if (companyId) {
+      where.CompanyID = companyId;
     }
 
     // Default sort by CreatedAt DESC with bounded pagination

@@ -20,6 +20,7 @@ import { TransactionService } from '../../transaction/services/transaction.servi
 import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
 import { sanitizeUuid } from '../../../utils/uuid.util';
+import { resolveCompanyForPeriod } from '../../budget/utils/company-period.util';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
 import { applyBusinessRls } from '../../../utils/rls.helper';
@@ -242,6 +243,13 @@ export class PaymentService {
         }
       }
 
+      // ttnb#454: document company must match the budget period's company.
+      const resolvedCompanyId = await resolveCompanyForPeriod(
+        manager,
+        (payload as any).CompanyID,
+        payload.BudgetPeriodID,
+      );
+
       // 5. Create the Payment (Child) record
       const payment = manager.create(PaymentEntity, {
         TransactionNodeID: txNode.id as any,
@@ -254,7 +262,7 @@ export class PaymentService {
             )
           : null) as any,
         BudgetPeriodID: sanitizeUuid(payload.BudgetPeriodID) as any,
-        CompanyID: sanitizeUuid((payload as any).CompanyID) as any,
+        CompanyID: resolvedCompanyId as any,
         PaymentProfileID: (profile ? profile.id : null) as any,
         PaymentType: (behavior ||
           payload.PaymentType ||

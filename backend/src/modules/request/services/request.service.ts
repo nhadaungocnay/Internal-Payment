@@ -14,6 +14,7 @@ import { BudgetDepartment } from '../../../entities/budget/BudgetDepartment.enti
 import { Department } from '../../../entities/master-data/Department.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { resolveEmployeeName } from '../../../utils/identity.util';
+import { resolveCompanyForPeriod } from '../../budget/utils/company-period.util';
 import { applyBusinessRls } from '../../../utils/rls.helper';
 import { assertTransactionVisible } from '../../../utils/rls.helper';
 import { ApprovalTree } from '../../../entities/master-data/ApprovalTree.entity';
@@ -138,12 +139,20 @@ export class RequestService {
       if ((empCheck as any).Active === false)
         throw new BadRequestException('Employee inactive');
 
+      // ttnb#454: document company must match the budget period's company.
+      const resolvedCompanyId = await resolveCompanyForPeriod(
+        manager,
+        payload.CompanyID,
+        BudgetPeriodID,
+      );
+
       const request = manager.create(RequestEntity, {
         TransactionNodeID: txNode.id,
         Title,
         RequesterID: requesterId as any,
         DepartmentID: sanitizeUuid(DepartmentID) as any,
         BudgetPeriodID: sanitizeUuid(BudgetPeriodID) as any,
+        CompanyID: resolvedCompanyId as any,
         ApprovalTreeID: sanitizeUuid(ApprovalTreeID) as any,
         BuyerID: sanitizeUuid(buyerId) as any,
         TotalAmount: totalAmount,

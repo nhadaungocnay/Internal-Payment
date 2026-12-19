@@ -22,6 +22,7 @@ import { WorkflowEngineService } from '../../workflow/services/workflow-engine.s
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
+import { resolveCompanyForPeriod } from '../../budget/utils/company-period.util';
 import { assertEditableFields } from '../../workflow/utils/editable-fields.util';
 import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -94,8 +95,16 @@ export class AdvanceService {
           throw new BadRequestException('Số tiền tạm ứng phải lớn hơn 0');
         }
 
+        // ttnb#454: document company must match the budget period's company.
+        const resolvedCompanyId = await resolveCompanyForPeriod(
+          manager,
+          (payload as any).CompanyID,
+          bp ? bp.id : BudgetPeriodID,
+        );
+
         const advance = manager.create(AdvanceEntity, {
           TransactionNodeID: txNode.id,
+          CompanyID: resolvedCompanyId as any,
           BudgetPeriodID: sanitizeUuid(bp ? bp.id : null) as any,
           Title,
           Description,

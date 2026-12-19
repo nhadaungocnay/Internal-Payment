@@ -23,6 +23,7 @@ import { applyBusinessRls } from '../../../utils/rls.helper';
 import { CreatePayrollDto } from '../dto/create-payroll.dto';
 import { UpdatePayrollDto } from '../dto/update-payroll.dto';
 import { RequestContextStorage } from '../../../common/context/request-context.storage';
+import { resolveCompanyForPeriod } from '../../budget/utils/company-period.util';
 
 @Injectable()
 export class PayrollService {
@@ -83,10 +84,23 @@ export class PayrollService {
           },
         );
 
+        // ttnb#454: header company must match every detail's period company.
+        let resolvedCompanyId: string | null = payload.CompanyID || null;
+        for (const d of payload.Details || []) {
+          if (d.BudgetPeriodID) {
+            resolvedCompanyId = await resolveCompanyForPeriod(
+              manager,
+              resolvedCompanyId,
+              d.BudgetPeriodID,
+            );
+          }
+        }
+
         const payroll = manager.create(Payroll, {
           Title: payload.Title,
           Description: payload.Description,
           RequesterID: creatorEmployeeId,
+          CompanyID: resolvedCompanyId as any,
           TotalAmount: totalAmount,
           TransactionNodeID: txNode.id,
         });

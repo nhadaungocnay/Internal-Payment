@@ -54,6 +54,12 @@ export class CreatePayrollDto {
   })
   ApprovalTreeID?: string;
 
+  @IsOptional()
+  @Matches(UUID_REGEX, {
+    message: 'CompanyID must be a valid UUID format',
+  })
+  CompanyID?: string;
+
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => CreatePayrollDetailDto)
