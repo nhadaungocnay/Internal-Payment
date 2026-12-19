@@ -143,10 +143,12 @@ export class ConditionEvaluatorService {
     }
 
     if (!periodId) {
+      // ttnb#423: fail closed — no budget period means the budget
+      // condition cannot pass; route to the FAIL branch.
       this.logger.warn(
-        `No BudgetPeriod found for transaction ${txn.id}. Defaulting PASS=true, FAIL=false`,
+        `No BudgetPeriod found for transaction ${txn.id}. Budget condition evaluated as FAIL.`,
       );
-      return conditionType === 'PASS';
+      return conditionType === 'FAIL';
     }
 
     const bp = await manager.findOne(BudgetPeriod, {
@@ -156,9 +158,9 @@ export class ConditionEvaluatorService {
 
     if (!bp) {
       this.logger.warn(
-        `BudgetPeriod ${periodId} not found. Defaulting PASS=true, FAIL=false`,
+        `BudgetPeriod ${periodId} not found. Budget condition evaluated as FAIL.`,
       );
-      return conditionType === 'PASS';
+      return conditionType === 'FAIL';
     }
 
     const allocated = Number(bp.AllocatedAmount) || 0;

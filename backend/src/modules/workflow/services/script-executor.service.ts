@@ -32,10 +32,10 @@ export class ScriptExecutorService {
       ivm.ExternalCopy || (ivm as any).default?.ExternalCopy;
 
     if (!IsolateClass || !ExternalCopyClass) {
-      this.logger.warn(
-        'isolated-vm module is not compiled or loaded correctly. Skipping script execution.',
+      // ttnb#423: fail closed — never silently pass a script we cannot run.
+      throw new Error(
+        'Script sandbox (isolated-vm) is unavailable; refusing to execute workflow script',
       );
-      return true;
     }
 
     // Tạo Isolate mới giới hạn RAM 8MB

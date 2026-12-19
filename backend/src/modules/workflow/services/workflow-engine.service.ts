@@ -431,6 +431,12 @@ export class WorkflowEngineService {
                   v.errorMessage || 'Xác thực không thành công',
                 );
               }
+            } else if (v.ScriptCode) {
+              // ttnb#423: a named validator that is neither built-in nor
+              // script-backed is a config error — fail closed.
+              throw new BadRequestException(
+                `Validator không tồn tại: ${v.ScriptCode}`,
+              );
             }
           }
         }
@@ -475,9 +481,12 @@ export class WorkflowEngineService {
               if (context.needsFollowUp) {
                 needsFollowUp = true;
               }
-            } else {
-              this.logger.warn(
-                `No built-in executor found for post-function type: ${pfType}`,
+            } else if (!codeToRun) {
+              // ttnb#423: unknown executor with no script fallback is a
+              // config error — fail closed instead of silently skipping
+              // (money-moving postFunctions must never vanish quietly).
+              throw new BadRequestException(
+                `Executor không tồn tại: ${pfType}`,
               );
             }
           }
