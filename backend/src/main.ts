@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import cookieParser from 'cookie-parser';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
@@ -39,6 +40,7 @@ async function bootstrap() {
     logger: winstonLogger,
   });
   app.set('trust proxy', 1);
+  app.use(cookieParser());
 
   // Security Headers
   app.use(helmet());

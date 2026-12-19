@@ -19,9 +19,7 @@ export default function LoginPage() {
       
       // Store tokens immediately so apiClient can use them for the next request
       localStorage.setItem('access_token', res.data.access_token);
-      if (res.data.refresh_token) {
-        localStorage.setItem('refresh_token', res.data.refresh_token);
-      }
+      // Refresh token stays in the httpOnly cookie only (ttnb#435).
       
       // Fetch full profile including roles
       const profileRes = await apiClient.get('/auth/me');

@@ -32,7 +32,9 @@ export class AuthController {
   async login(@Request() req: any, @Res({ passthrough: true }) res: Response) {
     const result = await this.authService.login(req.user);
     this.setRefreshCookie(res, result.refresh_token);
-    return result;
+    const { refresh_token, ...safe } = result;
+    void refresh_token;
+    return safe;
   }
 
   private setRefreshCookie(res: Response, refreshToken: string) {
@@ -40,7 +42,12 @@ export class AuthController {
       httpOnly: true,
       path: '/auth',
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
+      // Secure only over HTTPS origins (or explicit override): a Secure
+      // cookie is never sent over plain HTTP LAN deployments.
+      secure:
+        process.env.COOKIE_SECURE === 'true' ||
+        (process.env.NODE_ENV === 'production' &&
+          (process.env.CORS_ORIGIN || '').startsWith('https')),
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
   }
@@ -56,7 +63,9 @@ export class AuthController {
     const token = refreshToken || req.cookies?.refresh_token;
     const result = await this.authService.refreshToken(token);
     this.setRefreshCookie(res, result.refresh_token);
-    return result;
+    const { refresh_token, ...safe } = result;
+    void refresh_token;
+    return safe;
   }
 
   @UseGuards(JwtAuthGuard)

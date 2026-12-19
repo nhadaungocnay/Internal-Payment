@@ -4,6 +4,8 @@ import { useAuthStore } from '@/store/useAuthStore';
 export const apiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002',
   timeout: 10000,
+  // ttnb#435: refresh token travels only in the httpOnly cookie.
+  withCredentials: true,
 });
 
 apiClient.interceptors.request.use(
@@ -31,18 +33,17 @@ let refreshPromise: Promise<string | null> | null = null;
 
 async function refreshAccessToken(): Promise<string | null> {
   if (typeof window === 'undefined') return null;
-  const refreshToken = localStorage.getItem('refresh_token');
-  if (!refreshToken) return null;
   try {
     const baseURL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
-    const res = await axios.post(`${baseURL}/auth/refresh`, {
-      refresh_token: refreshToken,
-    });
+    // ttnb#435: refresh token lives only in the httpOnly cookie.
+    const res = await axios.post(
+      `${baseURL}/auth/refresh`,
+      {},
+      { withCredentials: true },
+    );
     const newAccess = res.data?.access_token;
-    const newRefresh = res.data?.refresh_token;
     if (newAccess) {
       localStorage.setItem('access_token', newAccess);
-      if (newRefresh) localStorage.setItem('refresh_token', newRefresh);
       return newAccess;
     }
     return null;
@@ -72,7 +73,6 @@ apiClient.interceptors.response.use(
       }
       if (typeof window !== 'undefined') {
         localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
         window.location.href = '/login';
       }
     }
