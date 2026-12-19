@@ -10,9 +10,11 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../../../auth/guards/roles.guard';
+import { Roles } from '../../../auth/decorators/roles.decorator';
 import { WorkflowCrudService } from '../services/workflow-crud.service';
 
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('v1/workflows-crud')
 export class WorkflowCrudController {
   constructor(private readonly workflowCrudService: WorkflowCrudService) {}
@@ -22,15 +24,18 @@ export class WorkflowCrudController {
   getWorkflows() {
     return this.workflowCrudService.findAllWorkflows();
   }
-  @Post('workflows')
+  @Roles('ADMIN')
+@Post('workflows')
   createWorkflow(@Body() body: any) {
     return this.workflowCrudService.createWorkflow(body);
   }
-  @Put('workflows/:id')
+  @Roles('ADMIN')
+@Put('workflows/:id')
   updateWorkflow(@Param('id') id: string, @Body() body: any) {
     return this.workflowCrudService.updateWorkflow(id, body);
   }
-  @Delete('workflows/:id')
+  @Roles('ADMIN')
+@Delete('workflows/:id')
   deleteWorkflow(@Param('id') id: string) {
     return this.workflowCrudService.deleteWorkflow(id);
   }
@@ -40,15 +45,18 @@ export class WorkflowCrudController {
   getStatuses() {
     return this.workflowCrudService.findAllStatuses();
   }
-  @Post('status')
+  @Roles('ADMIN')
+@Post('status')
   createStatus(@Body() body: any) {
     return this.workflowCrudService.createStatus(body);
   }
-  @Put('status/:id')
+  @Roles('ADMIN')
+@Put('status/:id')
   updateStatus(@Param('id') id: string, @Body() body: any) {
     return this.workflowCrudService.updateStatus(id, body);
   }
-  @Delete('status/:id')
+  @Roles('ADMIN')
+@Delete('status/:id')
   deleteStatus(@Param('id') id: string) {
     return this.workflowCrudService.deleteStatus(id);
   }
@@ -61,15 +69,18 @@ export class WorkflowCrudController {
   ) {
     return this.workflowCrudService.findAllScripts({ tags, category });
   }
-  @Post('scripts')
+  @Roles('ADMIN')
+@Post('scripts')
   createScript(@Body() body: any) {
     return this.workflowCrudService.createScript(body);
   }
-  @Put('scripts/:id')
+  @Roles('ADMIN')
+@Put('scripts/:id')
   updateScript(@Param('id') id: string, @Body() body: any) {
     return this.workflowCrudService.updateScript(id, body);
   }
-  @Delete('scripts/:id')
+  @Roles('ADMIN')
+@Delete('scripts/:id')
   deleteScript(@Param('id') id: string) {
     return this.workflowCrudService.deleteScript(id);
   }
@@ -79,15 +90,18 @@ export class WorkflowCrudController {
   getProperties() {
     return this.workflowCrudService.findAllProperties();
   }
-  @Post('properties')
+  @Roles('ADMIN')
+@Post('properties')
   createProperty(@Body() body: any) {
     return this.workflowCrudService.createProperty(body);
   }
-  @Put('properties/:id')
+  @Roles('ADMIN')
+@Put('properties/:id')
   updateProperty(@Param('id') id: string, @Body() body: any) {
     return this.workflowCrudService.updateProperty(id, body);
   }
-  @Delete('properties/:id')
+  @Roles('ADMIN')
+@Delete('properties/:id')
   deleteProperty(@Param('id') id: string) {
     return this.workflowCrudService.deleteProperty(id);
   }
