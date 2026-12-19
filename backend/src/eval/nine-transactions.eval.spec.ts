@@ -20,7 +20,22 @@ const assertConserved = (l: Ledger) => {
 };
 
 describe('Eval Suite 5: 9 Transaction Types (Workflow v2 5-Bucket)', () => {
-  const hook = new FinancialStageHookService();
+  const stubHandler = (bucket: string, ops: string[]) => ({
+    bucket,
+    handle: jest.fn().mockResolvedValue(ops),
+  });
+  const hook = new FinancialStageHookService(
+    {
+      bucket: 'AVAILABLE',
+      handle: jest.fn().mockImplementation(async (ctx: any) =>
+        ctx.toIsFinal ? ['RELEASE_BUDGET'] : [],
+      ),
+    } as any,
+    stubHandler('RESERVED', ['HOLD_BUDGET']) as any,
+    stubHandler('PAYABLE', ['HOLD_BUDGET']) as any,
+    stubHandler('ADVANCED', ['ADVANCE_DISBURSE']) as any,
+    stubHandler('COMMITTED', ['COMMIT_BUDGET']) as any,
+  );
   const mgr = {} as EntityManager;
 
   it('1. Request: AVAILABLE -> RESERVED and Reject -> AVAILABLE', async () => {
@@ -67,11 +82,18 @@ describe('Eval Suite 5: 9 Transaction Types (Workflow v2 5-Bucket)', () => {
   });
 
   it('4. Payment Type 4 (MASTER_CHILD): AVAILABLE -> PAYABLE holds once, no separate master lock (ttnb#380)', async () => {
-    const hold = { execute: jest.fn().mockResolvedValue(undefined) };
-    const svc = new FinancialStageHookService(undefined, hold as any);
+    const payable = {
+      bucket: 'PAYABLE',
+      handle: jest.fn().mockResolvedValue(['HOLD_BUDGET']),
+    };
+    const svc = new FinancialStageHookService(
+      undefined as any,
+      undefined as any,
+      payable as any,
+    );
     const actions = await svc.onStageTransition({ fromStage: 'AVAILABLE', toStage: 'PAYABLE', transaction: { id: 'p4' }, manager: mgr });
     expect(actions).toEqual(['HOLD_BUDGET']);
-    expect(hold.execute).toHaveBeenCalledTimes(1);
+    expect(payable.handle).toHaveBeenCalledTimes(1);
   });
 
   it('5. Advance: AVAILABLE -> PAYABLE -> ADVANCED', async () => {

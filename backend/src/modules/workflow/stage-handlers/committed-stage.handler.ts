@@ -1,0 +1,201 @@
+import { Injectable } from '@nestjs/common';
+import { Request as RequestEntity } from '../../../entities/request/Request.entity';
+import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.entity';
+import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
+import { PaymentRequest } from '../../../entities/payment/PaymentRequest.entity';
+import { Payroll } from '../../../entities/payroll/Payroll.entity';
+import { AdvancePayment } from '../../../entities/advance/AdvancePayment.entity';
+import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
+import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
+import { PaymentAdvanceClearingExecutor } from '../executors/payment-advance-clearing.executor';
+import {
+  StageHandler,
+  StageHandlerContext,
+} from './stage-handler.interface';
+
+/**
+ * Entering COMMITTED: settle the spend.
+ * Order matters: advance clearing portions first (they move
+ * Advanced -> Committed), then the remainder commits from the held
+ * PAYABLE/PLAN bucket. Payment commits are aggregated per budget period
+ * (link-aware), payroll commits per detail line.
+ */
+@Injectable()
+export class CommittedStageHandler implements StageHandler {
+  readonly bucket = 'COMMITTED' as const;
+
+  constructor(
+    private readonly budgetReconcileService: BudgetReconcileService,
+    private readonly paymentAdvanceClearingExecutor: PaymentAdvanceClearingExecutor,
+  ) {}
+
+  async handle(ctx: StageHandlerContext): Promise<string[]> {
+    const executed: string[] = [];
+    const { manager, txn } = ctx;
+
+    const payment = await manager.findOne(PaymentEntity, {
+      where: { TransactionNodeID: txn.id },
+      relations: { PaymentProfile: true, Request: true },
+    });
+
+    if (payment) {
+      if (payment.AdvanceClearingTransaction) {
+        await this.paymentAdvanceClearingExecutor.execute(manager, txn, {});
+        executed.push('ADVANCE_CLEARING');
+      }
+      await this.commitPayment(manager, payment, txn);
+      executed.push('COMMIT_BUDGET');
+      return executed;
+    }
+
+    const payroll = await manager.findOne(Payroll, {
+      where: { TransactionNodeID: txn.id },
+      relations: { Details: true },
+    });
+    if (payroll?.Details?.length) {
+      for (const detail of payroll.Details) {
+        const amount = Number(detail.Amount) || 0;
+        if (amount > 0 && detail.BudgetPeriodID) {
+          await this.budgetReconcileService.commitFund(
+            manager,
+            detail.BudgetPeriodID,
+            amount,
+            txn.id,
+          );
+        }
+      }
+      executed.push('COMMIT_BUDGET');
+      return executed;
+    }
+
+    const advance = await manager.findOne(AdvanceEntity, {
+      where: { TransactionNodeID: txn.id },
+      relations: {},
+    });
+    if (advance?.BudgetPeriodID) {
+      // Direct-to-committed advance (no ADVANCED status in flow):
+      // disburse here; payAdvanceFund dedupes if already disbursed.
+      await this.budgetReconcileService.payAdvanceFund(
+        manager,
+        advance.BudgetPeriodID,
+        Number(advance.AdvanceAmount) || 0,
+        txn.id,
+      );
+      executed.push('ADVANCE_DISBURSE');
+      return executed;
+    }
+
+    const request = await manager.findOne(RequestEntity, {
+      where: { TransactionNodeID: txn.id },
+    });
+    if (request?.BudgetPeriodID) {
+      await this.budgetReconcileService.commitFund(
+        manager,
+        request.BudgetPeriodID,
+        Number(request.TotalAmount) || 0,
+        txn.id,
+      );
+      executed.push('COMMIT_BUDGET');
+    }
+    return executed;
+  }
+
+  private async commitPayment(
+    manager: any,
+    payment: any,
+    txn: any,
+  ): Promise<void> {
+    const totalAmount = resolveEffectivePaymentAmount(payment);
+
+    // Portions already settled by advance clearing (Advanced -> Committed)
+    // must not be committed again by the generic path below.
+    let clearedTotal = 0;
+    if (payment.AdvanceClearingTransaction) {
+      const clearingLinks = await manager.find(AdvancePayment, {
+        where: { PaymentID: payment.id },
+      });
+      clearedTotal = (clearingLinks || []).reduce(
+        (sum: number, l: any) => sum + (Number(l.ClearingAmount) || 0),
+        0,
+      );
+    }
+    const remainder = Math.max(0, totalAmount - clearedTotal);
+    if (remainder <= 0) return;
+
+    if (payment.PaymentProfileID) {
+      const periodId =
+        payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
+      if (periodId) {
+        await this.budgetReconcileService.commitFund(
+          manager,
+          periodId,
+          remainder,
+          txn.id,
+        );
+      }
+      return;
+    }
+
+    const links = await manager.find(PaymentRequest, {
+      where: { PaymentID: payment.id },
+    });
+
+    if (links && links.length > 0) {
+      // Aggregate portions per period (matches the aggregated hold).
+      const perPeriod = new Map<string, number>();
+      for (const link of links) {
+        let periodId = payment.BudgetPeriodID;
+        if (link.RequestID) {
+          const req = await manager.findOne(RequestEntity, {
+            where: { id: link.RequestID },
+          });
+          if (req?.BudgetPeriodID) periodId = req.BudgetPeriodID;
+        }
+        if (!periodId) continue;
+        const portion =
+          (Number(link.AmountFromReserved) || 0) +
+          (Number(link.AmountFromAvailable) || 0);
+        perPeriod.set(periodId, (perPeriod.get(periodId) || 0) + portion);
+      }
+      // Commit remainder against the payment's own period first; link
+      // periods beyond that keep their link portions via commitFund's
+      // partial-hold handling when amounts align period by period.
+      const ownPeriodId =
+        payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
+      let remaining = remainder;
+      const orderedPeriods = Array.from(perPeriod.keys()).sort();
+      for (const periodId of orderedPeriods) {
+        if (remaining <= 0) break;
+        const portion = perPeriod.get(periodId)!;
+        const amt = Math.min(portion, remaining);
+        await this.budgetReconcileService.commitFund(
+          manager,
+          periodId,
+          amt,
+          txn.id,
+        );
+        remaining -= amt;
+      }
+      if (remaining > 0 && ownPeriodId) {
+        await this.budgetReconcileService.commitFund(
+          manager,
+          ownPeriodId,
+          remaining,
+          txn.id,
+        );
+      }
+      return;
+    }
+
+    const periodId =
+      payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
+    if (periodId) {
+      await this.budgetReconcileService.commitFund(
+        manager,
+        periodId,
+        remainder,
+        txn.id,
+      );
+    }
+  }
+}

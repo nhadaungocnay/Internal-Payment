@@ -6,15 +6,17 @@ import {
   WorkflowStatus,
 } from '../../../entities/workflow/WorkflowStatus.entity';
 import { BudgetRemainingValidator } from '../validators/budget-remaining.validator';
-import { BudgetHoldExecutor } from '../executors/budget-hold.executor';
-import { BudgetCommitExecutor } from '../executors/budget-commit.executor';
-import { BudgetCancelExecutor } from '../executors/budget-cancel.executor';
-import { PaymentAdvanceClearingExecutor } from '../executors/payment-advance-clearing.executor';
 import { BudgetChange } from '../../../entities/budget/BudgetChange.entity';
 import { BudgetTransfer } from '../../../entities/budget/BudgetTransfer.entity';
 import { BudgetAdjustExecutor } from '../executors/budget-adjust.executor';
 import { BudgetCancelAdjustExecutor } from '../executors/budget-cancel-adjust.executor';
 import { BudgetTransferExecutor } from '../executors/budget-transfer.executor';
+import { AvailableStageHandler } from '../stage-handlers/available-stage.handler';
+import { ReservedStageHandler } from '../stage-handlers/reserved-stage.handler';
+import { PayableStageHandler } from '../stage-handlers/payable-stage.handler';
+import { AdvancedStageHandler } from '../stage-handlers/advanced-stage.handler';
+import { CommittedStageHandler } from '../stage-handlers/committed-stage.handler';
+import { StageHandler } from '../stage-handlers/stage-handler.interface';
 
 export interface StageTransitionParams {
   fromStage: SemanticStage;
@@ -25,29 +27,46 @@ export interface StageTransitionParams {
   userId?: string;
 }
 
+/**
+ * Stage dispatcher (ttnb#444 / CORE-RW-01).
+ *
+ * Money moves when a transaction ENTERS a bucket. The destination
+ * bucket's handler is the single entry point; document-type special
+ * cases (BudgetChange/BudgetTransfer) are checked first because their
+ * money effect is an adjustment, not a bucket hold/commit.
+ */
 @Injectable()
 export class FinancialStageHookService {
   private readonly logger = new Logger(FinancialStageHookService.name);
+  private readonly handlersByBucket: Map<BudgetBucketStage, StageHandler>;
 
   constructor(
+    private readonly availableStageHandler: AvailableStageHandler,
+    private readonly reservedStageHandler: ReservedStageHandler,
+    private readonly payableStageHandler: PayableStageHandler,
+    private readonly advancedStageHandler: AdvancedStageHandler,
+    private readonly committedStageHandler: CommittedStageHandler,
     @Optional()
     private readonly budgetRemainingValidator?: BudgetRemainingValidator,
-    @Optional()
-    private readonly budgetHoldExecutor?: BudgetHoldExecutor,
-    @Optional()
-    private readonly budgetCommitExecutor?: BudgetCommitExecutor,
-    @Optional()
-    private readonly budgetCancelExecutor?: BudgetCancelExecutor,
-    @Optional()
-    @Optional()
-    private readonly paymentAdvanceClearingExecutor?: PaymentAdvanceClearingExecutor,
     @Optional()
     private readonly budgetAdjustExecutor?: BudgetAdjustExecutor,
     @Optional()
     private readonly budgetCancelAdjustExecutor?: BudgetCancelAdjustExecutor,
     @Optional()
     private readonly budgetTransferExecutor?: BudgetTransferExecutor,
-  ) {}
+  ) {
+    this.handlersByBucket = new Map<BudgetBucketStage, StageHandler>();
+    const entries: Array<[BudgetBucketStage, StageHandler | undefined]> = [
+      ['AVAILABLE', this.availableStageHandler],
+      ['RESERVED', this.reservedStageHandler],
+      ['PAYABLE', this.payableStageHandler],
+      ['ADVANCED', this.advancedStageHandler],
+      ['COMMITTED', this.committedStageHandler],
+    ];
+    for (const [bucket, handler] of entries) {
+      if (handler) this.handlersByBucket.set(bucket, handler);
+    }
+  }
 
   toBucket(stage?: SemanticStage | string | null): BudgetBucketStage {
     const s = (stage || '').toUpperCase();
@@ -92,7 +111,8 @@ export class FinancialStageHookService {
   }
 
   async onStageTransition(params: StageTransitionParams): Promise<string[]> {
-    const { fromStage, toStage, toIsFinal, transaction, manager } = params;
+    const { fromStage, toStage, toIsFinal, transaction, manager, userId } =
+      params;
     const fromBucket = this.toBucket(fromStage);
     const toBucket = this.toBucket(toStage);
     const executed: string[] = [];
@@ -104,6 +124,8 @@ export class FinancialStageHookService {
     const isRejectOrCancel =
       toIsFinal === true || toStage === 'REJECTED' || toStage === 'CANCELLED';
 
+    // Document-type special cases first: their money effect is an
+    // adjustment/transfer applied at COMMITTED, not a bucket hold.
     if (typeof manager?.exists === 'function' && transaction?.id) {
       if (
         await manager.exists(BudgetChange, {
@@ -130,6 +152,7 @@ export class FinancialStageHookService {
           );
           executed.push('BUDGET_CANCEL_ADJUST');
         }
+        this.logExecuted(fromBucket, toBucket, transaction, executed);
         return executed;
       }
 
@@ -152,10 +175,12 @@ export class FinancialStageHookService {
         ) {
           executed.push('BUDGET_TRANSFER_CANCEL');
         }
+        this.logExecuted(fromBucket, toBucket, transaction, executed);
         return executed;
       }
     }
 
+    // Validate before entering a held bucket from AVAILABLE.
     if (
       fromBucket === 'AVAILABLE' &&
       (toBucket === 'RESERVED' || toBucket === 'PAYABLE')
@@ -164,69 +189,35 @@ export class FinancialStageHookService {
         await this.budgetRemainingValidator.validate(manager, transaction, {});
         executed.push('VALIDATE_BUDGET');
       }
-      if (this.budgetHoldExecutor) {
-        await this.budgetHoldExecutor.execute(manager, transaction, {});
-        executed.push('HOLD_BUDGET');
-      }
-      // ttnb#380: master lock is part of holdPaymentBudget via BudgetHoldExecutor.
-      // Executing it again here double-held the payable bucket.
-      return executed;
     }
 
-    if (fromBucket === 'RESERVED' && toBucket === 'PAYABLE') {
-      if (this.budgetHoldExecutor) {
-        await this.budgetHoldExecutor.execute(manager, transaction, {});
-        executed.push('HOLD_BUDGET');
-      }
-      return executed;
+    const handler = this.handlersByBucket.get(toBucket);
+    if (handler) {
+      const ops = await handler.handle({
+        manager,
+        txn: transaction,
+        fromBucket,
+        toBucket,
+        toIsFinal: Boolean(toIsFinal),
+        userId,
+      });
+      executed.push(...ops);
     }
 
-    if (fromBucket === 'PAYABLE' && toBucket === 'ADVANCED') {
-      executed.push('ADVANCE_DISBURSE');
-      this.logger.debug(
-        `Bucket transition PAYABLE -> ADVANCED for tx ${transaction?.id || 'unknown'}`,
-      );
-      return executed;
-    }
+    this.logExecuted(fromBucket, toBucket, transaction, executed);
+    return executed;
+  }
 
-    if (
-      (fromBucket === 'PAYABLE' || fromBucket === 'RESERVED') &&
-      toBucket === 'COMMITTED'
-    ) {
-      if (this.paymentAdvanceClearingExecutor) {
-        await this.paymentAdvanceClearingExecutor.execute(
-          manager,
-          transaction,
-          {},
-        );
-        executed.push('ADVANCE_CLEARING');
-      }
-      if (this.budgetCommitExecutor) {
-        await this.budgetCommitExecutor.execute(manager, transaction, {});
-        executed.push('COMMIT_BUDGET');
-      }
-      return executed;
-    }
-
-    if (
-      (fromBucket === 'RESERVED' || fromBucket === 'PAYABLE') &&
-      toBucket === 'AVAILABLE'
-    ) {
-      const isRejectOrCancel =
-        toIsFinal === true || toStage === 'REJECTED' || toStage === 'CANCELLED';
-      if (isRejectOrCancel && this.budgetCancelExecutor) {
-        await this.budgetCancelExecutor.execute(manager, transaction, {});
-        executed.push('RELEASE_BUDGET');
-      }
-      // Rework (toIsFinal === false): preserve HOLD
-      return executed;
-    }
-
+  private logExecuted(
+    fromBucket: BudgetBucketStage,
+    toBucket: BudgetBucketStage,
+    transaction: any,
+    executed: string[],
+  ): void {
     if (executed.length > 0) {
       this.logger.log(
         `Stage ${fromBucket} -> ${toBucket} (txn ${transaction?.id}): ${executed.join(', ')}`,
       );
     }
-    return executed;
   }
 }

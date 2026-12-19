@@ -16,6 +16,11 @@ import { ApprovalDelegation } from '../../entities/master-data/ApprovalDelegatio
 
 import { WorkflowEngineService } from './services/workflow-engine.service';
 import { FinancialStageHookService } from './services/financial-stage-hook.service';
+import { AvailableStageHandler } from './stage-handlers/available-stage.handler';
+import { ReservedStageHandler } from './stage-handlers/reserved-stage.handler';
+import { PayableStageHandler } from './stage-handlers/payable-stage.handler';
+import { AdvancedStageHandler } from './stage-handlers/advanced-stage.handler';
+import { CommittedStageHandler } from './stage-handlers/committed-stage.handler';
 import { ScriptExecutorService } from './services/script-executor.service';
 import { ConditionEvaluatorService } from './services/condition-evaluator.service';
 import { ApprovalRouterService } from './services/approval-router.service';
@@ -89,6 +94,11 @@ import { PayrollBudgetCommitExecutor } from './executors/payroll-budget-commit.e
   providers: [
     WorkflowEngineService,
     FinancialStageHookService,
+    AvailableStageHandler,
+    ReservedStageHandler,
+    PayableStageHandler,
+    AdvancedStageHandler,
+    CommittedStageHandler,
     ScriptExecutorService,
     ConditionEvaluatorService,
     ApprovalRouterService,

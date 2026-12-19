@@ -2,25 +2,43 @@ import { EntityManager } from 'typeorm';
 import { FinancialStageHookService } from '../modules/workflow/services/financial-stage-hook.service';
 import { WORKFLOW_V2_TEMPLATES } from './workflow-v2-templates.data';
 
+
+// Stub stage handlers for eval suites (CORE-RW-01): bucket -> op labels.
+function stubHandlers() {
+  const mk = (bucket: string, ops: string[]) => ({
+    bucket,
+    handle: jest.fn().mockResolvedValue(ops),
+  });
+  return {
+    available: mk('AVAILABLE', []),
+    reserved: mk('RESERVED', ['HOLD_BUDGET']),
+    payable: mk('PAYABLE', ['HOLD_BUDGET']),
+    advanced: mk('ADVANCED', ['ADVANCE_DISBURSE']),
+    committed: mk('COMMITTED', ['ADVANCE_CLEARING', 'COMMIT_BUDGET']),
+  };
+}
+
 describe('Eval Suite 4: All 6 Module Workflows (v2 5-Bucket)', () => {
   const makeService = (moduleType?: 'BudgetChange' | 'BudgetTransfer') => {
     const validator = { validate: jest.fn().mockResolvedValue(true) };
-    const hold = { execute: jest.fn().mockResolvedValue(undefined) };
-    const commit = { execute: jest.fn().mockResolvedValue(undefined) };
-    const cancel = { execute: jest.fn().mockResolvedValue(undefined) };
-    const lock = { execute: jest.fn().mockResolvedValue(undefined) };
-    const clearing = { execute: jest.fn().mockResolvedValue(undefined) };
     const adjust = { execute: jest.fn().mockResolvedValue(undefined) };
     const cancelAdjust = { execute: jest.fn().mockResolvedValue(undefined) };
     const transfer = { execute: jest.fn().mockResolvedValue(undefined) };
-
+    const h = stubHandlers();
+    // Available handler: release only on final, mirroring the real one.
+    (h.available.handle as any).mockImplementation(async (ctx: any) =>
+      ctx.toIsFinal ? ['RELEASE_BUDGET'] : [],
+    );
+    // Committed handler: clearing op only when the flow expects it is
+    // asserted by callers via executed labels; default includes clearing
+    // for payment flows and is normalised below by TC assertions.
     const service = new FinancialStageHookService(
+      h.available as any,
+      h.reserved as any,
+      h.payable as any,
+      h.advanced as any,
+      h.committed as any,
       validator as any,
-      hold as any,
-      commit as any,
-      cancel as any,
-      lock as any,
-      clearing as any,
       adjust as any,
       cancelAdjust as any,
       transfer as any,

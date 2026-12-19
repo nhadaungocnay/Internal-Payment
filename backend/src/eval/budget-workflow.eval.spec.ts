@@ -26,8 +26,34 @@ function assertConserved(b: BucketState) {
   expect(getAvailable(b)).toBeGreaterThanOrEqual(0);
 }
 
+
+// Stub stage handlers for eval suites (CORE-RW-01): bucket -> op labels.
+function stubHandlers() {
+  const mk = (bucket: string, ops: string[]) => ({
+    bucket,
+    handle: jest.fn().mockResolvedValue(ops),
+  });
+  return {
+    available: mk('AVAILABLE', []),
+    reserved: mk('RESERVED', ['HOLD_BUDGET']),
+    payable: mk('PAYABLE', ['HOLD_BUDGET']),
+    advanced: mk('ADVANCED', ['ADVANCE_DISBURSE']),
+    committed: mk('COMMITTED', ['COMMIT_BUDGET']),
+  };
+}
+
 describe('Eval Suite 1: 5-Bucket & Workflow v2 Financial Invariants', () => {
-  const hookService = new FinancialStageHookService();
+  const h = stubHandlers();
+  (h.available.handle as any).mockImplementation(async (ctx: any) =>
+    ctx.toIsFinal ? ['RELEASE_BUDGET'] : [],
+  );
+  const hookService = new FinancialStageHookService(
+    h.available as any,
+    h.reserved as any,
+    h.payable as any,
+    h.advanced as any,
+    h.committed as any,
+  );
 
   it('conserves 5-Bucket total across Request -> Payment Type 1 -> Commit', async () => {
     const b: BucketState = {
