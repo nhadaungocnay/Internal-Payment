@@ -253,9 +253,15 @@ export class AttachmentService {
       }
     }
 
-    return this.attachmentRepo.find({
+    const rows = await this.attachmentRepo.find({
       where,
       order: { CreatedAt: 'DESC' },
+    });
+    // ttnb#416: never expose the physical storage path to clients.
+    return rows.map((row) => {
+      const { StoragePath, ...rest } = row as any;
+      void StoragePath;
+      return rest;
     });
   }
 
