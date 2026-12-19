@@ -333,7 +333,14 @@ export class ExcelService {
     const worksheet = workbook.addWorksheet('Data');
     worksheet.columns = config.columns;
 
-    data.forEach((item) => worksheet.addRow(item));
+    // ttnb#421: neutralize spreadsheet formula injection in exported cells.
+    const sanitize = (v: any) =>
+      typeof v === 'string' && /^[=+\-@]/.test(v) ? `'${v}` : v;
+    data.forEach((item) => {
+      const row: any = { ...(item as any) };
+      for (const key of Object.keys(row)) row[key] = sanitize(row[key]);
+      worksheet.addRow(row);
+    });
 
     return (await workbook.xlsx.writeBuffer()) as any;
   }

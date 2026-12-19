@@ -9,6 +9,8 @@ import {
   UseGuards,
   BadRequestException,
   Body,
+  ForbiddenException,
+  Req,
 } from '@nestjs/common';
 import { ExcelService } from './excel.service';
 import type { Response } from 'express';
@@ -18,6 +20,41 @@ import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../auth/guards/roles.guard';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { Throttle } from '@nestjs/throttler';
+
+
+/** Per-model Excel authorization (ttnb#421 / FIX-16). */
+const MODEL_ROLES: Record<string, string[]> = {
+  employee: ['ADMIN', 'HR'],
+  department: ['ADMIN', 'HR'],
+  'approval-position': ['ADMIN', 'HR'],
+  budget: ['ADMIN', 'CFO', 'ACCOUNTANT'],
+  'budget-period': ['ADMIN', 'CFO', 'ACCOUNTANT'],
+  'budget-owner': ['ADMIN', 'CFO', 'ACCOUNTANT'],
+  period: ['ADMIN', 'CFO', 'ACCOUNTANT'],
+  'expense-category': ['ADMIN', 'ACCOUNTANT'],
+  'expense-subcategory': ['ADMIN', 'ACCOUNTANT'],
+  expense: ['ADMIN', 'ACCOUNTANT'],
+  'product-category': ['ADMIN', 'ACCOUNTANT'],
+  'product-subcategory': ['ADMIN', 'ACCOUNTANT'],
+  product: ['ADMIN', 'ACCOUNTANT'],
+  unit: ['ADMIN', 'ACCOUNTANT'],
+  'product-unit': ['ADMIN', 'ACCOUNTANT'],
+  'approval-tree': ['ADMIN', 'CFO', 'ACCOUNTANT'],
+  'approval-delegation': ['ADMIN', 'CFO'],
+};
+
+function assertModelAccess(req: any, model: string): void {
+  const allowed = MODEL_ROLES[model];
+  if (!allowed) {
+    throw new BadRequestException(`Unknown excel model: ${model}`);
+  }
+  const roles: string[] = (req?.user?.roles || []).map((r: any) =>
+    String(typeof r === 'string' ? r : r?.RoleCode || r?.code || '').toUpperCase(),
+  );
+  if (!roles.some((r) => allowed.includes(r))) {
+    throw new ForbiddenException(`Role not allowed for excel model ${model}`);
+  }
+}
 
 @ApiTags('Excel Import/Export')
 @ApiBearerAuth()
@@ -29,7 +66,8 @@ export class ExcelController {
   constructor(private readonly excelService: ExcelService) {}
 
   @Get('template/:model')
-  async getTemplate(@Param('model') model: string, @Res() res: Response) {
+  async getTemplate(@Param('model') model: string, @Res() res: Response, @Req() req: any) {
+    assertModelAccess(req, model);
     try {
       const buffer = await this.excelService.generateTemplate(model);
       res.setHeader(
@@ -47,7 +85,8 @@ export class ExcelController {
   }
 
   @Get('export/:model')
-  async exportData(@Param('model') model: string, @Res() res: Response) {
+  async exportData(@Param('model') model: string, @Res() res: Response, @Req() req: any) {
+    assertModelAccess(req, model);
     try {
       const buffer = await this.excelService.exportData(model);
       res.setHeader(
@@ -65,7 +104,7 @@ export class ExcelController {
   }
 
   @Post('import/:model/validate')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024 } }))
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -76,7 +115,9 @@ export class ExcelController {
   async validateImport(
     @Param('model') model: string,
     @UploadedFile() file: Express.Multer.File,
+    @Req() req: any,
   ) {
+    assertModelAccess(req, model);
     if (!file) throw new BadRequestException('No file uploaded');
     return await this.excelService.validateImport(model, file.buffer);
   }
@@ -91,7 +132,9 @@ export class ExcelController {
   async confirmImport(
     @Param('model') model: string,
     @Body('validRows') validRows: any[],
+    @Req() req: any,
   ) {
+    assertModelAccess(req, model);
     if (!validRows || !Array.isArray(validRows))
       throw new BadRequestException('Invalid data');
     return await this.excelService.confirmImport(model, validRows);
