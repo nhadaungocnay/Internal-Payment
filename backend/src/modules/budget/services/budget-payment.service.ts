@@ -14,6 +14,11 @@ import { Request } from '../../../entities/request/Request.entity';
 import { getPessimisticLockOption } from '../../../utils/db.util';
 import { resolveEffectivePaymentAmount } from '../utils/effective-payment-amount.util';
 import { BudgetHoldService } from './budget-hold.service';
+import { OverBudgetPolicyService } from './over-budget-policy.service';
+import {
+  decideOverBudget,
+  resolveOverBudgetPolicy,
+} from '../utils/over-budget-decision.util';
 
 @Injectable()
 export class BudgetPaymentService {
@@ -22,7 +27,64 @@ export class BudgetPaymentService {
   constructor(
     @Inject(forwardRef(() => BudgetHoldService))
     private readonly budgetHoldService: BudgetHoldService,
+    private readonly overBudgetPolicyService?: OverBudgetPolicyService,
   ) {}
+
+  private computeAvailable(bp: any): number {
+    return (
+      (Number(bp.AllocatedAmount) || 0) +
+      (Number(bp.AdjustmentAmount) || 0) -
+      ((Number(bp.ReservedAmount) || 0) +
+        (Number(bp.PayableAmount) || 0) +
+        (Number(bp.AdvancedAmount) || 0) +
+        (Number(bp.CommittedAmount) || 0))
+    );
+  }
+
+  /**
+   * ttnb#412: decide the policy outcome BEFORE mutating Reserved.
+   * Returns a REROUTE result to short-circuit, throws on BLOCK, emits
+   * the ALLOW_ALL warning via the policy service, or returns null to
+   * proceed with subtract + hold.
+   */
+  private async decideBeforeReservedSpend(
+    manager: EntityManager,
+    bp: any,
+    amountFromAvailable: number,
+    referenceId: string,
+  ): Promise<{ action: string; approverId?: string; policy?: string } | null> {
+    const available = this.computeAvailable(bp);
+    const policy = resolveOverBudgetPolicy(bp);
+    const outcome = decideOverBudget({
+      policy,
+      requestedAmount: amountFromAvailable,
+      available,
+    });
+
+    if (outcome === 'REROUTE') {
+      const mgr = bp.BudgetManagerEmployeeID || bp.BudgetManagerID;
+      if (!mgr) {
+        throw new BadRequestException(
+          'Không tìm thấy Người quản lý ngân sách (Budget Manager) cho chính sách duyệt vượt quỹ.',
+        );
+      }
+      return { action: 'REROUTE', approverId: mgr, policy };
+    }
+    if (outcome === 'BLOCK') {
+      throw new BadRequestException({
+        code: 'OVER_BUDGET',
+        message: `Ngân sách không đủ! Khả dụng: ${available.toLocaleString('vi-VN')} VNĐ, Yêu cầu: ${amountFromAvailable.toLocaleString('vi-VN')} VNĐ`,
+        available,
+        requested: amountFromAvailable,
+      });
+    }
+    if (outcome === 'WARN') {
+      await this.overBudgetPolicyService?.handle(policy, bp, amountFromAvailable, available, {
+        transactionId: referenceId,
+      });
+    }
+    return null;
+  }
 
   async holdPaymentBudget(
     manager: EntityManager,
@@ -72,6 +134,9 @@ export class BudgetPaymentService {
     };
 
     // Strategy 2: Contract Installment (Single Request)
+    // ttnb#412: decide BEFORE spending Reserved. A reroute/block outcome
+    // must leave Reserved untouched (previously it was consumed first and
+    // the reroute wrote no ledger row for it).
     const contractFromRequestStrategy = async () => {
       const periodId =
         payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
@@ -81,14 +146,39 @@ export class BudgetPaymentService {
 
       const bp = await manager.findOne(BudgetPeriod, {
         where: { id: periodId },
+        relations: { Budget: true },
         ...lockOption,
       });
       if (!bp) throw new BadRequestException('BudgetPeriod not found');
+
+      // Already held (retry after a partial failure): do not spend again.
+      const existingHold = await manager.findOne(BudgetTransaction, {
+        where: {
+          ReferenceID: paymentId,
+          BudgetPeriodID: periodId,
+          Status: 'HOLD_PAYABLE',
+        } as any,
+      });
+      if (existingHold) {
+        return { action: 'PASS' };
+      }
 
       const reservedToConsume = Math.min(
         Number(bp.ReservedAmount),
         totalAmount,
       );
+      const remainder = totalAmount - reservedToConsume;
+
+      if (!forceHold) {
+        const reroute = await this.decideBeforeReservedSpend(
+          manager,
+          bp,
+          remainder,
+          paymentId,
+        );
+        if (reroute) return reroute;
+      }
+
       bp.ReservedAmount = Math.max(
         Number(bp.ReservedAmount) - reservedToConsume,
         0,
@@ -96,7 +186,7 @@ export class BudgetPaymentService {
       await manager.save(bp);
 
       payment.TotalReservedConsumed = reservedToConsume;
-      payment.TotalAvailableConsumed = totalAmount - reservedToConsume;
+      payment.TotalAvailableConsumed = remainder;
       await manager.save(payment);
 
       return this.budgetHoldService.holdFund(
@@ -107,7 +197,7 @@ export class BudgetPaymentService {
         undefined,
         undefined,
         'PAYABLE',
-        forceHold,
+        true,
       );
     };
 
@@ -137,6 +227,35 @@ export class BudgetPaymentService {
         perPeriod.set(periodId, cur);
       }
 
+      // ttnb#412 pre-pass: decide every period before mutating any.
+      if (!forceHold) {
+        for (const [periodId, portion] of Array.from(perPeriod.entries()).sort(
+          (a, b) => (a[0] < b[0] ? -1 : 1),
+        )) {
+          const bpPre = await manager.findOne(BudgetPeriod, {
+            where: { id: periodId },
+            relations: { Budget: true },
+            ...lockOption,
+          });
+          if (!bpPre) continue;
+          const alreadyHeld = await manager.findOne(BudgetTransaction, {
+            where: {
+              ReferenceID: paymentId,
+              BudgetPeriodID: periodId,
+              Status: 'HOLD_PAYABLE',
+            } as any,
+          });
+          if (alreadyHeld) continue;
+          const reroute = await this.decideBeforeReservedSpend(
+            manager,
+            bpPre,
+            portion.available,
+            paymentId,
+          );
+          if (reroute) return reroute;
+        }
+      }
+
       let totalReservedConsumed = 0;
       let totalAvailableConsumed = 0;
       let holdResult;
@@ -148,6 +267,14 @@ export class BudgetPaymentService {
         });
         if (!bp) continue;
 
+        const alreadyHeld = await manager.findOne(BudgetTransaction, {
+          where: {
+            ReferenceID: paymentId,
+            BudgetPeriodID: periodId,
+            Status: 'HOLD_PAYABLE',
+          } as any,
+        });
+        if (alreadyHeld) continue;
         bp.ReservedAmount = Math.max(Number(bp.ReservedAmount) - reserved, 0);
         await manager.save(bp);
 
@@ -162,7 +289,7 @@ export class BudgetPaymentService {
           undefined,
           undefined,
           'PAYABLE',
-          forceHold,
+          true,
         );
         if (holdResult?.action === 'REROUTE') {
           return holdResult;
