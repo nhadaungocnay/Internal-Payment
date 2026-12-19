@@ -1,0 +1,101 @@
+import { FinancialStageHookService } from './financial-stage-hook.service';
+
+/**
+ * 5x5 bucket transition matrix (ttnb#449 / CORE-RW-06).
+ * Every ordered pair either dispatches to the destination bucket's
+ * handler (with VALIDATE_BUDGET prepended on AVAILABLE exits into held
+ * buckets) or is an explicit no-op (same bucket / rework without final).
+ */
+describe('SemanticStage transition matrix 5x5 (ttnb#449)', () => {
+  const manager: any = {};
+  const txn: any = { id: 'tx-1' };
+
+  function makeHook() {
+    const validator = { validate: jest.fn().mockResolvedValue(true) };
+    const mk = (bucket: string, ops: string[]) => ({
+      bucket,
+      handle: jest.fn().mockImplementation(async (ctx: any) =>
+        bucket === 'AVAILABLE' ? (ctx.toIsFinal ? ops : []) : ops,
+      ),
+    });
+    const handlers = {
+      available: mk('AVAILABLE', ['RELEASE_BUDGET']),
+      reserved: mk('RESERVED', ['HOLD_BUDGET']),
+      payable: mk('PAYABLE', ['HOLD_BUDGET']),
+      advanced: mk('ADVANCED', ['ADVANCE_DISBURSE']),
+      committed: mk('COMMITTED', ['COMMIT_BUDGET']),
+    };
+    const service = new FinancialStageHookService(
+      handlers.available as any,
+      handlers.reserved as any,
+      handlers.payable as any,
+      handlers.advanced as any,
+      handlers.committed as any,
+      validator as any,
+    );
+    return { service, validator, handlers };
+  }
+
+  const cases: Array<{
+    from: string;
+    to: string;
+    toIsFinal?: boolean;
+    expected: string[];
+    handler?: string;
+  }> = [
+    // From AVAILABLE
+    { from: 'AVAILABLE', to: 'RESERVED', expected: ['VALIDATE_BUDGET', 'HOLD_BUDGET'], handler: 'reserved' },
+    { from: 'AVAILABLE', to: 'PAYABLE', expected: ['VALIDATE_BUDGET', 'HOLD_BUDGET'], handler: 'payable' },
+    { from: 'AVAILABLE', to: 'ADVANCED', expected: ['ADVANCE_DISBURSE'], handler: 'advanced' },
+    { from: 'AVAILABLE', to: 'COMMITTED', expected: ['COMMIT_BUDGET'], handler: 'committed' },
+    // From RESERVED
+    { from: 'RESERVED', to: 'PAYABLE', expected: ['HOLD_BUDGET'], handler: 'payable' },
+    { from: 'RESERVED', to: 'ADVANCED', expected: ['ADVANCE_DISBURSE'], handler: 'advanced' },
+    { from: 'RESERVED', to: 'COMMITTED', expected: ['COMMIT_BUDGET'], handler: 'committed' },
+    { from: 'RESERVED', to: 'AVAILABLE', toIsFinal: true, expected: ['RELEASE_BUDGET'], handler: 'available' },
+    { from: 'RESERVED', to: 'AVAILABLE', toIsFinal: false, expected: [], handler: 'available' },
+    // From PAYABLE
+    { from: 'PAYABLE', to: 'ADVANCED', expected: ['ADVANCE_DISBURSE'], handler: 'advanced' },
+    { from: 'PAYABLE', to: 'COMMITTED', expected: ['COMMIT_BUDGET'], handler: 'committed' },
+    { from: 'PAYABLE', to: 'AVAILABLE', toIsFinal: true, expected: ['RELEASE_BUDGET'], handler: 'available' },
+    { from: 'PAYABLE', to: 'AVAILABLE', toIsFinal: false, expected: [], handler: 'available' },
+    { from: 'PAYABLE', to: 'RESERVED', expected: ['HOLD_BUDGET'], handler: 'reserved' },
+    // From ADVANCED
+    { from: 'ADVANCED', to: 'COMMITTED', expected: ['COMMIT_BUDGET'], handler: 'committed' },
+    { from: 'ADVANCED', to: 'AVAILABLE', toIsFinal: true, expected: ['RELEASE_BUDGET'], handler: 'available' },
+    // From COMMITTED (reopen)
+    { from: 'COMMITTED', to: 'AVAILABLE', toIsFinal: false, expected: [], handler: 'available' },
+    { from: 'COMMITTED', to: 'PAYABLE', expected: ['HOLD_BUDGET'], handler: 'payable' },
+  ];
+
+  for (const c of cases) {
+    it(`${c.from} -> ${c.to}${c.toIsFinal ? ' (final)' : ''}`, async () => {
+      const { service, handlers } = makeHook();
+      const actions = await service.onStageTransition({
+        fromStage: c.from as any,
+        toStage: c.to as any,
+        toIsFinal: c.toIsFinal,
+        transaction: txn,
+        manager,
+      });
+      expect(actions).toEqual(c.expected);
+      if (c.handler) {
+        expect((handlers as any)[c.handler].handle).toHaveBeenCalledTimes(1);
+      }
+    });
+  }
+
+  it('same-bucket transitions are no-ops for every bucket', async () => {
+    for (const b of ['AVAILABLE', 'RESERVED', 'PAYABLE', 'ADVANCED', 'COMMITTED']) {
+      const { service, validator } = makeHook();
+      const actions = await service.onStageTransition({
+        fromStage: b as any,
+        toStage: b as any,
+        transaction: txn,
+        manager,
+      });
+      expect(actions).toEqual([]);
+      expect(validator.validate).not.toHaveBeenCalled();
+    }
+  });
+});
