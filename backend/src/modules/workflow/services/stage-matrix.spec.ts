@@ -141,3 +141,82 @@ describe('resolveStage/toBucket unknown handling (ttnb#458)', () => {
     expect(service.toBucket('PAYABLE')).toBe('PAYABLE');
   });
 });
+
+describe('BudgetChange/Transfer special cases (ttnb#459)', () => {
+  function makeSpecialService(existsFor: 'change' | 'transfer') {
+    const handler: any = { handle: jest.fn().mockResolvedValue([]) };
+    const adjust = { execute: jest.fn().mockResolvedValue(undefined) };
+    const cancel = { execute: jest.fn().mockResolvedValue(undefined) };
+    const transfer = { execute: jest.fn().mockResolvedValue(undefined) };
+    const service = new FinancialStageHookService(
+      handler,
+      handler,
+      handler,
+      handler,
+      handler,
+      undefined as any,
+      adjust as any,
+      cancel as any,
+      transfer as any,
+    );
+    const manager: any = {
+      exists: jest.fn().mockImplementation((entity: any) => {
+        if (entity?.name === 'BudgetChange') return Promise.resolve(existsFor === 'change');
+        if (entity?.name === 'BudgetTransfer') return Promise.resolve(existsFor === 'transfer');
+        return Promise.resolve(false);
+      }),
+    };
+    return { service, manager, adjust, cancel, transfer };
+  }
+  const txn: any = { id: 'tx-1' };
+
+  it('BudgetChange AVAILABLE -> COMMITTED applies adjust (no PAYABLE in between)', async () => {
+    const { service, manager, adjust } = makeSpecialService('change');
+    const ops = await service.onStageTransition({
+      fromStage: 'DRAFT' as any,
+      toStage: 'APPROVED' as any,
+      transaction: txn,
+      manager,
+    });
+    expect(ops).toEqual(['BUDGET_ADJUST']);
+    expect(adjust.execute).toHaveBeenCalledTimes(1);
+  });
+
+  it('BudgetTransfer AVAILABLE -> COMMITTED applies transfer', async () => {
+    const { service, manager, transfer } = makeSpecialService('transfer');
+    const ops = await service.onStageTransition({
+      fromStage: 'DRAFT' as any,
+      toStage: 'APPROVED' as any,
+      transaction: txn,
+      manager,
+    });
+    expect(ops).toEqual(['BUDGET_TRANSFER']);
+    expect(transfer.execute).toHaveBeenCalledTimes(1);
+  });
+
+  it('BudgetTransfer final reject really runs the reversal executor', async () => {
+    const { service, manager, cancel } = makeSpecialService('transfer');
+    const ops = await service.onStageTransition({
+      fromStage: 'PAYABLE' as any,
+      toStage: 'REJECTED' as any,
+      toIsFinal: true,
+      transaction: txn,
+      manager,
+    });
+    expect(ops).toEqual(['BUDGET_TRANSFER_CANCEL']);
+    expect(cancel.execute).toHaveBeenCalledTimes(1);
+  });
+
+  it('BudgetChange non-final rework does not reverse', async () => {
+    const { service, manager, cancel } = makeSpecialService('change');
+    const ops = await service.onStageTransition({
+      fromStage: 'PAYABLE' as any,
+      toStage: 'DRAFT' as any,
+      toIsFinal: false,
+      transaction: txn,
+      manager,
+    });
+    expect(ops).toEqual([]);
+    expect(cancel.execute).not.toHaveBeenCalled();
+  });
+});

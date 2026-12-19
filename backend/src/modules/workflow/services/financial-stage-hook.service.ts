@@ -170,15 +170,13 @@ export class FinancialStageHookService {
           where: { TransactionNodeID: transaction.id },
         })
       ) {
-        if (
-          (fromBucket === 'PAYABLE' || fromBucket === 'RESERVED') &&
-          toBucket === 'COMMITTED' &&
-          this.budgetAdjustExecutor
-        ) {
+        // ttnb#459 (AUDIT2-10): apply at COMMITTED from ANY source bucket.
+        // A direct DRAFT -> APPROVED transition must not silently skip
+        // the adjustment just because no PAYABLE status sits in between.
+        if (toBucket === 'COMMITTED' && this.budgetAdjustExecutor) {
           await this.budgetAdjustExecutor.execute(manager, transaction, {});
           executed.push('BUDGET_ADJUST');
         } else if (
-          (fromBucket === 'PAYABLE' || fromBucket === 'RESERVED') &&
           toBucket === 'AVAILABLE' &&
           isRejectOrCancel &&
           this.budgetCancelAdjustExecutor
@@ -199,18 +197,22 @@ export class FinancialStageHookService {
           where: { TransactionNodeID: transaction.id },
         })
       ) {
-        if (
-          (fromBucket === 'PAYABLE' || fromBucket === 'RESERVED') &&
-          toBucket === 'COMMITTED' &&
-          this.budgetTransferExecutor
-        ) {
+        if (toBucket === 'COMMITTED' && this.budgetTransferExecutor) {
           await this.budgetTransferExecutor.execute(manager, transaction, {});
           executed.push('BUDGET_TRANSFER');
         } else if (
-          (fromBucket === 'PAYABLE' || fromBucket === 'RESERVED') &&
           toBucket === 'AVAILABLE' &&
-          isRejectOrCancel
+          isRejectOrCancel &&
+          this.budgetCancelAdjustExecutor
         ) {
+          // ttnb#459: really reverse the transfer's ADJUSTED rows (no-op
+          // when the transfer was never approved) instead of logging a
+          // fake op.
+          await this.budgetCancelAdjustExecutor.execute(
+            manager,
+            transaction,
+            {},
+          );
           executed.push('BUDGET_TRANSFER_CANCEL');
         }
         this.logExecuted(fromBucket, toBucket, transaction, executed);
