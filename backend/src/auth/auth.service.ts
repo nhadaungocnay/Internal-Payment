@@ -1,14 +1,21 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt';
+import { RefreshToken } from '../entities/core/RefreshToken.entity';
 import * as bcrypt from 'bcrypt';
-import { assertStrongJwtSecret } from './jwt-secret.util';
+import * as crypto from 'crypto';
+
+const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class AuthService {
   constructor(
     private usersService: UsersService,
     private jwtService: JwtService,
+    @InjectRepository(RefreshToken)
+    private readonly refreshTokenRepo: Repository<RefreshToken>,
   ) {}
 
   async validateUser(username: string, pass: string): Promise<any> {
@@ -23,29 +30,29 @@ export class AuthService {
     return null;
   }
 
-  private getRefreshSecret(): string {
-    // ttnb#418: never derive the refresh secret from the access secret in
-    // production; dev/test keep the derived fallback for convenience.
-    if (process.env.NODE_ENV === 'production') {
-      return assertStrongJwtSecret(
-        process.env.JWT_REFRESH_SECRET,
-        'JWT_REFRESH_SECRET',
-      );
-    }
-    return (
-      process.env.JWT_REFRESH_SECRET ||
-      `${process.env.JWT_SECRET || 'fallback'}_refresh`
-    );
+  private hashToken(raw: string): string {
+    return crypto.createHash('sha256').update(raw).digest('hex');
+  }
+
+  private async createRefreshToken(userId: string): Promise<string> {
+    const raw = crypto.randomBytes(48).toString('hex');
+    const row = this.refreshTokenRepo.create({
+      UserID: userId,
+      TokenHash: this.hashToken(raw),
+      ExpiresAt: new Date(Date.now() + REFRESH_TTL_MS),
+      RevokedAt: null,
+      ReplacedByID: null,
+    } as any);
+    await this.refreshTokenRepo.save(row);
+    return raw;
   }
 
   async login(user: any) {
     const basePayload = { username: user.Username, sub: user.id };
+    const refresh_token = await this.createRefreshToken(user.id);
     return {
       access_token: this.jwtService.sign({ ...basePayload, type: 'access' }),
-      refresh_token: this.jwtService.sign(
-        { ...basePayload, type: 'refresh' },
-        { secret: this.getRefreshSecret(), expiresIn: '7d' },
-      ),
+      refresh_token,
     };
   }
 
@@ -53,20 +60,77 @@ export class AuthService {
     if (!refreshToken) {
       throw new UnauthorizedException('Refresh token is required');
     }
-    try {
-      const payload = this.jwtService.verify(refreshToken, {
-        secret: this.getRefreshSecret(),
-      });
-      if (payload?.type !== 'refresh' || !payload?.sub) {
-        throw new UnauthorizedException('Invalid refresh token');
+    const row = await this.refreshTokenRepo.findOne({
+      where: { TokenHash: this.hashToken(refreshToken) },
+    });
+    if (!row) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+    if (row.RevokedAt) {
+      // ttnb#420: reuse of a rotated token -> revoke the whole family.
+      if (row.ReplacedByID) {
+        const active = await this.refreshTokenRepo.find({
+          where: { UserID: row.UserID },
+        });
+        for (const tk of active) {
+          if (!tk.RevokedAt) {
+            tk.RevokedAt = new Date();
+            await this.refreshTokenRepo.save(tk);
+          }
+        }
       }
-      const user = await this.usersService.findById(payload.sub);
-      if (!user || !user.Active) {
-        throw new UnauthorizedException('User inactive or not found');
-      }
-      return this.login(user);
-    } catch {
       throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+    if (new Date(row.ExpiresAt) < new Date()) {
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+
+    const user = await this.usersService.findById(row.UserID);
+    if (!user || !user.Active) {
+      throw new UnauthorizedException('User inactive or not found');
+    }
+
+    // Rotate: issue a fresh token, then revoke the presented one.
+    const basePayload = { username: user.Username, sub: user.id };
+    const nextRaw = crypto.randomBytes(48).toString('hex');
+    const nextRow = this.refreshTokenRepo.create({
+      UserID: user.id,
+      TokenHash: this.hashToken(nextRaw),
+      ExpiresAt: new Date(Date.now() + REFRESH_TTL_MS),
+      RevokedAt: null,
+      ReplacedByID: null,
+    } as any);
+    const savedNext: any = await this.refreshTokenRepo.save(nextRow);
+
+    row.RevokedAt = new Date();
+    row.ReplacedByID = savedNext.id;
+    await this.refreshTokenRepo.save(row);
+
+    return {
+      access_token: this.jwtService.sign({ ...basePayload, type: 'access' }),
+      refresh_token: nextRaw,
+    };
+  }
+
+  async logout(userId: string, refreshToken?: string): Promise<void> {
+    if (refreshToken) {
+      const row = await this.refreshTokenRepo.findOne({
+        where: { TokenHash: this.hashToken(refreshToken) },
+      });
+      if (row && row.UserID === userId && !row.RevokedAt) {
+        row.RevokedAt = new Date();
+        await this.refreshTokenRepo.save(row);
+        return;
+      }
+    }
+    const active = await this.refreshTokenRepo.find({
+      where: { UserID: userId },
+    });
+    for (const tk of active) {
+      if (!tk.RevokedAt) {
+        tk.RevokedAt = new Date();
+        await this.refreshTokenRepo.save(tk);
+      }
     }
   }
 }

@@ -1,6 +1,7 @@
 // Core Entities
 import { User } from './core/User.entity';
 import { Company } from './core/Company.entity';
+import { RefreshToken } from './core/RefreshToken.entity';
 import { Role } from './core/Role.entity';
 import { UserRole } from './core/UserRole.entity';
 import { ModelAccess } from './core/ModelAccess.entity';
@@ -170,6 +171,7 @@ export {
 
 export const ALL_ENTITIES = [
   Company,
+  RefreshToken,
   User,
   Role,
   UserRole,
