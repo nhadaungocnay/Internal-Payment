@@ -389,62 +389,114 @@ export class AdvanceService {
     }
   }
 
-  async createSalaryDeductionRefundsForOverdue(userId: string = 'system') {
-    return this.dataSource.transaction(async (manager) => {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
+  async createSalaryDeductionRefundsForOverdue(
+    userId: string = '00000000-0000-0000-0000-000000000000',
+  ) {
+    // ttnb#457 (AUDIT2-08): cursor batches + one transaction per advance,
+    // so a single bad advance cannot roll back the whole nightly sweep.
+    // The legacy 'system' actor maps to the zero UUID (CreatedByID is a
+    // uuid column; 'system' is not a valid value on SQL Server).
+    const actorId =
+      !userId || userId === 'system'
+        ? '00000000-0000-0000-0000-000000000000'
+        : userId;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
-      const candidates = await manager.find(AdvanceEntity, {
-        where: {},
-      });
-      const overdue = candidates.filter((adv: any) => {
-        const remaining = Number(adv.RemainingClearingAmount) || 0;
-        if (remaining <= 0 || !adv.ExpectedClearingDate) return false;
-        return new Date(adv.ExpectedClearingDate) < today;
-      });
+    const created: any[] = [];
+    let lastId = '';
+    for (;;) {
+      const batch = await this.dataSource
+        .getRepository(AdvanceEntity)
+        .createQueryBuilder('a')
+        .where('a.RemainingClearingAmount > 0')
+        .andWhere('a.ExpectedClearingDate IS NOT NULL')
+        .andWhere('a.ExpectedClearingDate < :today', { today })
+        .andWhere('a.id > :lastId', { lastId })
+        .orderBy('a.id', 'ASC')
+        .take(200)
+        .getMany();
+      if (batch.length === 0) break;
 
-      const created: any[] = [];
-      for (const adv of overdue) {
-        const existing = await manager.findOne(AdvanceRefund, {
-          where: { AdvanceID: adv.id, Method: 'SALARY_DEDUCTION' },
-        });
-        if (existing) continue;
-
-        const amount = Number(adv.RemainingClearingAmount) || 0;
-        const txType = await manager.findOne(TransactionType, {
-          where: { TransactionTypeCode: 'ADVANCE_REFUND' },
-        });
-        const txNode = await this.transactionService.createNode(
-          txType?.id || 'ff000000-0000-0000-0000-000000000021',
-          `Khấu trừ lương tạm ứng quá hạn ${adv.Title || adv.id}`,
-          '',
-          manager,
-          userId,
-          { skipTargetEntity: true },
-        );
-
-        const refund = manager.create(AdvanceRefund, {
-          TransactionNodeID: txNode.id,
-          AdvanceID: sanitizeUuid(adv.id) as any,
-          Title: `Khấu trừ lương tạm ứng quá hạn ${adv.Title || adv.id}`,
-          Amount: amount,
-          Method: 'SALARY_DEDUCTION',
-          Reason: 'Tạm ứng quá hạn cam kết hoàn ứng, tự động khấu trừ vào lương',
-          RefundDate: new Date(),
-          CreatedByID: userId,
-          RequesterID: adv.RequesterID,
-        } as any);
-        const savedRefund = await manager.save(AdvanceRefund, refund);
-
-        adv.ClearingAmount =
-          (Number(adv.ClearingAmount) || 0) + amount;
-        adv.RemainingClearingAmount = 0;
-        await manager.save(AdvanceEntity, adv);
-
-        created.push(savedRefund);
+      for (const adv of batch) {
+        lastId = adv.id;
+        try {
+          const refund = await this.dataSource.transaction((manager) =>
+            this.createSalaryDeductionRefundForAdvance(
+              manager,
+              adv.id,
+              actorId,
+            ),
+          );
+          if (refund) created.push(refund);
+        } catch (err) {
+          this.logger.error(
+            `Salary deduction sweep skipped advance ${adv.id}: ${(err as Error).message}`,
+          );
+        }
       }
-      return created;
+      if (batch.length < 200) break;
+    }
+    return created;
+  }
+
+  private async createSalaryDeductionRefundForAdvance(
+    manager: any,
+    advanceId: string,
+    actorId: string,
+  ) {
+    const adv = await manager.findOne(AdvanceEntity, {
+      where: { id: advanceId },
     });
+    if (!adv) return null;
+    const amount = Number(adv.RemainingClearingAmount) || 0;
+    if (amount <= 0) return null;
+
+    // Skip when a non-rejected salary-deduction refund already exists.
+    // A rejected/cancelled refund leaves the debt intact, so a fresh one
+    // may be created by the next sweep.
+    const existing = await manager.findOne(AdvanceRefund, {
+      where: { AdvanceID: adv.id, Method: 'SALARY_DEDUCTION' },
+      order: { CreatedAt: 'DESC' } as any,
+    });
+    if (existing) {
+      const exTxn = await manager.findOne(Transaction, {
+        where: { id: (existing as any).TransactionNodeID },
+      });
+      const code = String((exTxn as any)?.StatusCode || '').toUpperCase();
+      const rejected = ['REJECTED', 'CANCELLED', 'CANCELED', 'DECLINED', 'VOID'].includes(
+        code,
+      );
+      if (!rejected) return null;
+    }
+
+    const txType = await manager.findOne(TransactionType, {
+      where: { TransactionTypeCode: 'ADVANCE_REFUND' },
+    });
+    const txNode = await this.transactionService.createNode(
+      txType?.id || 'ff000000-0000-0000-0000-000000000021',
+      `Khấu trừ lương tạm ứng quá hạn ${adv.Title || adv.id}`,
+      '',
+      manager,
+      actorId,
+      { skipTargetEntity: true },
+    );
+
+    const refund = manager.create(AdvanceRefund, {
+      TransactionNodeID: txNode.id,
+      AdvanceID: sanitizeUuid(adv.id) as any,
+      Title: `Khấu trừ lương tạm ứng quá hạn ${adv.Title || adv.id}`,
+      Amount: amount,
+      Method: 'SALARY_DEDUCTION',
+      Reason: 'Tạm ứng quá hạn cam kết hoàn ứng, tự động khấu trừ vào lương',
+      RefundDate: new Date(),
+      CreatedByID: actorId,
+      RequesterID: adv.RequesterID,
+    } as any);
+    // NOTE: Clearing/Remaining are NOT touched here. They decrease when
+    // the refund is approved (AdvanceRefundApproveExecutor), so a
+    // rejected refund cannot silently erase the debt.
+    return manager.save(AdvanceRefund, refund);
   }
 
   async submitRefund(id: string, userId: string, payload: any = {}) {
