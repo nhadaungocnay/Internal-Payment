@@ -112,6 +112,19 @@ export class AuthService {
     };
   }
 
+  // ttnb#465: revoke by token hash alone (used when the access token
+  // has expired but the refresh cookie is still valid).
+  async revokeRefreshToken(refreshToken: string): Promise<boolean> {
+    if (!refreshToken) return false;
+    const row = await this.refreshTokenRepo.findOne({
+      where: { TokenHash: this.hashToken(refreshToken) },
+    });
+    if (!row || row.RevokedAt) return false;
+    row.RevokedAt = new Date();
+    await this.refreshTokenRepo.save(row);
+    return true;
+  }
+
   async logout(userId: string, refreshToken?: string): Promise<void> {
     if (refreshToken) {
       const row = await this.refreshTokenRepo.findOne({

@@ -6,10 +6,12 @@ import {
   Res,
   UseGuards,
   Body,
+  UnauthorizedException,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from './guards/optional-jwt-auth.guard';
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
 import { ApiTags, ApiBody, ApiOperation } from '@nestjs/swagger';
@@ -74,7 +76,9 @@ export class AuthController {
     return safe;
   }
 
-  @UseGuards(JwtAuthGuard)
+  // ttnb#465: access token may already be expired (60m) at logout time;
+  // the refresh cookie alone is enough to revoke the session.
+  @UseGuards(OptionalJwtAuthGuard)
   @Post('logout')
   @ApiOperation({ summary: 'Logout current session' })
   async logout(
@@ -82,10 +86,14 @@ export class AuthController {
     @Body('refresh_token') refreshToken: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ) {
-    await this.authService.logout(
-      req.user.id,
-      refreshToken || req.cookies?.refresh_token,
-    );
+    const token = refreshToken || req.cookies?.refresh_token;
+    if (req.user?.id) {
+      await this.authService.logout(req.user.id, token);
+    } else if (token) {
+      await this.authService.revokeRefreshToken(token);
+    } else {
+      throw new UnauthorizedException('Missing access or refresh token');
+    }
     res.clearCookie('refresh_token', this.refreshCookieOptions());
     return { success: true };
   }
