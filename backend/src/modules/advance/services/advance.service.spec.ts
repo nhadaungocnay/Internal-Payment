@@ -84,7 +84,7 @@ describe('AdvanceService', () => {
       '',
       expect.anything(),
       userId,
-      { skipTargetEntity: true, ApprovalTreeID: payload.ApprovalTreeID },
+      { skipTargetEntity: true, ApprovalTreeID: payload.ApprovalTreeID, CompanyID: null },
     );
 
     const saveCalls = mockManager.save.mock.calls;

@@ -353,6 +353,10 @@ export class BudgetService {
     if (!payload.OverBudgetPolicy) {
       payload.OverBudgetPolicy = budget.DefaultOverBudgetPolicy;
     }
+    // ttnb#468: inherit company from the parent budget like policy/manager.
+    if (!payload.CompanyID && (budget as any).CompanyID) {
+      payload.CompanyID = (budget as any).CompanyID;
+    }
     const mgrId =
       payload.BudgetManagerEmployeeID ||
       payload.BudgetManagerID ||

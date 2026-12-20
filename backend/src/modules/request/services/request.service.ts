@@ -64,13 +64,20 @@ export class RequestService {
 
       // Validation Ngân sách đã được gỡ bỏ theo Triết lý thả cửa. User được chọn tự do.
 
+      // ttnb#468: resolve document company before creating the node.
+      const resolvedCompanyId = await resolveCompanyForPeriod(
+        manager,
+        payload.CompanyID,
+        BudgetPeriodID,
+      );
+
       const txNode = await this.transactionService.createNode(
         TransactionTypeID,
         Title,
         '',
         manager,
         userId,
-        { skipTargetEntity: true, ApprovalTreeID },
+        { skipTargetEntity: true, ApprovalTreeID, CompanyID: resolvedCompanyId },
       );
 
       let buyerId = BuyerID;
@@ -138,13 +145,6 @@ export class RequestService {
         } as any);
       if ((empCheck as any).Active === false)
         throw new BadRequestException('Employee inactive');
-
-      // ttnb#454: document company must match the budget period's company.
-      const resolvedCompanyId = await resolveCompanyForPeriod(
-        manager,
-        payload.CompanyID,
-        BudgetPeriodID,
-      );
 
       const request = manager.create(RequestEntity, {
         TransactionNodeID: txNode.id,

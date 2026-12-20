@@ -148,6 +148,8 @@ export class TransactionService {
       WorkflowName: wfName,
       CreatedBy: (createdBy || null) as any,
       ApprovalTreeID: sanitizeUuid(payload?.ApprovalTreeID) as any,
+      // ttnb#468: company of the document, resolved by the calling service.
+      CompanyID: sanitizeUuid(payload?.CompanyID) as any,
       ApprovalTreeVersion: approvalTreeVersion as any,
     });
 

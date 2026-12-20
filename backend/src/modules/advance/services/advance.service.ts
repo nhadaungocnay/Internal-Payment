@@ -81,26 +81,26 @@ export class AdvanceService {
           creatorEmployeeId = (user as any).EmployeeID;
         }
 
+        // ttnb#468: resolve document company before creating the node.
+        const resolvedCompanyId = await resolveCompanyForPeriod(
+          manager,
+          (payload as any).CompanyID,
+          bp ? bp.id : BudgetPeriodID,
+        );
+
         const txNode = await this.transactionService.createNode(
           TransactionTypeID,
           Title,
           '',
           manager,
           userId,
-          { skipTargetEntity: true, ApprovalTreeID },
+          { skipTargetEntity: true, ApprovalTreeID, CompanyID: resolvedCompanyId },
         );
 
         const amount = Number(AdvanceAmount) || 0;
         if (amount <= 0) {
           throw new BadRequestException('Số tiền tạm ứng phải lớn hơn 0');
         }
-
-        // ttnb#454: document company must match the budget period's company.
-        const resolvedCompanyId = await resolveCompanyForPeriod(
-          manager,
-          (payload as any).CompanyID,
-          bp ? bp.id : BudgetPeriodID,
-        );
 
         const advance = manager.create(AdvanceEntity, {
           TransactionNodeID: txNode.id,

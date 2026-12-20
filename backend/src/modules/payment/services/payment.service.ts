@@ -149,6 +149,14 @@ export class PaymentService {
         );
       }
 
+      // ttnb#468: resolve document company up-front so the transaction
+      // node and the payment carry the same value.
+      const resolvedCompanyId = await resolveCompanyForPeriod(
+        manager,
+        (payload as any).CompanyID,
+        payload.BudgetPeriodID,
+      );
+
       // 2. Create the Unified Transaction Node (workflow + approvals live here)
       const txNode = await this.transactionService.createNode(
         payload.TransactionTypeID,
@@ -156,7 +164,11 @@ export class PaymentService {
         '',
         manager,
         userId,
-        { skipTargetEntity: true, ApprovalTreeID: payload.ApprovalTreeID },
+        {
+          skipTargetEntity: true,
+          ApprovalTreeID: payload.ApprovalTreeID,
+          CompanyID: resolvedCompanyId,
+        },
       );
 
       // 3. Resolve TransactionType behavior and Master-Child
@@ -242,13 +254,6 @@ export class PaymentService {
           throw new BadRequestException('Employee inactive');
         }
       }
-
-      // ttnb#454: document company must match the budget period's company.
-      const resolvedCompanyId = await resolveCompanyForPeriod(
-        manager,
-        (payload as any).CompanyID,
-        payload.BudgetPeriodID,
-      );
 
       // 5. Create the Payment (Child) record
       const payment = manager.create(PaymentEntity, {

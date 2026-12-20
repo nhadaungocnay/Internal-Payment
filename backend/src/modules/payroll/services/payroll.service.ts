@@ -72,19 +72,8 @@ export class PayrollService {
           throw new NotFoundException('TransactionType PAYROLL not found');
         }
 
-        const txNode = await this.transactionService.createNode(
-          payrollTxType.id,
-          payload.Title,
-          '',
-          manager,
-          user.id,
-          {
-            skipTargetEntity: true,
-            ApprovalTreeID: payload.ApprovalTreeID,
-          },
-        );
-
-        // ttnb#454: header company must match every detail's period company.
+        // ttnb#468: header company must match every detail's period
+        // company; resolve before creating the transaction node.
         let resolvedCompanyId: string | null = payload.CompanyID || null;
         for (const d of payload.Details || []) {
           if (d.BudgetPeriodID) {
@@ -95,6 +84,19 @@ export class PayrollService {
             );
           }
         }
+
+        const txNode = await this.transactionService.createNode(
+          payrollTxType.id,
+          payload.Title,
+          '',
+          manager,
+          user.id,
+          {
+            skipTargetEntity: true,
+            ApprovalTreeID: payload.ApprovalTreeID,
+            CompanyID: resolvedCompanyId,
+          },
+        );
 
         const payroll = manager.create(Payroll, {
           Title: payload.Title,

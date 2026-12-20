@@ -88,7 +88,7 @@ describe('RequestService', () => {
       '',
       expect.anything(),
       userId,
-      { skipTargetEntity: true, ApprovalTreeID: payload.ApprovalTreeID },
+      { skipTargetEntity: true, ApprovalTreeID: payload.ApprovalTreeID, CompanyID: null },
     );
 
     // Total should be (100 * 2) + (50 * 3) = 350
