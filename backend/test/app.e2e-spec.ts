@@ -7,7 +7,8 @@ import { AppModule } from './../src/app.module';
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
 
-  beforeEach(async () => {
+  // ttnb#464: boot once per suite (full AppModule + seed is slow).
+  beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -21,7 +22,7 @@ describe('AppController (e2e)', () => {
     expect(res.body.status).toBe('ok');
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await app.close();
   });
 });

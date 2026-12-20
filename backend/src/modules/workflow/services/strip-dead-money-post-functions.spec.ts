@@ -1,8 +1,8 @@
 import { v4 as uuidv4 } from 'uuid';
-import { createTestDataSource } from '../../test-helpers/create-test-datasource';
-import { StripDeadMoneyPostFunctions1787900000010 } from './1787900000010-StripDeadMoneyPostFunctions';
-import { WorkflowStatusTransition } from '../entities/workflow/WorkflowStatusTransition.entity';
-import { WorkflowScriptRegistry } from '../entities/workflow/WorkflowScriptRegistry.entity';
+import { createTestDataSource } from '../../../../test-helpers/create-test-datasource';
+import { StripDeadMoneyPostFunctions1787900000010 } from '../../../migrations/1787900000010-StripDeadMoneyPostFunctions';
+import { WorkflowStatusTransition } from '../../../entities/workflow/WorkflowStatusTransition.entity';
+import { WorkflowScriptRegistry } from '../../../entities/workflow/WorkflowScriptRegistry.entity';
 
 describe('StripDeadMoneyPostFunctions migration (ttnb#451)', () => {
   it('strips dead postFunctions and deactivates dead catalog rows', async () => {
