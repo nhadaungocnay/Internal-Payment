@@ -1243,9 +1243,15 @@ export class SystemSeedService implements OnApplicationBootstrap {
           PropertiesJSON: {
             postFunctions: [
               {
+                ScriptCode: 'PAYROLL_BUDGET_HOLD',
+                ScriptName: 'Giữ lương sau khi quản lý quỹ duyệt vượt',
+                Params: { forceHold: true },
+                order: 1,
+              },
+              {
                 ScriptCode: 'APPROVAL_TRANSITION_EXECUTOR',
                 ScriptName: 'Chuyển bước duyệt tiếp theo',
-                order: 1,
+                order: 2,
               },
             ],
           },

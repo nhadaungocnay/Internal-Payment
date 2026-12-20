@@ -18,8 +18,9 @@ import { FireEventExecutor } from './fire-event.executor';
  * Executor registry (ttnb#448 / CORE-RW-05).
  * Money movement is owned by the 5 stage handlers, not by transition
  * postFunctions. Remaining codes are operational only:
- * - PAYMENT_BUDGET_HOLD: PayableStageHandler as executor (force-hold path
- *   on the same-bucket manager-approve transition).
+ * - PAYMENT_BUDGET_HOLD / PAYROLL_BUDGET_HOLD: PayableStageHandler as
+ *   executor (force-hold path on the same-bucket manager-approve
+ *   transition).
  * - CHILD_PAYMENT_HOLD: child-payment overpayment top-up (same-bucket
  *   exception, not a bucket transition).
  * - ADVANCE_REFUND_APPROVE: refund approval settlement (its own flow).
@@ -40,6 +41,7 @@ export class WorkflowExecutorFactory {
     ['APPROVAL_TRANSITION', ApprovalTransitionExecutor],
     ['APPROVAL_TRANSITION_EXECUTOR', ApprovalTransitionExecutor],
     ['PAYMENT_BUDGET_HOLD', PayableStageHandler],
+    ['PAYROLL_BUDGET_HOLD', PayableStageHandler],
     ['CHILD_PAYMENT_HOLD', ChildPaymentHoldExecutor],
     ['PAYMENT_PROFILE_UPDATE', PaymentProfileUpdateExecutor],
     ['PAYMENT_REQUEST_STATUS_UPDATE', PaymentRequestStatusUpdateExecutor],
