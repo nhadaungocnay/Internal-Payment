@@ -22,6 +22,7 @@ export interface StageTransitionParams {
   fromStage: SemanticStage;
   toStage: SemanticStage;
   toIsFinal?: boolean;
+  deferNotify?: (event: string, payload: any) => void;
   transaction: any;
   manager: EntityManager;
   userId?: string;
@@ -141,8 +142,15 @@ export class FinancialStageHookService {
   }
 
   async onStageTransition(params: StageTransitionParams): Promise<string[]> {
-    const { fromStage, toStage, toIsFinal, transaction, manager, userId } =
-      params;
+    const {
+      fromStage,
+      toStage,
+      toIsFinal,
+      transaction,
+      manager,
+      userId,
+      deferNotify,
+    } = params;
     const fromBucket = this.toBucket(fromStage);
     const toBucket = this.toBucket(toStage);
     const executed: string[] = [];
@@ -242,6 +250,7 @@ export class FinancialStageHookService {
         toBucket,
         toIsFinal: isRejectOrCancel,
         userId,
+        deferNotify,
       });
       executed.push(...ops);
     }

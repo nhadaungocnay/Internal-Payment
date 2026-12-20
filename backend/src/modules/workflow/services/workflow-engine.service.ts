@@ -31,6 +31,7 @@ import { WorkflowExecutorFactory } from '../executors/workflow-executor.factory'
 import { WorkflowValidatorFactory } from '../validators/workflow-validator.factory';
 import { ApprovalTreeResolverService } from './approval-tree-resolver.service';
 import { FinancialStageHookService } from './financial-stage-hook.service';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { WorkflowVersionSnapshot } from '../../../entities/workflow/WorkflowVersionSnapshot.entity';
 
 @Injectable()
@@ -87,6 +88,8 @@ export class WorkflowEngineService {
     private readonly approvalTreeResolver: ApprovalTreeResolverService,
     @Optional()
     private readonly financialStageHookService?: FinancialStageHookService,
+    @Optional()
+    private readonly eventEmitter?: EventEmitter2,
   ) {}
 
   /**
@@ -104,8 +107,16 @@ export class WorkflowEngineService {
     // statement on the same manager can never succeed; the retry must
     // open a fresh transaction. All money postings are idempotent, so
     // replaying the whole transition converges to exactly one posting.
-    return withSqlServerDeadlockRetry(() =>
+    // ttnb#478: notifications raised inside the transaction are
+    // collected here and flushed only after the transaction commits
+    // (and reset on each deadlock-retry attempt).
+    const deferredNotifies: Array<{ event: string; payload: any }> = [];
+    const deferNotify = (event: string, payload: any) => {
+      deferredNotifies.push({ event, payload });
+    };
+    const result = await withSqlServerDeadlockRetry(() =>
       this.dataSource.transaction(async (manager) => {
+        deferredNotifies.length = 0;
       let activeTransitionId: string | null = transitionId;
       let finalStatusCode: string | undefined = undefined;
       // ttnb#455: engine-driven follow-up iterations skip the parked-
@@ -598,6 +609,7 @@ export class WorkflowEngineService {
               transaction: txn,
               manager,
               userId: currentUser?.id,
+              deferNotify,
             });
             // ttnb#455 (AUDIT2-06): a stage hold/reroute must trigger the
             // same conditional follow-up branching the legacy executor
@@ -626,7 +638,7 @@ export class WorkflowEngineService {
             const pfType = pf.type || pf.code || pf.ScriptCode;
             const executor = this.executorFactory.getExecutor(pfType);
             if (executor) {
-              const context = { needsFollowUp: false, currentUser };
+              const context = { needsFollowUp: false, currentUser, deferNotify };
               await executor.execute(manager, txn, pf, context);
               if (context.needsFollowUp) {
                 needsFollowUp = true;
@@ -744,6 +756,18 @@ export class WorkflowEngineService {
         };
       }),
     );
+    if (this.eventEmitter) {
+      for (const d of deferredNotifies) {
+        try {
+          this.eventEmitter.emit(d.event, d.payload);
+        } catch (err) {
+          this.logger.warn(
+            `Deferred notify ${d.event} failed: ${(err as Error).message}`,
+          );
+        }
+      }
+    }
+    return result;
   }
 
   /**

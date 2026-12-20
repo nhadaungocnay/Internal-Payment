@@ -112,3 +112,32 @@ describe('PayableStageHandler payroll (ttnb#467)', () => {
     expect(reconcile.holdFund.mock.calls[0][8]).toBe('txn-1:PAYROLL_DETAIL:d1');
   });
 });
+
+import { applyBudgetReroute } from './stage-handler.interface';
+
+describe('applyBudgetReroute deferral (ttnb#478)', () => {
+  it('collects the notify via deferNotify instead of emitting inside the transaction', async () => {
+    const deferNotify = jest.fn();
+    const emitter: any = { emit: jest.fn() };
+    const manager: any = { save: jest.fn().mockResolvedValue(undefined) };
+    const ctx: any = {
+      manager,
+      txn: { id: 'txn-9' },
+      fromBucket: 'AVAILABLE',
+      toBucket: 'PAYABLE',
+      toIsFinal: false,
+      deferNotify,
+    };
+    const ok = await applyBudgetReroute(
+      ctx,
+      { action: 'REROUTE', approverId: 'mgr-1', policy: 'REQUIRE_MANAGER_APPROVAL' },
+      emitter,
+    );
+    expect(ok).toBe(true);
+    expect(deferNotify).toHaveBeenCalledWith(
+      'notify.SYS_OVER_BUDGET_APPROVAL_REQUIRED',
+      expect.objectContaining({ transactionId: 'txn-9' }),
+    );
+    expect(emitter.emit).not.toHaveBeenCalled();
+  });
+});

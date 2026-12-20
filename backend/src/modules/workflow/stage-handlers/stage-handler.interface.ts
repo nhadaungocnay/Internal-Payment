@@ -15,6 +15,9 @@ export interface StageHandlerContext {
   toBucket: BudgetBucketStage;
   toIsFinal: boolean;
   userId?: string;
+  // ttnb#478: collect notifications instead of emitting inside the
+  // engine transaction; flushed after commit by the engine.
+  deferNotify?: (event: string, payload: any) => void;
 }
 
 export interface StageHandler {
@@ -41,7 +44,7 @@ export async function applyBudgetReroute(
     txn.CurrentPriority = -1;
     await manager.save(txn);
   }
-  eventEmitter.emit('notify.SYS_OVER_BUDGET_APPROVAL_REQUIRED', {
+  const notifyPayload = {
     eventCode: 'SYS_OVER_BUDGET_APPROVAL_REQUIRED',
     transactionId: txn.id,
     transaction: txn,
@@ -49,6 +52,11 @@ export async function applyBudgetReroute(
       approverId: result.approverId,
       policy: result.policy,
     },
-  });
+  };
+  if (ctx.deferNotify) {
+    ctx.deferNotify('notify.SYS_OVER_BUDGET_APPROVAL_REQUIRED', notifyPayload);
+  } else {
+    eventEmitter.emit('notify.SYS_OVER_BUDGET_APPROVAL_REQUIRED', notifyPayload);
+  }
   return true;
 }

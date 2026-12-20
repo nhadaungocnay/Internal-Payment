@@ -56,7 +56,9 @@ export class PayrollService {
     const runInContext = (cb: () => Promise<any>) =>
       store ? RequestContextStorage.run(store, cb) : cb();
 
-    return runInContext(() =>
+    let createdTxNode: any = null;
+    let createdByEmployeeId: any = null;
+    const result = await runInContext(() =>
       this.dataSource.transaction(async (manager) => {
         let creatorEmployeeId = payload.RequesterID;
         if (!creatorEmployeeId && user.employeeId) {
@@ -135,16 +137,8 @@ export class PayrollService {
         // Add creator as watcher
         await this.transactionService.addWatcher(txNode.id, user.id);
 
-        // Emit system notification
-        this.eventEmitter.emit('notify.SYS_TX_CREATED', {
-          eventCode: 'SYS_TX_CREATED',
-          transactionId: txNode.id,
-          transaction: txNode,
-          context: {
-            RequesterID: creatorEmployeeId,
-            Title: payload.Title,
-          },
-        });
+        createdTxNode = txNode;
+        createdByEmployeeId = creatorEmployeeId;
 
         return {
           id: savedPayroll.id,
@@ -154,6 +148,19 @@ export class PayrollService {
         };
       }),
     );
+    // ttnb#478: emit only after the creating transaction has committed.
+    if (createdTxNode) {
+      this.eventEmitter.emit('notify.SYS_TX_CREATED', {
+        eventCode: 'SYS_TX_CREATED',
+        transactionId: createdTxNode.id,
+        transaction: createdTxNode,
+        context: {
+          RequesterID: createdByEmployeeId,
+          Title: payload.Title,
+        },
+      });
+    }
+    return result;
   }
 
   async findAll(query: any, user: any) {

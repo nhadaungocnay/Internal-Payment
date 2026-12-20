@@ -29,13 +29,19 @@ export class FireEventExecutor implements WorkflowElementExecutor {
       `Emitting workflow event: ${eventCode} for Transaction ${txn?.TransactionSEQ || txn?.id}`,
     );
 
-    // Broadcast global event
-    this.eventEmitter.emit(`notify.${eventCode}`, {
+    // Broadcast global event (deferred until after commit when the
+    // engine provides a deferNotify collector — ttnb#478).
+    const notifyPayload = {
       eventCode,
       transactionId: txn?.id,
       transaction: txn,
       context,
       payload,
-    });
+    };
+    if (context?.deferNotify) {
+      context.deferNotify(`notify.${eventCode}`, notifyPayload);
+    } else {
+      this.eventEmitter.emit(`notify.${eventCode}`, notifyPayload);
+    }
   }
 }
