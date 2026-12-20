@@ -15,16 +15,13 @@ export default function LoginPage() {
   const onFinish = async (values: any) => {
     setLoading(true);
     try {
-      const res = await apiClient.post('/auth/login', values);
-      
-      // Store tokens immediately so apiClient can use them for the next request
-      localStorage.setItem('access_token', res.data.access_token);
-      // Refresh token stays in the httpOnly cookie only (ttnb#435).
-      
+      // ttnb#479: login sets httpOnly access+refresh cookies server-side.
+      await apiClient.post('/auth/login', values);
+
       // Fetch full profile including roles
       const profileRes = await apiClient.get('/auth/me');
-      
-      login(res.data.access_token, profileRes.data);
+
+      login(profileRes.data);
       message.success('Login successful');
       router.push('/');
     } catch (error: any) {

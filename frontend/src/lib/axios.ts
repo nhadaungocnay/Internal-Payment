@@ -8,11 +8,20 @@ export const apiClient = axios.create({
   withCredentials: true,
 });
 
+function readCsrfCookie(): string | null {
+  if (typeof document === 'undefined') return null;
+  const m = document.cookie.match(/(?:^|; )csrf_token=([^;]*)/);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
 apiClient.interceptors.request.use(
   (config) => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+    // ttnb#479: access token is an httpOnly cookie sent automatically
+    // (withCredentials); mutating requests echo the csrf_token cookie.
+    const method = (config.method || '').toLowerCase();
+    if (['post', 'put', 'patch', 'delete'].includes(method)) {
+      const csrf = readCsrfCookie();
+      if (csrf) config.headers['x-csrf-token'] = csrf;
     }
     
     // Add Idempotency-Key for modifying requests if not already provided
@@ -29,26 +38,18 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error),
 );
 
-let refreshPromise: Promise<string | null> | null = null;
+let refreshPromise: Promise<boolean> | null = null;
 
-async function refreshAccessToken(): Promise<string | null> {
-  if (typeof window === 'undefined') return null;
+async function refreshAccessToken(): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
   try {
     const baseURL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
-    // ttnb#435: refresh token lives only in the httpOnly cookie.
-    const res = await axios.post(
-      `${baseURL}/auth/refresh`,
-      {},
-      { withCredentials: true },
-    );
-    const newAccess = res.data?.access_token;
-    if (newAccess) {
-      localStorage.setItem('access_token', newAccess);
-      return newAccess;
-    }
-    return null;
+    // ttnb#479: refresh token rotates the access cookie server-side;
+    // the browser stores the new cookies automatically.
+    await axios.post(`${baseURL}/auth/refresh`, {}, { withCredentials: true });
+    return true;
   } catch {
-    return null;
+    return false;
   }
 }
 
@@ -66,13 +67,11 @@ apiClient.interceptors.response.use(
           refreshPromise = null;
         });
       }
-      const newToken = await refreshPromise;
-      if (newToken) {
-        originalRequest.headers.Authorization = `Bearer ${newToken}`;
+      const refreshed = await refreshPromise;
+      if (refreshed) {
         return apiClient(originalRequest);
       }
       if (typeof window !== 'undefined') {
-        localStorage.removeItem('access_token');
         window.location.href = '/login';
       }
     }

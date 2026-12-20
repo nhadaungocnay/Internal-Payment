@@ -64,3 +64,27 @@ describe('AuthController.logout with expired access token (ttnb#465)', () => {
     expect(authService.logout).toHaveBeenCalledWith('u1', undefined);
   });
 });
+
+describe('AuthController cookie issuance (ttnb#479)', () => {
+  it('login sets httpOnly access+refresh cookies and strips tokens from body', async () => {
+    const authService: any = {
+      login: jest.fn().mockResolvedValue({
+        access_token: 'acc-1',
+        refresh_token: 'ref-1',
+        marker: 1,
+      }),
+    };
+    const controller = new AuthController(authService, {} as any);
+    const res: any = { cookie: jest.fn(), clearCookie: jest.fn() };
+    const out: any = await controller.login({ user: { id: 'u1' } } as any, res);
+    expect(out).toEqual({ marker: 1 });
+    const cookieNames = res.cookie.mock.calls.map((c: any[]) => c[0]);
+    expect(cookieNames).toContain('access_token');
+    expect(cookieNames).toContain('refresh_token');
+    expect(cookieNames).toContain('csrf_token');
+    const accessCall = res.cookie.mock.calls.find((c: any[]) => c[0] === 'access_token');
+    expect(accessCall[2].httpOnly).toBe(true);
+    const csrfCall = res.cookie.mock.calls.find((c: any[]) => c[0] === 'csrf_token');
+    expect(csrfCall[2].httpOnly).toBe(false);
+  });
+});

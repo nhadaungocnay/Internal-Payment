@@ -74,16 +74,12 @@ export default function ModulesLayout({ children }: { children: React.ReactNode 
   useEffect(() => {
     const initAuthAndMenus = async () => {
       let currentUser = user;
-      const token = localStorage.getItem('access_token');
-      if (!token) {
-        router.push('/login');
-        return;
-      }
 
       if (!currentUser) {
         try {
+          // ttnb#479: cookie session probe (401 auto-refreshes once).
           const profileRes = await apiClient.get('/auth/me');
-          useAuthStore.getState().login(token, profileRes.data);
+          useAuthStore.getState().login(profileRes.data);
           return;
         } catch (e) {
           console.error('Failed to fetch profile', e);

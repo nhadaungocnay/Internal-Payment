@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
+import { csrfCookieMiddleware } from './auth/csrf.middleware';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
@@ -41,6 +42,7 @@ async function bootstrap() {
   });
   app.set('trust proxy', 1);
   app.use(cookieParser());
+  app.use(csrfCookieMiddleware);
 
   // Security Headers
   app.use(helmet());

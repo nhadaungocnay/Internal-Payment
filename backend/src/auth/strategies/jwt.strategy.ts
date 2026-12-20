@@ -8,7 +8,12 @@ import { assertStrongJwtSecret } from '../jwt-secret.util';
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(private usersService: UsersService) {
     super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      // ttnb#479: browsers authenticate via the httpOnly access cookie;
+      // API clients keep using the Authorization bearer header.
+      jwtFromRequest: ExtractJwt.fromExtractors([
+        ExtractJwt.fromAuthHeaderAsBearerToken(),
+        (req: any) => req?.cookies?.access_token || null,
+      ]),
       ignoreExpiration: false,
       secretOrKey: assertStrongJwtSecret(process.env.JWT_SECRET, 'JWT_SECRET'),
     });

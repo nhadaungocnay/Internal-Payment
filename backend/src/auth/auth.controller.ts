@@ -9,6 +9,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { randomBytes } from 'crypto';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from './guards/optional-jwt-auth.guard';
@@ -34,8 +35,10 @@ export class AuthController {
   async login(@Request() req: any, @Res({ passthrough: true }) res: Response) {
     const result = await this.authService.login(req.user);
     this.setRefreshCookie(res, result.refresh_token);
-    const { refresh_token, ...safe } = result;
+    this.setAccessCookie(res, result.access_token);
+    const { refresh_token, access_token, ...safe } = result;
     void refresh_token;
+    void access_token;
     return safe;
   }
 
@@ -51,6 +54,22 @@ export class AuthController {
         (process.env.NODE_ENV === 'production' &&
           (process.env.CORS_ORIGIN || '').startsWith('https')),
     };
+  }
+
+  // ttnb#479: access token moves to an httpOnly cookie (60m, matching
+  // the JWT expiry) plus a readable csrf_token cookie for double-submit.
+  private setAccessCookie(res: Response, accessToken: string) {
+    res.cookie('access_token', accessToken, {
+      ...this.refreshCookieOptions(),
+      path: '/',
+      maxAge: 60 * 60 * 1000,
+    });
+    res.cookie('csrf_token', randomBytes(32).toString('hex'), {
+      ...this.refreshCookieOptions(),
+      httpOnly: false,
+      path: '/',
+      maxAge: 60 * 60 * 1000,
+    });
   }
 
   private setRefreshCookie(res: Response, refreshToken: string) {
@@ -71,8 +90,10 @@ export class AuthController {
     const token = refreshToken || req.cookies?.refresh_token;
     const result = await this.authService.refreshToken(token);
     this.setRefreshCookie(res, result.refresh_token);
-    const { refresh_token, ...safe } = result;
+    this.setAccessCookie(res, result.access_token);
+    const { refresh_token, access_token, ...safe } = result;
     void refresh_token;
+    void access_token;
     return safe;
   }
 
@@ -95,6 +116,15 @@ export class AuthController {
       throw new UnauthorizedException('Missing access or refresh token');
     }
     res.clearCookie('refresh_token', this.refreshCookieOptions());
+    res.clearCookie('access_token', {
+      ...this.refreshCookieOptions(),
+      path: '/',
+    });
+    res.clearCookie('csrf_token', {
+      ...this.refreshCookieOptions(),
+      httpOnly: false,
+      path: '/',
+    });
     return { success: true };
   }
 
