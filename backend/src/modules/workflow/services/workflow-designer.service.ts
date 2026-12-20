@@ -12,6 +12,7 @@ import { WorkflowStatusTransition } from '../../../entities/workflow/WorkflowSta
 import { WorkflowScriptRegistry } from '../../../entities/workflow/WorkflowScriptRegistry.entity';
 import { WorkflowExecutorFactory } from '../executors/workflow-executor.factory';
 import { validateTransitionConfigs } from '../utils/transition-config-validation.util';
+import { WorkflowVersionSnapshot } from '../../../entities/workflow/WorkflowVersionSnapshot.entity';
 
 @Injectable()
 export class WorkflowDesignerService {
@@ -264,11 +265,57 @@ export class WorkflowDesignerService {
         }
       }
 
-      // ttnb#388: each diagram save publishes a new workflow version.
-      // Transactions snapshot the version at creation, so in-flight
-      // documents keep referencing the version they started with.
+      // ttnb#388/#475: each diagram save publishes a new workflow version
+      // AND captures an immutable snapshot of statuses+transitions.
+      // Transactions record the version at creation and the engine
+      // executes against this snapshot, so later designer edits do not
+      // change rules for documents already in flight.
       const nextVersion = (workflow.Version || 1) + 1;
       await manager.update(Workflow, { id: workflowId }, { Version: nextVersion });
+
+      const snapStatuses = await manager.find(WorkflowStatus, {
+        where: { WorkflowID: workflowId },
+        relations: { Status: { Category: true } },
+      });
+      const snapTransitions = await manager.find(WorkflowStatusTransition, {
+        where: { WorkflowID: workflowId },
+      });
+      const snapshotPayload = {
+        statuses: snapStatuses.map((s: any) => ({
+          id: s.id,
+          WorkflowID: s.WorkflowID,
+          StatusID: s.StatusID,
+          StatusCode: s.StatusCode,
+          StatusName: s.StatusName,
+          SemanticStage: s.SemanticStage || null,
+          IsInitial: !!s.IsInitial,
+          IsFinal: !!s.IsFinal,
+          CategoryCode: s.Status?.Category?.CategoryCode || null,
+          PropertiesJSON: s.PropertiesJSON || {},
+        })),
+        transitions: snapTransitions.map((tr: any) => ({
+          id: tr.id,
+          WorkflowID: tr.WorkflowID,
+          FromStatusID: tr.FromStatusID,
+          ToStatusID: tr.ToStatusID,
+          TransitionName: tr.TransitionName,
+          ScreenCode: tr.ScreenCode || null,
+          PropertiesJSON: tr.PropertiesJSON || {},
+        })),
+      };
+      let snapshot = await manager.findOne(WorkflowVersionSnapshot, {
+        where: { WorkflowID: workflowId, Version: nextVersion },
+      });
+      if (!snapshot) {
+        snapshot = manager.create(WorkflowVersionSnapshot, {
+          WorkflowID: workflowId,
+          Version: nextVersion,
+          PayloadJSON: snapshotPayload,
+        } as any);
+      } else {
+        (snapshot as any).PayloadJSON = snapshotPayload;
+      }
+      await manager.save(WorkflowVersionSnapshot, snapshot);
 
       return { success: true, version: nextVersion };
     });

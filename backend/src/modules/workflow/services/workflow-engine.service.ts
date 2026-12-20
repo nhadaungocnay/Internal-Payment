@@ -31,10 +31,50 @@ import { WorkflowExecutorFactory } from '../executors/workflow-executor.factory'
 import { WorkflowValidatorFactory } from '../validators/workflow-validator.factory';
 import { ApprovalTreeResolverService } from './approval-tree-resolver.service';
 import { FinancialStageHookService } from './financial-stage-hook.service';
+import { WorkflowVersionSnapshot } from '../../../entities/workflow/WorkflowVersionSnapshot.entity';
 
 @Injectable()
 export class WorkflowEngineService {
   private readonly logger = new Logger(WorkflowEngineService.name);
+
+  // ttnb#475: immutable workflow definition captured at designer save.
+  private async loadWorkflowSnapshot(
+    manager: EntityManager,
+    workflowId?: string | null,
+    version?: number | null,
+  ): Promise<{
+    statusById: Map<string, any>;
+    transitions: any[];
+  } | null> {
+    if (!workflowId || !version) return null;
+    const row = await manager.findOne(WorkflowVersionSnapshot, {
+      where: { WorkflowID: workflowId, Version: version },
+    });
+    if (!row) return null;
+    let payload: any = (row as any).PayloadJSON;
+    if (typeof payload === 'string') {
+      try {
+        payload = JSON.parse(payload);
+      } catch {
+        return null;
+      }
+    }
+    if (!payload?.statuses || !payload?.transitions) return null;
+    const statusById = new Map<string, any>();
+    for (const s of payload.statuses) {
+      statusById.set(s.id, {
+        ...s,
+        Status: {
+          StatusCode: s.StatusCode,
+          StatusName: s.StatusName,
+          Category: s.CategoryCode
+            ? { CategoryCode: s.CategoryCode }
+            : undefined,
+        },
+      });
+    }
+    return { statusById, transitions: payload.transitions };
+  }
 
   constructor(
     private readonly dataSource: DataSource,
@@ -71,6 +111,21 @@ export class WorkflowEngineService {
       // ttnb#455: engine-driven follow-up iterations skip the parked-
       // approver guard below (the initiating user passed it already).
       let isSystemFollowUp = false;
+      let snapshotCache: {
+        loaded: boolean;
+        value: Awaited<ReturnType<WorkflowEngineService['loadWorkflowSnapshot']>>;
+      } = { loaded: false, value: null };
+      const getSnapshot = async (mgr: EntityManager, tx: Transaction) => {
+        if (!snapshotCache.loaded) {
+          snapshotCache.value = await this.loadWorkflowSnapshot(
+            mgr,
+            tx.WorkflowID,
+            tx.WorkflowVersion,
+          );
+          snapshotCache.loaded = true;
+        }
+        return snapshotCache.value;
+      };
 
       let createdByName = 'System';
       const user = await manager.findOne(User, {
@@ -103,6 +158,8 @@ export class WorkflowEngineService {
             `Transaction ${transactionId} not found`,
           );
         }
+
+        const snapshot = await getSnapshot(manager, txn);
 
         // C-03 Fix (TASK-243): Strict Maker-Checker — block self-approval if current actor created the transaction
         // Note: Transaction.CreatedBy represents the creator's UserID (not RequesterID/EmployeeID)
@@ -283,9 +340,13 @@ export class WorkflowEngineService {
           }
 
           // Follow up after tree vote
-          const nextTransitions = await manager.find(WorkflowStatusTransition, {
-            where: { FromStatusID: currentStatusId },
-          });
+          const nextTransitions = snapshot
+            ? snapshot.transitions.filter(
+                (t: any) => t.FromStatusID === currentStatusId,
+              )
+            : await manager.find(WorkflowStatusTransition, {
+                where: { FromStatusID: currentStatusId },
+              });
           let matchedTransition = null;
           for (const t of nextTransitions) {
             let tProps = t.PropertiesJSON;
@@ -346,10 +407,25 @@ export class WorkflowEngineService {
           }
         }
 
-        const transition: WorkflowStatusTransition | null =
-          await manager.findOne(WorkflowStatusTransition, {
+        let transition: WorkflowStatusTransition | null = null;
+        if (snapshot) {
+          // ttnb#475: execute the version the document started with;
+          // transitions added by later designer edits are invisible here.
+          const snap = snapshot.transitions.find(
+            (t: any) =>
+              t.id === activeTransitionId && t.FromStatusID === currentStatusId,
+          );
+          if (snap) {
+            transition = {
+              ...snap,
+              FromStatus: snapshot.statusById.get(snap.FromStatusID),
+              ToStatus: snapshot.statusById.get(snap.ToStatusID),
+            } as any;
+          }
+        } else {
+          transition = await manager.findOne(WorkflowStatusTransition, {
             where: {
-              id: activeTransitionId,
+              id: activeTransitionId as string,
               FromStatusID: currentStatusId || undefined,
             },
             relations: {
@@ -357,6 +433,7 @@ export class WorkflowEngineService {
               ToStatus: { Status: { Category: true } },
             },
           });
+        }
 
         if (!transition) {
           throw new BadRequestException(
@@ -462,13 +539,14 @@ export class WorkflowEngineService {
           }
         }
 
-        const nextStatus: WorkflowStatus | null = await manager.findOne(
-          WorkflowStatus,
-          {
+        let nextStatus: WorkflowStatus | null =
+          snapshot?.statusById.get(transition.ToStatusID) ?? null;
+        if (!nextStatus && !snapshot) {
+          nextStatus = await manager.findOne(WorkflowStatus, {
             where: { id: transition.ToStatusID },
             relations: { Status: true },
-          },
-        );
+          });
+        }
         if (!nextStatus) {
           throw new Error(`Target status ${transition.ToStatusID} not found`);
         }
@@ -597,10 +675,13 @@ export class WorkflowEngineService {
 
         // Auto follow-up if needsFollowUp was set
         if (needsFollowUp) {
-          const followUpTransitions: WorkflowStatusTransition[] =
-            await manager.find(WorkflowStatusTransition, {
-              where: { FromStatusID: nextStatus.id },
-            });
+          const followUpTransitions: WorkflowStatusTransition[] = snapshot
+            ? snapshot.transitions.filter(
+                (t: any) => t.FromStatusID === nextStatus.id,
+              )
+            : await manager.find(WorkflowStatusTransition, {
+                where: { FromStatusID: nextStatus.id },
+              });
           let autoTransition = null;
           for (const t of followUpTransitions) {
             let tProps = t.PropertiesJSON;
@@ -705,12 +786,18 @@ export class WorkflowEngineService {
       return [];
     }
 
-    const transitions = await this.dataSource.manager.find(
-      WorkflowStatusTransition,
-      {
-        where: { FromStatusID: currentStatusId },
-      },
+    const snapshot = await this.loadWorkflowSnapshot(
+      this.dataSource.manager,
+      txn.WorkflowID,
+      txn.WorkflowVersion,
     );
+    const transitions: any[] = snapshot
+      ? snapshot.transitions.filter(
+          (t: any) => t.FromStatusID === currentStatusId,
+        )
+      : await this.dataSource.manager.find(WorkflowStatusTransition, {
+          where: { FromStatusID: currentStatusId },
+        });
 
     const available: WorkflowStatusTransition[] = [];
 

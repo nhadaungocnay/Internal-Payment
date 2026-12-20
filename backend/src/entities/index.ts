@@ -62,6 +62,7 @@ import { WorkflowStatus } from './workflow/WorkflowStatus.entity';
 import { WorkflowStatusTransition } from './workflow/WorkflowStatusTransition.entity';
 import { WorkflowHistory } from './workflow/WorkflowHistory.entity';
 import { WorkflowScriptRegistry } from './workflow/WorkflowScriptRegistry.entity';
+import { WorkflowVersionSnapshot } from './workflow/WorkflowVersionSnapshot.entity';
 import { WorkflowPropertyDictionary } from './workflow/WorkflowPropertyDictionary.entity';
 
 // Request Entities
@@ -145,6 +146,7 @@ export {
   WorkflowStatusTransition,
   WorkflowHistory,
   WorkflowScriptRegistry,
+  WorkflowVersionSnapshot,
   WorkflowPropertyDictionary,
   Request,
   RequestDetail,
@@ -223,6 +225,7 @@ export const ALL_ENTITIES = [
   WorkflowStatusTransition,
   WorkflowHistory,
   WorkflowScriptRegistry,
+  WorkflowVersionSnapshot,
   WorkflowPropertyDictionary,
   Request,
   RequestDetail,
