@@ -40,7 +40,7 @@ describe('CommittedStageHandler (ttnb#445)', () => {
     const { handler, manager, reconcile } = setup(payment);
     const ops = await handler.handle(ctx(manager));
     expect(ops).toEqual(['COMMIT_BUDGET']);
-    expect(reconcile.commitFund).toHaveBeenCalledWith(manager, 'bp-1', 80, 'txn-1');
+    expect(reconcile.commitFund).toHaveBeenCalledWith(manager, 'bp-1', 80, 'txn-1', 'txn-1:PAYMENT_COMMIT:bp-1:80');
   });
 
   it('clearing payment commits only the remainder after cleared portions', async () => {
@@ -56,7 +56,7 @@ describe('CommittedStageHandler (ttnb#445)', () => {
     const ops = await handler.handle(ctx(manager));
     expect(clearing.execute).toHaveBeenCalledTimes(1);
     expect(ops).toEqual(['ADVANCE_CLEARING', 'COMMIT_BUDGET']);
-    expect(reconcile.commitFund).toHaveBeenCalledWith(manager, 'bp-1', 60, 'txn-1');
+    expect(reconcile.commitFund).toHaveBeenCalledWith(manager, 'bp-1', 60, 'txn-1', 'txn-1:PAYMENT_COMMIT:bp-1:60');
   });
 
   it('fully cleared payment commits nothing more', async () => {

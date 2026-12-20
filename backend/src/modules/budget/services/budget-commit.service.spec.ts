@@ -207,4 +207,25 @@ describe('BudgetCommitService multi-row commit (ttnb#450)', () => {
     expect(Number(hold!.Amount)).toBe(60);
     expect(hold!.Status).toBe('HOLD_ADVANCE');
   });
+
+  it('replaying the same call key across multiple rows is a no-op (ttnb#472)', async () => {
+    const bpId = await seedPeriod(250);
+    const refId = uuidv4();
+    await seedHold(bpId, refId, 50, `${refId}:PAYROLL_DETAIL:d1`);
+    await seedHold(bpId, refId, 200, `${refId}:PAYROLL_DETAIL:d2`);
+    const callKey = `${refId}:PAYROLL_COMMIT:d1`;
+
+    await dataSource.transaction((m) => service.commitFund(m, bpId, 200, refId, callKey));
+    await dataSource.transaction((m) => service.commitFund(m, bpId, 200, refId, callKey));
+
+    const bp = await dataSource.getRepository(BudgetPeriod).findOneBy({ id: bpId });
+    expect(Number(bp!.CommittedAmount)).toBe(200);
+    expect(Number(bp!.PayableAmount)).toBe(50);
+
+    // A distinct call key commits the remaining held 50.
+    await dataSource.transaction((m) => service.commitFund(m, bpId, 50, refId, `${refId}:PAYROLL_COMMIT:d3`));
+    const after = await dataSource.getRepository(BudgetPeriod).findOneBy({ id: bpId });
+    expect(Number(after!.CommittedAmount)).toBe(250);
+    expect(Number(after!.PayableAmount)).toBe(0);
+  });
 });

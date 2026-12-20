@@ -61,6 +61,7 @@ export class CommittedStageHandler implements StageHandler {
             detail.BudgetPeriodID,
             amount,
             txn.id,
+            `${txn.id}:PAYROLL_COMMIT:${detail.id}`,
           );
         }
       }
@@ -94,6 +95,7 @@ export class CommittedStageHandler implements StageHandler {
         request.BudgetPeriodID,
         Number(request.TotalAmount) || 0,
         txn.id,
+        `${txn.id}:REQUEST_COMMIT:${request.BudgetPeriodID}:${Number(request.TotalAmount) || 0}`,
       );
       executed.push('COMMIT_BUDGET');
     }
@@ -131,6 +133,7 @@ export class CommittedStageHandler implements StageHandler {
           periodId,
           remainder,
           txn.id,
+          `${txn.id}:PAYMENT_COMMIT:${periodId}:${remainder}`,
         );
       }
       return;
@@ -164,6 +167,7 @@ export class CommittedStageHandler implements StageHandler {
         payment.BudgetPeriodID || payment.Request?.BudgetPeriodID;
       let remaining = remainder;
       const orderedPeriods = Array.from(perPeriod.keys()).sort();
+      let commitIndex = 0;
       for (const periodId of orderedPeriods) {
         if (remaining <= 0) break;
         const portion = perPeriod.get(periodId)!;
@@ -173,6 +177,7 @@ export class CommittedStageHandler implements StageHandler {
           periodId,
           amt,
           txn.id,
+          `${txn.id}:PAYMENT_COMMIT:${periodId}:${amt}:${commitIndex++}`,
         );
         remaining -= amt;
       }
@@ -182,6 +187,7 @@ export class CommittedStageHandler implements StageHandler {
           ownPeriodId,
           remaining,
           txn.id,
+          `${txn.id}:PAYMENT_COMMIT:${ownPeriodId}:${remaining}:final`,
         );
       }
       return;
@@ -195,6 +201,7 @@ export class CommittedStageHandler implements StageHandler {
         periodId,
         remainder,
         txn.id,
+        `${txn.id}:PAYMENT_COMMIT:${periodId}:${remainder}`,
       );
     }
   }

@@ -16,6 +16,7 @@ export class BudgetCommitService {
     periodId: string,
     amount: number,
     referenceId: string,
+    callKeyOverride?: string,
   ): Promise<void> {
     await setSqlServerLockTimeout(manager);
     const lockOption = getPessimisticLockOption(manager);
@@ -25,6 +26,17 @@ export class BudgetCommitService {
     });
     if (!bp) throw new BadRequestException('BudgetPeriod not found');
     if (amount <= 0) return;
+
+    // ttnb#472: call-level idempotency. A replay of the same logical
+    // commit (same deterministic key from the caller) is a no-op even
+    // when the original call consumed several hold rows partially —
+    // per-row portion keys alone cannot express that.
+    if (callKeyOverride) {
+      const alreadyCalled = await manager.findOne(BudgetTransaction, {
+        where: { IdempotencyKey: callKeyOverride },
+      });
+      if (alreadyCalled) return;
+    }
 
     const HOLD_STATUSES = ['HOLD_PLAN', 'HOLD_PAYABLE', 'HOLD_ADVANCE'];
     // ttnb#450 (AUDIT2-01): a reference may hold several rows in one period
@@ -93,7 +105,9 @@ export class BudgetCommitService {
       if (remainingToCommit <= 0) break;
       const portion = Math.min(Number(row.Amount) || 0, remainingToCommit);
       if (portion <= 0) continue;
-      const portionKey = `${referenceId}:COMMITTED:${periodId}:${portion}:${row.id}`;
+      const portionKey =
+        callKeyOverride ||
+        `${referenceId}:COMMITTED:${periodId}:${portion}:${row.id}`;
       const alreadyPortioned = await manager.findOne(BudgetTransaction, {
         where: { IdempotencyKey: portionKey },
       });
