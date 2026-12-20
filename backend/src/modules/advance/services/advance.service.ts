@@ -22,7 +22,10 @@ import { WorkflowEngineService } from '../../workflow/services/workflow-engine.s
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
-import { resolveCompanyForPeriod } from '../../budget/utils/company-period.util';
+import {
+  resolveCompanyForPeriod,
+  assertUserCompanyMatches,
+} from '../../budget/utils/company-period.util';
 import { assertEditableFields } from '../../workflow/utils/editable-fields.util';
 import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -82,10 +85,14 @@ export class AdvanceService {
         }
 
         // ttnb#468: resolve document company before creating the node.
-        const resolvedCompanyId = await resolveCompanyForPeriod(
+        const resolvedCompanyId = await assertUserCompanyMatches(
           manager,
-          (payload as any).CompanyID,
-          bp ? bp.id : BudgetPeriodID,
+          userId,
+          await resolveCompanyForPeriod(
+            manager,
+            (payload as any).CompanyID,
+            bp ? bp.id : BudgetPeriodID,
+          ),
         );
 
         const txNode = await this.transactionService.createNode(

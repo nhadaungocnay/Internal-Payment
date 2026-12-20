@@ -20,7 +20,10 @@ import { TransactionService } from '../../transaction/services/transaction.servi
 import { AuditLogService } from '../../transaction/services/audit-log.service';
 import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
 import { sanitizeUuid } from '../../../utils/uuid.util';
-import { resolveCompanyForPeriod } from '../../budget/utils/company-period.util';
+import {
+  resolveCompanyForPeriod,
+  assertUserCompanyMatches,
+} from '../../budget/utils/company-period.util';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 import { applyDynamicFilters } from '../../../utils/dynamic-query.builder';
 import { applyBusinessRls } from '../../../utils/rls.helper';
@@ -151,10 +154,14 @@ export class PaymentService {
 
       // ttnb#468: resolve document company up-front so the transaction
       // node and the payment carry the same value.
-      const resolvedCompanyId = await resolveCompanyForPeriod(
+      const resolvedCompanyId = await assertUserCompanyMatches(
         manager,
-        (payload as any).CompanyID,
-        payload.BudgetPeriodID,
+        userId,
+        await resolveCompanyForPeriod(
+          manager,
+          (payload as any).CompanyID,
+          payload.BudgetPeriodID,
+        ),
       );
 
       // 2. Create the Unified Transaction Node (workflow + approvals live here)

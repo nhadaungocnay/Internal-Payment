@@ -14,7 +14,10 @@ import { BudgetDepartment } from '../../../entities/budget/BudgetDepartment.enti
 import { Department } from '../../../entities/master-data/Department.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 import { resolveEmployeeName } from '../../../utils/identity.util';
-import { resolveCompanyForPeriod } from '../../budget/utils/company-period.util';
+import {
+  resolveCompanyForPeriod,
+  assertUserCompanyMatches,
+} from '../../budget/utils/company-period.util';
 import { applyBusinessRls } from '../../../utils/rls.helper';
 import { assertTransactionVisible } from '../../../utils/rls.helper';
 import { ApprovalTree } from '../../../entities/master-data/ApprovalTree.entity';
@@ -65,10 +68,14 @@ export class RequestService {
       // Validation Ngân sách đã được gỡ bỏ theo Triết lý thả cửa. User được chọn tự do.
 
       // ttnb#468: resolve document company before creating the node.
-      const resolvedCompanyId = await resolveCompanyForPeriod(
+      const resolvedCompanyId = await assertUserCompanyMatches(
         manager,
-        payload.CompanyID,
-        BudgetPeriodID,
+        userId,
+        await resolveCompanyForPeriod(
+          manager,
+          payload.CompanyID,
+          BudgetPeriodID,
+        ),
       );
 
       const txNode = await this.transactionService.createNode(

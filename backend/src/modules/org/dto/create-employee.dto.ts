@@ -4,6 +4,7 @@ import {
   IsBoolean,
   IsOptional,
   IsEmail,
+  IsUUID,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -37,4 +38,9 @@ export class CreateEmployeeDto {
   @IsBoolean()
   @IsOptional()
   Active?: boolean;
+
+  @ApiPropertyOptional()
+  @IsUUID()
+  @IsOptional()
+  CompanyID?: string;
 }

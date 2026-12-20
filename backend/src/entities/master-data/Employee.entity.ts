@@ -31,6 +31,9 @@ export class Employee extends BaseEntity {
   @Column({ nullable: true })
   PhoneNumber: string;
 
+  @Column({ name: 'CompanyID', type: 'uuid', nullable: true })
+  CompanyID: string | null;
+
   @Column({ default: true })
   Active: boolean;
 }

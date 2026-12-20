@@ -1,6 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
+import { User } from '../../../entities/core/User.entity';
+import { Employee } from '../../../entities/master-data/Employee.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
 
 /**
@@ -34,4 +36,35 @@ export async function resolveCompanyForPeriod(
     } as any);
   }
   return requestedCompanyId || periodCompanyId;
+}
+
+/**
+ * ttnb#469 (AUDIT3-06): when the acting user's employee record carries a
+ * company, documents they create must belong to that company. Returns
+ * the employee's company when the document did not specify one; users
+ * without an employee/company are not constrained.
+ */
+export async function assertUserCompanyMatches(
+  manager: EntityManager,
+  userId: unknown,
+  companyId: string | null,
+): Promise<string | null> {
+  const uid = sanitizeUuid(userId as any) || null;
+  if (!uid) return companyId;
+  const user = await manager.findOne(User, { where: { id: uid } });
+  const employeeId = sanitizeUuid((user as any)?.EmployeeID) || null;
+  if (!employeeId) return companyId;
+  const employee = await manager.findOne(Employee, {
+    where: { id: employeeId },
+  });
+  const employeeCompanyId =
+    sanitizeUuid((employee as any)?.CompanyID) || null;
+  if (!employeeCompanyId) return companyId;
+  if (companyId && companyId !== employeeCompanyId) {
+    throw new BadRequestException({
+      code: 'COMPANY_MISMATCH',
+      message: 'Nhân viên thuộc công ty khác với chứng từ/kỳ ngân sách',
+    } as any);
+  }
+  return employeeCompanyId;
 }

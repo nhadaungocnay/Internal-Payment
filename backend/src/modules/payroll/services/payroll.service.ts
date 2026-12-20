@@ -23,7 +23,10 @@ import { applyBusinessRls } from '../../../utils/rls.helper';
 import { CreatePayrollDto } from '../dto/create-payroll.dto';
 import { UpdatePayrollDto } from '../dto/update-payroll.dto';
 import { RequestContextStorage } from '../../../common/context/request-context.storage';
-import { resolveCompanyForPeriod } from '../../budget/utils/company-period.util';
+import {
+  resolveCompanyForPeriod,
+  assertUserCompanyMatches,
+} from '../../budget/utils/company-period.util';
 
 @Injectable()
 export class PayrollService {
@@ -84,6 +87,12 @@ export class PayrollService {
             );
           }
         }
+
+        resolvedCompanyId = await assertUserCompanyMatches(
+          manager,
+          user.id,
+          resolvedCompanyId,
+        );
 
         const txNode = await this.transactionService.createNode(
           payrollTxType.id,

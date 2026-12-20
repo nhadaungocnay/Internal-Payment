@@ -46,3 +46,39 @@ describe('resolveCompanyForPeriod (ttnb#454)', () => {
     ).resolves.toBe(COMPANY_A);
   });
 });
+
+import { assertUserCompanyMatches } from './company-period.util';
+
+describe('assertUserCompanyMatches (ttnb#469)', () => {
+  const USER_ID = '44444444-4444-4444-4444-444444444444';
+  const EMP_ID = '55555555-5555-5555-5555-555555555555';
+
+  function managerFor(employeeCompany: string | null) {
+    return {
+      findOne: jest.fn().mockImplementation((entity: any) => {
+        if (entity?.name === 'User') return Promise.resolve({ id: USER_ID, EmployeeID: EMP_ID });
+        if (entity?.name === 'Employee')
+          return Promise.resolve(employeeCompany ? { id: EMP_ID, CompanyID: employeeCompany } : null);
+        return Promise.resolve(null);
+      }),
+    } as any;
+  }
+
+  it('throws when employee company differs from document company', async () => {
+    await expect(
+      assertUserCompanyMatches(managerFor(COMPANY_A), USER_ID, COMPANY_B),
+    ).rejects.toThrow(/công ty khác/);
+  });
+
+  it('inherits employee company when document omits it', async () => {
+    await expect(
+      assertUserCompanyMatches(managerFor(COMPANY_A), USER_ID, null),
+    ).resolves.toBe(COMPANY_A);
+  });
+
+  it('does not constrain when employee has no company', async () => {
+    await expect(
+      assertUserCompanyMatches(managerFor(null), USER_ID, COMPANY_B),
+    ).resolves.toBe(COMPANY_B);
+  });
+});
