@@ -7,7 +7,10 @@ import {
   Optional,
 } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
-import { getPessimisticLockOption } from '../../../utils/db.util';
+import {
+  getPessimisticLockOption,
+  withSqlServerDeadlockRetry,
+} from '../../../utils/db.util';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { ApprovalTree } from '../../../entities/master-data/ApprovalTree.entity';
 import { WorkflowStatusTransition } from '../../../entities/workflow/WorkflowStatusTransition.entity';
@@ -56,7 +59,13 @@ export class WorkflowEngineService {
     payload: any,
     currentUser: Partial<User>,
   ): Promise<{ success: boolean; nextStatus?: string }> {
-    return this.dataSource.transaction(async (manager) => {
+    // ttnb#474: retry the WHOLE transition on deadlock/lock-timeout.
+    // A 1205 victim dooms its transaction, so retrying a single inner
+    // statement on the same manager can never succeed; the retry must
+    // open a fresh transaction. All money postings are idempotent, so
+    // replaying the whole transition converges to exactly one posting.
+    return withSqlServerDeadlockRetry(() =>
+      this.dataSource.transaction(async (manager) => {
       let activeTransitionId: string | null = transitionId;
       let finalStatusCode: string | undefined = undefined;
       // ttnb#455: engine-driven follow-up iterations skip the parked-
@@ -629,12 +638,13 @@ export class WorkflowEngineService {
         }
       }
 
-      return {
-        success: true,
-        nextStatus: finalStatusCode,
-        finalStatusCode,
-      };
-    });
+        return {
+          success: true,
+          nextStatus: finalStatusCode,
+          finalStatusCode,
+        };
+      }),
+    );
   }
 
   /**
