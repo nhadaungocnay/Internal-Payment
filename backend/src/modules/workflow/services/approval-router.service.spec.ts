@@ -215,4 +215,69 @@ describe('ApprovalRouterService', () => {
       );
     });
   });
+
+  describe('findNextApprover missing-tree handling (ttnb#473)', () => {
+    function makeTxn(overrides: any = {}) {
+      const txn = new Transaction();
+      txn.id = 'tx-473';
+      txn.CreatedBy = 'user-requester';
+      txn.CurrentApproverID = 'mgr-1' as any;
+      txn.CurrentPriority = -1;
+      Object.assign(txn, overrides);
+      return txn;
+    }
+
+    it('reroute-parked with no tree: converts -1 and clears the manual park', async () => {
+      const txn = makeTxn({ ApprovalTreeID: null });
+      await service.findNextApprover(txn, mockManager);
+      expect(txn.CurrentPriority).toBe(0);
+      expect(txn.CurrentApproverID).toBeFalsy();
+      expect(mockManager.save).toHaveBeenCalled();
+    });
+
+    it('tree id configured but tree missing: fails fast', async () => {
+      const txn = makeTxn({ ApprovalTreeID: 'tree-gone', CurrentPriority: 0 });
+      mockManager.findOne.mockResolvedValue(null);
+      await expect(service.findNextApprover(txn, mockManager)).rejects.toThrow(
+        /Không tìm thấy cây phê duyệt/,
+      );
+    });
+
+    it('tree with no active details: fails fast instead of parking', async () => {
+      const txn = makeTxn({ ApprovalTreeID: 'tree-1', CurrentPriority: 0 });
+      const tree = new ApprovalTree();
+      tree.id = 'tree-1';
+      tree.ApprovalType = 'ORG';
+      mockManager.findOne.mockResolvedValue(tree);
+      mockManager.find.mockResolvedValue([]);
+      await expect(service.findNextApprover(txn, mockManager)).rejects.toThrow(
+        /không có người duyệt khả dụng/,
+      );
+    });
+
+    it('reroute-parked with a real tree routes to the first approver', async () => {
+      const txn = makeTxn({ ApprovalTreeID: 'tree-1' });
+      const tree = new ApprovalTree();
+      tree.id = 'tree-1';
+      tree.ApprovalType = 'ORG';
+      const detail = new ApprovalDetail();
+      detail.Priority = 1;
+      detail.ApproverType = 'EMPLOYEE';
+      detail.ApproverID = 'emp-1';
+      mockManager.findOne.mockImplementation((entity: any) => {
+        if (entity === ApprovalTree) return Promise.resolve(tree);
+        if (entity === User) return Promise.resolve({ id: 'u-other', EmployeeID: 'emp-other' });
+        return Promise.resolve(null);
+      });
+      mockManager.find.mockImplementation((entity: any) => {
+        if (entity === ApprovalDetail) return Promise.resolve([detail]);
+        return Promise.resolve([]);
+      });
+      (service as any).getTransactionAmount = jest.fn().mockResolvedValue(100);
+      (service as any).isCreatorApprover = jest.fn().mockResolvedValue(false);
+      await service.findNextApprover(txn, mockManager);
+      expect(txn.CurrentApproverID).toBe('emp-1');
+      expect(txn.CurrentPriority).toBe(1);
+    });
+  });
 });

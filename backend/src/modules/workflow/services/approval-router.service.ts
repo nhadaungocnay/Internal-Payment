@@ -204,17 +204,48 @@ export class ApprovalRouterService {
     // ttnb#410: explicit tree wins (ACCOUNTING_COST activation passes its
     // own tree; the department tree on the node must not be read instead).
     const effectiveTreeId = treeIdOverride || txn.ApprovalTreeID;
+
+    // ttnb#473: a reroute-parked doc (CurrentPriority=-1, budget manager
+    // is the parked approver) has usually not activated any tree yet.
+    // Convert to index 0 and continue into normal routing below instead
+    // of returning with the manager still parked forever.
+    let currentIndex = txn.CurrentPriority || 0;
+    const isReroutePark = currentIndex === -1;
+    if (isReroutePark) {
+      currentIndex = 0;
+      txn.CurrentPriority = 0;
+    }
+
     if (!effectiveTreeId) {
-      this.logger.warn(`Transaction ${txn.id} missing ApprovalTreeID`);
-      return;
+      if (!txn.ActiveApprovalTreeID) {
+        // No tree was ever activated: the parked approver is a manual
+        // (reroute/assign) approver, not a tree step. Clear the park so
+        // the synthetic approve completes this stage and the engine can
+        // follow the real transition (which may activate a tree there).
+        this.logger.warn(
+          `Transaction ${txn.id} has no approval tree; clearing manual approver park`,
+        );
+        txn.CurrentApproverID = null as any;
+        txn.AdditionalApprovers = null as any;
+        txn.AssigneeChangedAt = new Date();
+        await manager.save(Transaction, txn);
+        return;
+      }
+      // A tree was activated but its id is somehow missing: fail fast.
+      throw new BadRequestException(
+        'Cây phê duyệt chưa được gán cho giao dịch này',
+      );
     }
 
     const tree = await manager.findOne(ApprovalTree, {
       where: { id: effectiveTreeId },
     });
     if (!tree) {
-      this.logger.warn(`ApprovalTree not found for ${effectiveTreeId}`);
-      return;
+      // ttnb#473: configured tree vanished — fail fast with a clear
+      // config error instead of silently parking on the old approver.
+      throw new BadRequestException(
+        `Không tìm thấy cây phê duyệt ${effectiveTreeId}`,
+      );
     }
 
     const approvalType = txn.ApprovalType || tree.ApprovalType || 'ORG';
@@ -225,18 +256,9 @@ export class ApprovalRouterService {
     });
 
     if (details.length === 0) {
-      this.logger.warn(
-        `ApprovalTree ${effectiveTreeId} has no active details`,
+      throw new BadRequestException(
+        'Cây phê duyệt không có người duyệt khả dụng nào',
       );
-      return;
-    }
-
-    let currentIndex = txn.CurrentPriority || 0;
-
-    if (currentIndex === -1) {
-      txn.CurrentPriority = 0;
-      await manager.save(Transaction, txn);
-      return;
     }
 
     if (approvalType === 'ANY' || approvalType === 'VOTE') {
