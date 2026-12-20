@@ -81,11 +81,7 @@ apiClient.interceptors.response.use(
     const codes = ['EMPLOYEE_REQUIRED', 'EMPLOYEE_REQUIRED_ON_WRITE', 'EMPLOYEE_INACTIVE'];
     if (error.response?.status === 403 && codes.some((c) => String(code).includes(c))) {
       if (typeof window !== 'undefined') {
-        let roles: string[] = useAuthStore.getState().user?.roles || [];
-        if (roles.length === 0) {
-          const raw = localStorage.getItem('user');
-          try { roles = JSON.parse(raw || '{}')?.roles || []; } catch {}
-        }
+        const roles: string[] = useAuthStore.getState().user?.roles || [];
         const whitelistRead = ['ADMIN', 'CFO'];
         const isWhitelistedRead = roles.some((r) => whitelistRead.includes(r));
         if (isWhitelistedRead) {
