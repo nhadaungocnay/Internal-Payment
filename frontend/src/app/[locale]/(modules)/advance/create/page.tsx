@@ -17,6 +17,7 @@ import DatePicker from 'antd/es/date-picker';
 import api from '@/lib/axios';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
+import { BudgetDryRunHint } from '@/components/shared/BudgetDryRunHint';
 
 const { Title } = Typography;
 
@@ -25,6 +26,8 @@ export default function AdvanceCreatePage() {
   const user = useAuthStore(state => state.user);
   const idempotencyKeyRef = useRef('');
   const [form] = Form.useForm();
+  const watchedBudgetPeriodId = Form.useWatch('BudgetPeriodID', form);
+  const watchedAdvanceAmount = Form.useWatch('AdvanceAmount', form);
   
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [txTypes, setTxTypes] = useState<any[]>([]);
@@ -217,6 +220,12 @@ export default function AdvanceCreatePage() {
                   style={{ width: '100%' }}
                 />
               </Form.Item>
+            </Col>
+            <Col span={24}>
+              <BudgetDryRunHint
+                budgetPeriodId={watchedBudgetPeriodId}
+                amount={watchedAdvanceAmount}
+              />
             </Col>
           </Row>
         </Card>

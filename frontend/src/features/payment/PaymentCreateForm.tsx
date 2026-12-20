@@ -17,6 +17,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { PaymentType, DocumentOption, BudgetPeriodOption } from './types';
 import { DetailsEditor } from './components/DetailsEditor';
+import { BudgetDryRunHint } from '@/components/shared/BudgetDryRunHint';
 import { ContractInstallmentFields } from './components/fields/ContractInstallmentFields';
 import { OneOffPurchaseFields } from './components/fields/OneOffPurchaseFields';
 import { AdvanceClearingFields } from './components/fields/AdvanceClearingFields';
@@ -205,6 +206,16 @@ export function PaymentCreateForm({
     }
   };
 
+  const watchedBudgetPeriodId = Form.useWatch('BudgetPeriodID', form);
+  const watchedDetails = Form.useWatch('Details', form);
+  const detailsTotal = useMemo(
+    () =>
+      (Array.isArray(watchedDetails) ? watchedDetails : []).reduce(
+        (sum: number, d: any) => sum + (Number(d?.EmployeeAmount) || 0),
+        0,
+      ),
+    [watchedDetails],
+  );
   const txTypeId = Form.useWatch('TransactionTypeID', form);
   const isAdvanceClearing = Form.useWatch('IsAdvanceClearing', form);
 
@@ -473,6 +484,10 @@ export function PaymentCreateForm({
               </Form.Item>
             </Col>
           </Row>
+          <BudgetDryRunHint
+            budgetPeriodId={watchedBudgetPeriodId}
+            amount={detailsTotal}
+          />
         </Card>
 
         <Card title="Chi tiết thanh toán" className="shadow-sm">
