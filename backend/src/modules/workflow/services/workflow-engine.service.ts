@@ -556,9 +556,33 @@ export class WorkflowEngineService {
         txn.StatusName = nextStatus.Status?.StatusName || nextStatus.StatusName;
         await manager.save(Transaction, txn);
 
+        // ttnb#476 (AUDIT3-13): inline ScriptContent runs BEFORE the
+        // stage hook so scripts that adjust the transaction before money
+        // moves keep their original semantics. Executor postFunctions
+        // still run after the hook (below).
+        if (
+          properties?.postFunctions &&
+          Array.isArray(properties.postFunctions)
+        ) {
+          const sortedScripts = [...properties.postFunctions].sort(
+            (a: any, b: any) => (a.order || 0) - (b.order || 0),
+          );
+          for (const pf of sortedScripts) {
+            const codeToRun = pf.ScriptContent || pf.code;
+            if (codeToRun && codeToRun.trim() !== '') {
+              await this.scriptExecutor.run(codeToRun, {
+                txn,
+                payload,
+                user: currentUser,
+              });
+            }
+          }
+        }
+
         if (this.financialStageHookService) {
-          // ttnb#447/#456: stage hook runs BEFORE postFunctions and is the
-          // only bucket-money path; manual postFunctions that remain are
+          // ttnb#447/#456/#476: stage hook runs BEFORE executor
+          // postFunctions (inline scripts already ran above) and is the
+          // only bucket-money path; remaining executor postFunctions are
           // same-bucket exceptions (force-hold) or bookkeeping.
           {
             const toStatusObj =
@@ -597,14 +621,8 @@ export class WorkflowEngineService {
             (a: any, b: any) => (a.order || 0) - (b.order || 0),
           );
           for (const pf of sorted) {
+            // ScriptContent already ran before the stage hook (above).
             const codeToRun = pf.ScriptContent || pf.code;
-            if (codeToRun && codeToRun.trim() !== '') {
-              await this.scriptExecutor.run(codeToRun, {
-                txn,
-                payload,
-                user: currentUser,
-              });
-            }
             const pfType = pf.type || pf.code || pf.ScriptCode;
             const executor = this.executorFactory.getExecutor(pfType);
             if (executor) {
