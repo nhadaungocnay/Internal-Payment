@@ -684,6 +684,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
 
       const refundStatusDraft = 'fff00000-0000-0000-0000-0000000000d1';
       const refundStatusApproved = 'fff00000-0000-0000-0000-0000000000d3';
+      const refundStatusRejected = 'fff00000-0000-0000-0000-0000000000d2';
 
       const refundStatuses = [
         {
@@ -701,6 +702,23 @@ export class SystemSeedService implements OnApplicationBootstrap {
             },
             properties: [],
             editable: true,
+          },
+        },
+        {
+          id: refundStatusRejected,
+          WorkflowID: refundWorkflowId,
+          StatusID: 'f0000000-0000-0000-0000-000000000004', // REJECTED
+          StatusCode: 'REJECTED',
+          StatusName: 'Từ chối',
+          IsInitial: false,
+          IsFinal: true,
+          PropertiesJSON: {
+            ui: {
+              position: { x: -19, y: 430 },
+              category: 'DONE',
+              allowGlobal: false,
+            },
+            properties: [],
           },
         },
         {
@@ -759,6 +777,35 @@ export class SystemSeedService implements OnApplicationBootstrap {
         await manager.save(WorkflowStatusTransition, newTransition);
         this.logger.log(
           'Seeded WorkflowStatusTransition ADVANCE_REFUND_APPROVE',
+        );
+      }
+
+      const refundRejectTransitionId =
+        'fff00000-0000-0000-0000-0000000000d4';
+      const existingRejectTransition = await manager.findOne(
+        WorkflowStatusTransition,
+        { where: { id: refundRejectTransitionId } },
+      );
+      if (!existingRejectTransition) {
+        const newRejectTransition = manager.create(
+          WorkflowStatusTransition,
+          {
+            id: refundRejectTransitionId,
+            WorkflowID: refundWorkflowId,
+            FromStatusID: refundStatusDraft,
+            ToStatusID: refundStatusRejected,
+            TransitionName: 'Từ chối',
+            ScreenCode: 'ADVANCE_REFUND_DETAIL',
+            PropertiesJSON: {
+              conditions: [
+                { ScriptCode: 'CONDITION_APPROVAL_REJECT' },
+              ],
+            },
+          },
+        );
+        await manager.save(WorkflowStatusTransition, newRejectTransition);
+        this.logger.log(
+          'Seeded WorkflowStatusTransition ADVANCE_REFUND reject',
         );
       }
 

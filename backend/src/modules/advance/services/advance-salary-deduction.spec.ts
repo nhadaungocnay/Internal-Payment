@@ -5,6 +5,9 @@ function makeService(advances: any[], existingRefund: any = null) {
   const service: any = Object.create(AdvanceService.prototype);
   const manager: any = {
     findOne: jest.fn().mockImplementation((entity: any, opts: any) => {
+      if (opts?.where?.id === 'tx-rejected') {
+        return Promise.resolve({ id: 'tx-rejected', ApprovalResult: 'REJECTED', StatusCode: 'DRAFT' });
+      }
       if (entity === AdvanceRefund) return Promise.resolve(existingRefund);
       // Advance lookup by id (per-advance transaction) + TransactionType
       if (opts?.where?.id && advances.some((a: any) => a.id === opts.where.id)) {
@@ -105,5 +108,23 @@ describe('createSalaryDeductionRefundsForOverdue (ttnb#396, ttnb#457)', () => {
     const { service } = makeService([adv]);
     const created = await service.createSalaryDeductionRefundsForOverdue('system');
     expect(created).toHaveLength(0);
+  });
+
+  it('recreates when the previous salary refund was rejected via tree-vote (ttnb#470)', async () => {
+    const adv: any = {
+      id: 'adv-3',
+      Title: 'Bị từ chối khấu trừ',
+      RemainingClearingAmount: 700,
+      ClearingAmount: 0,
+      ExpectedClearingDate: yesterday,
+      RequesterID: 'emp-1',
+    };
+    const { service } = makeService([adv], {
+      id: 'refund-rejected',
+      TransactionNodeID: 'tx-rejected',
+    });
+    const created = await service.createSalaryDeductionRefundsForOverdue('system');
+    expect(created).toHaveLength(1);
+    expect(created[0].Amount).toBe(700);
   });
 });

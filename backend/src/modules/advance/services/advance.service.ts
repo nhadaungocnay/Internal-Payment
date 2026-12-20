@@ -471,9 +471,15 @@ export class AdvanceService {
         where: { id: (existing as any).TransactionNodeID },
       });
       const code = String((exTxn as any)?.StatusCode || '').toUpperCase();
-      const rejected = ['REJECTED', 'CANCELLED', 'CANCELED', 'DECLINED', 'VOID'].includes(
-        code,
-      );
+      // ttnb#470: tree-vote rejects only set ApprovalResult (status stays
+      // DRAFT), so both signals count as rejected.
+      const approvalResult = String(
+        (exTxn as any)?.ApprovalResult || '',
+      ).toUpperCase();
+      const rejected =
+        ['REJECTED', 'CANCELLED', 'CANCELED', 'DECLINED', 'VOID'].includes(
+          code,
+        ) || approvalResult === 'REJECTED';
       if (!rejected) return null;
     }
 
