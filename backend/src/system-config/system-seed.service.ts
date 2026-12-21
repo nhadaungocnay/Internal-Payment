@@ -12,6 +12,7 @@ import { seedStatusesAndScripts } from './seeds/seed-statuses';
 import { seedSystemConfigDefaults } from './seeds/seed-system-config';
 import { seedPaymentTransactionTypes } from './seeds/seed-transaction-types';
 import { seedAdvanceRefundWorkflow } from './seeds/seed-advance-refund-workflow';
+import { seedAdvanceWorkflow } from './seeds/seed-advance-workflow';
 import { seedPurchaseWorkflow } from './seeds/seed-purchase-workflow';
 import { seedPayType3Workflow } from './seeds/seed-pay-type3-workflow';
 import { seedPayrollWorkflow } from './seeds/seed-payroll-workflow';
@@ -36,6 +37,7 @@ export class SystemSeedService implements OnApplicationBootstrap {
       await seedSystemConfigDefaults(manager, this.logger);
       await seedPaymentTransactionTypes(manager, this.logger);
       await seedPurchaseWorkflow(manager, this.logger);
+      await seedAdvanceWorkflow(manager, this.logger);
       const advanceCat = await seedAdvanceRefundWorkflow(manager, this.logger);
       await seedPayType3Workflow(manager, this.logger, advanceCat);
       await seedPayrollWorkflow(manager, this.logger);

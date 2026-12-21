@@ -15,6 +15,7 @@ import { BudgetTransaction } from '../entities/budget/BudgetTransaction.entity';
 import { Request } from '../entities/request/Request.entity';
 import { Payment } from '../entities/payment/Payment.entity';
 import { PaymentRequest } from '../entities/payment/PaymentRequest.entity';
+import { Advance } from '../entities/advance/Advance.entity';
 import { User } from '../entities/core/User.entity';
 import { Employee } from '../entities/master-data/Employee.entity';
 import { ApprovalTree } from '../entities/master-data/ApprovalTree.entity';
@@ -419,5 +420,53 @@ describe('Seeded production workflows support purchase -> payment (eval)', () =>
       committed: 100,
       available: 900,
     });
+  });
+
+  it('seeded WF_ADVANCE: submit holds and parks, tree approval disburses to ADVANCED', async () => {
+    const advType = await dataSource.getRepository(TransactionType).findOneByOrFail({
+      TransactionTypeCode: 'ADVANCE',
+    });
+    expect(advType.WorkflowCode).toBe('WF_ADVANCE');
+    const wf = await dataSource.getRepository(Workflow).findOneByOrFail({ id: advType.WorkflowID as any });
+    const draft = await statusByCode(wf.id, 'DRAFT');
+    const bpId = await makePeriod(1000);
+    const txnId = uuidv4();
+    await dataSource.getRepository(Transaction).save(
+      dataSource.getRepository(Transaction).create({
+        id: txnId,
+        WorkflowID: wf.id as any,
+        WorkflowVersion: wf.Version,
+        StatusID: draft.id as any,
+        StatusCode: 'DRAFT',
+        StatusName: draft.StatusName,
+        Title: 'Seeded advance',
+        CreatedBy: userRequester,
+        TransactionTypeID: advType.id as any,
+        ApprovalTreeID: treeId as any,
+      } as any),
+    );
+    await dataSource.getRepository(Advance).save(
+      dataSource.getRepository(Advance).create({
+        id: uuidv4(),
+        TransactionNodeID: txnId as any,
+        BudgetPeriodID: bpId as any,
+        AdvanceAmount: 500,
+        ClearingAmount: 0,
+        RemainingClearingAmount: 500,
+        Title: 'Seeded advance',
+        RequesterID: empRequester as any,
+      } as any),
+    );
+    const submit = await transitionByName(wf.id, 'Gửi duyệt (Submit)');
+    await exec(txnId, submit.id, userRequester);
+    let txn = await txnNow(txnId);
+    expect(txn?.StatusID).toBe((await statusByCode(wf.id, 'CHECK_BUDGET')).id);
+    expect(txn?.CurrentApproverID).toBe(empManager);
+    expect(await buckets(bpId)).toMatchObject({ payable: 500, advanced: 0 });
+
+    await exec(txnId, 'TREE_APPROVE', userManager);
+    txn = await txnNow(txnId);
+    expect(txn?.StatusID).toBe((await statusByCode(wf.id, 'ADVANCED')).id);
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, advanced: 500, available: 500 });
   });
 });
