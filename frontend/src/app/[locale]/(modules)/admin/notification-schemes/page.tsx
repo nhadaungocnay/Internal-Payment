@@ -4,7 +4,6 @@ import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Handlebars from 'handlebars';
-import DOMPurify from 'dompurify';
 import { Tabs, Table, Button, Input, InputNumber, Select, Modal, Form, Popconfirm, Tag, Space, Card, Typography, Divider, Drawer, Switch, Alert, Radio, Tooltip } from 'antd';
 import { message } from '@/lib/feedback';
 import {
