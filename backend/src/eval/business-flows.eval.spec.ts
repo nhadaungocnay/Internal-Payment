@@ -774,4 +774,33 @@ describe('Business flows (eval)', () => {
       available: 950,
     });
   });
+
+  it('FLOW-REQ-DEPT (BUD-09): reserve succeeds for a department outside any configured fund list', async () => {
+    const wf = await makeWorkflow('WF_FLOW_DEPT', [
+      { code: 'DRAFT', stage: 'DRAFT', initial: true },
+      { code: 'RESERVED', stage: 'RESERVED' },
+    ], [
+      { name: 'Submit', from: 'DRAFT', to: 'RESERVED' },
+    ]);
+    const bpId = await makePeriod(1000);
+    const txnId = await makeTxn({ wfId: wf.wfId, statusId: wf.statusIds.DRAFT, statusCode: 'DRAFT' });
+    const unconfiguredDept = uuidv4();
+    await dataSource.getRepository(Request).save(
+      dataSource.getRepository(Request).create({
+        id: uuidv4(),
+        TransactionNodeID: txnId as any,
+        BudgetPeriodID: bpId as any,
+        DepartmentID: unconfiguredDept as any,
+        TotalAmount: 100,
+        TotalAmountRemaining: 100,
+        Title: 'Dept without fund config',
+        RequesterID: EMP as any,
+      } as any),
+    );
+    await exec(txnId, wf.transIds.Submit);
+    // No BudgetDepartment rows exist in this DB at all: the hold must
+    // still succeed — department lists only filter suggestions, the
+    // final approver decides fund usage (U2 decision).
+    expect(await buckets(bpId)).toMatchObject({ reserved: 100, available: 900 });
+  });
 });

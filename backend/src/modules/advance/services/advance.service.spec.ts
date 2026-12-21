@@ -94,6 +94,24 @@ describe('AdvanceService', () => {
     expect(saveCalls[0][1].ClearingAmount).toEqual(0);
   });
 
+  // ttnb#491 (ADV-06): company has NO policy blocking a new advance
+  // when old debt remains — creation must succeed regardless.
+  it('creates a new advance even when the requester still has overdue debt', async () => {
+    (mockManager as any).find = jest.fn().mockResolvedValue([
+      { id: 'old-adv', RemainingClearingAmount: 999000, ExpectedClearingDate: new Date(Date.now() - 86400000) },
+    ]);
+    const payload = {
+      TransactionTypeID: 'tt-2',
+      Title: 'Second advance despite old debt',
+      ApprovalTreeID: 'tree-1',
+      AdvanceAmount: 20000,
+      RequesterID: 'emp-1',
+    };
+    const result = await service.create(payload, 'user-1');
+    expect(result.AdvanceAmount).toEqual(20000);
+    expect(result.RemainingClearingAmount).toEqual(20000);
+  });
+
   it('should throw NotFoundException if BudgetPeriodID is invalid', async () => {
     mockManager.findOne.mockResolvedValue(null);
 
