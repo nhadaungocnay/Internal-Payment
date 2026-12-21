@@ -9,6 +9,7 @@ import { Repository } from 'typeorm';
 const mockQueryBuilder = {
   orderBy: jest.fn().mockReturnThis(),
   andWhere: jest.fn().mockReturnThis(),
+  take: jest.fn().mockReturnThis(),
   getMany: jest.fn().mockResolvedValue([]),
 };
 

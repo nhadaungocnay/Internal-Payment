@@ -14,6 +14,7 @@ describe('WorkflowCrudService - Script Filtering', () => {
   beforeEach(async () => {
     mockQueryBuilder = {
       andWhere: jest.fn().mockReturnThis(),
+      take: jest.fn().mockReturnThis(),
       getMany: jest.fn().mockResolvedValue([
         {
           id: '1',
