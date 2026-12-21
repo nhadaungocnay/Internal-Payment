@@ -2,7 +2,7 @@ import { Controller, Get, Post, Body } from '@nestjs/common';
 import { SystemSetupService } from './system-setup.service';
 import { CreateSetupDto } from './dto/create-setup.dto';
 
-@Controller('system-setup')
+@Controller(['v1/system-setup', 'system-setup'])
 export class SystemSetupController {
   constructor(private readonly setupService: SystemSetupService) {}
 

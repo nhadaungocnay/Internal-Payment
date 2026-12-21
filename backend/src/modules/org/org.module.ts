@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { OrgService } from './org.service';
-import { OrgController } from './org.controller';
+import { OrgService } from './services/org.service';
+import { OrgController } from './controllers/org.controller';
 import { Department } from '../../entities/master-data/Department.entity';
 import { Employee } from '../../entities/master-data/Employee.entity';
 import { ApprovalPosition } from '../../entities/master-data/ApprovalPosition.entity';

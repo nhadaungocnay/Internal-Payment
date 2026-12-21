@@ -18,7 +18,7 @@ import { UpdateUserDto } from './dto/update-user.dto';
 @ApiTags('Users')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Controller('users')
+@Controller(['v1/users', 'users'])
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 

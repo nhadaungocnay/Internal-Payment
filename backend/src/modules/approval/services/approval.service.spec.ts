@@ -1,13 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ApprovalService } from './approval.service';
-import { WorkflowEngineService } from '../workflow/services/workflow-engine.service';
-import { RequestService } from '../request/services/request.service';
+import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
+import { RequestService } from '../../request/services/request.service';
 import { DataSource } from 'typeorm';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { ApprovalTree } from '../../entities/master-data/ApprovalTree.entity';
-import { ApprovalDetail } from '../../entities/master-data/ApprovalDetail.entity';
-import { ApprovalPosition } from '../../entities/master-data/ApprovalPosition.entity';
-import { ApprovalDelegation } from '../../entities/master-data/ApprovalDelegation.entity';
+import { ApprovalTree } from '../../../entities/master-data/ApprovalTree.entity';
+import { ApprovalDetail } from '../../../entities/master-data/ApprovalDetail.entity';
+import { ApprovalPosition } from '../../../entities/master-data/ApprovalPosition.entity';
+import { ApprovalDelegation } from '../../../entities/master-data/ApprovalDelegation.entity';
 
 describe('ApprovalService', () => {
   let service: ApprovalService;

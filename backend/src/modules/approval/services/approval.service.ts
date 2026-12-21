@@ -10,16 +10,16 @@ import {
   In,
 } from 'typeorm';
 
-import { ApprovalTree } from '../../entities/master-data/ApprovalTree.entity';
-import { ApprovalDetail } from '../../entities/master-data/ApprovalDetail.entity';
-import { ApprovalPosition } from '../../entities/master-data/ApprovalPosition.entity';
-import { ApprovalDelegation } from '../../entities/master-data/ApprovalDelegation.entity';
-import { caseInsensitiveLike } from '../../utils/db.util';
+import { ApprovalTree } from '../../../entities/master-data/ApprovalTree.entity';
+import { ApprovalDetail } from '../../../entities/master-data/ApprovalDetail.entity';
+import { ApprovalPosition } from '../../../entities/master-data/ApprovalPosition.entity';
+import { ApprovalDelegation } from '../../../entities/master-data/ApprovalDelegation.entity';
+import { caseInsensitiveLike } from '../../../utils/db.util';
 
-import { CreateApprovalTreeDto } from './dto/create-approval-tree.dto';
-import { UpdateApprovalTreeDto } from './dto/update-approval-tree.dto';
-import { CreateApprovalDelegationDto } from './dto/create-approval-delegation.dto';
-import { UpdateApprovalDelegationDto } from './dto/update-approval-delegation.dto';
+import { CreateApprovalTreeDto } from '.././dto/create-approval-tree.dto';
+import { UpdateApprovalTreeDto } from '.././dto/update-approval-tree.dto';
+import { CreateApprovalDelegationDto } from '.././dto/create-approval-delegation.dto';
+import { UpdateApprovalDelegationDto } from '.././dto/update-approval-delegation.dto';
 
 @Injectable()
 export class ApprovalService {

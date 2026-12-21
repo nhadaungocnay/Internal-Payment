@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ApprovalController } from './approval.controller';
-import { ApprovalService } from './approval.service';
-import { WorkflowEngineService } from '../workflow/services/workflow-engine.service';
+import { ApprovalService } from '../services/approval.service';
+import { WorkflowEngineService } from '../../workflow/services/workflow-engine.service';
 import { ThrottlerGuard } from '@nestjs/throttler';
 
 describe('ApprovalController', () => {

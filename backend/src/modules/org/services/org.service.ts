@@ -5,16 +5,16 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Like, FindOptionsWhere, Equal, Not } from 'typeorm';
-import { Department } from '../../entities/master-data/Department.entity';
-import { Employee } from '../../entities/master-data/Employee.entity';
-import { ApprovalPosition } from '../../entities/master-data/ApprovalPosition.entity';
-import { CreateDepartmentDto } from './dto/create-department.dto';
-import { UpdateDepartmentDto } from './dto/update-department.dto';
-import { CreateEmployeeDto } from './dto/create-employee.dto';
-import { UpdateEmployeeDto } from './dto/update-employee.dto';
-import { CreateApprovalPositionDto } from './dto/create-position.dto';
+import { Department } from '../../../entities/master-data/Department.entity';
+import { Employee } from '../../../entities/master-data/Employee.entity';
+import { ApprovalPosition } from '../../../entities/master-data/ApprovalPosition.entity';
+import { CreateDepartmentDto } from '.././dto/create-department.dto';
+import { UpdateDepartmentDto } from '.././dto/update-department.dto';
+import { CreateEmployeeDto } from '.././dto/create-employee.dto';
+import { UpdateEmployeeDto } from '.././dto/update-employee.dto';
+import { CreateApprovalPositionDto } from '.././dto/create-position.dto';
 
-import { UpdateApprovalPositionDto } from './dto/update-position.dto';
+import { UpdateApprovalPositionDto } from '.././dto/update-position.dto';
 
 @Injectable()
 export class OrgService {

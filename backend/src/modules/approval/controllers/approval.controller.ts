@@ -10,21 +10,21 @@ import {
   Query,
 } from '@nestjs/common';
 import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
-import { ApprovalService } from './approval.service';
-import { CreateApprovalTreeDto } from './dto/create-approval-tree.dto';
-import { UpdateApprovalTreeDto } from './dto/update-approval-tree.dto';
-import { CreateApprovalDelegationDto } from './dto/create-approval-delegation.dto';
-import { UpdateApprovalDelegationDto } from './dto/update-approval-delegation.dto';
+import { ApprovalService } from '../services/approval.service';
+import { CreateApprovalTreeDto } from '.././dto/create-approval-tree.dto';
+import { UpdateApprovalTreeDto } from '.././dto/update-approval-tree.dto';
+import { CreateApprovalDelegationDto } from '.././dto/create-approval-delegation.dto';
+import { UpdateApprovalDelegationDto } from '.././dto/update-approval-delegation.dto';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../../auth/guards/roles.guard';
-import { Roles } from '../../auth/decorators/roles.decorator';
+import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../../../auth/guards/roles.guard';
+import { Roles } from '../../../auth/decorators/roles.decorator';
 
 @ApiTags('Approval')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('ADMIN', 'CFO', 'ACCOUNTANT')
-@Controller('approval')
+@Controller(['v1/approval', 'approval'])
 export class ApprovalController {
   constructor(private readonly approvalService: ApprovalService) {}
 

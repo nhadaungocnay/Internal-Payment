@@ -20,7 +20,7 @@ import { LoginDto } from './dto/login.dto';
 import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
 
 @ApiTags('Auth')
-@Controller('auth')
+@Controller(['v1/auth', 'auth'])
 export class AuthController {
   constructor(
     private authService: AuthService,

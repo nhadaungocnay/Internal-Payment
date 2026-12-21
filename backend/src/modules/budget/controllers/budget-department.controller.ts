@@ -24,7 +24,7 @@ import { Roles } from '../../../auth/decorators/roles.decorator';
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('ADMIN', 'CFO', 'ACCOUNTANT')
-@Controller('budget-department')
+@Controller(['v1/budget-department', 'budget-department'])
 export class BudgetDepartmentController {
   constructor(
     private readonly budgetDepartmentService: BudgetDepartmentService,

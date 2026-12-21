@@ -22,7 +22,7 @@ import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 @ApiTags('Expense')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
-@Controller('expense')
+@Controller(['v1/expense', 'expense'])
 export class ExpenseController {
   constructor(private readonly expenseService: ExpenseService) {}
 

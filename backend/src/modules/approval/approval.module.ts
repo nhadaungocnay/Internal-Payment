@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ApprovalService } from './approval.service';
-import { ApprovalController } from './approval.controller';
+import { ApprovalService } from './services/approval.service';
+import { ApprovalController } from './controllers/approval.controller';
 import { ApprovalTree } from '../../entities/master-data/ApprovalTree.entity';
 import { ApprovalDetail } from '../../entities/master-data/ApprovalDetail.entity';
 import { ApprovalPosition } from '../../entities/master-data/ApprovalPosition.entity';

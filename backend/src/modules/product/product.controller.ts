@@ -26,7 +26,7 @@ import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 @ApiTags('Product')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
-@Controller('product')
+@Controller(['v1/product', 'product'])
 export class ProductController {
   constructor(private readonly productService: ProductService) {}
 

@@ -9,21 +9,21 @@ import {
   UseGuards,
   Query,
 } from '@nestjs/common';
-import { OrgService } from './org.service';
-import { CreateDepartmentDto } from './dto/create-department.dto';
-import { UpdateDepartmentDto } from './dto/update-department.dto';
-import { CreateEmployeeDto } from './dto/create-employee.dto';
-import { UpdateEmployeeDto } from './dto/update-employee.dto';
-import { CreateApprovalPositionDto } from './dto/create-position.dto';
-import { UpdateApprovalPositionDto } from './dto/update-position.dto';
+import { OrgService } from '../services/org.service';
+import { CreateDepartmentDto } from '.././dto/create-department.dto';
+import { UpdateDepartmentDto } from '.././dto/update-department.dto';
+import { CreateEmployeeDto } from '.././dto/create-employee.dto';
+import { UpdateEmployeeDto } from '.././dto/update-employee.dto';
+import { CreateApprovalPositionDto } from '.././dto/create-position.dto';
+import { UpdateApprovalPositionDto } from '.././dto/update-position.dto';
 
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 
 @ApiTags('Organization')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
-@Controller('org')
+@Controller(['v1/org', 'org'])
 export class OrgController {
   constructor(private readonly orgService: OrgService) {}
 

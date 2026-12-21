@@ -1,9 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { OrgService } from './org.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Department } from '../../entities/master-data/Department.entity';
-import { Employee } from '../../entities/master-data/Employee.entity';
-import { ApprovalPosition } from '../../entities/master-data/ApprovalPosition.entity';
+import { Department } from '../../../entities/master-data/Department.entity';
+import { Employee } from '../../../entities/master-data/Employee.entity';
+import { ApprovalPosition } from '../../../entities/master-data/ApprovalPosition.entity';
 import { BadRequestException } from '@nestjs/common';
 
 describe('OrgService', () => {

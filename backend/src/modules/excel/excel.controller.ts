@@ -61,7 +61,7 @@ function assertModelAccess(req: any, model: string): void {
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('ADMIN', 'CFO', 'ACCOUNTANT', 'HR')
 @Throttle({ default: { limit: 10, ttl: 60000 } })
-@Controller('excel')
+@Controller(['v1/excel', 'excel'])
 export class ExcelController {
   constructor(private readonly excelService: ExcelService) {}
 

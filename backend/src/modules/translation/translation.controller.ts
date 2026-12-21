@@ -4,7 +4,7 @@ import { RolesGuard } from '../../auth/guards/roles.guard';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { TranslationService } from './translation.service';
 
-@Controller('translations')
+@Controller(['v1/translations', 'translations'])
 export class TranslationController {
   constructor(private readonly translationService: TranslationService) {}
 
