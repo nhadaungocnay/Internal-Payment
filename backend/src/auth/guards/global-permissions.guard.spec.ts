@@ -34,11 +34,13 @@ describe('GlobalPermissionsGuard (TASK-362)', () => {
     method: string = 'GET',
     headers: any = {},
     user: any = null,
+    cookies: any = {},
   ): ExecutionContext => {
     const request = {
       path,
       method,
       headers,
+      cookies,
       user,
     };
     return {
@@ -51,6 +53,12 @@ describe('GlobalPermissionsGuard (TASK-362)', () => {
   describe('1. Public bypass paths', () => {
     it('allows /auth/login without token', async () => {
       const context = createMockContext('/auth/login', 'POST');
+      const result = await guard.canActivate(context);
+      expect(result).toBe(true);
+    });
+
+    it('allows /v1/auth/login without token (dual-mounted controller)', async () => {
+      const context = createMockContext('/v1/auth/login', 'POST');
       const result = await guard.canActivate(context);
       expect(result).toBe(true);
     });
@@ -122,6 +130,33 @@ describe('GlobalPermissionsGuard (TASK-362)', () => {
 
       const result = await guard.canActivate(context);
       expect(result).toBe(true);
+    });
+
+    it('allows authenticated user via access cookie without Authorization header (ttnb#479)', async () => {
+      jwtService.verify.mockReturnValue({
+        sub: 'user-1',
+        username: 'testuser',
+      });
+      usersService.findById.mockResolvedValue({
+        id: 'user-1',
+        Active: true,
+        EmployeeID: 'emp-1',
+      } as any);
+      usersService.getUserRoles.mockResolvedValue(['STAFF']);
+      usersService.getUserPermissions.mockResolvedValue({
+        '/request': ['read'],
+      });
+
+      const context = createMockContext('/v1/requests', 'GET', {}, null, {
+        access_token: 'cookie.jwt.token',
+      });
+
+      const result = await guard.canActivate(context);
+      expect(result).toBe(true);
+      expect(jwtService.verify).toHaveBeenCalledWith(
+        'cookie.jwt.token',
+        expect.anything(),
+      );
     });
 
     it('throws ForbiddenException when user lacks permission on mapped route', async () => {

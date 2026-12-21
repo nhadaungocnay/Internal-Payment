@@ -15,7 +15,7 @@ export function csrfCookieMiddleware(
   const mutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
   if (!mutating) return next();
   const path = req.path || '';
-  if (path.startsWith('/auth/')) return next();
+  if (path.startsWith('/auth/') || path.startsWith('/v1/auth/')) return next();
   if (req.headers.authorization) return next();
   const accessCookie = (req as any).cookies?.access_token;
   if (!accessCookie) return next();

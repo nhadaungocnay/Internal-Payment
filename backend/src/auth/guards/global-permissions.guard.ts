@@ -113,15 +113,19 @@ export class GlobalPermissionsGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
 
-    // Skip public or setup paths
+    // Skip public or setup paths. Controllers are also mounted under
+    // /v1, so normalize that prefix before matching bypass paths.
+    const bypassPath = request.path.startsWith('/v1/')
+      ? request.path.substring(3)
+      : request.path;
     if (
-      request.path === '/health' ||
-      request.path.startsWith('/system-setup') ||
-      request.path.startsWith('/auth/login') ||
-      request.path.startsWith('/auth/refresh') ||
-      request.path.startsWith('/auth/logout') ||
-      request.path === '/system-config/public' ||
-      request.path.startsWith('/translations')
+      bypassPath === '/health' ||
+      bypassPath.startsWith('/system-setup') ||
+      bypassPath.startsWith('/auth/login') ||
+      bypassPath.startsWith('/auth/refresh') ||
+      bypassPath.startsWith('/auth/logout') ||
+      bypassPath === '/system-config/public' ||
+      bypassPath.startsWith('/translations')
     ) {
       return true;
     }
@@ -129,8 +133,15 @@ export class GlobalPermissionsGuard implements CanActivate {
     let user = request.user;
     if (!user) {
       const authHeader = request.headers.authorization;
-      if (authHeader && authHeader.startsWith('Bearer ')) {
-        const token = authHeader.substring(7);
+      // ttnb#479 follow-up: browsers authenticate via the httpOnly
+      // access cookie; Bearer still supported for API clients.
+      const token =
+        (authHeader && authHeader.startsWith('Bearer ')
+          ? authHeader.substring(7)
+          : null) ||
+        request.cookies?.access_token ||
+        null;
+      if (token) {
         try {
           const secret = process.env.JWT_SECRET;
           const payload = this.jwtService.verify(token, { secret });

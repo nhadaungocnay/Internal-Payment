@@ -54,5 +54,13 @@ describe('csrfCookieMiddleware (ttnb#479)', () => {
         cookies: { refresh_token: 'r', access_token: 'a' },
       }).next,
     ).toHaveBeenCalled();
+    expect(
+      run({
+        method: 'POST',
+        path: '/v1/auth/refresh',
+        headers: {},
+        cookies: { refresh_token: 'r', access_token: 'a' },
+      }).next,
+    ).toHaveBeenCalled();
   });
 });
