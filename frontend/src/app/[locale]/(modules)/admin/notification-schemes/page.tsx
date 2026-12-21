@@ -23,6 +23,7 @@ import {
   SendOutlined,
 } from '@ant-design/icons';
 import { apiClient } from '@/lib/axios';
+import { TemplateHtmlEditor, TemplateHtmlPreview } from './components/TemplateHtmlWidgets';
 
 const { Title, Text, Paragraph } = Typography;
 const { Option } = Select;
@@ -1114,30 +1115,9 @@ export default function NotificationSchemesPage() {
                 }}
               />
             ) : (
-              <div
-                contentEditable
-                suppressContentEditableWarning
-                style={{
-                  border: '1px solid #d9d9d9',
-                  borderRadius: 6,
-                  padding: 8,
-                  minHeight: 220,
-                  maxHeight: 320,
-                  overflow: 'auto',
-                  background: '#fff',
-                }}
-                onInput={(e) => {
-                  const html = (e.currentTarget as HTMLElement).innerHTML;
-                  templateForm.setFieldValue('BodyTemplate', html);
-                }}
-                dangerouslySetInnerHTML={{
-                  __html:
-                    typeof window !== 'undefined'
-                      ? DOMPurify.sanitize(
-                          templateForm.getFieldValue('BodyTemplate') || '',
-                        )
-                      : '',
-                }}
+              <TemplateHtmlEditor
+                html={templateForm.getFieldValue('BodyTemplate') || ''}
+                onInput={(html) => templateForm.setFieldValue('BodyTemplate', html)}
               />
             )}
           </Form.Item>
@@ -1172,22 +1152,7 @@ export default function NotificationSchemesPage() {
               previewError ? (
                 <Text type="danger">{previewError}</Text>
               ) : previewHtml ? (
-                <div
-                  style={{
-                    border: '1px solid #e8e8e8',
-                    borderRadius: 4,
-                    padding: 8,
-                    maxHeight: 240,
-                    overflow: 'auto',
-                    background: '#fafafa',
-                  }}
-                  dangerouslySetInnerHTML={{
-                    __html:
-                      typeof window !== 'undefined'
-                        ? DOMPurify.sanitize(previewHtml)
-                        : previewHtml,
-                  }}
-                />
+                <TemplateHtmlPreview html={previewHtml} />
               ) : (
                 <Text type="secondary">Nhập nội dung mẫu để xem trước kết quả biên dịch.</Text>
               )

@@ -40,7 +40,6 @@ export default function RequestListPage() {
           }
         }
         
-        console.log('Filter Config API Response:', res?.data);
         
         let configStr = null;
         if (res?.data?.ConfigValue) configStr = res.data.ConfigValue;
