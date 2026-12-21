@@ -2,6 +2,7 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
+import { AUTO_HANDLED_SCRIPT_CODES } from '../../../system-config/seeds/system-scripts.data';
 
 import { Workflow } from '../../../entities/workflow/Workflow.entity';
 import { Status } from '../../../entities/workflow/Status.entity';
@@ -81,8 +82,15 @@ export class WorkflowCrudService {
 
   // --- SCRIPT ---
   async findAllScripts(filters?: { tags?: string; category?: string }) {
+    // ttnb#485: BE is the single source for which script codes are
+    // auto-handled (hidden from manual pickers); FE filters on this flag.
+    const annotate = (rows: WorkflowScriptRegistry[]) =>
+      rows.map((r) => ({
+        ...r,
+        AutoHandled: AUTO_HANDLED_SCRIPT_CODES.has(r.ScriptCode),
+      }));
     if (!filters?.tags && !filters?.category) {
-      return this.scriptRepo.find();
+      return annotate(await this.scriptRepo.find());
     }
     const qb = this.scriptRepo.createQueryBuilder('s');
     if (filters.category) {
@@ -99,7 +107,7 @@ export class WorkflowCrudService {
         });
       }
     }
-    return qb.getMany();
+    return annotate(await qb.getMany());
   }
   async createScript(data: Partial<WorkflowScriptRegistry>) {
     const s = this.scriptRepo.create(data);

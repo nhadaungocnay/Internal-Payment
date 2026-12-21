@@ -48,31 +48,7 @@ export const rawSystemScriptRegistryData = [
       'Kiểm tra khi số dư khả dụng không đủ (chính sách REQUIRE_MANAGER_APPROVAL) hoặc chính sách ALWAYS_REQUIRE_APPROVAL.',
   },
   // Validators
-  {
-    id: 'd0000000-0000-0000-0000-000000000003',
-    ScriptCode: 'BUDGET_REMAINING_VALIDATOR',
-    ScriptName: 'Kiểm tra ngân sách còn lại',
-    ScriptType: 'VALIDATOR',
-    Category: 'BUDGET',
-    Tags: ['PAY-TYPE2', 'PAY-TYPE3', 'PAY-TYPE4', 'ADV'],
-    RecipeGroup: 'RECIPE_BUDGET_GENERAL',
-    RecipeRole: 'VALIDATOR',
-    Description:
-      'Kiểm tra ngân sách còn lại (Khả dụng) của kỳ ngân sách có đủ để thực hiện giao dịch hay không.',
-  },
   // Post-functions
-  {
-    id: 'd0000000-0000-0000-0000-00000000000e',
-    ScriptCode: 'CHILD_PAYMENT_HOLD',
-    ScriptName: 'Hold ngân sách thanh toán con',
-    ScriptType: 'POST_FUNCTION',
-    Category: 'BUDGET',
-    Tags: ['PAY-TYPE1'],
-    RecipeGroup: 'RECIPE_PAY_TYPE1',
-    RecipeRole: 'CHILD_HOLD',
-    Description:
-      'Thực hiện giữ (Hold) ngân sách tương ứng với từng loại thanh toán (Thanh toán con, Thanh toán Type 2 - Đề nghị trực tiếp, Type 3 - Theo hợp đồng).',
-  },
   {
     id: 'd0000000-0000-0000-0000-000000000015',
     ScriptCode: 'PAYMENT_PROFILE_UPDATE',
@@ -96,66 +72,6 @@ export const rawSystemScriptRegistryData = [
     RecipeRole: 'SYNC_REQUEST',
     Description:
       'Đồng bộ/Cập nhật lại trạng thái của các Tờ trình (Request) liên kết khi Thanh toán Master được duyệt.',
-  },
-  {
-    id: 'd0000000-0000-0000-0000-000000000017',
-    ScriptCode: 'PAYMENT_ADVANCE_CLEARING',
-    ScriptName: 'Cấn trừ / hoàn ứng',
-    ScriptType: 'POST_FUNCTION',
-    Category: 'PAYMENT',
-    Tags: ['PAY-TYPE4'],
-    RecipeGroup: 'RECIPE_PAY_TYPE2',
-    RecipeRole: 'CLEARING',
-    Description:
-      'Xử lý nghiệp vụ hoàn ứng/cấn trừ tạm ứng (Clearing) khi thanh toán được chi thực tế.',
-  },
-  {
-    id: 'd0000000-0000-0000-0000-000000000018',
-    ScriptCode: 'ADVANCE_REFUND_APPROVE',
-    ScriptName: 'Duyệt phiếu hoàn tạm ứng',
-    ScriptType: 'POST_FUNCTION',
-    Category: 'PAYMENT',
-    Tags: ['ADV-REFUND'],
-    RecipeGroup: 'RECIPE_ADVANCE',
-    RecipeRole: 'REFUND_APPROVE',
-    Description:
-      'Khi phiếu Hoàn tạm ứng (AdvanceRefund) được duyệt: trừ RemainingClearingAmount của Tạm ứng gốc và nhả quỹ HOLD_ADVANCE tương ứng.',
-  },
-  {
-    id: 'd0000000-0000-0000-0000-00000000000b',
-    ScriptCode: 'BUDGET_CANCEL_ADJUST',
-    ScriptName: 'Hủy điều chỉnh/điều chuyển ngân sách',
-    ScriptType: 'POST_FUNCTION',
-    Category: 'BUDGET',
-    Tags: ['BUDGET-ADJ'],
-    RecipeGroup: 'RECIPE_BUDGET_ADJUST',
-    RecipeRole: 'CANCEL',
-    Description:
-      'Các nghiệp vụ cộng/trừ trực tiếp ngân sách (dành riêng cho phân hệ Điều chỉnh & Điều chuyển).',
-  },
-  {
-    id: 'd0000000-0000-0000-0000-000000000007',
-    ScriptCode: 'BUDGET_ADJUST',
-    ScriptName: 'Điều chỉnh ngân sách',
-    ScriptType: 'POST_FUNCTION',
-    Category: 'BUDGET',
-    Tags: ['BUDGET-ADJ'],
-    RecipeGroup: 'RECIPE_BUDGET_ADJUST',
-    RecipeRole: 'EXECUTE',
-    Description:
-      'Các nghiệp vụ cộng/trừ trực tiếp ngân sách (dành riêng cho phân hệ Điều chỉnh & Điều chuyển).',
-  },
-  {
-    id: 'd0000000-0000-0000-0000-000000000008',
-    ScriptCode: 'BUDGET_TRANSFER',
-    ScriptName: 'Điều chuyển ngân sách',
-    ScriptType: 'POST_FUNCTION',
-    Category: 'BUDGET',
-    Tags: ['BUDGET-TRANSFER'],
-    RecipeGroup: 'RECIPE_BUDGET_TRANSFER',
-    RecipeRole: 'EXECUTE',
-    Description:
-      'Các nghiệp vụ cộng/trừ trực tiếp ngân sách (dành riêng cho phân hệ Điều chỉnh & Điều chuyển).',
   },
   {
     id: 'd0000000-0000-0000-0000-000000000009',
@@ -230,7 +146,7 @@ export const rawSystemScriptRegistryData = [
   },
 ];
 
-const AUTO_HANDLED_BUDGET_SCRIPTS = new Set([
+export const AUTO_HANDLED_SCRIPT_CODES = new Set([
   'BUDGET_REMAINING_VALIDATOR',
   'BUDGET_ADJUST',
   'BUDGET_TRANSFER',
@@ -241,5 +157,5 @@ const AUTO_HANDLED_BUDGET_SCRIPTS = new Set([
 ]);
 
 export const systemScriptRegistryData = rawSystemScriptRegistryData.filter(
-  (s) => !AUTO_HANDLED_BUDGET_SCRIPTS.has(s.ScriptCode),
+  (s) => !AUTO_HANDLED_SCRIPT_CODES.has(s.ScriptCode),
 );

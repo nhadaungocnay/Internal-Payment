@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { AUTO_FINANCIAL_SCRIPTS } from '@/constants/workflow-v2';
 import { Card, Button, Table, Space, Tag, Input } from 'antd';
 import { message } from '@/lib/feedback';
 import { PlusOutlined, EditOutlined, DeleteOutlined, ArrowLeftOutlined } from '@ant-design/icons';
@@ -297,7 +296,7 @@ export default function ScriptRegistryPage() {
   }
 
   const filteredData = (Array.isArray(data) ? data : []).filter(item =>
-    !AUTO_FINANCIAL_SCRIPTS.has(item.ScriptCode) &&
+    !item.AutoHandled &&
     ((item.ScriptCode || '').toLowerCase().includes(searchText.toLowerCase()) ||
     (item.ScriptName || '').toLowerCase().includes(searchText.toLowerCase()))
   );

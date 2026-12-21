@@ -3,7 +3,6 @@
 import React from 'react';
 import { Modal, Input, Button, Card, Tag } from 'antd';
 import { FilterOutlined, TagOutlined, LayoutOutlined, AppstoreOutlined, PlusOutlined, RightCircleOutlined, CheckCircleOutlined } from '@ant-design/icons';
-import { AUTO_FINANCIAL_SCRIPTS } from '@/constants/workflow-v2';
 
 interface AddRuleModalProps {
   currentWorkflow?: any;
@@ -73,7 +72,7 @@ export const AddRuleModal: React.FC<AddRuleModalProps> = ({
           }))).filter(Boolean);
 
           const filteredScripts = scriptList.filter((r: any) => {
-            if (AUTO_FINANCIAL_SCRIPTS.has(r.ScriptCode)) return false;
+            if (r.AutoHandled) return false; // BE-flagged auto-handled code (ttnb#485)
             // Rule type filter
             if (selectedRuleCategory !== 'All rules' && r.ScriptType !== selectedRuleCategory) return false;
             // Domain category filter
