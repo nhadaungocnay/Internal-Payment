@@ -32,6 +32,7 @@ describe('PaymentService', () => {
           TotalAmountPaid: 0,
         };
       }),
+      find: jest.fn().mockResolvedValue([]),
       create: jest
         .fn()
         .mockImplementation((_entity, dto) => ({ ...dto, id: 'created-id' })),

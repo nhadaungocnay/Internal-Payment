@@ -225,6 +225,27 @@ export class PaymentService {
             Status: 'ACTIVE',
           });
           profile = await manager.save(PaymentProfile, profile);
+        } else {
+          // ttnb#495: cumulative installments against the same contract
+          // profile must not exceed the contract total.
+          const priorPayments = await manager.find(PaymentEntity, {
+            where: { PaymentProfileID: profile.id },
+          });
+          const alreadyPaid = (priorPayments || []).reduce(
+            (sum, p) =>
+              sum +
+              (Number((p as any).AccountantTotalAmount) > 0
+                ? Number((p as any).AccountantTotalAmount)
+                : Number((p as any).TotalAmount) || 0),
+            0,
+          );
+          if (alreadyPaid + totalAmount > Number(profile.TotalAmount) + 0.01) {
+            // BRD 04.3.4: vượt phần còn lại của hợp đồng thì cảnh báo
+            // vượt công nợ và ghi lại số vượt, không chặn cứng.
+            this.logger.warn(
+              `Cảnh báo vượt công nợ hợp đồng ${profile.ContractID}: đã trả ${alreadyPaid.toLocaleString()} + đợt này ${totalAmount.toLocaleString()} > tổng hợp đồng ${Number(profile.TotalAmount).toLocaleString()} VNĐ (vượt ${((alreadyPaid + totalAmount) - Number(profile.TotalAmount)).toLocaleString()} VNĐ)`,
+            );
+          }
         }
       }
 

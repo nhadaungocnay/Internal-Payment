@@ -75,6 +75,26 @@ export class PaymentLinkService {
           );
         }
 
+        // ttnb#495: cumulative guard across installments — links of
+        // earlier payments for this request plus this slice must not
+        // exceed the request total. (TotalAmountRemaining is not
+        // decremented by payments, so it cannot be the authority.)
+        const existingLinks = await manager.find(PaymentRequest, {
+          where: { RequestID: req.id },
+        });
+        const alreadyAllocated = (existingLinks || []).reduce(
+          (sum, l) =>
+            sum +
+            (Number((l as any).AmountFromReserved) || 0) +
+            (Number((l as any).AmountFromAvailable) || 0),
+          0,
+        );
+        if (alreadyAllocated + fromReserved + fromAvailable > reqTotal + 0.01) {
+          throw new BadRequestException(
+            `Tổng thanh toán từ Tờ trình (${(alreadyAllocated + fromReserved + fromAvailable).toLocaleString()} VNĐ) vượt tổng giá trị Tờ trình (${reqTotal.toLocaleString()} VNĐ)`,
+          );
+        }
+
         links.push(
           manager.create(PaymentRequest, {
             PaymentID: payment.id,
