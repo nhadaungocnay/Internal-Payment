@@ -923,4 +923,101 @@ describe('Business flows (eval)', () => {
     expect(Number(closed.RemainingAmount)).toBe(0);
     expect(await buckets(bpId)).toMatchObject({ payable: 0, available: 1000 });
   });
+
+  it('FLOW-REQ-SYNC (CORE-09): request paid amounts and PARTIALLY_PAID/PAID status follow payments', async () => {
+    const pur = await makeWorkflow('WF_FLOW_REQSYNC', [
+      { code: 'DRAFT', stage: 'DRAFT', initial: true },
+      { code: 'RESERVED', stage: 'RESERVED' },
+      { code: 'IN_PROGRESS', stage: 'PAYABLE' },
+      { code: 'PARTIALLY_PAID', stage: 'RESERVED' },
+      { code: 'PAID', stage: 'RESERVED', final: true },
+    ], [
+      { name: 'Submit', from: 'DRAFT', to: 'RESERVED' },
+      { name: 'Approve', from: 'RESERVED', to: 'IN_PROGRESS' },
+    ]);
+    const payWf = await makeWorkflow('WF_FLOW_PAYSYNC', [
+      { code: 'DRAFT', stage: 'DRAFT', initial: true },
+      { code: 'CHECK_BUDGET', stage: 'PAYABLE' },
+      { code: 'IN_PROGRESS', stage: 'PAYABLE' },
+      { code: 'APPROVED', stage: 'COMMITTED', final: true },
+    ], [
+      { name: 'Submit', from: 'DRAFT', to: 'CHECK_BUDGET' },
+      { name: 'Pass', from: 'CHECK_BUDGET', to: 'IN_PROGRESS', conditions: ['CONDITION_BUDGET_PASS'] },
+      { name: 'Complete', from: 'IN_PROGRESS', to: 'APPROVED', conditions: ['CONDITION_APPROVAL_APPROVE'] },
+    ]);
+    const bpId = await makePeriod(1000);
+    const txTypeId = uuidv4();
+    await dataSource.getRepository(TransactionType).save(
+      dataSource.getRepository(TransactionType).create({
+        id: txTypeId,
+        TransactionTypeCode: 'PAY_CONTRACT_REQUEST',
+        TargetEntity: 'Payment',
+        PaymentBehavior: 'CONTRACT_FROM_REQUEST',
+        Active: true,
+      } as any),
+    );
+    const reqTxn = await makeTxn({ wfId: pur.wfId, statusId: pur.statusIds.DRAFT, statusCode: 'DRAFT' });
+    const requestId = uuidv4();
+    await dataSource.getRepository(Request).save(
+      dataSource.getRepository(Request).create({
+        id: requestId,
+        TransactionNodeID: reqTxn as any,
+        BudgetPeriodID: bpId as any,
+        TotalAmount: 100,
+        TotalAmountRemaining: 100,
+        Title: 'Sync request',
+        RequesterID: EMP as any,
+      } as any),
+    );
+    await exec(reqTxn, pur.transIds.Submit);
+    await exec(reqTxn, pur.transIds.Approve, APPROVER);
+
+    async function pay(amount: number) {
+      const payTxn = await makeTxn({
+        wfId: payWf.wfId,
+        statusId: payWf.statusIds.DRAFT,
+        statusCode: 'DRAFT',
+        typeId: txTypeId,
+      });
+      const paymentId = uuidv4();
+      await dataSource.getRepository(Payment).save(
+        dataSource.getRepository(Payment).create({
+          id: paymentId,
+          TransactionNodeID: payTxn as any,
+          BudgetPeriodID: bpId as any,
+          RequestID: requestId as any,
+          TotalAmount: amount,
+          Title: `Pay ${amount}`,
+          RequesterID: EMP as any,
+        } as any),
+      );
+      await dataSource.getRepository(PaymentRequest).save(
+        dataSource.getRepository(PaymentRequest).create({
+          id: uuidv4(),
+          PaymentID: paymentId as any,
+          RequestID: requestId as any,
+          AmountFromReserved: amount,
+          AmountFromAvailable: 0,
+        } as any),
+      );
+      await exec(payTxn, payWf.transIds.Submit);
+      await markApproved(payTxn);
+      await exec(payTxn, payWf.transIds.Complete, APPROVER);
+    }
+
+    await pay(40);
+    let req = await dataSource.getRepository(Request).findOneBy({ id: requestId });
+    expect(Number(req?.TotalAmountPaid)).toBe(40);
+    expect(Number(req?.TotalAmountRemaining)).toBe(60);
+    let reqTxnNow = await dataSource.getRepository(Transaction).findOneBy({ id: reqTxn });
+    expect(reqTxnNow?.StatusCode).toBe('PARTIALLY_PAID');
+
+    await pay(60);
+    req = await dataSource.getRepository(Request).findOneBy({ id: requestId });
+    expect(Number(req?.TotalAmountPaid)).toBe(100);
+    expect(Number(req?.TotalAmountRemaining)).toBe(0);
+    reqTxnNow = await dataSource.getRepository(Transaction).findOneBy({ id: reqTxn });
+    expect(reqTxnNow?.StatusCode).toBe('PAID');
+    expect(await buckets(bpId)).toMatchObject({ reserved: 0, payable: 0, committed: 100 });
+  });
 });

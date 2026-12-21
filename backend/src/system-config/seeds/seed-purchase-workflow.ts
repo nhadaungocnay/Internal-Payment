@@ -32,6 +32,8 @@ export async function seedPurchaseWorkflow(
   const stInProgress = 'fff00000-0000-0000-0000-000000000073';
   const stApproved = 'fff00000-0000-0000-0000-000000000074';
   const stRejected = 'fff00000-0000-0000-0000-000000000075';
+  const stPartiallyPaid = 'fff00000-0000-0000-0000-000000000076';
+  const stPaid = 'fff00000-0000-0000-0000-000000000077';
   const ui = (x: number, y: number, category = 'IN_PROGRESS') => ({
     ui: { position: { x, y }, category, allowGlobal: false },
     properties: [],
@@ -42,6 +44,8 @@ export async function seedPurchaseWorkflow(
     { id: stInProgress, WorkflowID: workflowId, StatusID: 'f0000000-0000-0000-0000-000000000002', StatusCode: 'IN_PROGRESS', StatusName: 'Đang xử lý', SemanticStage: 'PAYABLE', IsInitial: false, PropertiesJSON: ui(300, 50) },
     { id: stApproved, WorkflowID: workflowId, StatusID: 'f0000000-0000-0000-0000-000000000003', StatusCode: 'APPROVED', StatusName: 'Đã duyệt hoàn thành', SemanticStage: 'RESERVED', IsInitial: false, IsFinal: true, PropertiesJSON: ui(500, 50, 'DONE') },
     { id: stRejected, WorkflowID: workflowId, StatusID: 'f0000000-0000-0000-0000-000000000004', StatusCode: 'REJECTED', StatusName: 'Từ chối', SemanticStage: 'REJECTED', IsInitial: false, IsFinal: true, PropertiesJSON: ui(500, 200, 'DONE') },
+    { id: stPartiallyPaid, WorkflowID: workflowId, StatusID: 'f0000000-0000-0000-0000-000000000002', StatusCode: 'PARTIALLY_PAID', StatusName: 'Thanh toán một phần', SemanticStage: 'RESERVED', IsInitial: false, PropertiesJSON: ui(400, 200) },
+    { id: stPaid, WorkflowID: workflowId, StatusID: 'f0000000-0000-0000-0000-000000000003', StatusCode: 'PAID', StatusName: 'Đã thanh toán', SemanticStage: 'RESERVED', IsInitial: false, IsFinal: true, PropertiesJSON: ui(500, 300, 'DONE') },
   ];
   for (const s of statuses) {
     const exists = await manager.findOne(WorkflowStatus, { where: { id: s.id } });

@@ -3,6 +3,7 @@ import { Request as RequestEntity } from '../../../entities/request/Request.enti
 import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.entity';
 import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
 import { PaymentProfile } from '../../../entities/payment/PaymentProfile.entity';
+import { syncRequestPaidAmounts } from '../../budget/utils/request-paid-sync.util';
 import { PaymentRequest } from '../../../entities/payment/PaymentRequest.entity';
 import { Payroll } from '../../../entities/payroll/Payroll.entity';
 import { AdvancePayment } from '../../../entities/advance/AdvancePayment.entity';
@@ -59,6 +60,21 @@ export class CommittedStageHandler implements StageHandler {
       // replays cannot double-count).
       if (payment.PaymentProfileID) {
         await this.syncPaymentProfile(manager, payment.PaymentProfileID);
+      }
+      // ttnb#498: keep linked purchase requests' paid amounts and
+      // PARTIALLY_PAID/PAID status in sync with this commit.
+      const payLinks = await manager.find(PaymentRequest, {
+        where: { PaymentID: payment.id },
+      });
+      const linkedRequestIds = Array.from(
+        new Set(
+          (payLinks || [])
+            .map((l: any) => l.RequestID)
+            .filter(Boolean),
+        ),
+      );
+      for (const rid of linkedRequestIds) {
+        await syncRequestPaidAmounts(manager, rid);
       }
       return executed;
     }

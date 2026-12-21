@@ -3,51 +3,39 @@ import { EntityManager } from 'typeorm';
 import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Payment } from '../../../entities/payment/Payment.entity';
 import { PaymentRequest } from '../../../entities/payment/PaymentRequest.entity';
-import { Request } from '../../../entities/request/Request.entity';
+import { syncRequestPaidAmounts } from '../../budget/utils/request-paid-sync.util';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 
+/**
+ * ttnb#498: absolutely recomputes linked requests' paid amounts and
+ * PARTIALLY_PAID/PAID status (shared with CommittedStageHandler), so
+ * manual attachment and the automatic commit path converge instead of
+ * double-counting.
+ */
 @Injectable()
-export class PaymentRequestStatusUpdateExecutor implements WorkflowElementExecutor {
+export class PaymentRequestStatusUpdateExecutor
+  implements WorkflowElementExecutor
+{
   async execute(
     manager: EntityManager,
     txn: Transaction,
-    payload: any,
+    _payload?: any,
+    _context?: any,
   ): Promise<void> {
     const payment = await manager.findOne(Payment, {
       where: { TransactionNodeID: txn.id },
     });
-
     if (!payment) {
       throw new BadRequestException('Payment not found for transaction');
     }
-
     const links = await manager.find(PaymentRequest, {
       where: { PaymentID: payment.id },
     });
-
-    if (!links || links.length === 0) {
-      return;
-    }
-
-    for (const link of links) {
-      if (!link.RequestID) continue;
-
-      const req = await manager.findOne(Request, {
-        where: { id: link.RequestID },
-      });
-      if (!req) continue;
-
-      const portion =
-        Number(link.AmountFromReserved || 0) +
-        Number(link.AmountFromAvailable || 0);
-
-      req.TotalAmountPaid = Number(req.TotalAmountPaid || 0) + portion;
-      req.TotalAmountRemaining = Math.max(
-        0,
-        Number(req.TotalAmount || 0) - Number(req.TotalAmountPaid || 0),
-      );
-
-      await manager.save(Request, req);
+    const requestIds = Array.from(
+      new Set((links || []).map((l: any) => l.RequestID).filter(Boolean)),
+    );
+    for (const requestId of requestIds) {
+      await syncRequestPaidAmounts(manager, requestId);
     }
   }
 }
