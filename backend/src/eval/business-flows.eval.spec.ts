@@ -1,0 +1,499 @@
+import { DataSource } from 'typeorm';
+import { v4 as uuidv4 } from 'uuid';
+import { createTestDataSource } from '../../test-helpers/create-test-datasource';
+import { Workflow } from '../entities/workflow/Workflow.entity';
+import { WorkflowStatus } from '../entities/workflow/WorkflowStatus.entity';
+import { WorkflowStatusTransition } from '../entities/workflow/WorkflowStatusTransition.entity';
+import { WorkflowScriptRegistry } from '../entities/workflow/WorkflowScriptRegistry.entity';
+import { Transaction } from '../entities/transaction/Transaction.entity';
+import { TransactionType } from '../entities/transaction/TransactionType.entity';
+import { Budget } from '../entities/budget/Budget.entity';
+import { Period } from '../entities/budget/Period.entity';
+import { BudgetPeriod } from '../entities/budget/BudgetPeriod.entity';
+import { BudgetTransaction } from '../entities/budget/BudgetTransaction.entity';
+import { BudgetTransfer } from '../entities/budget/BudgetTransfer.entity';
+import { BudgetChange } from '../entities/budget/BudgetChange.entity';
+import { Request } from '../entities/request/Request.entity';
+import { Payment } from '../entities/payment/Payment.entity';
+import { PaymentRequest } from '../entities/payment/PaymentRequest.entity';
+import { Advance } from '../entities/advance/Advance.entity';
+import { WorkflowEngineService } from '../modules/workflow/services/workflow-engine.service';
+import { ConditionEvaluatorService } from '../modules/workflow/services/condition-evaluator.service';
+import { ScriptExecutorService } from '../modules/workflow/services/script-executor.service';
+import { FinancialStageHookService } from '../modules/workflow/services/financial-stage-hook.service';
+import { WorkflowExecutorFactory } from '../modules/workflow/executors/workflow-executor.factory';
+import { WorkflowValidatorFactory } from '../modules/workflow/validators/workflow-validator.factory';
+import { PayableStageHandler } from '../modules/workflow/stage-handlers/payable-stage.handler';
+import { ReservedStageHandler } from '../modules/workflow/stage-handlers/reserved-stage.handler';
+import { AvailableStageHandler } from '../modules/workflow/stage-handlers/available-stage.handler';
+import { AdvancedStageHandler } from '../modules/workflow/stage-handlers/advanced-stage.handler';
+import { CommittedStageHandler } from '../modules/workflow/stage-handlers/committed-stage.handler';
+import { PaymentAdvanceClearingExecutor } from '../modules/workflow/executors/payment-advance-clearing.executor';
+import { AssignToFieldExecutor } from '../modules/workflow/executors/assign-to-field.executor';
+import { ApprovalTransitionExecutor } from '../modules/workflow/executors/approval-transition.executor';
+import { BudgetAdjustExecutor } from '../modules/workflow/executors/budget-adjust.executor';
+import { BudgetCancelAdjustExecutor } from '../modules/workflow/executors/budget-cancel-adjust.executor';
+import { BudgetTransferExecutor } from '../modules/workflow/executors/budget-transfer.executor';
+import { BudgetReconcileService } from '../modules/budget/services/budget-reconcile.service';
+import { BudgetHoldService } from '../modules/budget/services/budget-hold.service';
+import { BudgetPaymentService } from '../modules/budget/services/budget-payment.service';
+import { BudgetAdvanceService } from '../modules/budget/services/budget-advance.service';
+import { BudgetCommitService } from '../modules/budget/services/budget-commit.service';
+import { BudgetAdjustmentService } from '../modules/budget/services/budget-adjustment.service';
+import { BudgetCronService } from '../modules/budget/services/budget-cron.service';
+import { OverBudgetPolicyService } from '../modules/budget/services/over-budget-policy.service';
+
+/**
+ * Business-flow eval (ttnb#492/#494): whole nghiệp vụ flows driven
+ * through the real WorkflowEngineService + stage handlers + real
+ * budget postings on a SQLite DB, asserting bucket outcomes per step.
+ */
+describe('Business flows (eval)', () => {
+  let dataSource: DataSource;
+  let engine: WorkflowEngineService;
+  const EMP = uuidv4();
+  const CREATOR = 'user-requester';
+  const APPROVER = 'user-approver';
+
+  beforeAll(async () => {
+    dataSource = await createTestDataSource();
+    await dataSource.query('PRAGMA foreign_keys = OFF');
+    const scriptExecutor = new ScriptExecutorService();
+    const conditionEvaluator = new ConditionEvaluatorService(
+      scriptExecutor,
+      dataSource.getRepository(WorkflowScriptRegistry),
+      dataSource,
+    );
+    const approvalRouter: any = {
+      findNextApprover: jest.fn().mockResolvedValue(undefined),
+    };
+    const emitter: any = { emit: jest.fn() };
+    const policyService = new OverBudgetPolicyService(emitter);
+    const adjustmentService = new BudgetAdjustmentService();
+    const paymentService = new BudgetPaymentService(undefined as any);
+    const holdService = new BudgetHoldService(
+      policyService,
+      new BudgetAdvanceService(),
+      paymentService,
+    );
+    (paymentService as any).budgetHoldService = holdService;
+    const reconcile = new BudgetReconcileService(
+      dataSource.getRepository(BudgetPeriod),
+      dataSource.getRepository(BudgetTransaction),
+      holdService,
+      new BudgetCommitService(),
+      adjustmentService,
+      new BudgetCronService(
+        dataSource.getRepository(BudgetPeriod),
+        dataSource.getRepository(BudgetTransaction),
+        adjustmentService,
+      ),
+    );
+    const payable = new PayableStageHandler(reconcile, emitter);
+    const executorMap = new Map<any, any>([
+      [PayableStageHandler, payable],
+      [AssignToFieldExecutor, new AssignToFieldExecutor()],
+      [
+        ApprovalTransitionExecutor,
+        new ApprovalTransitionExecutor({ resolveTree: jest.fn().mockResolvedValue(null) } as any, approvalRouter),
+      ],
+    ]);
+    const moduleRef: any = {
+      get: jest.fn().mockImplementation((type: any) => executorMap.get(type) ?? null),
+    };
+    const hook = new FinancialStageHookService(
+      new AvailableStageHandler(reconcile),
+      new ReservedStageHandler(reconcile, emitter),
+      payable,
+      new AdvancedStageHandler(reconcile),
+      new CommittedStageHandler(
+        reconcile,
+        new PaymentAdvanceClearingExecutor(reconcile),
+      ),
+      undefined as any,
+      new BudgetAdjustExecutor(reconcile),
+      new BudgetCancelAdjustExecutor(reconcile),
+      new BudgetTransferExecutor(reconcile),
+    );
+    engine = new WorkflowEngineService(
+      dataSource,
+      conditionEvaluator,
+      scriptExecutor,
+      approvalRouter,
+      reconcile as any,
+      new WorkflowExecutorFactory(moduleRef),
+      new WorkflowValidatorFactory(moduleRef),
+      { resolveTree: jest.fn().mockResolvedValue(null) } as any,
+      hook,
+      emitter,
+    );
+  });
+
+  afterAll(async () => {
+    if (dataSource) await dataSource.destroy();
+  });
+
+  async function makeWorkflow(
+    code: string,
+    statuses: Array<{ code: string; stage: string; initial?: boolean; final?: boolean }>,
+    transitions: Array<{ name: string; from: string; to: string; conditions?: string[] }>,
+  ) {
+    const wfId = uuidv4();
+    await dataSource.getRepository(Workflow).save(
+      dataSource.getRepository(Workflow).create({
+        id: wfId,
+        WorkflowCode: code,
+        WorkflowName: code,
+        Version: 1,
+      } as any),
+    );
+    const statusIds: Record<string, string> = {};
+    for (const s of statuses) {
+      const id = uuidv4();
+      statusIds[s.code] = id;
+      await dataSource.getRepository(WorkflowStatus).save(
+        dataSource.getRepository(WorkflowStatus).create({
+          id,
+          WorkflowID: wfId as any,
+          StatusID: uuidv4() as any,
+          StatusCode: s.code,
+          StatusName: s.code,
+          SemanticStage: s.stage,
+          IsInitial: !!s.initial,
+          IsFinal: !!s.final,
+        } as any),
+      );
+    }
+    const transIds: Record<string, string> = {};
+    for (const tr of transitions) {
+      const id = uuidv4();
+      transIds[tr.name] = id;
+      await dataSource.getRepository(WorkflowStatusTransition).save(
+        dataSource.getRepository(WorkflowStatusTransition).create({
+          id,
+          WorkflowID: wfId as any,
+          FromStatusID: statusIds[tr.from] as any,
+          ToStatusID: statusIds[tr.to] as any,
+          TransitionName: tr.name,
+          ScreenCode: 'TEST',
+          PropertiesJSON: tr.conditions
+            ? { conditions: tr.conditions.map((c) => ({ ScriptCode: c })) }
+            : {},
+        } as any),
+      );
+    }
+    return { wfId, statusIds, transIds };
+  }
+
+  async function makePeriod(allocated: number, policy = 'HARD_BLOCK') {
+    const budgetId = uuidv4();
+    const periodId = uuidv4();
+    const bpId = uuidv4();
+    await dataSource.getRepository(Period).save(
+      dataSource.getRepository(Period).create({
+        id: periodId,
+        Title: `P-${bpId.slice(0, 8)}`,
+        StartDate: new Date(),
+        EndDate: new Date(),
+      }),
+    );
+    await dataSource.getRepository(Budget).save(
+      dataSource.getRepository(Budget).create({
+        id: budgetId,
+        BudgetCode: `B-${bpId.slice(0, 8)}`,
+        BudgetName: 'B',
+        DefaultBudgetManagerID: 'mgr-emp-1',
+      } as any),
+    );
+    await dataSource.getRepository(BudgetPeriod).save(
+      dataSource.getRepository(BudgetPeriod).create({
+        id: bpId,
+        BudgetID: budgetId as any,
+        PeriodID: periodId as any,
+        AllocatedAmount: allocated,
+        AdjustmentAmount: 0,
+        ReservedAmount: 0,
+        PayableAmount: 0,
+        AdvancedAmount: 0,
+        CommittedAmount: 0,
+        OverBudgetPolicy: policy,
+        BudgetManagerID: 'mgr-emp-1',
+      } as any),
+    );
+    return bpId;
+  }
+
+  async function buckets(bpId: string) {
+    const bp = await dataSource.getRepository(BudgetPeriod).findOneBy({ id: bpId });
+    const n = (v: any) => Number(v) || 0;
+    return {
+      adjustment: n(bp?.AdjustmentAmount),
+      reserved: n(bp?.ReservedAmount),
+      payable: n(bp?.PayableAmount),
+      advanced: n(bp?.AdvancedAmount),
+      committed: n(bp?.CommittedAmount),
+      available:
+        n(bp?.AllocatedAmount) + n(bp?.AdjustmentAmount) -
+        (n(bp?.ReservedAmount) + n(bp?.PayableAmount) + n(bp?.AdvancedAmount) + n(bp?.CommittedAmount)),
+    };
+  }
+
+  async function makeTxn(opts: {
+    wfId: string;
+    statusId: string;
+    statusCode: string;
+    typeId?: string;
+  }) {
+    const id = uuidv4();
+    await dataSource.getRepository(Transaction).save(
+      dataSource.getRepository(Transaction).create({
+        id,
+        WorkflowID: opts.wfId as any,
+        WorkflowVersion: 1,
+        StatusID: opts.statusId as any,
+        StatusCode: opts.statusCode,
+        StatusName: opts.statusCode,
+        Title: 'doc',
+        CreatedBy: CREATOR,
+        TransactionTypeID: opts.typeId as any,
+      } as any),
+    );
+    return id;
+  }
+
+  const exec = (txnId: string, transId: string, user = CREATOR) =>
+    engine.executeTransition(txnId, transId, {}, { id: user } as any);
+
+  async function markApproved(txnId: string) {
+    await dataSource.getRepository(Transaction).update({ id: txnId }, { ApprovalResult: 'APPROVED' } as any);
+  }
+
+  it('FLOW-PUR: purchase request reserves, two payments consume Reserved then commit', async () => {
+    const pur = await makeWorkflow('WF_FLOW_PUR', [
+      { code: 'DRAFT', stage: 'DRAFT', initial: true },
+      { code: 'RESERVED', stage: 'RESERVED' },
+      { code: 'IN_PROGRESS', stage: 'PAYABLE' },
+      { code: 'APPROVED', stage: 'COMMITTED', final: true },
+    ], [
+      { name: 'Submit', from: 'DRAFT', to: 'RESERVED' },
+      { name: 'Approve', from: 'RESERVED', to: 'IN_PROGRESS', conditions: ['CONDITION_APPROVAL_APPROVE'] },
+    ]);
+    const pay = await makeWorkflow('WF_FLOW_PAY', [
+      { code: 'DRAFT', stage: 'DRAFT', initial: true },
+      { code: 'CHECK_BUDGET', stage: 'PAYABLE' },
+      { code: 'IN_PROGRESS', stage: 'PAYABLE' },
+      { code: 'APPROVED', stage: 'COMMITTED', final: true },
+    ], [
+      { name: 'Submit', from: 'DRAFT', to: 'CHECK_BUDGET' },
+      { name: 'Pass', from: 'CHECK_BUDGET', to: 'IN_PROGRESS', conditions: ['CONDITION_BUDGET_PASS'] },
+      { name: 'Complete', from: 'IN_PROGRESS', to: 'APPROVED', conditions: ['CONDITION_APPROVAL_APPROVE'] },
+    ]);
+    const bpId = await makePeriod(1000);
+    const txTypeId = uuidv4();
+    await dataSource.getRepository(TransactionType).save(
+      dataSource.getRepository(TransactionType).create({
+        id: txTypeId,
+        TransactionTypeCode: 'PAY_CONTRACT_REQUEST',
+        TargetEntity: 'Payment',
+        PaymentBehavior: 'CONTRACT_FROM_REQUEST',
+        Active: true,
+      } as any),
+    );
+
+    // Purchase request 100: submit reserves, approve keeps the reserve.
+    const reqTxn = await makeTxn({ wfId: pur.wfId, statusId: pur.statusIds.DRAFT, statusCode: 'DRAFT' });
+    const requestId = uuidv4();
+    await dataSource.getRepository(Request).save(
+      dataSource.getRepository(Request).create({
+        id: requestId,
+        TransactionNodeID: reqTxn as any,
+        BudgetPeriodID: bpId as any,
+        TotalAmount: 100,
+        TotalAmountRemaining: 100,
+        Title: 'Purchase 100',
+        RequesterID: EMP as any,
+      } as any),
+    );
+    await exec(reqTxn, pur.transIds.Submit);
+    expect(await buckets(bpId)).toMatchObject({ reserved: 100, payable: 0, committed: 0 });
+    await markApproved(reqTxn);
+    await exec(reqTxn, pur.transIds.Approve, APPROVER);
+    expect(await buckets(bpId)).toMatchObject({ reserved: 100, payable: 0, committed: 0 });
+
+    // Payment 1 (40 from reserved): submit holds, auto-Pass, approve commits.
+    async function payOnce(amount: number) {
+      const payTxn = await makeTxn({
+        wfId: pay.wfId,
+        statusId: pay.statusIds.DRAFT,
+        statusCode: 'DRAFT',
+        typeId: txTypeId,
+      });
+      const paymentId = uuidv4();
+      await dataSource.getRepository(Payment).save(
+        dataSource.getRepository(Payment).create({
+          id: paymentId,
+          TransactionNodeID: payTxn as any,
+          BudgetPeriodID: bpId as any,
+          RequestID: requestId as any,
+          TotalAmount: amount,
+          Title: `Pay ${amount}`,
+          RequesterID: EMP as any,
+        } as any),
+      );
+      await dataSource.getRepository(PaymentRequest).save(
+        dataSource.getRepository(PaymentRequest).create({
+          id: uuidv4(),
+          PaymentID: paymentId as any,
+          RequestID: requestId as any,
+          AmountFromReserved: amount,
+          AmountFromAvailable: 0,
+        } as any),
+      );
+      await exec(payTxn, pay.transIds.Submit);
+      await markApproved(payTxn);
+      await exec(payTxn, pay.transIds.Complete, APPROVER);
+      return payTxn;
+    }
+    await payOnce(40);
+    expect(await buckets(bpId)).toMatchObject({ reserved: 60, payable: 0, committed: 40 });
+    await payOnce(60);
+    expect(await buckets(bpId)).toMatchObject({ reserved: 0, payable: 0, committed: 100, available: 900 });
+  });
+
+  it('FLOW-ADV: advance disbursement then partial clearing via real payment', async () => {
+    const advWf = await makeWorkflow('WF_FLOW_ADV', [
+      { code: 'DRAFT', stage: 'DRAFT', initial: true },
+      { code: 'CHECK_BUDGET', stage: 'PAYABLE' },
+      { code: 'ADVANCED', stage: 'ADVANCED' },
+    ], [
+      { name: 'Submit', from: 'DRAFT', to: 'CHECK_BUDGET' },
+      { name: 'Disburse', from: 'CHECK_BUDGET', to: 'ADVANCED' },
+    ]);
+    const payWf = await makeWorkflow('WF_FLOW_PAYC', [
+      { code: 'DRAFT', stage: 'DRAFT', initial: true },
+      { code: 'CHECK_BUDGET', stage: 'PAYABLE' },
+      { code: 'APPROVED', stage: 'COMMITTED', final: true },
+    ], [
+      { name: 'Submit', from: 'DRAFT', to: 'CHECK_BUDGET' },
+      { name: 'Complete', from: 'CHECK_BUDGET', to: 'APPROVED', conditions: ['CONDITION_APPROVAL_APPROVE'] },
+    ]);
+    const bpId = await makePeriod(1000);
+
+    const advTxn = await makeTxn({ wfId: advWf.wfId, statusId: advWf.statusIds.DRAFT, statusCode: 'DRAFT' });
+    const advId = uuidv4();
+    await dataSource.getRepository(Advance).save(
+      dataSource.getRepository(Advance).create({
+        id: advId,
+        TransactionNodeID: advTxn as any,
+        BudgetPeriodID: bpId as any,
+        AdvanceAmount: 500,
+        ClearingAmount: 0,
+        RemainingClearingAmount: 500,
+        Title: 'Advance 500',
+        RequesterID: EMP as any,
+      } as any),
+    );
+    await exec(advTxn, advWf.transIds.Submit);
+    expect(await buckets(bpId)).toMatchObject({ payable: 500, advanced: 0 });
+    await exec(advTxn, advWf.transIds.Disburse);
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, advanced: 500 });
+
+    const payTxn = await makeTxn({ wfId: payWf.wfId, statusId: payWf.statusIds.DRAFT, statusCode: 'DRAFT' });
+    await dataSource.getRepository(Payment).save(
+      dataSource.getRepository(Payment).create({
+        id: uuidv4(),
+        TransactionNodeID: payTxn as any,
+        BudgetPeriodID: bpId as any,
+        TotalAmount: 300,
+        AdvanceClearingTransaction: true,
+        Title: 'Clearing 300',
+        RequesterID: EMP as any,
+      } as any),
+    );
+    await exec(payTxn, payWf.transIds.Submit);
+    // Clearing payments take the multi-link strategy: with no links yet
+    // nothing is held as PAYABLE at submit; the cleared portion settles
+    // Advanced -> Committed at approval time.
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, advanced: 500 });
+    await markApproved(payTxn);
+    await exec(payTxn, payWf.transIds.Complete, APPROVER);
+
+    expect(await buckets(bpId)).toMatchObject({
+      payable: 0,
+      advanced: 200,
+      committed: 300,
+      available: 500,
+    });
+    const adv = await dataSource.getRepository(Advance).findOneBy({ id: advId });
+    expect(Number(adv?.RemainingClearingAmount)).toBe(200);
+    expect(Number(adv?.ClearingAmount)).toBe(300);
+  });
+
+  it('FLOW-BTR: budget transfer applies on approve and reverses on reject-after-approve', async () => {
+    const wf = await makeWorkflow('WF_FLOW_BTR', [
+      { code: 'DRAFT', stage: 'DRAFT', initial: true },
+      { code: 'IN_PROGRESS', stage: 'PAYABLE' },
+      { code: 'APPROVED', stage: 'COMMITTED', final: true },
+      { code: 'REJECTED', stage: 'REJECTED', final: true },
+    ], [
+      { name: 'Submit', from: 'DRAFT', to: 'IN_PROGRESS' },
+      { name: 'Approve', from: 'IN_PROGRESS', to: 'APPROVED', conditions: ['CONDITION_APPROVAL_APPROVE'] },
+      { name: 'RejectAfterApprove', from: 'APPROVED', to: 'REJECTED' },
+    ]);
+    const srcId = await makePeriod(1000);
+    const dstId = await makePeriod(1000);
+    const txnId = await makeTxn({ wfId: wf.wfId, statusId: wf.statusIds.DRAFT, statusCode: 'DRAFT' });
+    await dataSource.getRepository(BudgetTransfer).save(
+      dataSource.getRepository(BudgetTransfer).create({
+        id: uuidv4(),
+        TransactionNodeID: txnId as any,
+        SourceBudgetPeriodID: srcId as any,
+        DestinationBudgetPeriodID: dstId as any,
+        SourceAmount: 30,
+        DestinationAmount: 30,
+      } as any),
+    );
+    await exec(txnId, wf.transIds.Submit);
+    expect((await buckets(srcId)).adjustment).toBe(0);
+    expect((await buckets(dstId)).adjustment).toBe(0);
+
+    await markApproved(txnId);
+    await exec(txnId, wf.transIds.Approve, APPROVER);
+    expect((await buckets(srcId)).adjustment).toBe(-30);
+    expect((await buckets(dstId)).adjustment).toBe(30);
+
+    await exec(txnId, wf.transIds.RejectAfterApprove, APPROVER);
+    expect((await buckets(srcId)).adjustment).toBe(0);
+    expect((await buckets(dstId)).adjustment).toBe(0);
+  });
+
+  it('FLOW-BCH: budget change adjusts on approve and reverses on reject-after-approve', async () => {
+    const wf = await makeWorkflow('WF_FLOW_BCH', [
+      { code: 'DRAFT', stage: 'DRAFT', initial: true },
+      { code: 'IN_PROGRESS', stage: 'PAYABLE' },
+      { code: 'APPROVED', stage: 'COMMITTED', final: true },
+      { code: 'REJECTED', stage: 'REJECTED', final: true },
+    ], [
+      { name: 'Submit', from: 'DRAFT', to: 'IN_PROGRESS' },
+      { name: 'Approve', from: 'IN_PROGRESS', to: 'APPROVED', conditions: ['CONDITION_APPROVAL_APPROVE'] },
+      { name: 'RejectAfterApprove', from: 'APPROVED', to: 'REJECTED' },
+    ]);
+    const bpId = await makePeriod(1000);
+    const txnId = await makeTxn({ wfId: wf.wfId, statusId: wf.statusIds.DRAFT, statusCode: 'DRAFT' });
+    await dataSource.getRepository(BudgetChange).save(
+      dataSource.getRepository(BudgetChange).create({
+        id: uuidv4(),
+        TransactionNodeID: txnId as any,
+        BudgetPeriodID: bpId as any,
+        Amount: 50,
+      } as any),
+    );
+    await exec(txnId, wf.transIds.Submit);
+    expect((await buckets(bpId)).adjustment).toBe(0);
+    await markApproved(txnId);
+    await exec(txnId, wf.transIds.Approve, APPROVER);
+    expect((await buckets(bpId)).adjustment).toBe(50);
+    await exec(txnId, wf.transIds.RejectAfterApprove, APPROVER);
+    expect((await buckets(bpId)).adjustment).toBe(0);
+  });
+});

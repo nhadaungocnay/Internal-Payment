@@ -142,6 +142,9 @@ describe('resolveStage/toBucket unknown handling (ttnb#458)', () => {
     expect(service.toBucket('CLOSED')).toBe('UNKNOWN');
     expect(service.toBucket('APPROVED')).toBe('COMMITTED');
     expect(service.toBucket('PAYABLE')).toBe('PAYABLE');
+    // Bucket-named status codes (designer auto-names from labels).
+    expect(service.resolveStage({ StatusCode: 'RESERVED' } as any)).toBe('RESERVED');
+    expect(service.resolveStage({ StatusCode: 'PAYABLE' } as any)).toBe('PAYABLE');
   });
 });
 

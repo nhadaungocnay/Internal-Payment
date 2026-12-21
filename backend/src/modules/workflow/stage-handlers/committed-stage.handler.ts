@@ -6,6 +6,7 @@ import { PaymentRequest } from '../../../entities/payment/PaymentRequest.entity'
 import { Payroll } from '../../../entities/payroll/Payroll.entity';
 import { AdvancePayment } from '../../../entities/advance/AdvancePayment.entity';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
+import { BudgetTransaction as BudgetTransactionEntity } from '../../../entities/budget/BudgetTransaction.entity';
 import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
 import { PaymentAdvanceClearingExecutor } from '../executors/payment-advance-clearing.executor';
 import {
@@ -39,12 +40,19 @@ export class CommittedStageHandler implements StageHandler {
     });
 
     if (payment) {
-      if (payment.AdvanceClearingTransaction) {
+      const hasClearing = !!payment.AdvanceClearingTransaction;
+      if (hasClearing) {
         await this.paymentAdvanceClearingExecutor.execute(manager, txn, {});
         executed.push('ADVANCE_CLEARING');
       }
       await this.commitPayment(manager, payment, txn);
       executed.push('COMMIT_BUDGET');
+      if (hasClearing) {
+        // The portion funded by advance clearing was held as PAYABLE at
+        // submit; after settling it Advanced -> Committed, that residual
+        // payable hold must be released or PayableAmount leaks forever.
+        await this.releaseResidualPayableHolds(manager, payment.id);
+      }
       return executed;
     }
 
@@ -100,6 +108,27 @@ export class CommittedStageHandler implements StageHandler {
       executed.push('COMMIT_BUDGET');
     }
     return executed;
+  }
+
+  // ttnb#492: cancel full remaining HOLD_PAYABLE rows for this payment
+  // (one row per period from the submit hold) without restoring
+  // Reserved — the clearing commit already consumed the funding.
+  private async releaseResidualPayableHolds(
+    manager: any,
+    paymentId: string,
+  ): Promise<void> {
+    for (let i = 0; i < 10; i++) {
+      const row = await manager.findOne(BudgetTransactionEntity, {
+        where: { ReferenceID: paymentId, Status: 'HOLD_PAYABLE' } as any,
+      });
+      if (!row) return;
+      await this.budgetReconcileService.cancelFund(
+        manager,
+        row.BudgetPeriodID,
+        Number(row.Amount) || 0,
+        paymentId,
+      );
+    }
   }
 
   private async commitPayment(

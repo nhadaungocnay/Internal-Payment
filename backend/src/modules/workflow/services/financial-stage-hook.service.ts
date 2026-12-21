@@ -114,6 +114,10 @@ export class FinancialStageHookService {
     if (['ADVANCED', 'ADVANCE_DISBURSED', 'DISBURSED'].includes(code)) {
       return 'ADVANCED';
     }
+    // Status codes derived from bucket labels (designer auto-names).
+    if (code === 'RESERVED') return 'RESERVED';
+    if (code === 'PAYABLE') return 'PAYABLE';
+    if (code === 'AVAILABLE') return 'AVAILABLE';
     if (
       ['APPROVED', 'COMPLETED', 'DONE', 'FINISHED', 'PAID', 'SETTLED'].includes(
         code,

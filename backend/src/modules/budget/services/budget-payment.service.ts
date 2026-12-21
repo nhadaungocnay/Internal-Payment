@@ -357,7 +357,6 @@ export class BudgetPaymentService {
 
     const behavior =
       payment.TransactionNode?.TransactionType?.PaymentBehavior ||
-      (payment as any).PaymentType ||
       'DIRECT_EXPENSE';
 
     // Cancel all HOLD_PAYABLE transactions.
