@@ -15,6 +15,8 @@ import { BudgetTransaction } from '../entities/budget/BudgetTransaction.entity';
 import { Request } from '../entities/request/Request.entity';
 import { Payment } from '../entities/payment/Payment.entity';
 import { PaymentRequest } from '../entities/payment/PaymentRequest.entity';
+import { BudgetTransfer } from '../entities/budget/BudgetTransfer.entity';
+import { BudgetChange } from '../entities/budget/BudgetChange.entity';
 import { Advance } from '../entities/advance/Advance.entity';
 import { User } from '../entities/core/User.entity';
 import { Employee } from '../entities/master-data/Employee.entity';
@@ -80,6 +82,7 @@ describe('Seeded production workflows support purchase -> payment (eval)', () =>
     const bp = await dataSource.getRepository(BudgetPeriod).findOneBy({ id: bpId });
     const n = (v: any) => Number(v) || 0;
     return {
+      adjustment: n(bp?.AdjustmentAmount),
       reserved: n(bp?.ReservedAmount),
       payable: n(bp?.PayableAmount),
       advanced: n(bp?.AdvancedAmount),
@@ -468,5 +471,92 @@ describe('Seeded production workflows support purchase -> payment (eval)', () =>
     txn = await txnNow(txnId);
     expect(txn?.StatusID).toBe((await statusByCode(wf.id, 'ADVANCED')).id);
     expect(await buckets(bpId)).toMatchObject({ payable: 0, advanced: 500, available: 500 });
+  });
+
+  it('seeded WF_BUDGET_MGMT: transfer applies on approve and reverses on reject-after-approve', async () => {
+    const type = await dataSource.getRepository(TransactionType).findOneByOrFail({
+      TransactionTypeCode: 'BUDGET_TRANSFER',
+    });
+    expect(type.WorkflowCode).toBe('WF_BUDGET_MGMT');
+    const wf = await dataSource.getRepository(Workflow).findOneByOrFail({ id: type.WorkflowID as any });
+    const draft = await statusByCode(wf.id, 'DRAFT');
+    const srcId = await makePeriod(1000);
+    const dstId = await makePeriod(1000);
+    const txnId = uuidv4();
+    await dataSource.getRepository(Transaction).save(
+      dataSource.getRepository(Transaction).create({
+        id: txnId,
+        WorkflowID: wf.id as any,
+        WorkflowVersion: wf.Version,
+        StatusID: draft.id as any,
+        StatusCode: 'DRAFT',
+        StatusName: draft.StatusName,
+        Title: 'Seeded transfer',
+        CreatedBy: userRequester,
+        TransactionTypeID: type.id as any,
+      } as any),
+    );
+    await dataSource.getRepository(BudgetTransfer).save(
+      dataSource.getRepository(BudgetTransfer).create({
+        id: uuidv4(),
+        TransactionNodeID: txnId as any,
+        SourceBudgetPeriodID: srcId as any,
+        DestinationBudgetPeriodID: dstId as any,
+        SourceAmount: 30,
+        DestinationAmount: 30,
+      } as any),
+    );
+    const submit = await transitionByName(wf.id, 'Gửi duyệt (Submit)');
+    await exec(txnId, submit.id, userRequester);
+    expect((await buckets(srcId)).adjustment).toBe(0);
+    await dataSource.getRepository(Transaction).update({ id: txnId }, { ApprovalResult: 'APPROVED' } as any);
+    const approve = await transitionByName(wf.id, 'Phê duyệt (Approve)');
+    await exec(txnId, approve.id, userManager);
+    expect((await buckets(srcId)).adjustment).toBe(-30);
+    expect((await buckets(dstId)).adjustment).toBe(30);
+    const reject = await transitionByName(wf.id, 'Hủy sau duyệt (RejectAfterApprove)');
+    await exec(txnId, reject.id, userManager);
+    expect((await buckets(srcId)).adjustment).toBe(0);
+    expect((await buckets(dstId)).adjustment).toBe(0);
+  });
+
+  it('seeded WF_BUDGET_MGMT: budget change adjusts on approve and reverses on reject-after-approve', async () => {
+    const type = await dataSource.getRepository(TransactionType).findOneByOrFail({
+      TransactionTypeCode: 'BUDGET_CHANGE',
+    });
+    const wf = await dataSource.getRepository(Workflow).findOneByOrFail({ id: type.WorkflowID as any });
+    const draft = await statusByCode(wf.id, 'DRAFT');
+    const bpId = await makePeriod(1000);
+    const txnId = uuidv4();
+    await dataSource.getRepository(Transaction).save(
+      dataSource.getRepository(Transaction).create({
+        id: txnId,
+        WorkflowID: wf.id as any,
+        WorkflowVersion: wf.Version,
+        StatusID: draft.id as any,
+        StatusCode: 'DRAFT',
+        StatusName: draft.StatusName,
+        Title: 'Seeded change',
+        CreatedBy: userRequester,
+        TransactionTypeID: type.id as any,
+      } as any),
+    );
+    await dataSource.getRepository(BudgetChange).save(
+      dataSource.getRepository(BudgetChange).create({
+        id: uuidv4(),
+        TransactionNodeID: txnId as any,
+        BudgetPeriodID: bpId as any,
+        Amount: 50,
+      } as any),
+    );
+    const submit = await transitionByName(wf.id, 'Gửi duyệt (Submit)');
+    await exec(txnId, submit.id, userRequester);
+    await dataSource.getRepository(Transaction).update({ id: txnId }, { ApprovalResult: 'APPROVED' } as any);
+    const approve = await transitionByName(wf.id, 'Phê duyệt (Approve)');
+    await exec(txnId, approve.id, userManager);
+    expect((await buckets(bpId)).adjustment).toBe(50);
+    const reject = await transitionByName(wf.id, 'Hủy sau duyệt (RejectAfterApprove)');
+    await exec(txnId, reject.id, userManager);
+    expect((await buckets(bpId)).adjustment).toBe(0);
   });
 });
