@@ -622,4 +622,156 @@ describe('Business flows (eval)', () => {
       available: 880,
     });
   });
+
+  // S5/S7/S12: request lifecycle variants on a shared workflow shape.
+  async function makeRequestLifecycle() {
+    return makeWorkflow('WF_FLOW_REQX', [
+      { code: 'DRAFT', stage: 'DRAFT', initial: true },
+      { code: 'RESERVED', stage: 'RESERVED' },
+      { code: 'IN_PROGRESS', stage: 'PAYABLE' },
+      { code: 'REJECTED', stage: 'REJECTED', final: true },
+    ], [
+      { name: 'Submit', from: 'DRAFT', to: 'RESERVED' },
+      { name: 'Approve', from: 'RESERVED', to: 'IN_PROGRESS', conditions: ['CONDITION_APPROVAL_APPROVE'] },
+      { name: 'RejectFinal', from: 'IN_PROGRESS', to: 'REJECTED', conditions: ['CONDITION_APPROVAL_REJECT'] },
+      { name: 'RejectRework', from: 'RESERVED', to: 'DRAFT', conditions: ['CONDITION_APPROVAL_REJECT'] },
+    ]);
+  }
+
+  async function makeRequestDoc(ctx: Awaited<ReturnType<typeof makeRequestLifecycle>>, bpId: string, amount: number) {
+    const txnId = await makeTxn({ wfId: ctx.wfId, statusId: ctx.statusIds.DRAFT, statusCode: 'DRAFT' });
+    const requestId = uuidv4();
+    await dataSource.getRepository(Request).save(
+      dataSource.getRepository(Request).create({
+        id: requestId,
+        TransactionNodeID: txnId as any,
+        BudgetPeriodID: bpId as any,
+        TotalAmount: amount,
+        TotalAmountRemaining: amount,
+        Title: `Request ${amount}`,
+        RequesterID: EMP as any,
+      } as any),
+    );
+    return { txnId, requestId };
+  }
+
+  it('FLOW-REQ-CANCEL (S5): cancelling an approved request releases the reserve', async () => {
+    const wf = await makeRequestLifecycle();
+    const bpId = await makePeriod(1000);
+    const { txnId } = await makeRequestDoc(wf, bpId, 30);
+    await exec(txnId, wf.transIds.Submit);
+    await markApproved(txnId);
+    await exec(txnId, wf.transIds.Approve, APPROVER);
+    expect(await buckets(bpId)).toMatchObject({ reserved: 30, committed: 0 });
+    await dataSource.getRepository(Transaction).update({ id: txnId }, { ApprovalResult: 'REJECTED' } as any);
+    await exec(txnId, wf.transIds.RejectFinal, APPROVER);
+    expect(await buckets(bpId)).toMatchObject({ reserved: 0, available: 1000 });
+    const txn = await dataSource.getRepository(Transaction).findOneBy({ id: txnId });
+    expect(txn?.StatusCode).toBe('REJECTED');
+  });
+
+  it('FLOW-REQ-REWORK (S12): reject-to-draft keeps the reserve, resubmit does not double-hold', async () => {
+    const wf = await makeRequestLifecycle();
+    const bpId = await makePeriod(1000);
+    const { txnId } = await makeRequestDoc(wf, bpId, 100);
+    await exec(txnId, wf.transIds.Submit);
+    expect(await buckets(bpId)).toMatchObject({ reserved: 100 });
+    await dataSource.getRepository(Transaction).update({ id: txnId }, { ApprovalResult: 'REJECTED' } as any);
+    await exec(txnId, wf.transIds.RejectRework, APPROVER);
+    expect(await buckets(bpId)).toMatchObject({ reserved: 100, available: 900 });
+    const afterReject = await dataSource.getRepository(Transaction).findOneBy({ id: txnId });
+    expect(afterReject?.StatusCode).toBe('DRAFT');
+    await dataSource.getRepository(Transaction).update({ id: txnId }, { ApprovalResult: '' } as any);
+    await exec(txnId, wf.transIds.Submit);
+    expect(await buckets(bpId)).toMatchObject({ reserved: 100, available: 900 });
+  });
+
+  it('FLOW-REQ-OVERBUDGET (S7): insufficient available reroutes to the budget manager with no hold', async () => {
+    const wf = await makeRequestLifecycle();
+    const bpId = await makePeriod(60, 'REQUIRE_MANAGER_APPROVAL');
+    const { txnId } = await makeRequestDoc(wf, bpId, 100);
+    await exec(txnId, wf.transIds.Submit);
+    expect(await buckets(bpId)).toMatchObject({ reserved: 0, payable: 0, available: 60 });
+    const txn = await dataSource.getRepository(Transaction).findOneBy({ id: txnId });
+    expect(txn?.CurrentApproverID).toBe('mgr-emp-1');
+  });
+
+  it('FLOW-PAY-MULTI-REQ (S8): one payment settles two approved requests in a single hold/commit', async () => {
+    const reqWf = await makeRequestLifecycle();
+    const payWf = await makeWorkflow('WF_FLOW_PAYM', [
+      { code: 'DRAFT', stage: 'DRAFT', initial: true },
+      { code: 'CHECK_BUDGET', stage: 'PAYABLE' },
+      { code: 'IN_PROGRESS', stage: 'PAYABLE' },
+      { code: 'APPROVED', stage: 'COMMITTED', final: true },
+    ], [
+      { name: 'Submit', from: 'DRAFT', to: 'CHECK_BUDGET' },
+      { name: 'Pass', from: 'CHECK_BUDGET', to: 'IN_PROGRESS', conditions: ['CONDITION_BUDGET_PASS'] },
+      { name: 'Complete', from: 'IN_PROGRESS', to: 'APPROVED', conditions: ['CONDITION_APPROVAL_APPROVE'] },
+    ]);
+    const bpId = await makePeriod(1000);
+    const txTypeId = uuidv4();
+    await dataSource.getRepository(TransactionType).save(
+      dataSource.getRepository(TransactionType).create({
+        id: txTypeId,
+        TransactionTypeCode: 'PAY_PURCHASE_DIRECT',
+        TargetEntity: 'Payment',
+        PaymentBehavior: 'ONE_OFF_PURCHASE',
+        Active: true,
+      } as any),
+    );
+
+    // Two approved requests reserve 30 + 20 on the same period.
+    const reqA = await makeRequestDoc(reqWf, bpId, 30);
+    const reqB = await makeRequestDoc(reqWf, bpId, 20);
+    for (const r of [reqA, reqB]) {
+      await exec(r.txnId, reqWf.transIds.Submit);
+      await markApproved(r.txnId);
+      await exec(r.txnId, reqWf.transIds.Approve, APPROVER);
+    }
+    expect(await buckets(bpId)).toMatchObject({ reserved: 50, committed: 0 });
+
+    const payTxn = await makeTxn({
+      wfId: payWf.wfId,
+      statusId: payWf.statusIds.DRAFT,
+      statusCode: 'DRAFT',
+      typeId: txTypeId,
+    });
+    const paymentId = uuidv4();
+    await dataSource.getRepository(Payment).save(
+      dataSource.getRepository(Payment).create({
+        id: paymentId,
+        TransactionNodeID: payTxn as any,
+        BudgetPeriodID: bpId as any,
+        TotalAmount: 50,
+        Title: 'Pay A+B',
+        RequesterID: EMP as any,
+      } as any),
+    );
+    await dataSource.getRepository(PaymentRequest).save([
+      dataSource.getRepository(PaymentRequest).create({
+        id: uuidv4(),
+        PaymentID: paymentId as any,
+        RequestID: reqA.requestId as any,
+        AmountFromReserved: 30,
+        AmountFromAvailable: 0,
+      } as any),
+      dataSource.getRepository(PaymentRequest).create({
+        id: uuidv4(),
+        PaymentID: paymentId as any,
+        RequestID: reqB.requestId as any,
+        AmountFromReserved: 20,
+        AmountFromAvailable: 0,
+      } as any),
+    ]);
+    await exec(payTxn, payWf.transIds.Submit);
+    expect(await buckets(bpId)).toMatchObject({ reserved: 0, payable: 50, committed: 0 });
+    await markApproved(payTxn);
+    await exec(payTxn, payWf.transIds.Complete, APPROVER);
+    expect(await buckets(bpId)).toMatchObject({
+      reserved: 0,
+      payable: 0,
+      committed: 50,
+      available: 950,
+    });
+  });
 });
