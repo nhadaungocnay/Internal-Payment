@@ -683,7 +683,10 @@ export class WorkflowEngineService {
         }
 
         // Keep backward compatibility for old trees without post functions
-        if (nextStatusProps?.['routing.mode'] === 'APPROVAL_TREE') {
+        if (
+          nextStatusProps?.['routing.mode'] === 'APPROVAL_TREE' ||
+          nextStatusProps?.routing?.mode === 'APPROVAL_TREE'
+        ) {
           if (
             txn.ApprovalTreeID &&
             (!txn.ApprovalTreeVersion || !txn.ApprovalType)
