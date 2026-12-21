@@ -19,6 +19,8 @@ import { NotificationEvent } from '../../entities/notification/NotificationEvent
 import { NotificationTemplate } from '../../entities/notification/NotificationTemplate.entity';
 import { NotificationScheme } from '../../entities/notification/NotificationScheme.entity';
 import { NotificationRule } from '../../entities/notification/NotificationRule.entity';
+import { Department } from '../../entities/master-data/Department.entity';
+import { Employee } from '../../entities/master-data/Employee.entity';
 import { systemMenusData } from './system-menus.data';
 import { systemScriptRegistryData } from './system-scripts.data';
 
@@ -173,6 +175,45 @@ export async function seedRolesMenusAndAdmin(manager: EntityManager, logger: Log
       where: [{ id: userId }, { Username: 'admin' }],
     });
     if (!adminUser) {
+      // FK_User_Employee (MSSQL) requires the Employee row to exist;
+      // SQLite masks the dangling reference. Ensure the IT department
+      // and manager employee (same fixed IDs as test-data.service)
+      // before linking the admin user.
+      const deptIdIT = 'd0000000-0000-0000-0000-000000000001';
+      const deptIT = await manager.findOne(Department, {
+        where: [{ id: deptIdIT }, { DepartmentCode: 'DEPT_IT' }],
+      });
+      if (!deptIT) {
+        await manager.save(
+          Department,
+          manager.create(Department, {
+            id: deptIdIT,
+            DepartmentCode: 'DEPT_IT',
+            DepartmentName: 'Phòng IT',
+            Active: true,
+          }),
+        );
+        logger.log('Seeded IT department for admin employee.');
+      }
+      const empId2 = 'e0000000-0000-0000-0000-000000000002';
+      const empMgr = await manager.findOne(Employee, {
+        where: [{ id: empId2 }, { EmployeeCode: 'EMP_IT_MGR' }],
+      });
+      if (!empMgr) {
+        await manager.save(
+          Employee,
+          manager.create(Employee, {
+            id: empId2,
+            EmployeeCode: 'EMP_IT_MGR',
+            EmployeeName: 'Trần Văn Trưởng Phòng IT',
+            Email: 'it.manager@test.com',
+            PhoneNumber: '0901234562',
+            DepartmentID: deptIdIT,
+            Active: true,
+          }),
+        );
+        logger.log('Seeded IT manager employee for admin user.');
+      }
       // Gán cho Trưởng phòng IT (EmployeeID cố định e0000000-0000-0000-0000-000000000002)
       adminUser = manager.create(User, {
         id: userId,
