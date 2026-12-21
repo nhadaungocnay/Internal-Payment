@@ -56,12 +56,17 @@ describe('Business flows (eval)', () => {
   let dataSource: DataSource;
   let engine: WorkflowEngineService;
   const EMP = uuidv4();
-  const CREATOR = 'user-requester';
-  const APPROVER = 'user-approver';
+  // ttnb#503: GUID-shaped actor IDs so MSSQL uuid columns accept them.
+  const CREATOR = 'c0000000-0000-4000-8000-000000000001';
+  const APPROVER = 'c0000000-0000-4000-8000-000000000002';
+  const MGR_ID = 'b0000000-0000-4000-8000-000000000001';
 
   beforeAll(async () => {
     dataSource = await createTestDataSource();
-    await dataSource.query('PRAGMA foreign_keys = OFF');
+    // SQLite-only: MSSQL enforces FKs in-session (ttnb#503).
+    if ((dataSource.driver.options as any).type === 'better-sqlite3') {
+      await dataSource.query('PRAGMA foreign_keys = OFF');
+    }
     const scriptExecutor = new ScriptExecutorService();
     const conditionEvaluator = new ConditionEvaluatorService(
       scriptExecutor,
@@ -210,7 +215,7 @@ describe('Business flows (eval)', () => {
         id: budgetId,
         BudgetCode: `B-${bpId.slice(0, 8)}`,
         BudgetName: 'B',
-        DefaultBudgetManagerID: 'mgr-emp-1',
+        DefaultBudgetManagerID: MGR_ID,
       } as any),
     );
     await dataSource.getRepository(BudgetPeriod).save(
@@ -225,7 +230,7 @@ describe('Business flows (eval)', () => {
         AdvancedAmount: 0,
         CommittedAmount: 0,
         OverBudgetPolicy: policy,
-        BudgetManagerID: 'mgr-emp-1',
+        BudgetManagerID: MGR_ID,
       } as any),
     );
     return bpId;
@@ -256,6 +261,9 @@ describe('Business flows (eval)', () => {
     await dataSource.getRepository(Transaction).save(
       dataSource.getRepository(Transaction).create({
         id,
+        // Production assigns SEQ via SeqGeneratorService; MSSQL's
+        // unique index treats NULL as a value (ttnb#503).
+        TransactionSEQ: `SEQ-${id}`,
         WorkflowID: opts.wfId as any,
         WorkflowVersion: 1,
         StatusID: opts.statusId as any,
@@ -701,7 +709,8 @@ describe('Business flows (eval)', () => {
     await exec(txnId, wf.transIds.Submit);
     expect(await buckets(bpId)).toMatchObject({ reserved: 0, payable: 0, available: 60 });
     const txn = await dataSource.getRepository(Transaction).findOneBy({ id: txnId });
-    expect(txn?.CurrentApproverID).toBe('mgr-emp-1');
+    // MSSQL canonicalizes uniqueidentifier to uppercase; SQLite keeps case.
+    expect(txn?.CurrentApproverID?.toLowerCase()).toBe(MGR_ID);
   });
 
   it('FLOW-PAY-MULTI-REQ (S8): one payment settles two approved requests in a single hold/commit', async () => {

@@ -376,6 +376,7 @@ export class WorkflowEngineService {
                 tProps.conditions,
                 txn,
                 currentUser,
+                manager,
               );
               if (met) {
                 matchedTransition = t;
@@ -515,6 +516,7 @@ export class WorkflowEngineService {
             properties.conditions,
             txn,
             currentUser,
+            manager,
           );
           if (!met) {
             throw new ForbiddenException(

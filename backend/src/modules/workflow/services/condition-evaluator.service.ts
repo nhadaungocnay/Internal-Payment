@@ -81,8 +81,14 @@ export class ConditionEvaluatorService {
           return this.evaluateBudgetCondition(txn, 'FAIL', manager);
         }
 
-        // Leaf node: Run script
-        const scriptRecord = await this.scriptRepo.findOne({
+        // Leaf node: Run script. Prefer the caller's transactional
+        // manager so reads stay on the same connection; a pooled
+        // separate connection self-deadlocks against locks held by
+        // the outer transaction on MSSQL (ttnb#503).
+        const scriptRepo = manager
+          ? manager.getRepository(WorkflowScriptRegistry)
+          : this.scriptRepo;
+        const scriptRecord = await scriptRepo.findOne({
           where: { ScriptCode: code, Active: true },
         });
         if (!scriptRecord) {

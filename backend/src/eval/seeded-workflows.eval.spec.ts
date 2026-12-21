@@ -60,6 +60,8 @@ import { OverBudgetPolicyService } from '../modules/budget/services/over-budget-
 describe('Seeded production workflows support purchase -> payment (eval)', () => {
   let dataSource: DataSource;
   let engine: WorkflowEngineService;
+  // ttnb#503: GUID-shaped manager ID for MSSQL uuid columns.
+  const MGR_ID = 'b0000000-0000-4000-8000-000000000001';
   let empRequester: string;
   let empManager: string;
   let userRequester: string;
@@ -109,7 +111,7 @@ describe('Seeded production workflows support purchase -> payment (eval)', () =>
         id: budgetId,
         BudgetCode: `B-${bpId.slice(0, 8)}`,
         BudgetName: 'B',
-        DefaultBudgetManagerID: 'mgr-emp-1',
+        DefaultBudgetManagerID: MGR_ID,
       } as any),
     );
     await dataSource.getRepository(BudgetPeriod).save(
@@ -124,7 +126,7 @@ describe('Seeded production workflows support purchase -> payment (eval)', () =>
         AdvancedAmount: 0,
         CommittedAmount: 0,
         OverBudgetPolicy: 'HARD_BLOCK',
-        BudgetManagerID: 'mgr-emp-1',
+        BudgetManagerID: MGR_ID,
       } as any),
     );
     return bpId;
@@ -137,7 +139,10 @@ describe('Seeded production workflows support purchase -> payment (eval)', () =>
 
   beforeAll(async () => {
     dataSource = await createTestDataSource();
-    await dataSource.query('PRAGMA foreign_keys = OFF');
+    // SQLite-only: MSSQL enforces FKs in-session (ttnb#503).
+    if ((dataSource.driver.options as any).type === 'better-sqlite3') {
+      await dataSource.query('PRAGMA foreign_keys = OFF');
+    }
 
     // Boot the real production seed once.
     await new SystemSeedService(dataSource).onApplicationBootstrap();
@@ -264,6 +269,7 @@ describe('Seeded production workflows support purchase -> payment (eval)', () =>
     await dataSource.getRepository(Transaction).save(
       dataSource.getRepository(Transaction).create({
         id: txnId,
+        TransactionSEQ: `SEQ-${txnId}`,
         WorkflowID: wf.id as any,
         WorkflowVersion: wf.Version,
         StatusID: draft.id as any,
@@ -298,7 +304,8 @@ describe('Seeded production workflows support purchase -> payment (eval)', () =>
     const { txnId, wf } = await runSeededPurchase(bpId);
     const txn = await txnNow(txnId);
     expect(txn?.StatusID).toBe((await statusByCode(wf.id, 'RESERVED')).id);
-    expect(txn?.CurrentApproverID).toBe(empManager);
+    // MSSQL canonicalizes GUIDs to uppercase; compare case-insensitively.
+    expect(txn?.CurrentApproverID?.toLowerCase()).toBe(empManager.toLowerCase());
     expect(await buckets(bpId)).toMatchObject({ reserved: 100, available: 900 });
   });
 
@@ -326,6 +333,7 @@ describe('Seeded production workflows support purchase -> payment (eval)', () =>
     await dataSource.getRepository(Transaction).save(
       dataSource.getRepository(Transaction).create({
         id: txnId,
+        TransactionSEQ: `SEQ-${txnId}`,
         WorkflowID: wf.id as any,
         WorkflowVersion: wf.Version,
         StatusID: draft.id as any,
@@ -357,7 +365,8 @@ describe('Seeded production workflows support purchase -> payment (eval)', () =>
     await exec(txnId, scanChecked.id, userRequester);
     txn = await txnNow(txnId);
     expect(txn?.StatusID).toBe((await statusByCode(wf.id, 'IN_PROGRESS')).id);
-    expect(txn?.CurrentApproverID).toBe(empManager);
+    // MSSQL canonicalizes GUIDs to uppercase; compare case-insensitively.
+    expect(txn?.CurrentApproverID?.toLowerCase()).toBe(empManager.toLowerCase());
     await exec(txnId, 'TREE_APPROVE', userManager);
     // Tree completion follow-up auto-advances to ORIGINAL_RECEIVED.
     txn = await txnNow(txnId);
@@ -377,7 +386,7 @@ describe('Seeded production workflows support purchase -> payment (eval)', () =>
     const { requestId, txnId: purTxnId } = await runSeededPurchase(bpId);
     // Drive the purchase request to APPROVED via its tree.
     const purTxn = await dataSource.getRepository(Request).findOneByOrFail({ id: requestId as any });
-    expect(purTxn.TransactionNodeID).toBe(purTxnId);
+    expect(purTxn.TransactionNodeID?.toLowerCase()).toBe(purTxnId.toLowerCase());
     await exec(purTxn.TransactionNodeID, 'TREE_APPROVE', userManager);
     expect(await buckets(bpId)).toMatchObject({ reserved: 100, committed: 0 });
 
@@ -394,6 +403,7 @@ describe('Seeded production workflows support purchase -> payment (eval)', () =>
     await dataSource.getRepository(Transaction).save(
       dataSource.getRepository(Transaction).create({
         id: payTxnId,
+        TransactionSEQ: `SEQ-${payTxnId}`,
         WorkflowID: payWf.id as any,
         WorkflowVersion: payWf.Version,
         StatusID: draft.id as any,
@@ -456,6 +466,7 @@ describe('Seeded production workflows support purchase -> payment (eval)', () =>
     await dataSource.getRepository(Transaction).save(
       dataSource.getRepository(Transaction).create({
         id: txnId,
+        TransactionSEQ: `SEQ-${txnId}`,
         WorkflowID: wf.id as any,
         WorkflowVersion: wf.Version,
         StatusID: draft.id as any,
@@ -483,7 +494,8 @@ describe('Seeded production workflows support purchase -> payment (eval)', () =>
     await exec(txnId, submit.id, userRequester);
     let txn = await txnNow(txnId);
     expect(txn?.StatusID).toBe((await statusByCode(wf.id, 'CHECK_BUDGET')).id);
-    expect(txn?.CurrentApproverID).toBe(empManager);
+    // MSSQL canonicalizes GUIDs to uppercase; compare case-insensitively.
+    expect(txn?.CurrentApproverID?.toLowerCase()).toBe(empManager.toLowerCase());
     expect(await buckets(bpId)).toMatchObject({ payable: 500, advanced: 0 });
 
     await exec(txnId, 'TREE_APPROVE', userManager);
@@ -505,6 +517,7 @@ describe('Seeded production workflows support purchase -> payment (eval)', () =>
     await dataSource.getRepository(Transaction).save(
       dataSource.getRepository(Transaction).create({
         id: txnId,
+        TransactionSEQ: `SEQ-${txnId}`,
         WorkflowID: wf.id as any,
         WorkflowVersion: wf.Version,
         StatusID: draft.id as any,
@@ -550,6 +563,7 @@ describe('Seeded production workflows support purchase -> payment (eval)', () =>
     await dataSource.getRepository(Transaction).save(
       dataSource.getRepository(Transaction).create({
         id: txnId,
+        TransactionSEQ: `SEQ-${txnId}`,
         WorkflowID: wf.id as any,
         WorkflowVersion: wf.Version,
         StatusID: draft.id as any,
