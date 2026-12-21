@@ -36,6 +36,8 @@ import { ApprovalTransitionExecutor } from '../modules/workflow/executors/approv
 import { BudgetAdjustExecutor } from '../modules/workflow/executors/budget-adjust.executor';
 import { BudgetCancelAdjustExecutor } from '../modules/workflow/executors/budget-cancel-adjust.executor';
 import { BudgetTransferExecutor } from '../modules/workflow/executors/budget-transfer.executor';
+import { AdvanceRefundApproveExecutor } from '../modules/workflow/executors/advance-refund-approve.executor';
+import { AdvanceRefund } from '../entities/advance/AdvanceRefund.entity';
 import { BudgetReconcileService } from '../modules/budget/services/budget-reconcile.service';
 import { BudgetHoldService } from '../modules/budget/services/budget-hold.service';
 import { BudgetPaymentService } from '../modules/budget/services/budget-payment.service';
@@ -93,6 +95,7 @@ describe('Business flows (eval)', () => {
     );
     const payable = new PayableStageHandler(reconcile, emitter);
     const executorMap = new Map<any, any>([
+      [AdvanceRefundApproveExecutor, new AdvanceRefundApproveExecutor(reconcile)],
       [PayableStageHandler, payable],
       [AssignToFieldExecutor, new AssignToFieldExecutor()],
       [
@@ -138,7 +141,7 @@ describe('Business flows (eval)', () => {
   async function makeWorkflow(
     code: string,
     statuses: Array<{ code: string; stage: string; initial?: boolean; final?: boolean }>,
-    transitions: Array<{ name: string; from: string; to: string; conditions?: string[] }>,
+    transitions: Array<{ name: string; from: string; to: string; conditions?: string[]; postFunctions?: any[] }>,
   ) {
     const wfId = uuidv4();
     await dataSource.getRepository(Workflow).save(
@@ -178,9 +181,12 @@ describe('Business flows (eval)', () => {
           ToStatusID: statusIds[tr.to] as any,
           TransitionName: tr.name,
           ScreenCode: 'TEST',
-          PropertiesJSON: tr.conditions
-            ? { conditions: tr.conditions.map((c) => ({ ScriptCode: c })) }
-            : {},
+          PropertiesJSON: {
+            ...(tr.conditions
+              ? { conditions: tr.conditions.map((c) => ({ ScriptCode: c })) }
+              : {}),
+            ...(tr.postFunctions ? { postFunctions: tr.postFunctions } : {}),
+          },
         } as any),
       );
     }
@@ -1019,5 +1025,91 @@ describe('Business flows (eval)', () => {
     reqTxnNow = await dataSource.getRepository(Transaction).findOneBy({ id: reqTxn });
     expect(reqTxnNow?.StatusCode).toBe('PAID');
     expect(await buckets(bpId)).toMatchObject({ reserved: 0, payable: 0, committed: 100 });
+  });
+
+  it('FLOW-ADV-OVER (CORE-10): clearing below the advance auto-generates the excess refund; approving it closes the advance', async () => {
+    const empOver = uuidv4();
+    const advWf = await makeWorkflow('WF_FLOW_ADVOV', [
+      { code: 'DRAFT', stage: 'DRAFT', initial: true },
+      { code: 'CHECK_BUDGET', stage: 'PAYABLE' },
+      { code: 'ADVANCED', stage: 'ADVANCED' },
+    ], [
+      { name: 'Submit', from: 'DRAFT', to: 'CHECK_BUDGET' },
+      { name: 'Disburse', from: 'CHECK_BUDGET', to: 'ADVANCED' },
+    ]);
+    const payWf = await makeWorkflow('WF_FLOW_PAYOV', [
+      { code: 'DRAFT', stage: 'DRAFT', initial: true },
+      { code: 'CHECK_BUDGET', stage: 'PAYABLE' },
+      { code: 'APPROVED', stage: 'COMMITTED', final: true },
+    ], [
+      { name: 'Submit', from: 'DRAFT', to: 'CHECK_BUDGET' },
+      { name: 'Complete', from: 'CHECK_BUDGET', to: 'APPROVED', conditions: ['CONDITION_APPROVAL_APPROVE'] },
+    ]);
+    const refWf = await makeWorkflow('WF_FLOW_REFOV', [
+      { code: 'DRAFT', stage: 'DRAFT', initial: true },
+      { code: 'APPROVED', stage: 'COMMITTED', final: true },
+    ], [
+      { name: 'Duyệt hoàn ứng', from: 'DRAFT', to: 'APPROVED', postFunctions: [{ ScriptCode: 'ADVANCE_REFUND_APPROVE', order: 1 }] },
+    ]);
+    await dataSource.getRepository(TransactionType).save(
+      dataSource.getRepository(TransactionType).create({
+        id: uuidv4(),
+        TransactionTypeCode: 'ADVANCE_REFUND',
+        TargetEntity: 'AdvanceRefund',
+        WorkflowID: refWf.wfId as any,
+        WorkflowCode: 'WF_FLOW_REFOV',
+        Active: true,
+      } as any),
+    );
+
+    const bpId = await makePeriod(1000);
+    const advTxn = await makeTxn({ wfId: advWf.wfId, statusId: advWf.statusIds.DRAFT, statusCode: 'DRAFT' });
+    const advId = uuidv4();
+    await dataSource.getRepository(Advance).save(
+      dataSource.getRepository(Advance).create({
+        id: advId,
+        TransactionNodeID: advTxn as any,
+        BudgetPeriodID: bpId as any,
+        AdvanceAmount: 500,
+        ClearingAmount: 0,
+        RemainingClearingAmount: 500,
+        Title: 'Advance 500',
+        RequesterID: empOver as any,
+      } as any),
+    );
+    await exec(advTxn, advWf.transIds.Submit);
+    await exec(advTxn, advWf.transIds.Disburse);
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, advanced: 500 });
+
+    const payTxn = await makeTxn({ wfId: payWf.wfId, statusId: payWf.statusIds.DRAFT, statusCode: 'DRAFT' });
+    await dataSource.getRepository(Payment).save(
+      dataSource.getRepository(Payment).create({
+        id: uuidv4(),
+        TransactionNodeID: payTxn as any,
+        BudgetPeriodID: bpId as any,
+        TotalAmount: 300,
+        AdvanceClearingTransaction: true,
+        Title: 'Clearing 300 of 500',
+        RequesterID: empOver as any,
+      } as any),
+    );
+    await exec(payTxn, payWf.transIds.Submit);
+    await markApproved(payTxn);
+    await exec(payTxn, payWf.transIds.Complete, APPROVER);
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, advanced: 200, committed: 300 });
+
+    const refund = await dataSource.getRepository(AdvanceRefund).findOneBy({
+      AdvanceID: advId as any,
+      Method: 'CASH',
+    });
+    expect(Number(refund?.Amount)).toBe(200);
+    let adv = await dataSource.getRepository(Advance).findOneBy({ id: advId });
+    expect(Number(adv?.RemainingClearingAmount)).toBe(200);
+
+    await exec(refund!.TransactionNodeID, refWf.transIds['Duyệt hoàn ứng'], APPROVER);
+    adv = await dataSource.getRepository(Advance).findOneBy({ id: advId });
+    expect(Number(adv?.RemainingClearingAmount)).toBe(0);
+    expect(Number(adv?.ClearingAmount)).toBe(500);
+    expect(await buckets(bpId)).toMatchObject({ advanced: 0, committed: 300, available: 700 });
   });
 });

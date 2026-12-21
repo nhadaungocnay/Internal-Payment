@@ -4,6 +4,9 @@ import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { Payment } from '../../../entities/payment/Payment.entity';
 import { Advance } from '../../../entities/advance/Advance.entity';
 import { AdvancePayment } from '../../../entities/advance/AdvancePayment.entity';
+import { AdvanceRefund } from '../../../entities/advance/AdvanceRefund.entity';
+import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
+import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
@@ -58,6 +61,7 @@ export class PaymentAdvanceClearingExecutor implements WorkflowElementExecutor {
       },
     });
 
+    const touched: Array<{ adv: any; newRemaining: number }> = [];
     for (const adv of openAdvances) {
       if (remainingToClear <= 0) break;
 
@@ -95,7 +99,77 @@ export class PaymentAdvanceClearingExecutor implements WorkflowElementExecutor {
         );
       }
 
+      touched.push({ adv, newRemaining });
       remainingToClear -= clearingAmount;
     }
+
+    // ttnb#499 (CORE-10): when this payment cleared against the
+    // requester's ONLY open advance and money remains on it, the
+    // leftover is an over-clearing excess (SC-P2P-06): generate the
+    // AdvanceRefund for the employee to return. The advance's
+    // RemainingClearingAmount is NOT touched here — it decreases when
+    // the refund is approved (AdvanceRefundApproveExecutor).
+    if (openAdvances.length === 1 && touched.length === 1) {
+      const { adv, newRemaining } = touched[0];
+      if (newRemaining > 0) {
+        await this.generateExcessRefund(manager, txn, adv, newRemaining);
+      }
+    }
+  }
+
+  private async generateExcessRefund(
+    manager: EntityManager,
+    txn: Transaction,
+    adv: any,
+    amount: number,
+  ): Promise<void> {
+    const existing = await manager.findOne(AdvanceRefund, {
+      where: { AdvanceID: adv.id, Method: 'CASH' } as any,
+      order: { CreatedAt: 'DESC' } as any,
+    });
+    if (existing && Number((existing as any).Amount) === amount) {
+      return;
+    }
+    const txType = await manager.findOne(TransactionType, {
+      where: { TransactionTypeCode: 'ADVANCE_REFUND' },
+    });
+    if (!txType) {
+      this.logger.warn(
+        'ADVANCE_REFUND transaction type missing; excess refund not generated',
+      );
+      return;
+    }
+    let initialStatus: any = null;
+    if ((txType as any).WorkflowID) {
+      initialStatus = await manager.findOne(WorkflowStatus, {
+        where: { WorkflowID: (txType as any).WorkflowID, IsInitial: true } as any,
+      });
+    }
+    const node = manager.create(Transaction, {
+      TransactionTypeID: (txType as any).id,
+      TransactionTypeCode: 'ADVANCE_REFUND',
+      Title: `Hoàn ứng thừa từ cấn trừ ${adv.Title || adv.id}`,
+      WorkflowID: (txType as any).WorkflowID || null,
+      StatusID: initialStatus?.id || null,
+      StatusCode: initialStatus?.StatusCode || 'DRAFT',
+      StatusName: initialStatus?.StatusName || 'Bản nháp',
+      CreatedBy: (txn as any).CreatedBy || null,
+    } as any);
+    const savedNode: any = await manager.save(Transaction, node);
+    const refund = manager.create(AdvanceRefund, {
+      TransactionNodeID: savedNode.id,
+      AdvanceID: adv.id,
+      Title: `Hoàn ứng thừa từ cấn trừ ${adv.Title || adv.id}`,
+      Amount: amount,
+      Method: 'CASH',
+      Reason: 'Tự động sinh do cấn trừ thừa (SC-P2P-06)',
+      RefundDate: new Date(),
+      CreatedByID: (txn as any).CreatedBy || null,
+      RequesterID: adv.RequesterID,
+    } as any);
+    await manager.save(AdvanceRefund, refund);
+    this.logger.log(
+      `Auto-generated AdvanceRefund ${amount} for advance ${adv.id} (clearing excess)`,
+    );
   }
 }
