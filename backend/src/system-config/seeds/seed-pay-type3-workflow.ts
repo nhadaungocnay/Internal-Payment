@@ -307,6 +307,7 @@ export async function seedPayType3Workflow(manager: EntityManager, logger: Logge
       TransactionTypeName: 'Thanh toán chi phí trực tiếp (Type 3)',
       CategoryID: executeCat.id,
       TargetEntity: 'Payment',
+      PaymentBehavior: 'DIRECT_EXPENSE',
       CurrentSEQ: 0,
       IncrementSEQ: 1,
       WorkflowID: payType3WorkflowId,
@@ -315,5 +316,8 @@ export async function seedPayType3Workflow(manager: EntityManager, logger: Logge
     });
     await manager.save(TransactionType, newPayType);
     logger.log('Seeded TransactionType PAY_DIRECT');
+  } else if (!payTxTypeExists.PaymentBehavior) {
+    payTxTypeExists.PaymentBehavior = 'DIRECT_EXPENSE';
+    await manager.save(TransactionType, payTxTypeExists);
   }
 }

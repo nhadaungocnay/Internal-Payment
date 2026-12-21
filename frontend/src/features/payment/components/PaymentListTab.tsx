@@ -16,12 +16,12 @@ import { useRouter } from 'next/navigation';
 import { useSystemFormatter } from '@/hooks/useSystemFormatter';
 import DynamicFilter, { FilterFieldConfig } from '@/components/shared/DynamicFilter/DynamicFilter';
 import { safeJsonParse } from '@/lib/json';
-import { PaymentType } from '../types';
+import { PaymentBehavior } from '../types';
 
 interface PaymentRecord {
   id: string;
   Title: string;
-  PaymentType: PaymentType;
+  PaymentType: PaymentBehavior;
   TotalAmount: number;
   CreatedAt: string;
   TransactionNode?: {

@@ -3,6 +3,8 @@ import { v4 as uuidv4 } from 'uuid';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
 import { Payment, PaymentType } from '../../../entities/payment/Payment.entity';
+import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
+import { Transaction } from '../../../entities/transaction/Transaction.entity';
 import { PaymentRequest } from '../../../entities/payment/PaymentRequest.entity';
 import { BudgetReconcileService } from './budget-reconcile.service';
 import { BudgetHoldService } from './budget-hold.service';
@@ -263,10 +265,32 @@ describe('BudgetReconcileService (Integration - Race & Bucket Math)', () => {
       }),
     );
 
+    // ttnb#486: behavior comes from TransactionType.PaymentBehavior,
+    // not the stored Payment.PaymentType column.
+    const txTypeId = uuidv4();
+    await dataSource.getRepository(TransactionType).save(
+      dataSource.getRepository(TransactionType).create({
+        id: txTypeId,
+        TransactionTypeCode: 'PAY_PURCHASE_DIRECT',
+        TargetEntity: 'Payment',
+        PaymentBehavior: 'ONE_OFF_PURCHASE',
+      } as any),
+    );
+    const txnId = uuidv4();
+    await dataSource.getRepository(Transaction).save(
+      dataSource.getRepository(Transaction).create({
+        id: txnId,
+        TransactionTypeID: txTypeId as any,
+        Title: 'Test',
+        CreatedBy: 'tester',
+      } as any),
+    );
+
     const payId = uuidv4();
     await payRepo.save(
       payRepo.create({
         id: payId,
+        TransactionNodeID: txnId as any,
         PaymentType: PaymentType.ONE_OFF_PURCHASE,
         Title: 'Test',
         TotalAmount: 500,

@@ -104,9 +104,11 @@ export class BudgetPaymentService {
 
     const totalAmount = resolveEffectivePaymentAmount(payment);
 
+    // ttnb#486: PaymentBehavior is authoritative (backfilled by
+    // migration 0016, seeded on every payment type); the stored
+    // Payment.PaymentType column is display/legacy only.
     const behavior =
       payment.TransactionNode?.TransactionType?.PaymentBehavior ||
-      (payment as any).PaymentType ||
       'DIRECT_EXPENSE';
 
     this.logger.log(

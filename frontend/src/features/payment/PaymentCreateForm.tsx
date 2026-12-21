@@ -15,7 +15,7 @@ import { SendOutlined, ArrowLeftOutlined } from '@ant-design/icons';
 import api from '@/lib/axios';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { PaymentType, DocumentOption, BudgetPeriodOption } from './types';
+import { PaymentBehavior, DocumentOption, BudgetPeriodOption } from './types';
 import { DetailsEditor } from './components/DetailsEditor';
 import { BudgetDryRunHint } from '@/components/shared/BudgetDryRunHint';
 import { ContractInstallmentFields } from './components/fields/ContractInstallmentFields';
@@ -70,11 +70,11 @@ export function PaymentCreateForm({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const initialType = (searchParams?.get('type') as PaymentType) || undefined;
+  const initialType = (searchParams?.get('type') as PaymentBehavior) || undefined;
   const [form] = Form.useForm();
   const user = useAuthStore(state => state.user);
 
-  const [paymentType, setPaymentType] = useState<PaymentType | undefined>(initialType);
+  const [paymentType, setPaymentType] = useState<PaymentBehavior | undefined>(initialType);
   const [txTypes, setTxTypes] = useState<TxTypeOption[]>([]);
   const [requests, setRequests] = useState<DocumentOption[]>([]);
   const [openAdvances, setOpenAdvances] = useState<DocumentOption[]>([]);
@@ -256,7 +256,7 @@ export function PaymentCreateForm({
     // async lookups do not trigger the react-hooks/set-state-in-effect rule.
     const timer = setTimeout(() => {
       void fetchLookups();
-      const type = (searchParams?.get('type') as PaymentType) || null;
+      const type = (searchParams?.get('type') as PaymentBehavior) || null;
       const requestId = searchParams?.get('requestId');
       const advanceId = searchParams?.get('advanceId');
 
@@ -380,7 +380,7 @@ export function PaymentCreateForm({
           layout="vertical"
           initialValues={{ Details: [{}], PaymentType: initialType }}
           onValuesChange={(changed) => {
-            if ('PaymentType' in changed) setPaymentType(changed.PaymentType as PaymentType);
+            if ('PaymentType' in changed) setPaymentType(changed.PaymentType as PaymentBehavior);
           }}
         >
         <Card title="Thông tin chung" className="mb-6 shadow-sm">
@@ -427,7 +427,7 @@ export function PaymentCreateForm({
               </Form.Item>
             </Col>
 
-            {TypeFields && paymentType !== PaymentType.DIRECT_EXPENSE && (
+            {TypeFields && paymentType !== PaymentBehavior.DIRECT_EXPENSE && (
               <Col span={24}>
                 <Card type="inner" title="Nguồn gốc" size="small" className="mb-4">
                   {TypeFields}

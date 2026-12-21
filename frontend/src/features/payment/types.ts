@@ -1,25 +1,23 @@
 /**
  * Shared types for the Payment feature (TASK-PAY-UI).
- * Mirrors backend PaymentType enum + CreatePaymentDto contract.
+ * Mirrors backend PaymentBehavior values + CreatePaymentDto contract.
+ * (ttnb#486: renamed from PaymentType; values are PaymentBehavior.)
  */
-
-// [DEBT]: PaymentType enum is deprecated for decision logic; logic uses TransactionType.PaymentBehavior.
-// Kept for display labels and backward compatibility.
-export enum PaymentType {
+export enum PaymentBehavior {
   CONTRACT_FROM_REQUEST = 'CONTRACT_FROM_REQUEST',
   ONE_OFF_PURCHASE = 'ONE_OFF_PURCHASE',
   DIRECT_EXPENSE = 'DIRECT_EXPENSE',
   CONTRACT_DIRECT = 'CONTRACT_DIRECT',
 }
 
-export const PAYMENT_TYPE_OPTIONS: { label: string; value: PaymentType }[] = [
+export const PAYMENT_BEHAVIOR_OPTIONS: { label: string; value: PaymentBehavior }[] = [
   {
     label: 'Thanh toán đợt (Hợp đồng từ YC)',
-    value: PaymentType.CONTRACT_FROM_REQUEST,
+    value: PaymentBehavior.CONTRACT_FROM_REQUEST,
   },
-  { label: 'Thanh toán mua hàng 1 lần', value: PaymentType.ONE_OFF_PURCHASE },
-  { label: 'Chi trực tiếp', value: PaymentType.DIRECT_EXPENSE },
-  { label: 'Hợp đồng trực tiếp', value: PaymentType.CONTRACT_DIRECT },
+  { label: 'Thanh toán mua hàng 1 lần', value: PaymentBehavior.ONE_OFF_PURCHASE },
+  { label: 'Chi trực tiếp', value: PaymentBehavior.DIRECT_EXPENSE },
+  { label: 'Hợp đồng trực tiếp', value: PaymentBehavior.CONTRACT_DIRECT },
 ];
 
 export interface PaymentDetailRow {
@@ -40,7 +38,7 @@ export interface PaymentAdvanceLink {
 }
 
 export interface CreatePaymentPayload {
-  PaymentType: PaymentType;
+  PaymentType: PaymentBehavior;
   Title: string;
   TransactionTypeID: string;
   ApprovalTreeID?: string;
