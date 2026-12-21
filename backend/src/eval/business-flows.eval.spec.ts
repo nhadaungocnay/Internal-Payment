@@ -496,4 +496,130 @@ describe('Business flows (eval)', () => {
     await exec(txnId, wf.transIds.RejectAfterApprove, APPROVER);
     expect((await buckets(bpId)).adjustment).toBe(0);
   });
+
+  // Shared setup for the under/over payment variants: an approved
+  // purchase request holding RESERVED = 100 on a fresh period.
+  async function setupApprovedRequest() {
+    const pur = await makeWorkflow('WF_FLOW_PURX', [
+      { code: 'DRAFT', stage: 'DRAFT', initial: true },
+      { code: 'RESERVED', stage: 'RESERVED' },
+      { code: 'IN_PROGRESS', stage: 'PAYABLE' },
+    ], [
+      { name: 'Submit', from: 'DRAFT', to: 'RESERVED' },
+      { name: 'Approve', from: 'RESERVED', to: 'IN_PROGRESS', conditions: ['CONDITION_APPROVAL_APPROVE'] },
+    ]);
+    const pay = await makeWorkflow('WF_FLOW_PAYX', [
+      { code: 'DRAFT', stage: 'DRAFT', initial: true },
+      { code: 'CHECK_BUDGET', stage: 'PAYABLE' },
+      { code: 'IN_PROGRESS', stage: 'PAYABLE' },
+      { code: 'APPROVED', stage: 'COMMITTED', final: true },
+    ], [
+      { name: 'Submit', from: 'DRAFT', to: 'CHECK_BUDGET' },
+      { name: 'Pass', from: 'CHECK_BUDGET', to: 'IN_PROGRESS', conditions: ['CONDITION_BUDGET_PASS'] },
+      { name: 'Complete', from: 'IN_PROGRESS', to: 'APPROVED', conditions: ['CONDITION_APPROVAL_APPROVE'] },
+    ]);
+    const bpId = await makePeriod(1000);
+    const txTypeId = uuidv4();
+    await dataSource.getRepository(TransactionType).save(
+      dataSource.getRepository(TransactionType).create({
+        id: txTypeId,
+        TransactionTypeCode: 'PAY_CONTRACT_REQUEST',
+        TargetEntity: 'Payment',
+        PaymentBehavior: 'CONTRACT_FROM_REQUEST',
+        Active: true,
+      } as any),
+    );
+    const reqTxn = await makeTxn({ wfId: pur.wfId, statusId: pur.statusIds.DRAFT, statusCode: 'DRAFT' });
+    const requestId = uuidv4();
+    await dataSource.getRepository(Request).save(
+      dataSource.getRepository(Request).create({
+        id: requestId,
+        TransactionNodeID: reqTxn as any,
+        BudgetPeriodID: bpId as any,
+        TotalAmount: 100,
+        TotalAmountRemaining: 100,
+        Title: 'Purchase 100',
+        RequesterID: EMP as any,
+      } as any),
+    );
+    await exec(reqTxn, pur.transIds.Submit);
+    await markApproved(reqTxn);
+    await exec(reqTxn, pur.transIds.Approve, APPROVER);
+    expect(await buckets(bpId)).toMatchObject({ reserved: 100, payable: 0, committed: 0 });
+    return { pay, bpId, txTypeId, requestId };
+  }
+
+  async function payFromRequest(
+    ctx: Awaited<ReturnType<typeof setupApprovedRequest>>,
+    amount: number,
+    fromReserved: number,
+    fromAvailable: number,
+  ) {
+    const payTxn = await makeTxn({
+      wfId: ctx.pay.wfId,
+      statusId: ctx.pay.statusIds.DRAFT,
+      statusCode: 'DRAFT',
+      typeId: ctx.txTypeId,
+    });
+    const paymentId = uuidv4();
+    await dataSource.getRepository(Payment).save(
+      dataSource.getRepository(Payment).create({
+        id: paymentId,
+        TransactionNodeID: payTxn as any,
+        BudgetPeriodID: ctx.bpId as any,
+        RequestID: ctx.requestId as any,
+        TotalAmount: amount,
+        Title: `Pay ${amount}`,
+        RequesterID: EMP as any,
+      } as any),
+    );
+    await dataSource.getRepository(PaymentRequest).save(
+      dataSource.getRepository(PaymentRequest).create({
+        id: uuidv4(),
+        PaymentID: paymentId as any,
+        RequestID: ctx.requestId as any,
+        AmountFromReserved: fromReserved,
+        AmountFromAvailable: fromAvailable,
+      } as any),
+    );
+    await exec(payTxn, ctx.pay.transIds.Submit);
+    await markApproved(payTxn);
+    await exec(payTxn, ctx.pay.transIds.Complete, APPROVER);
+    return payTxn;
+  }
+
+  it('FLOW-PAY-UNDER: pay less than the request in one payment leaves the rest reserved', async () => {
+    const ctx = await setupApprovedRequest();
+    await payFromRequest(ctx, 80, 80, 0);
+    expect(await buckets(ctx.bpId)).toMatchObject({
+      reserved: 20,
+      payable: 0,
+      committed: 80,
+      available: 900,
+    });
+  });
+
+  it('FLOW-PAY-MULTI-UNDER: several partial payments draw down Reserved gradually', async () => {
+    const ctx = await setupApprovedRequest();
+    await payFromRequest(ctx, 30, 30, 0);
+    expect(await buckets(ctx.bpId)).toMatchObject({ reserved: 70, committed: 30 });
+    await payFromRequest(ctx, 40, 40, 0);
+    expect(await buckets(ctx.bpId)).toMatchObject({
+      reserved: 30,
+      payable: 0,
+      committed: 70,
+      available: 900,
+    });
+  });
+
+  it('FLOW-PAY-OVER: pay more than the request; excess funded from Available', async () => {
+    const ctx = await setupApprovedRequest();
+    await payFromRequest(ctx, 120, 100, 20);
+    expect(await buckets(ctx.bpId)).toMatchObject({
+      reserved: 0,
+      payable: 0,
+      committed: 120,
+      available: 880,
+    });
+  });
 });

@@ -75,23 +75,24 @@ export class PaymentLinkService {
           );
         }
 
-        // ttnb#495: cumulative guard across installments — links of
-        // earlier payments for this request plus this slice must not
-        // exceed the request total. (TotalAmountRemaining is not
-        // decremented by payments, so it cannot be the authority.)
+        // ttnb#495/#497: cumulative guard across installments applies
+        // to the RESERVED portion only — earlier payments' reserved
+        // slices plus this one must not exceed the request total
+        // (TotalAmountRemaining is never decremented by payments, so
+        // it cannot be the authority). The AmountFromAvailable portion
+        // is the over-payment case (than toan > de nghi): it is funded
+        // by period Available and governed by budget policy at hold
+        // time, not capped by the request total (BRD 04.3.2).
         const existingLinks = await manager.find(PaymentRequest, {
           where: { RequestID: req.id },
         });
-        const alreadyAllocated = (existingLinks || []).reduce(
-          (sum, l) =>
-            sum +
-            (Number((l as any).AmountFromReserved) || 0) +
-            (Number((l as any).AmountFromAvailable) || 0),
+        const alreadyReserved = (existingLinks || []).reduce(
+          (sum, l) => sum + (Number((l as any).AmountFromReserved) || 0),
           0,
         );
-        if (alreadyAllocated + fromReserved + fromAvailable > reqTotal + 0.01) {
+        if (alreadyReserved + fromReserved > reqTotal + 0.01) {
           throw new BadRequestException(
-            `Tổng thanh toán từ Tờ trình (${(alreadyAllocated + fromReserved + fromAvailable).toLocaleString()} VNĐ) vượt tổng giá trị Tờ trình (${reqTotal.toLocaleString()} VNĐ)`,
+            `Phần Reserved từ các đợt thanh toán (${(alreadyReserved + fromReserved).toLocaleString()} VNĐ) vượt tổng giá trị Tờ trình (${reqTotal.toLocaleString()} VNĐ)`,
           );
         }
 
