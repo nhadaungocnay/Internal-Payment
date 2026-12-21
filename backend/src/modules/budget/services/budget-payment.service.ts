@@ -191,6 +191,17 @@ export class BudgetPaymentService {
       payment.TotalAvailableConsumed = remainder;
       await manager.save(payment);
 
+      // ttnb#497: keep the request's HOLD_PLAN ledger rows in sync with
+      // the ReservedAmount column just decreased (shrink in order;
+      // fully consumed rows flip to CANCELLED keeping their amount so
+      // rollback can restore them from the idempotency key).
+      await this.shrinkRequestPlanHolds(
+        manager,
+        payment,
+        periodId,
+        reservedToConsume,
+      );
+
       return this.budgetHoldService.holdFund(
         manager,
         periodId,
@@ -317,6 +328,57 @@ export class BudgetPaymentService {
     }
   }
 
+  private async shrinkRequestPlanHolds(
+    manager: EntityManager,
+    payment: any,
+    periodId: string,
+    consumeAmount: number,
+  ): Promise<void> {
+    const reqTxnId = payment.Request?.TransactionNodeID;
+    if (!reqTxnId || consumeAmount <= 0) return;
+    const rows = await manager.find(BudgetTransaction, {
+      where: {
+        ReferenceID: reqTxnId,
+        BudgetPeriodID: periodId,
+        Status: 'HOLD_PLAN',
+      } as any,
+      order: { TransactionDate: 'ASC', id: 'ASC' } as any,
+    });
+    let remaining = consumeAmount;
+    for (const row of rows) {
+      if (remaining <= 0) break;
+      const portion = Math.min(Number(row.Amount) || 0, remaining);
+      if (portion >= (Number(row.Amount) || 0)) {
+        row.Status = 'CANCELLED';
+      } else {
+        row.Amount = (Number(row.Amount) || 0) - portion;
+      }
+      await manager.save(BudgetTransaction, row);
+      remaining -= portion;
+    }
+  }
+
+  private async restoreRequestPlanHolds(
+    manager: EntityManager,
+    payment: any,
+    periodId: string,
+  ): Promise<void> {
+    const reqTxnId = payment.Request?.TransactionNodeID;
+    if (!reqTxnId) return;
+    const rows = await manager.find(BudgetTransaction, {
+      where: { ReferenceID: reqTxnId, BudgetPeriodID: periodId } as any,
+    });
+    for (const row of rows || []) {
+      const keyPrefix = `${reqTxnId}:HOLD_PLAN:${periodId}:`;
+      if (!row.IdempotencyKey?.startsWith(keyPrefix)) continue;
+      const original = Number(row.IdempotencyKey.slice(keyPrefix.length));
+      if (!(original > 0)) continue;
+      row.Amount = original;
+      row.Status = 'HOLD_PLAN';
+      await manager.save(BudgetTransaction, row);
+    }
+  }
+
   async rollbackPaymentBudget(
     manager: EntityManager,
     paymentId: string,
@@ -403,6 +465,11 @@ export class BudgetPaymentService {
             Number(bp.ReservedAmount) +
             Number(payment.TotalReservedConsumed || 0);
           await manager.save(bp);
+          await this.restoreRequestPlanHolds(
+            manager,
+            payment,
+            periodId,
+          );
         }
       }
     } else {

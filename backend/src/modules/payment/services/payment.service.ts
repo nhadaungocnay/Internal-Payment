@@ -9,6 +9,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource, Brackets, EntityManager } from 'typeorm';
 import { isUUID } from 'class-validator';
 import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
+import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
+import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
 import { TransactionType } from '../../../entities/transaction/TransactionType.entity';
 import { PaymentDetail } from '../../../entities/payment/PaymentDetail.entity';
 import { PaymentProfile } from '../../../entities/payment/PaymentProfile.entity';
@@ -437,6 +439,52 @@ export class PaymentService {
       this.profileRepo,
     );
     return queryService.findAll(query, user);
+  }
+
+  // ttnb#497 (CORE-08): early settlement — cancel any residual
+  // HOLD_PAYABLE rows of this profile's payments (releasing Payable
+  // back to Available) and close the profile.
+  async settleCloseProfile(profileId: string): Promise<PaymentProfile> {
+    return this.dataSource.transaction(async (manager) => {
+      const profile = await manager.findOne(PaymentProfile, {
+        where: { id: profileId },
+      });
+      if (!profile) throw new NotFoundException('PaymentProfile not found');
+      if (profile.Status === 'COMPLETED') return profile;
+
+      const payments = await manager.find(PaymentEntity, {
+        where: { PaymentProfileID: profileId },
+      });
+      for (const payment of payments || []) {
+        const holds = await manager.find(BudgetTransaction, {
+          where: [
+            { ReferenceID: (payment as any).id, Status: 'HOLD_PAYABLE' },
+            {
+              ReferenceID: (payment as any).TransactionNodeID,
+              Status: 'HOLD_PAYABLE',
+            },
+          ] as any,
+        });
+        for (const row of holds || []) {
+          const bp = await manager.findOne(BudgetPeriod, {
+            where: { id: (row as any).BudgetPeriodID },
+          });
+          if (bp) {
+            bp.PayableAmount = Math.max(
+              Number(bp.PayableAmount) - Number((row as any).Amount),
+              0,
+            );
+            await manager.save(BudgetPeriod, bp);
+          }
+          (row as any).Status = 'CANCELLED';
+          await manager.save(BudgetTransaction, row);
+        }
+      }
+      profile.Status = 'COMPLETED';
+      profile.RemainingAmount = 0;
+      await manager.save(PaymentProfile, profile);
+      return profile;
+    });
   }
 
   async findAllProfiles(user: any): Promise<PaymentProfile[]> {

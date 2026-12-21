@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Request as RequestEntity } from '../../../entities/request/Request.entity';
 import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.entity';
 import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
+import { PaymentProfile } from '../../../entities/payment/PaymentProfile.entity';
 import { PaymentRequest } from '../../../entities/payment/PaymentRequest.entity';
 import { Payroll } from '../../../entities/payroll/Payroll.entity';
 import { AdvancePayment } from '../../../entities/advance/AdvancePayment.entity';
@@ -52,6 +53,12 @@ export class CommittedStageHandler implements StageHandler {
         // submit; after settling it Advanced -> Committed, that residual
         // payable hold must be released or PayableAmount leaks forever.
         await this.releaseResidualPayableHolds(manager, payment.id);
+      }
+      // ttnb#497 (CORE-08): keep the contract profile's Paid/Remaining
+      // in sync with the committed ledger (recomputed absolutely, so
+      // replays cannot double-count).
+      if (payment.PaymentProfileID) {
+        await this.syncPaymentProfile(manager, payment.PaymentProfileID);
       }
       return executed;
     }
@@ -108,6 +115,49 @@ export class CommittedStageHandler implements StageHandler {
       executed.push('COMMIT_BUDGET');
     }
     return executed;
+  }
+
+  // ttnb#497: PaidAmount = sum of COMMITTED ledger rows posted by this
+  // profile's payments (commit call-keys + clearing rows); reaching the
+  // contract total flips the profile to COMPLETED.
+  private async syncPaymentProfile(
+    manager: any,
+    profileId: string,
+  ): Promise<void> {
+    const profile = await manager.findOne(PaymentProfile, {
+      where: { id: profileId },
+    });
+    if (!profile) return;
+    const profilePayments = await manager.find(PaymentEntity, {
+      where: { PaymentProfileID: profileId },
+    });
+    // Hold rows carry ReferenceID = payment.id; portion rows created by
+    // commitFund carry the transaction node id. Sum over both.
+    const refIds = (profilePayments || []).flatMap((p: any) =>
+      [p.TransactionNodeID, p.id].filter(Boolean),
+    );
+    let paid = 0;
+    if (refIds.length > 0) {
+      const row = await manager
+        .createQueryBuilder(BudgetTransactionEntity, 'bt')
+        .select('SUM(bt.Amount)', 'sum')
+        .where('bt.ReferenceID IN (:...ids)', { ids: refIds })
+        .andWhere("bt.Status = 'COMMITTED'")
+        .andWhere(
+          "(bt.IdempotencyKey LIKE '%:PAYMENT_COMMIT:%' OR bt.IdempotencyKey LIKE '%:COMMITTED:%' OR bt.IdempotencyKey LIKE '%:ADVANCE_CLEARING:%')",
+        )
+        .getRawOne();
+      paid = Number(row?.sum || 0);
+    }
+    profile.PaidAmount = paid;
+    profile.RemainingAmount = Math.max(
+      0,
+      (Number(profile.TotalAmount) || 0) - paid,
+    );
+    if (profile.RemainingAmount <= 0 && paid > 0) {
+      profile.Status = 'COMPLETED';
+    }
+    await manager.save(PaymentProfile, profile);
   }
 
   // ttnb#492: cancel full remaining HOLD_PAYABLE rows for this payment

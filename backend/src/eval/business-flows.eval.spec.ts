@@ -16,6 +16,8 @@ import { BudgetChange } from '../entities/budget/BudgetChange.entity';
 import { Request } from '../entities/request/Request.entity';
 import { Payment } from '../entities/payment/Payment.entity';
 import { PaymentRequest } from '../entities/payment/PaymentRequest.entity';
+import { PaymentProfile } from '../entities/payment/PaymentProfile.entity';
+import { PaymentService } from '../modules/payment/services/payment.service';
 import { Advance } from '../entities/advance/Advance.entity';
 import { WorkflowEngineService } from '../modules/workflow/services/workflow-engine.service';
 import { ConditionEvaluatorService } from '../modules/workflow/services/condition-evaluator.service';
@@ -802,5 +804,123 @@ describe('Business flows (eval)', () => {
     // still succeed — department lists only filter suggestions, the
     // final approver decides fund usage (U2 decision).
     expect(await buckets(bpId)).toMatchObject({ reserved: 100, available: 900 });
+  });
+
+  it('FLOW-PROFILE (CORE-08): contract installments track Paid/Remaining and auto-complete', async () => {
+    const ctx = await setupApprovedRequest();
+    const profileId = uuidv4();
+    await dataSource.getRepository(PaymentProfile).save(
+      dataSource.getRepository(PaymentProfile).create({
+        id: profileId,
+        ContractID: ctx.requestId as any,
+        TotalAmount: 100,
+        PaidAmount: 0,
+        RemainingAmount: 100,
+        Status: 'ACTIVE',
+      } as any),
+    );
+    const reqRow = await dataSource.getRepository(Request).findOneByOrFail({ id: ctx.requestId as any });
+
+    async function payInstallment(amount: number) {
+      const payTxn = await makeTxn({
+        wfId: ctx.pay.wfId,
+        statusId: ctx.pay.statusIds.DRAFT,
+        statusCode: 'DRAFT',
+        typeId: ctx.txTypeId,
+      });
+      const paymentId = uuidv4();
+      await dataSource.getRepository(Payment).save(
+        dataSource.getRepository(Payment).create({
+          id: paymentId,
+          TransactionNodeID: payTxn as any,
+          BudgetPeriodID: ctx.bpId as any,
+          RequestID: ctx.requestId as any,
+          PaymentProfileID: profileId as any,
+          TotalAmount: amount,
+          Title: `Installment ${amount}`,
+          RequesterID: EMP as any,
+        } as any),
+      );
+      await dataSource.getRepository(PaymentRequest).save(
+        dataSource.getRepository(PaymentRequest).create({
+          id: uuidv4(),
+          PaymentID: paymentId as any,
+          RequestID: ctx.requestId as any,
+          AmountFromReserved: amount,
+          AmountFromAvailable: 0,
+        } as any),
+      );
+      await exec(payTxn, ctx.pay.transIds.Submit);
+      await markApproved(payTxn);
+      await exec(payTxn, ctx.pay.transIds.Complete, APPROVER);
+      return payTxn;
+    }
+
+    await payInstallment(40);
+    let profile = await dataSource.getRepository(PaymentProfile).findOneBy({ id: profileId });
+    expect(Number(profile?.PaidAmount)).toBe(40);
+    expect(Number(profile?.RemainingAmount)).toBe(60);
+    expect(profile?.Status).toBe('ACTIVE');
+    // The request's HOLD_PLAN ledger row shrank by the consumed 40.
+    const planRows = await dataSource.getRepository(BudgetTransaction).find({
+      where: { ReferenceID: reqRow.TransactionNodeID, Status: 'HOLD_PLAN' } as any,
+    });
+    expect(planRows.reduce((s: number, r: any) => s + Number(r.Amount), 0)).toBe(60);
+
+    await payInstallment(60);
+    profile = await dataSource.getRepository(PaymentProfile).findOneBy({ id: profileId });
+    expect(Number(profile?.PaidAmount)).toBe(100);
+    expect(Number(profile?.RemainingAmount)).toBe(0);
+    expect(profile?.Status).toBe('COMPLETED');
+    expect(await buckets(ctx.bpId)).toMatchObject({ reserved: 0, payable: 0, committed: 100 });
+  });
+
+  it('FLOW-PROFILE-SETTLE (CORE-08): early settlement releases residual payable holds', async () => {
+    const bpId = await makePeriod(1000);
+    const profileId = uuidv4();
+    await dataSource.getRepository(PaymentProfile).save(
+      dataSource.getRepository(PaymentProfile).create({
+        id: profileId,
+        ContractID: uuidv4() as any,
+        TotalAmount: 100,
+        PaidAmount: 40,
+        RemainingAmount: 60,
+        Status: 'ACTIVE',
+      } as any),
+    );
+    const payWf = await makeWorkflow('WF_FLOW_SETTLE', [
+      { code: 'DRAFT', stage: 'DRAFT', initial: true },
+      { code: 'CHECK_BUDGET', stage: 'PAYABLE' },
+    ], [
+      { name: 'Submit', from: 'DRAFT', to: 'CHECK_BUDGET' },
+    ]);
+    const payTxn = await makeTxn({ wfId: payWf.wfId, statusId: payWf.statusIds.DRAFT, statusCode: 'DRAFT' });
+    await dataSource.getRepository(Payment).save(
+      dataSource.getRepository(Payment).create({
+        id: uuidv4(),
+        TransactionNodeID: payTxn as any,
+        BudgetPeriodID: bpId as any,
+        PaymentProfileID: profileId as any,
+        TotalAmount: 60,
+        Title: 'Installment in flight',
+        RequesterID: EMP as any,
+      } as any),
+    );
+    await exec(payTxn, payWf.transIds.Submit);
+    expect(await buckets(bpId)).toMatchObject({ payable: 60 });
+
+    const svc = new PaymentService(
+      dataSource.getRepository(Payment),
+      dataSource.getRepository(PaymentProfile),
+      {} as any,
+      {} as any,
+      {} as any,
+      { emit: jest.fn() } as any,
+      dataSource,
+    );
+    const closed = await svc.settleCloseProfile(profileId);
+    expect(closed.Status).toBe('COMPLETED');
+    expect(Number(closed.RemainingAmount)).toBe(0);
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, available: 1000 });
   });
 });

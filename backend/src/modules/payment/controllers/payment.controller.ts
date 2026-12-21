@@ -40,6 +40,13 @@ export class PaymentController {
     return { statusCode: 200, data };
   }
 
+  // ttnb#497: early settlement — release residual holds and close.
+  @Post('profiles/:id/settle-close')
+  async settleCloseProfile(@Param('id') id: string) {
+    const data = await this.paymentService.settleCloseProfile(id);
+    return { statusCode: 200, message: 'Đã thanh lý hợp đồng', data };
+  }
+
   @Get(':id/summary')
   async findOneSummaryRoute(@Param('id') id: string, @Req() req: any) {
     const data = await this.paymentService.findOneSummary(id, req.user);
