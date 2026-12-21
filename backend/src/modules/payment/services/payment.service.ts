@@ -239,11 +239,15 @@ export class PaymentService {
                 : Number((p as any).TotalAmount) || 0),
             0,
           );
-          if (alreadyPaid + totalAmount > Number(profile.TotalAmount) + 0.01) {
-            // BRD 04.3.4: vượt phần còn lại của hợp đồng thì cảnh báo
-            // vượt công nợ và ghi lại số vượt, không chặn cứng.
-            this.logger.warn(
-              `Cảnh báo vượt công nợ hợp đồng ${profile.ContractID}: đã trả ${alreadyPaid.toLocaleString()} + đợt này ${totalAmount.toLocaleString()} > tổng hợp đồng ${Number(profile.TotalAmount).toLocaleString()} VNĐ (vượt ${((alreadyPaid + totalAmount) - Number(profile.TotalAmount)).toLocaleString()} VNĐ)`,
+          // SC-P2P-04 (Purchasing_To_Payment_Verification_Scenarios):
+          // vượt phần còn lại của hợp đồng (Type 1 CONTRACT_FROM_REQUEST)
+          // bị chặn ngay tại tạo phiếu. (Riêng CONTRACT_DIRECT nhiều đợt
+          // theo BRD 04.3.4 là cảnh báo + ghi số vượt — chưa có tracking.)
+          const remainingBefore =
+            Number(profile.TotalAmount) - alreadyPaid;
+          if (totalAmount > remainingBefore + 0.01) {
+            throw new BadRequestException(
+              `Số tiền thanh toán vượt quá số tiền còn lại của hợp đồng (Tối đa ${remainingBefore.toLocaleString()} ₫)`,
             );
           }
         }
