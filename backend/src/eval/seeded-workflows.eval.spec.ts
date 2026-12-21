@@ -349,11 +349,24 @@ describe('Seeded production workflows support purchase -> payment (eval)', () =>
     );
     const submit = await transitionByName(wf.id, 'Gửi duyệt (Submit)');
     await exec(txnId, submit.id, userRequester);
+    // BRD 04.2 nine-step flow: budget pass lands on SCAN_CHECKED first.
     let txn = await txnNow(txnId);
+    expect(txn?.StatusID).toBe((await statusByCode(wf.id, 'SCAN_CHECKED')).id);
+    expect(await buckets(bpId)).toMatchObject({ payable: 100, committed: 0 });
+    const scanChecked = await transitionByName(wf.id, 'Kế toán kiểm tra hồ sơ scan đạt');
+    await exec(txnId, scanChecked.id, userRequester);
+    txn = await txnNow(txnId);
     expect(txn?.StatusID).toBe((await statusByCode(wf.id, 'IN_PROGRESS')).id);
     expect(txn?.CurrentApproverID).toBe(empManager);
-    expect(await buckets(bpId)).toMatchObject({ payable: 100, committed: 0 });
     await exec(txnId, 'TREE_APPROVE', userManager);
+    // Tree completion follow-up auto-advances to ORIGINAL_RECEIVED.
+    txn = await txnNow(txnId);
+    expect(txn?.StatusID).toBe((await statusByCode(wf.id, 'ORIGINAL_RECEIVED')).id);
+    expect(await buckets(bpId)).toMatchObject({ payable: 100, committed: 0 });
+    const accounted = await transitionByName(wf.id, 'Hạch toán');
+    await exec(txnId, accounted.id, userManager);
+    const complete = await transitionByName(wf.id, 'Phê duyệt hoàn tất');
+    await exec(txnId, complete.id, userManager);
     txn = await txnNow(txnId);
     expect(txn?.StatusID).toBe((await statusByCode(wf.id, 'APPROVED')).id);
     expect(await buckets(bpId)).toMatchObject({ payable: 0, committed: 100, available: 900 });
@@ -416,7 +429,13 @@ describe('Seeded production workflows support purchase -> payment (eval)', () =>
     const submit = await transitionByName(payWf.id, 'Gửi duyệt (Submit)');
     await exec(payTxnId, submit.id, userRequester);
     expect(await buckets(bpId)).toMatchObject({ reserved: 0, payable: 100, committed: 0 });
+    const scanChecked = await transitionByName(payWf.id, 'Kế toán kiểm tra hồ sơ scan đạt');
+    await exec(payTxnId, scanChecked.id, userRequester);
     await exec(payTxnId, 'TREE_APPROVE', userManager);
+    const accounted = await transitionByName(payWf.id, 'Hạch toán');
+    await exec(payTxnId, accounted.id, userManager);
+    const complete = await transitionByName(payWf.id, 'Phê duyệt hoàn tất');
+    await exec(payTxnId, complete.id, userManager);
     expect(await buckets(bpId)).toMatchObject({
       reserved: 0,
       payable: 0,

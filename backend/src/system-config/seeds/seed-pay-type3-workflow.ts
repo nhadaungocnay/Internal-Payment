@@ -47,6 +47,13 @@ export async function seedPayType3Workflow(manager: EntityManager, logger: Logge
   const payType3StatusInProgress = 'fff00000-0000-0000-0000-000000000034';
   const payType3StatusApproved = 'fff00000-0000-0000-0000-000000000035';
   const payType3StatusRejected = 'fff00000-0000-0000-0000-000000000036';
+  // ttnb#496 (CORE-07): nine-step standard payment flow (BRD 04.2) —
+  // scan check before the tree, original-doc receipt + accounting
+  // after the tree, final approval last. All stay in PAYABLE bucket.
+  const payType3StatusScanChecked = 'fff00000-0000-0000-0000-000000000047';
+  const payType3StatusOriginalReceived =
+    'fff00000-0000-0000-0000-000000000048';
+  const payType3StatusAccounted = 'fff00000-0000-0000-0000-000000000049';
 
   const payType3Statuses = [
     {
@@ -116,6 +123,57 @@ export async function seedPayType3Workflow(manager: EntityManager, logger: Logge
       },
     },
     {
+      id: payType3StatusScanChecked,
+      WorkflowID: payType3WorkflowId,
+      StatusID: 'f0000000-0000-0000-0000-000000000002',
+      StatusCode: 'SCAN_CHECKED',
+      StatusName: 'Kế toán đã kiểm tra hồ sơ scan',
+      SemanticStage: 'PAYABLE',
+      IsInitial: false,
+      PropertiesJSON: {
+        ui: {
+          position: { x: 200, y: 50 },
+          category: 'IN_PROGRESS',
+          allowGlobal: false,
+        },
+        properties: [],
+      },
+    },
+    {
+      id: payType3StatusOriginalReceived,
+      WorkflowID: payType3WorkflowId,
+      StatusID: 'f0000000-0000-0000-0000-000000000002',
+      StatusCode: 'ORIGINAL_RECEIVED',
+      StatusName: 'Kế toán đã nhận chứng từ gốc',
+      SemanticStage: 'PAYABLE',
+      IsInitial: false,
+      PropertiesJSON: {
+        ui: {
+          position: { x: 400, y: 50 },
+          category: 'IN_PROGRESS',
+          allowGlobal: false,
+        },
+        properties: [],
+      },
+    },
+    {
+      id: payType3StatusAccounted,
+      WorkflowID: payType3WorkflowId,
+      StatusID: 'f0000000-0000-0000-0000-000000000002',
+      StatusCode: 'ACCOUNTED',
+      StatusName: 'Đã hạch toán',
+      SemanticStage: 'PAYABLE',
+      IsInitial: false,
+      PropertiesJSON: {
+        ui: {
+          position: { x: 450, y: 150 },
+          category: 'IN_PROGRESS',
+          allowGlobal: false,
+        },
+        properties: [],
+      },
+    },
+    {
       id: payType3StatusApproved,
       WorkflowID: payType3WorkflowId,
       StatusID: 'f0000000-0000-0000-0000-000000000003', // APPROVED
@@ -156,7 +214,7 @@ export async function seedPayType3Workflow(manager: EntityManager, logger: Logge
       where: { id: wfs.id },
     });
     if (!exists) {
-      const newWfs = manager.create(WorkflowStatus, wfs);
+      const newWfs = manager.create(WorkflowStatus, wfs as any);
       await manager.save(WorkflowStatus, newWfs);
       logger.log(
         `Seeded WorkflowStatus ${wfs.StatusCode} for WF_PAY_TYPE3`,
@@ -180,7 +238,7 @@ export async function seedPayType3Workflow(manager: EntityManager, logger: Logge
       id: 'fff00000-0000-0000-0000-000000000042',
       WorkflowID: payType3WorkflowId,
       FromStatusID: payType3StatusCheckBudget,
-      ToStatusID: payType3StatusInProgress,
+      ToStatusID: payType3StatusScanChecked,
       TransitionName: 'Ngân sách hợp lệ (Pass)',
       ScreenCode: 'PAYMENT_DETAIL',
       PropertiesJSON: {
@@ -223,7 +281,7 @@ export async function seedPayType3Workflow(manager: EntityManager, logger: Logge
       id: 'fff00000-0000-0000-0000-000000000044',
       WorkflowID: payType3WorkflowId,
       FromStatusID: payType3StatusWaitBudgetApproval,
-      ToStatusID: payType3StatusInProgress,
+      ToStatusID: payType3StatusScanChecked,
       TransitionName: 'Quản lý quỹ duyệt vượt ngân sách',
       ScreenCode: 'PAYMENT_DETAIL',
       PropertiesJSON: {
@@ -245,7 +303,7 @@ export async function seedPayType3Workflow(manager: EntityManager, logger: Logge
     {
       id: 'fff00000-0000-0000-0000-000000000045',
       WorkflowID: payType3WorkflowId,
-      FromStatusID: payType3StatusInProgress,
+      FromStatusID: payType3StatusAccounted,
       ToStatusID: payType3StatusApproved,
       TransitionName: 'Phê duyệt hoàn tất',
       ScreenCode: 'PAYMENT_DETAIL',
@@ -273,6 +331,40 @@ export async function seedPayType3Workflow(manager: EntityManager, logger: Logge
           },
         ],
       },
+    },
+    {
+      id: 'fff00000-0000-0000-0000-000000000067',
+      WorkflowID: payType3WorkflowId,
+      FromStatusID: payType3StatusScanChecked,
+      ToStatusID: payType3StatusInProgress,
+      TransitionName: 'Kế toán kiểm tra hồ sơ scan đạt',
+      ScreenCode: 'PAYMENT_DETAIL',
+      PropertiesJSON: {},
+    },
+    {
+      id: 'fff00000-0000-0000-0000-000000000068',
+      WorkflowID: payType3WorkflowId,
+      FromStatusID: payType3StatusInProgress,
+      ToStatusID: payType3StatusOriginalReceived,
+      TransitionName: 'Kế toán nhận chứng từ gốc',
+      ScreenCode: 'PAYMENT_DETAIL',
+      PropertiesJSON: {
+        conditions: [
+          {
+            ScriptCode: 'CONDITION_APPROVAL_APPROVE',
+            ScriptName: 'Điều kiện phê duyệt đạt',
+          },
+        ],
+      },
+    },
+    {
+      id: 'fff00000-0000-0000-0000-000000000069',
+      WorkflowID: payType3WorkflowId,
+      FromStatusID: payType3StatusOriginalReceived,
+      ToStatusID: payType3StatusAccounted,
+      TransitionName: 'Hạch toán',
+      ScreenCode: 'PAYMENT_DETAIL',
+      PropertiesJSON: {},
     },
   ];
 
