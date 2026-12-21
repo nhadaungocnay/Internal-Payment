@@ -46,7 +46,7 @@ export class OrgService {
     }
 
     qb.orderBy('pos.PositionName', 'ASC');
-    return await qb.getMany();
+    return await qb.take(500).getMany();
   }
 
   // --- Department ---

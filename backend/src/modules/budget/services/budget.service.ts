@@ -185,7 +185,7 @@ export class BudgetService {
       });
     }
 
-    return qb.getMany();
+    return qb.take(500).getMany();
   }
 
   async getPeriods(query?: any): Promise<Period[]> {
@@ -222,7 +222,7 @@ export class BudgetService {
       }
     }
 
-    return qb.getMany();
+    return qb.take(500).getMany();
   }
 
   async createPeriod(payload: Partial<Period>): Promise<Period> {
@@ -324,7 +324,7 @@ export class BudgetService {
       }
     }
 
-    return qb.getMany();
+    return qb.take(500).getMany();
   }
 
   async findPeriodById(id: string): Promise<BudgetPeriod> {

@@ -1,4 +1,4 @@
-import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, Column, ManyToOne, JoinColumn, Index } from 'typeorm';
 import { BaseEntity } from '../core/Base.entity';
 import { Department } from './Department.entity';
 import { ApprovalPosition } from './ApprovalPosition.entity';
@@ -31,6 +31,7 @@ export class Employee extends BaseEntity {
   @Column({ nullable: true })
   PhoneNumber: string;
 
+  @Index()
   @Column({ name: 'CompanyID', type: 'uuid', nullable: true })
   CompanyID: string | null;
 

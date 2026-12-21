@@ -99,7 +99,7 @@ export class BudgetDepartmentService {
       );
     }
 
-    return qb.getMany();
+    return qb.take(500).getMany();
   }
 
   async findOne(id: string): Promise<BudgetDepartment> {

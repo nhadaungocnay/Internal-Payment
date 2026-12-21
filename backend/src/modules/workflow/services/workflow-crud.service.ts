@@ -107,7 +107,7 @@ export class WorkflowCrudService {
         });
       }
     }
-    return annotate(await qb.getMany());
+    return annotate(await qb.take(500).getMany());
   }
   async createScript(data: Partial<WorkflowScriptRegistry>) {
     const s = this.scriptRepo.create(data);

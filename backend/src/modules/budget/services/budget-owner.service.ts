@@ -60,7 +60,7 @@ export class BudgetOwnerService {
       }
     }
 
-    return qb.getMany();
+    return qb.take(500).getMany();
   }
 
   async findById(id: string): Promise<BudgetOwner> {

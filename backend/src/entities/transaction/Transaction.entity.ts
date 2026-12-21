@@ -182,6 +182,7 @@ export class Transaction {
   @OneToMany(() => TransactionWatcher, (watcher) => watcher.TransactionNode)
   Watchers: TransactionWatcher[];
 
+  @Index()
   @Column({ name: 'CompanyID', type: 'uuid', nullable: true })
   CompanyID: string;
 }

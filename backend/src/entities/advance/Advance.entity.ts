@@ -1,10 +1,11 @@
-import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, Column, ManyToOne, JoinColumn, Index } from 'typeorm';
 import { BaseEntity } from '../core/Base.entity';
 import { Transaction } from '../transaction/Transaction.entity';
 import { BudgetPeriod } from '../budget/BudgetPeriod.entity';
 
 @Entity('Advance')
 export class Advance extends BaseEntity {
+  @Index()
   @Column({ name: 'TransactionNodeID', type: 'uuid', nullable: true })
   TransactionNodeID: string;
 
