@@ -152,6 +152,20 @@ export class CreatePaymentDto {
   @Min(0)
   AccountantTotalAmount?: number;
 
+  // ttnb#505: CONTRACT_DIRECT grouping — installments sharing a
+  // ContractID attach to one PaymentProfile; ContractTotalAmount is
+  // the contract value declared on the first installment.
+  @IsOptional()
+  @Matches(UUID_REGEX, {
+    message: 'ContractID must be a valid UUID format (8-4-4-4-12 hex format)',
+  })
+  ContractID?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  ContractTotalAmount?: number;
+
   @IsOptional()
   AdvanceClearingTransaction?: boolean;
 }

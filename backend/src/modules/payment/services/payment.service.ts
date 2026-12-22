@@ -243,13 +243,63 @@ export class PaymentService {
           );
           // SC-P2P-04 (Purchasing_To_Payment_Verification_Scenarios):
           // vượt phần còn lại của hợp đồng (Type 1 CONTRACT_FROM_REQUEST)
-          // bị chặn ngay tại tạo phiếu. (Riêng CONTRACT_DIRECT nhiều đợt
-          // theo BRD 04.3.4 là cảnh báo + ghi số vượt — chưa có tracking.)
+          // bị chặn ngay tại tạo phiếu. (CONTRACT_DIRECT theo BRD 04.3.4
+          // chỉ cảnh báo + ghi số vượt — xem nhánh CONTRACT_DIRECT bên dưới.)
           const remainingBefore =
             Number(profile.TotalAmount) - alreadyPaid;
           if (totalAmount > remainingBefore + 0.01) {
             throw new BadRequestException(
               `Số tiền thanh toán vượt quá số tiền còn lại của hợp đồng (Tối đa ${remainingBefore.toLocaleString()} ₫)`,
+            );
+          }
+        }
+      }
+
+      // ttnb#505: CONTRACT_DIRECT installments group onto one profile
+      // keyed by payload.ContractID (decided 22/12/2026: auto-create
+      // like Type 1). An installment beyond the contract remaining
+      // WARNS + records the overage instead of blocking — direct
+      // contracts may legitimately grow/shrink (BRD 04.3.4).
+      if (behavior === 'CONTRACT_DIRECT') {
+        const contractKey = sanitizeUuid((payload as any).ContractID);
+        const declaredTotal = Number((payload as any).ContractTotalAmount) || 0;
+        if (contractKey) {
+          profile = await manager.findOne(PaymentProfile, {
+            where: { ContractID: contractKey },
+          });
+        }
+        if (!profile) {
+          profile = await manager.save(
+            PaymentProfile,
+            manager.create(PaymentProfile, {
+              ContractID: contractKey ?? undefined,
+              TotalAmount: declaredTotal > 0 ? declaredTotal : totalAmount,
+              PaidAmount: 0,
+              RemainingAmount: declaredTotal > 0 ? declaredTotal : totalAmount,
+              OverageAmount: 0,
+              Status: 'ACTIVE',
+            }),
+          );
+        } else {
+          const priorPayments = await manager.find(PaymentEntity, {
+            where: { PaymentProfileID: profile.id },
+          });
+          const alreadyPaid = (priorPayments || []).reduce(
+            (sum, p) =>
+              sum +
+              (Number((p as any).AccountantTotalAmount) > 0
+                ? Number((p as any).AccountantTotalAmount)
+                : Number((p as any).TotalAmount) || 0),
+            0,
+          );
+          const remainingBefore = Number(profile.TotalAmount) - alreadyPaid;
+          const overage = totalAmount - remainingBefore;
+          if (overage > 0.01) {
+            profile.OverageAmount =
+              (Number(profile.OverageAmount) || 0) + overage;
+            await manager.save(PaymentProfile, profile);
+            this.logger.warn(
+              `CONTRACT_DIRECT installment exceeds contract remaining by ${overage} on profile ${profile.id} (allowed, recorded).`,
             );
           }
         }

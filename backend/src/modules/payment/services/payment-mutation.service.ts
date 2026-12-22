@@ -8,6 +8,8 @@ import {
 import { DataSource, EntityManager } from 'typeorm';
 import { isUUID } from 'class-validator';
 import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
+import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
+import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
 import { PaymentDetail } from '../../../entities/payment/PaymentDetail.entity';
 import { PaymentRequest } from '../../../entities/payment/PaymentRequest.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
@@ -167,6 +169,30 @@ export class PaymentMutationService {
         pmt.ExpectedPaymentDate = payload.ExpectedPaymentDate
           ? new Date(payload.ExpectedPaymentDate)
           : null;
+
+      // ttnb#505 (decision T6): the hold stays as-is until commit;
+      // the accountant amount may drop below it (excess released at
+      // commit) but may never rise above what is already held,
+      // because commit can only settle against held money.
+      const heldRows = await manager.find(BudgetTransaction, {
+        where: [
+          { ReferenceID: pmt.id, BudgetPeriodID: pmt.BudgetPeriodID } as any,
+          { ReferenceID: txNode.id, BudgetPeriodID: pmt.BudgetPeriodID } as any,
+        ] as any,
+      });
+      const heldTotal = (heldRows || [])
+        .filter((r: any) =>
+          ['HOLD_PAYABLE', 'HOLD_PLAN', 'HOLD_ADVANCE'].includes(r.Status),
+        )
+        .reduce((sum: number, r: any) => sum + (Number(r.Amount) || 0), 0);
+      if (heldTotal > 0) {
+        const newEffective = resolveEffectivePaymentAmount(pmt as any);
+        if (newEffective > heldTotal + 0.01) {
+          throw new BadRequestException(
+            `Số tiền thực chi (${newEffective.toLocaleString()} ₫) không được vượt số đã giữ (${heldTotal.toLocaleString()} ₫)`,
+          );
+        }
+      }
 
       // Re-save Payment
       const savedPmt = await manager.save(PaymentEntity, pmt);

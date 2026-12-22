@@ -21,6 +21,12 @@ import { PaymentService } from '../modules/payment/services/payment.service';
 import { Advance } from '../entities/advance/Advance.entity';
 import { AdvancePayment } from '../entities/advance/AdvancePayment.entity';
 import { AdvanceService } from '../modules/advance/services/advance.service';
+import { PaymentService } from '../modules/payment/services/payment.service';
+import { PaymentMutationService } from '../modules/payment/services/payment-mutation.service';
+import { PaymentLinkService } from '../modules/payment/services/payment-link.service';
+import { Employee } from '../entities/master-data/Employee.entity';
+import { User } from '../entities/core/User.entity';
+import { Department } from '../entities/master-data/Department.entity';
 import { WorkflowEngineService } from '../modules/workflow/services/workflow-engine.service';
 import { ConditionEvaluatorService } from '../modules/workflow/services/condition-evaluator.service';
 import { ScriptExecutorService } from '../modules/workflow/services/script-executor.service';
@@ -1638,5 +1644,445 @@ describe('Business flows (eval)', () => {
     expect(Number(adv1?.RemainingClearingAmount)).toBe(0);
     expect(Number(adv2?.RemainingClearingAmount)).toBe(200);
     expect(await buckets(bpId)).toMatchObject({ advanced: 200 });
+  });
+
+  // ---- ttnb#505: direct payment (Phần III của DIRECT_PAYMENT_DETAILED_SCENARIOS) ----
+
+  function makeDirectWf(prefix: string) {
+    return makeWorkflow(
+      `WF_${prefix}_DIRECT`,
+      [
+        { code: 'DRAFT', stage: 'DRAFT', initial: true },
+        { code: 'CHECK_BUDGET', stage: 'PAYABLE' },
+        { code: 'WAIT_BUDGET_APPROVAL', stage: 'PAYABLE' },
+        { code: 'SCAN_CHECKED', stage: 'PAYABLE' },
+        { code: 'IN_PROGRESS', stage: 'PAYABLE' },
+        { code: 'ORIGINAL_RECEIVED', stage: 'PAYABLE' },
+        { code: 'ACCOUNTED', stage: 'PAYABLE' },
+        { code: 'APPROVED', stage: 'COMMITTED', final: true },
+        { code: 'REJECTED', stage: 'REJECTED', final: true },
+      ],
+      [
+        { name: 'Submit', from: 'DRAFT', to: 'CHECK_BUDGET' },
+        { name: 'BudgetPass', from: 'CHECK_BUDGET', to: 'SCAN_CHECKED', conditions: ['CONDITION_BUDGET_PASS'] },
+        { name: 'BudgetFail', from: 'CHECK_BUDGET', to: 'WAIT_BUDGET_APPROVAL', conditions: ['CONDITION_BUDGET_FAIL'] },
+        {
+          name: 'ManagerApprove',
+          from: 'WAIT_BUDGET_APPROVAL',
+          to: 'SCAN_CHECKED',
+          // Mirrors seeded WF_PAY_TYPE3: force-hold, then advance the
+          // approval chain (clears the parked budget-manager approver).
+          postFunctions: [
+            { ScriptCode: 'PAYMENT_BUDGET_HOLD', Params: { forceHold: true }, order: 1 },
+            { ScriptCode: 'APPROVAL_TRANSITION_EXECUTOR', order: 2 },
+          ],
+        },
+        { name: 'ScanPass', from: 'SCAN_CHECKED', to: 'IN_PROGRESS' },
+        { name: 'ReceiveOriginal', from: 'IN_PROGRESS', to: 'ORIGINAL_RECEIVED', conditions: ['CONDITION_APPROVAL_APPROVE'] },
+        { name: 'Account', from: 'ORIGINAL_RECEIVED', to: 'ACCOUNTED' },
+        { name: 'Phê duyệt hoàn tất', from: 'ACCOUNTED', to: 'APPROVED', conditions: ['CONDITION_APPROVAL_APPROVE'] },
+        { name: 'Reject', from: 'IN_PROGRESS', to: 'REJECTED', conditions: ['CONDITION_APPROVAL_REJECT'] },
+        { name: 'Rework', from: 'REJECTED', to: 'DRAFT' },
+      ],
+    );
+  }
+
+  async function createDirectPaymentRow(
+    wf: any,
+    bpId: string,
+    amount: number,
+    opts: { accountantAmount?: number; requester?: string } = {},
+  ) {
+    const txnId = await makeTxn({ wfId: wf.wfId, statusId: wf.statusIds.DRAFT, statusCode: 'DRAFT' });
+    const payId = uuidv4();
+    await dataSource.getRepository(Payment).save(
+      dataSource.getRepository(Payment).create({
+        id: payId,
+        TransactionNodeID: txnId as any,
+        BudgetPeriodID: bpId as any,
+        TotalAmount: amount,
+        AccountantTotalAmount: opts.accountantAmount ?? 0,
+        Title: `Direct ${amount}`,
+        RequesterID: (opts.requester ?? EMP) as any,
+      } as any),
+    );
+    return { txnId, payId };
+  }
+
+  async function driveDirectFromScanChecked(wf: any, txnId: string) {
+    await exec(txnId, wf.transIds.ScanPass);
+    await markApproved(txnId);
+    await exec(txnId, wf.transIds.ReceiveOriginal, APPROVER);
+    await exec(txnId, wf.transIds.Account, APPROVER);
+    await exec(txnId, wf.transIds['Phê duyệt hoàn tất'], APPROVER);
+  }
+
+  const txnStatusCode = async (txnId: string) =>
+    (await dataSource.getRepository(Transaction).findOneBy({ id: txnId }))?.StatusCode;
+
+  it('FLOW-DIRECT-BLOCK (T3): over-budget direct payment is blocked, nothing held', async () => {
+    const wf = await makeDirectWf('DBK');
+    const bpId = await makePeriod(60, 'HARD_BLOCK');
+    const { txnId } = await createDirectPaymentRow(wf, bpId, 100);
+    await expect(exec(txnId, wf.transIds.Submit)).rejects.toThrow();
+    expect(await txnStatusCode(txnId)).toBe('DRAFT');
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, committed: 0, available: 60 });
+  });
+
+  it('FLOW-DIRECT-ALLOWALL (T5): over-budget direct payment warns through and commits full amount', async () => {
+    const wf = await makeDirectWf('DAL');
+    const bpId = await makePeriod(60, 'ALLOW_ALL');
+    const { txnId } = await createDirectPaymentRow(wf, bpId, 100);
+    await exec(txnId, wf.transIds.Submit);
+    expect(await txnStatusCode(txnId)).toBe('SCAN_CHECKED');
+    expect(await buckets(bpId)).toMatchObject({ payable: 100 });
+    await driveDirectFromScanChecked(wf, txnId);
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, committed: 100, available: -40 });
+  });
+
+  it('FLOW-DIRECT-REROUTE (T4): over-budget reroutes to budget manager, manager approval force-holds then commits', async () => {
+    const wf = await makeDirectWf('DRR');
+    const bpId = await makePeriod(60, 'REQUIRE_MANAGER_APPROVAL');
+    const { txnId } = await createDirectPaymentRow(wf, bpId, 100);
+    await exec(txnId, wf.transIds.Submit);
+    expect(await txnStatusCode(txnId)).toBe('WAIT_BUDGET_APPROVAL');
+    const parked = await dataSource.getRepository(Transaction).findOneBy({ id: txnId });
+    expect(parked?.CurrentApproverID?.toLowerCase()).toBe(MGR_ID.toLowerCase());
+    expect(await buckets(bpId)).toMatchObject({ payable: 0 });
+
+    // Engine resolves the acting user from the DB for the parked-
+    // approver guard, so the budget manager needs a User row here
+    // (plus its Employee row for MSSQL's FK_User_Employee).
+    await ensureEmployeeFixture(MGR_ID);
+    await dataSource.getRepository(User).save(
+      dataSource.getRepository(User).create({
+        id: MGR_ID,
+        Username: 'budget-manager',
+        PasswordHash: 'x',
+        EmployeeID: MGR_ID,
+        Active: true,
+      } as any),
+    );
+    await exec(txnId, wf.transIds.ManagerApprove, parked!.CurrentApproverID as string);
+    expect(await txnStatusCode(txnId)).toBe('SCAN_CHECKED');
+    expect(await buckets(bpId)).toMatchObject({ payable: 100 });
+    // Harness router is stubbed, so the parked budget-manager approver
+    // is not advanced/cleared by the chain executor; clear it here.
+    await dataSource.getRepository(Transaction).update({ id: txnId }, { CurrentApproverID: null } as any);
+
+    await driveDirectFromScanChecked(wf, txnId);
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, committed: 100, available: -40 });
+  });
+
+  it('FLOW-DIRECT-REJECT+RESUBMIT (T7+T8): tree rejection releases the hold; rework + resubmit re-holds and commits', async () => {
+    const wf = await makeDirectWf('DRJ');
+    const bpId = await makePeriod(1000);
+    const { txnId } = await createDirectPaymentRow(wf, bpId, 100);
+    await exec(txnId, wf.transIds.Submit);
+    await exec(txnId, wf.transIds.ScanPass);
+    expect(await buckets(bpId)).toMatchObject({ payable: 100 });
+
+    await dataSource.getRepository(Transaction).update({ id: txnId }, { ApprovalResult: 'REJECTED' } as any);
+    await exec(txnId, wf.transIds.Reject, APPROVER);
+    expect(await txnStatusCode(txnId)).toBe('REJECTED');
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, committed: 0, available: 1000 });
+
+    await exec(txnId, wf.transIds.Rework);
+    await dataSource.getRepository(Transaction).update({ id: txnId }, { ApprovalResult: null } as any);
+    await exec(txnId, wf.transIds.Submit);
+    expect(await buckets(bpId)).toMatchObject({ payable: 100 });
+    await driveDirectFromScanChecked(wf, txnId);
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, committed: 100 });
+  });
+
+  it('FLOW-DIRECT-SELFAPPROVE (T10): creator cannot run the final approval transition', async () => {
+    const wf = await makeDirectWf('DSA');
+    const bpId = await makePeriod(1000);
+    const { txnId } = await createDirectPaymentRow(wf, bpId, 100);
+    await exec(txnId, wf.transIds.Submit);
+    await exec(txnId, wf.transIds.ScanPass);
+    await markApproved(txnId);
+    await exec(txnId, wf.transIds.ReceiveOriginal, APPROVER);
+    await exec(txnId, wf.transIds.Account, APPROVER);
+    await expect(exec(txnId, wf.transIds['Phê duyệt hoàn tất'], CREATOR)).rejects.toThrow();
+    expect(await txnStatusCode(txnId)).toBe('ACCOUNTED');
+    expect(await buckets(bpId)).toMatchObject({ payable: 100, committed: 0 });
+  });
+
+  it('FLOW-DIRECT-ACCCUT (T6): accountant-confirmed amount drives hold and commit', async () => {
+    const wf = await makeDirectWf('DAC');
+    const bpId = await makePeriod(1000);
+    const { txnId } = await createDirectPaymentRow(wf, bpId, 100, { accountantAmount: 80 });
+    await exec(txnId, wf.transIds.Submit);
+    expect(await buckets(bpId)).toMatchObject({ payable: 80 });
+    await driveDirectFromScanChecked(wf, txnId);
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, committed: 80, available: 920 });
+  });
+
+  it('FLOW-DIRECT-ACCCUT-EDGE (T6 boundary, ttnb#505): raising accountant amount above the hold is blocked; lowering releases the excess at commit', async () => {
+    const wf = await makeDirectWf('DAE');
+    const bpId = await makePeriod(1000);
+    const { txnId, payId } = await createDirectPaymentRow(wf, bpId, 100);
+    await exec(txnId, wf.transIds.Submit);
+    expect(await buckets(bpId)).toMatchObject({ payable: 100 });
+
+    // Harness-only: allow edits in SCAN_CHECKED so the mutation guard is reachable.
+    const scanStatus = await dataSource.getRepository(WorkflowStatus).findOneBy({ id: wf.statusIds.SCAN_CHECKED as any });
+    (scanStatus as any).PropertiesJSON = { ...(scanStatus as any).PropertiesJSON, editable: true };
+    await dataSource.getRepository(WorkflowStatus).save(scanStatus!);
+
+    const mutation = new PaymentMutationService(dataSource, {
+      compareAndLog: jest.fn().mockResolvedValue(undefined),
+    } as any);
+    const accountant = { id: CREATOR, roles: ['ACCOUNTANT'] };
+
+    await expect(
+      mutation.update(payId, { Details: [{ EmployeeAmount: 100, AccountantAmount: 120 }] } as any, accountant),
+    ).rejects.toThrow(/vượt số đã giữ/);
+
+    await mutation.update(payId, { Details: [{ EmployeeAmount: 100, AccountantAmount: 80 }] } as any, accountant);
+    // Hold untouched until commit (decision T6).
+    expect(await buckets(bpId)).toMatchObject({ payable: 100, committed: 0 });
+
+    await driveDirectFromScanChecked(wf, txnId);
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, committed: 80, available: 920 });
+  });
+
+  // ---- ttnb#505: CONTRACT_DIRECT installments via real PaymentService.create ----
+
+  async function ensureEmployeeFixture(empId: string) {
+    const deptId = uuidv4();
+    await dataSource.getRepository(Department).save(
+      dataSource.getRepository(Department).create({
+        id: deptId,
+        DepartmentCode: `D-${deptId.slice(0, 8)}`,
+        DepartmentName: 'Dept Eval',
+        Active: true,
+      } as any),
+    );
+    await dataSource.getRepository(Employee).save(
+      dataSource.getRepository(Employee).create({
+        id: empId,
+        EmployeeCode: `E-${empId.slice(0, 8)}`,
+        EmployeeName: 'Eval Employee',
+        DepartmentID: deptId,
+        Active: true,
+      } as any),
+    );
+    return deptId;
+  }
+
+  async function makeContractDirectType(wf: any) {
+    const repo = dataSource.getRepository(TransactionType);
+    const existing = await repo.findOneBy({ TransactionTypeCode: 'PAY_CONTRACT_DIRECT' });
+    if (existing) {
+      (existing as any).WorkflowID = wf.wfId as any;
+      (existing as any).PaymentBehavior = 'CONTRACT_DIRECT';
+      await repo.save(existing);
+      return existing.id;
+    }
+    const id = uuidv4();
+    await repo.save(
+      repo.create({
+        id,
+        TransactionTypeCode: 'PAY_CONTRACT_DIRECT',
+        TransactionTypeName: 'Thanh toán Hợp đồng trực tiếp',
+        TargetEntity: 'Payment',
+        PaymentBehavior: 'CONTRACT_DIRECT',
+        WorkflowID: wf.wfId as any,
+        Active: true,
+      } as any),
+    );
+    return id;
+  }
+
+  function makePaymentServiceForCreate() {
+    const svc: any = Object.create(PaymentService.prototype);
+    svc.dataSource = dataSource;
+    svc.logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
+    svc.eventEmitter = { emit: jest.fn() };
+    svc.auditLogService = { compareAndLog: jest.fn().mockResolvedValue(undefined) };
+    svc.linkService = new PaymentLinkService();
+    svc.transactionService = {
+      createNode: async (typeId: string, title: string, _d: string, manager: any, userId: string) => {
+        const type = await manager.findOne(TransactionType, { where: { id: typeId } });
+        const wfId = type?.WorkflowID;
+        const initial = wfId
+          ? await manager.findOne(WorkflowStatus, { where: { WorkflowID: wfId, IsInitial: true } })
+          : null;
+        const id = uuidv4();
+        return manager.save(
+          Transaction,
+          manager.create(Transaction, {
+            id,
+            TransactionSEQ: `SEQ-${id}`,
+            TransactionTypeID: typeId as any,
+            Title: title,
+            WorkflowID: (wfId ?? null) as any,
+            StatusID: (initial?.id ?? null) as any,
+            StatusCode: initial?.StatusCode ?? 'DRAFT',
+            StatusName: initial?.StatusName ?? 'Bản nháp',
+            CreatedBy: userId,
+          } as any),
+        );
+      },
+    };
+    return svc;
+  }
+
+  async function createContractInstallment(
+    svc: any,
+    opts: { typeId: string; bpId: string; contractId: string; contractTotal?: number; amount: number; accountantAmount?: number; emp: string },
+  ) {
+    const saved: any = await svc.create(
+      {
+        TransactionTypeID: opts.typeId,
+        Title: `Đợt hợp đồng ${opts.amount}`,
+        BudgetPeriodID: opts.bpId,
+        ContractID: opts.contractId,
+        ContractTotalAmount: opts.contractTotal,
+        RequesterID: opts.emp,
+        Details: [
+          opts.accountantAmount !== undefined
+            ? { EmployeeAmount: opts.amount, AccountantAmount: opts.accountantAmount }
+            : { EmployeeAmount: opts.amount },
+        ],
+      },
+      { id: CREATOR, roles: ['ACCOUNTANT'], employeeId: opts.emp },
+    );
+    return saved;
+  }
+
+  async function completeInstallment(wf: any, payment: any) {
+    const txnId = payment.TransactionNodeID;
+    await exec(txnId, wf.transIds.Submit);
+    await driveDirectFromScanChecked(wf, txnId);
+    return dataSource.getRepository(PaymentProfile).findOneBy({ id: payment.PaymentProfileID as any });
+  }
+
+  it('FLOW-CONTRACT-DIRECT-CREATE (H1): first installment auto-creates the profile; commit syncs Paid/Remaining', async () => {
+    const wf = await makeDirectWf('CD1');
+    const typeId = await makeContractDirectType(wf);
+    const bpId = await makePeriod(1000);
+    const emp = uuidv4();
+    await ensureEmployeeFixture(emp);
+    const svc = makePaymentServiceForCreate();
+
+    const payment = await createContractInstallment(svc, {
+      typeId, bpId, contractId: uuidv4(), contractTotal: 100, amount: 30, emp,
+    });
+    expect(payment.PaymentProfileID).toBeTruthy();
+    let profile = await dataSource.getRepository(PaymentProfile).findOneBy({ id: payment.PaymentProfileID });
+    expect(Number(profile?.TotalAmount)).toBe(100);
+    expect(Number(profile?.PaidAmount)).toBe(0);
+
+    profile = await completeInstallment(wf, payment);
+    expect(Number(profile?.PaidAmount)).toBe(30);
+    expect(Number(profile?.RemainingAmount)).toBe(70);
+    expect(profile?.Status).toBe('ACTIVE');
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, committed: 30 });
+  });
+
+  it('FLOW-CONTRACT-DIRECT-OVERAGE (H3): installment beyond remaining warns + records overage, completes profile', async () => {
+    const wf = await makeDirectWf('CD3');
+    const typeId = await makeContractDirectType(wf);
+    const bpId = await makePeriod(1000);
+    const emp = uuidv4();
+    await ensureEmployeeFixture(emp);
+    const svc = makePaymentServiceForCreate();
+    const contractId = uuidv4();
+
+    const first = await createContractInstallment(svc, {
+      typeId, bpId, contractId, contractTotal: 100, amount: 80, emp,
+    });
+    await completeInstallment(wf, first);
+
+    // 50 > remaining 70? No: remaining is 20 after 80 paid -> overage 30.
+    const second = await createContractInstallment(svc, {
+      typeId, bpId, contractId, amount: 50, emp,
+    });
+    expect(second.PaymentProfileID?.toLowerCase()).toBe(first.PaymentProfileID.toLowerCase());
+    let profile = await dataSource.getRepository(PaymentProfile).findOneBy({ id: second.PaymentProfileID });
+    expect(Number((profile as any)?.OverageAmount)).toBe(30);
+
+    profile = await completeInstallment(wf, second);
+    expect(Number(profile?.PaidAmount)).toBe(130);
+    expect(Number(profile?.RemainingAmount)).toBe(0);
+    expect(Number((profile as any)?.OverageAmount)).toBe(30);
+    expect(profile?.Status).toBe('COMPLETED');
+    expect(await buckets(bpId)).toMatchObject({ committed: 130 });
+  });
+
+  it('FLOW-CONTRACT-DIRECT-ACCCUT (H7): profile Paid follows the accountant-confirmed amount', async () => {
+    const wf = await makeDirectWf('CD7');
+    const typeId = await makeContractDirectType(wf);
+    const bpId = await makePeriod(1000);
+    const emp = uuidv4();
+    await ensureEmployeeFixture(emp);
+    const svc = makePaymentServiceForCreate();
+
+    const payment = await createContractInstallment(svc, {
+      typeId, bpId, contractId: uuidv4(), contractTotal: 100, amount: 30, accountantAmount: 28, emp,
+    });
+    const profile = await completeInstallment(wf, payment);
+    expect(Number(profile?.PaidAmount)).toBe(28);
+    expect(Number(profile?.RemainingAmount)).toBe(72);
+  });
+
+  it('FLOW-CONTRACT-DIRECT-REJECT (H6): rejected installment leaves profile Paid untouched and releases its hold', async () => {
+    const wf = await makeDirectWf('CD6');
+    const typeId = await makeContractDirectType(wf);
+    const bpId = await makePeriod(1000);
+    const emp = uuidv4();
+    await ensureEmployeeFixture(emp);
+    const svc = makePaymentServiceForCreate();
+    const contractId = uuidv4();
+
+    const first = await createContractInstallment(svc, {
+      typeId, bpId, contractId, contractTotal: 100, amount: 30, emp,
+    });
+    await completeInstallment(wf, first);
+
+    const second = await createContractInstallment(svc, {
+      typeId, bpId, contractId, amount: 50, emp,
+    });
+    await exec(second.TransactionNodeID, wf.transIds.Submit);
+    await exec(second.TransactionNodeID, wf.transIds.ScanPass);
+    expect(await buckets(bpId)).toMatchObject({ payable: 50, committed: 30 });
+    await dataSource.getRepository(Transaction).update(
+      { id: second.TransactionNodeID },
+      { ApprovalResult: 'REJECTED' } as any,
+    );
+    await exec(second.TransactionNodeID, wf.transIds.Reject, APPROVER);
+
+    const profile = await dataSource.getRepository(PaymentProfile).findOneBy({ id: first.PaymentProfileID });
+    expect(Number(profile?.PaidAmount)).toBe(30);
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, committed: 30 });
+  });
+
+  it('FLOW-CONTRACT-DIRECT-SETTLE (H5): settle-close completes the profile and releases residual holds', async () => {
+    const wf = await makeDirectWf('CD5');
+    const typeId = await makeContractDirectType(wf);
+    const bpId = await makePeriod(1000);
+    const emp = uuidv4();
+    await ensureEmployeeFixture(emp);
+    const svc = makePaymentServiceForCreate();
+    const contractId = uuidv4();
+
+    const first = await createContractInstallment(svc, {
+      typeId, bpId, contractId, contractTotal: 100, amount: 70, emp,
+    });
+    await completeInstallment(wf, first);
+
+    const pending = await createContractInstallment(svc, {
+      typeId, bpId, contractId, amount: 30, emp,
+    });
+    await exec(pending.TransactionNodeID, wf.transIds.Submit);
+    expect(await buckets(bpId)).toMatchObject({ payable: 30, committed: 70 });
+
+    const profile = await svc.settleCloseProfile(first.PaymentProfileID);
+    expect(profile.Status).toBe('COMPLETED');
+    expect(Number(profile.RemainingAmount)).toBe(0);
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, committed: 70 });
   });
 });

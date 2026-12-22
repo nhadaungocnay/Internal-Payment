@@ -34,6 +34,18 @@ export class PaymentProfile extends BaseEntity {
   })
   RemainingAmount: number;
 
+  // ttnb#505: cumulative amount paid/requested beyond TotalAmount.
+  // CONTRACT_DIRECT over-remaining installments warn + record here
+  // instead of blocking (BRD 04.3.4); recomputed absolutely at commit.
+  @Column({
+    name: 'OverageAmount',
+    type: 'numeric',
+    precision: 18,
+    scale: 2,
+    default: 0,
+  })
+  OverageAmount: number;
+
   @Column({ name: 'Status', type: 'varchar', length: 50, default: 'ACTIVE' })
   Status: string;
 

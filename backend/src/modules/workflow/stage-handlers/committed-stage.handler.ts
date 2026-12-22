@@ -49,12 +49,12 @@ export class CommittedStageHandler implements StageHandler {
       }
       await this.commitPayment(manager, payment, txn);
       executed.push('COMMIT_BUDGET');
-      if (hasClearing) {
-        // The portion funded by advance clearing was held as PAYABLE at
-        // submit; after settling it Advanced -> Committed, that residual
-        // payable hold must be released or PayableAmount leaks forever.
-        await this.releaseResidualPayableHolds(manager, payment.id);
-      }
+      // ttnb#505: release any residual payable hold for ALL payments.
+      // Clearing payments held the cleared portion at submit; direct
+      // payments whose accountant amount dropped below the hold leave
+      // the excess behind — either way it must not leak (no-op when
+      // the commit consumed the hold exactly).
+      await this.releaseResidualPayableHolds(manager, payment.id);
       // ttnb#497 (CORE-08): keep the contract profile's Paid/Remaining
       // in sync with the committed ledger (recomputed absolutely, so
       // replays cannot double-count).
@@ -169,6 +169,11 @@ export class CommittedStageHandler implements StageHandler {
     profile.RemainingAmount = Math.max(
       0,
       (Number(profile.TotalAmount) || 0) - paid,
+    );
+    // ttnb#505: authoritative overage, recomputed from the ledger.
+    (profile as any).OverageAmount = Math.max(
+      0,
+      paid - (Number(profile.TotalAmount) || 0),
     );
     if (profile.RemainingAmount <= 0 && paid > 0) {
       profile.Status = 'COMPLETED';
