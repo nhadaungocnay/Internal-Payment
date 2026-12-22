@@ -90,7 +90,7 @@ export class PaymentMutationService {
       const canSetAccountantAmounts = roles.some((r) =>
         ['ADMIN', 'CFO', 'ACCOUNTANT'].includes(r),
       );
-      let totalAmount = Number(pmt.TotalAmount);
+      let totalAmount = Number(pmt.TotalEmployeeAmount);
 
       // Update details if provided
       if (payload.Details && payload.Details.length > 0) {
@@ -122,12 +122,12 @@ export class PaymentMutationService {
             }),
           );
         }
-        pmt.TotalAmount = totalAmount;
+        pmt.TotalEmployeeAmount = totalAmount;
         if (canSetAccountantAmounts) {
           if (accountantTotalAmount > 0) {
-            pmt.AccountantTotalAmount = accountantTotalAmount;
+            pmt.TotalAccountantAmount = accountantTotalAmount;
           } else if (payload.AccountantTotalAmount !== undefined) {
-            pmt.AccountantTotalAmount = Math.max(
+            pmt.TotalAccountantAmount = Math.max(
               0,
               Number(payload.AccountantTotalAmount) || 0,
             );
@@ -174,7 +174,7 @@ export class PaymentMutationService {
 
       // ttnb#505/#506: the accountant-entered amount is the actual
       // amount (per-detail AccountantAmount summed into
-      // AccountantTotalAmount; effective amount prefers it over the
+      // TotalAccountantAmount; effective amount prefers it over the
       // requester's TotalAmount). The hold placed at submit stays
       // untouched when the actual amount DROPS (excess released at
       // commit); when it RISES above the hold — the accountant

@@ -7,12 +7,18 @@
  * amount through this function so all paths agree on the same number.
  */
 export function resolveEffectivePaymentAmount(payment: {
+  TotalAccountantAmount?: number | string | null;
+  TotalEmployeeAmount?: number | string | null;
+  /** Legacy field names accepted for in-memory/mocked payments. */
   AccountantTotalAmount?: number | string | null;
   TotalAmount?: number | string | null;
 }): number {
-  const accountantTotal = Number(payment?.AccountantTotalAmount) || 0;
+  const accountantTotal =
+    Number(payment?.TotalAccountantAmount ?? payment?.AccountantTotalAmount) || 0;
   if (accountantTotal > 0) {
     return accountantTotal;
   }
-  return Math.max(0, Number(payment?.TotalAmount) || 0);
+  const employeeTotal =
+    Number(payment?.TotalEmployeeAmount ?? payment?.TotalAmount) || 0;
+  return Math.max(0, employeeTotal);
 }

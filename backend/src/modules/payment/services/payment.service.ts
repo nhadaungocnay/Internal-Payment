@@ -37,6 +37,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PaymentLinkService } from './payment-link.service';
 import { PaymentQueryService } from './payment-query.service';
 import { PaymentMutationService } from './payment-mutation.service';
+import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
 import { BudgetHoldService } from '../../budget/services/budget-hold.service';
 import { BudgetAdvanceService } from '../../budget/services/budget-advance.service';
 import { BudgetPaymentService } from '../../budget/services/budget-payment.service';
@@ -240,9 +241,7 @@ export class PaymentService {
           const alreadyPaid = (priorPayments || []).reduce(
             (sum, p) =>
               sum +
-              (Number((p as any).AccountantTotalAmount) > 0
-                ? Number((p as any).AccountantTotalAmount)
-                : Number((p as any).TotalAmount) || 0),
+              resolveEffectivePaymentAmount(p as any),
             0,
           );
           // SC-P2P-04 (Purchasing_To_Payment_Verification_Scenarios):
@@ -296,9 +295,7 @@ export class PaymentService {
           const alreadyPaid = (priorPayments || []).reduce(
             (sum, p) =>
               sum +
-              (Number((p as any).AccountantTotalAmount) > 0
-                ? Number((p as any).AccountantTotalAmount)
-                : Number((p as any).TotalAmount) || 0),
+              resolveEffectivePaymentAmount(p as any),
             0,
           );
           const remainingBefore = Number(profile.TotalAmount) - alreadyPaid;
@@ -366,8 +363,8 @@ export class PaymentService {
           payload.PaymentType ||
           'DIRECT_EXPENSE') as any,
         Title: payload.Title,
-        TotalAmount: totalAmount,
-        AccountantTotalAmount: canSetAccountantAmounts
+        TotalEmployeeAmount: totalAmount,
+        TotalAccountantAmount: canSetAccountantAmounts
           ? accountantTotalAmount > 0
             ? accountantTotalAmount
             : Math.max(0, Number(payload.AccountantTotalAmount || 0))

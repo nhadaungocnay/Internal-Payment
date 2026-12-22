@@ -5,6 +5,8 @@ import {
   JoinColumn,
   OneToMany,
   Index,
+  BeforeInsert,
+  BeforeUpdate,
 } from 'typeorm';
 import { BaseEntity } from '../core/Base.entity';
 import { Transaction } from '../transaction/Transaction.entity';
@@ -91,19 +93,37 @@ export class Payment extends BaseEntity {
   })
   AdvanceClearingTransaction: boolean;
 
-  // Amount semantics (ttnb#506 — read before writing reports):
-  // - TotalAmount: requester's entered total (sum of detail
-  //   EmployeeAmount). Set at creation; never overwritten by the
-  //   accountant. This is the "employee amount" — no separate
-  //   TotalEmployeeAmount column exists on purpose.
-  // - AccountantTotalAmount: accountant's confirmed total (sum of
+  // Amount semantics (ttnb#506/#507 — read before writing reports):
+  // - TotalEmployeeAmount: requester's entered total (sum of detail
+  //   EmployeeAmount). Fixed at creation/details edits; kept for
+  //   audit/traceability.
+  // - TotalAccountantAmount: accountant's confirmed total (sum of
   //   detail AccountantAmount), entered at creation/update and at
   //   the accounting step. 0 = not entered yet.
-  // - EFFECTIVE amount = AccountantTotalAmount > 0 ?
-  //   AccountantTotalAmount : TotalAmount (see
-  //   resolveEffectivePaymentAmount). Holds, commits, profile
-  //   tracking and reports MUST use the effective amount — summing
-  //   raw TotalAmount misreports any payment the accountant adjusted.
+  // - TotalAmount: the CURRENT amount — the accountant total once
+  //   entered, otherwise the employee total. This is the operative
+  //   figure for holds, commits, profile tracking and reports
+  //   (reports may sum it directly). Maintained by
+  //   syncEffectiveTotal() on every save; never set it by hand
+  //   without also setting a source column.
+  @Column({
+    name: 'TotalEmployeeAmount',
+    type: 'numeric',
+    precision: 18,
+    scale: 2,
+    default: 0,
+  })
+  TotalEmployeeAmount: number;
+
+  @Column({
+    name: 'TotalAccountantAmount',
+    type: 'numeric',
+    precision: 18,
+    scale: 2,
+    default: 0,
+  })
+  TotalAccountantAmount: number;
+
   @Column({
     name: 'TotalAmount',
     type: 'numeric',
@@ -113,14 +133,35 @@ export class Payment extends BaseEntity {
   })
   TotalAmount: number;
 
-  @Column({
-    name: 'AccountantTotalAmount',
-    type: 'numeric',
-    precision: 18,
-    scale: 2,
-    default: 0,
-  })
-  AccountantTotalAmount: number;
+  @BeforeInsert()
+  @BeforeUpdate()
+  syncEffectiveTotal(): void {
+    // Legacy-shaped callers/fixtures may still set the old property
+    // names (AccountantTotalAmount, or TotalAmount meaning the
+    // employee sum). Adopt them so TotalAmount always ends up the
+    // effective amount (ttnb#507).
+    const anySelf: any = this;
+    if (
+      (this.TotalAccountantAmount == null ||
+        Number(this.TotalAccountantAmount) === 0) &&
+      anySelf.AccountantTotalAmount != null
+    ) {
+      this.TotalAccountantAmount = Number(anySelf.AccountantTotalAmount) || 0;
+    }
+    if (
+      (this.TotalEmployeeAmount == null ||
+        Number(this.TotalEmployeeAmount) === 0) &&
+      Number(this.TotalAmount) > 0
+    ) {
+      this.TotalEmployeeAmount = Number(this.TotalAmount) || 0;
+    }
+    const accountant = Number(this.TotalAccountantAmount) || 0;
+    const employee = Number(this.TotalEmployeeAmount) || 0;
+    this.TotalAmount = accountant > 0 ? accountant : employee;
+    if (anySelf.AccountantTotalAmount !== undefined) {
+      delete anySelf.AccountantTotalAmount;
+    }
+  }
 
   @Column({
     name: 'TotalReservedConsumed',

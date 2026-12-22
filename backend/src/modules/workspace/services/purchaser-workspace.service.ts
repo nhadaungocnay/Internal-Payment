@@ -183,7 +183,7 @@ export class PurchaserWorkspaceService {
           'draftCount',
         )
         .addSelect(
-          'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...draft) THEN (CASE WHEN pmt.AccountantTotalAmount > 0 THEN pmt.AccountantTotalAmount ELSE pmt.TotalAmount END) ELSE 0 END), 0)',
+          'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...draft) THEN pmt.TotalAmount ELSE 0 END), 0)',
           'draftAmount',
         )
         .addSelect(
@@ -191,7 +191,7 @@ export class PurchaserWorkspaceService {
           'auditCount',
         )
         .addSelect(
-          'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...audit) THEN (CASE WHEN pmt.AccountantTotalAmount > 0 THEN pmt.AccountantTotalAmount ELSE pmt.TotalAmount END) ELSE 0 END), 0)',
+          'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...audit) THEN pmt.TotalAmount ELSE 0 END), 0)',
           'auditAmount',
         )
         .addSelect(
@@ -199,7 +199,7 @@ export class PurchaserWorkspaceService {
           'approvalCount',
         )
         .addSelect(
-          'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...approval) THEN (CASE WHEN pmt.AccountantTotalAmount > 0 THEN pmt.AccountantTotalAmount ELSE pmt.TotalAmount END) ELSE 0 END), 0)',
+          'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...approval) THEN pmt.TotalAmount ELSE 0 END), 0)',
           'approvalAmount',
         )
         .addSelect(
@@ -207,7 +207,7 @@ export class PurchaserWorkspaceService {
           'accountingCount',
         )
         .addSelect(
-          'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...accounting) THEN (CASE WHEN pmt.AccountantTotalAmount > 0 THEN pmt.AccountantTotalAmount ELSE pmt.TotalAmount END) ELSE 0 END), 0)',
+          'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...accounting) THEN pmt.TotalAmount ELSE 0 END), 0)',
           'accountingAmount',
         )
         .addSelect(
@@ -215,7 +215,7 @@ export class PurchaserWorkspaceService {
           'completedCount',
         )
         .addSelect(
-          'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...completed) THEN (CASE WHEN pmt.AccountantTotalAmount > 0 THEN pmt.AccountantTotalAmount ELSE pmt.TotalAmount END) ELSE 0 END), 0)',
+          'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...completed) THEN pmt.TotalAmount ELSE 0 END), 0)',
           'completedAmount',
         )
         .where('(req.BuyerID = :employeeId OR pmt.RequesterID = :employeeId)', {
@@ -317,7 +317,7 @@ export class PurchaserWorkspaceService {
         .addSelect('tx.TransactionSEQ', 'code')
         .addSelect('emp.EmployeeName', 'requesterName')
         .addSelect('dept.DepartmentName', 'departmentName')
-        .addSelect('(CASE WHEN pmt.AccountantTotalAmount > 0 THEN pmt.AccountantTotalAmount ELSE pmt.TotalAmount END)', 'amount')
+        .addSelect('pmt.TotalAmount', 'amount')
         .addSelect('tx.StatusName', 'status')
         .addSelect('tx.StatusCode', 'stageCode')
         .addSelect('tx.AssigneeChangedAt', 'assigneeChangedAt')

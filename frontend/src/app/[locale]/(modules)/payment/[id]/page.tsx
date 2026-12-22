@@ -406,7 +406,7 @@ export default function PaymentDetailPage() {
           BudgetPeriodID: 'Kỳ ngân sách',
           ApprovalTreeID: 'Cây phê duyệt',
           TotalAmount: 'Tổng tiền',
-          AccountantTotalAmount: 'Kế toán duyệt',
+          TotalAccountantAmount: 'Kế toán duyệt',
           AdvanceClearingTransaction: 'Thanh toán cấn trừ tạm ứng',
           RequestID: 'Tờ trình tham chiếu',
         }}

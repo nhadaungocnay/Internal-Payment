@@ -1701,7 +1701,7 @@ describe('Business flows (eval)', () => {
         TransactionNodeID: txnId as any,
         BudgetPeriodID: bpId as any,
         TotalAmount: amount,
-        AccountantTotalAmount: opts.accountantAmount ?? 0,
+        TotalAccountantAmount: opts.accountantAmount ?? 0,
         Title: `Direct ${amount}`,
         RequesterID: (opts.requester ?? EMP) as any,
       } as any),
@@ -1896,8 +1896,11 @@ describe('Business flows (eval)', () => {
       { id: CREATOR, roles: ['ACCOUNTANT'] },
     );
     const pmt = await dataSource.getRepository(Payment).findOneBy({ id: payId });
-    expect(Number(pmt?.TotalAmount)).toBe(550);
-    expect(Number(pmt?.AccountantTotalAmount)).toBe(600);
+    // ttnb#507: TotalAmount is now the effective amount; the
+    // requester's figure lives in TotalEmployeeAmount.
+    expect(Number(pmt?.TotalEmployeeAmount)).toBe(550);
+    expect(Number(pmt?.TotalAccountantAmount)).toBe(600);
+    expect(Number(pmt?.TotalAmount)).toBe(600);
     expect(await buckets(bpId)).toMatchObject({ payable: 600 });
 
     await exec(txnId, wf.transIds['Phê duyệt hoàn tất'], APPROVER);
@@ -1920,7 +1923,7 @@ describe('Business flows (eval)', () => {
       ),
     ).rejects.toThrow();
     const pmt = await dataSource.getRepository(Payment).findOneBy({ id: payId });
-    expect(Number(pmt?.AccountantTotalAmount)).toBe(0);
+    expect(Number(pmt?.TotalAccountantAmount)).toBe(0);
     expect(await buckets(bpId)).toMatchObject({ payable: 550, committed: 0 });
 
     await exec(txnId, wf.transIds['Phê duyệt hoàn tất'], APPROVER);
