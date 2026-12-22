@@ -206,7 +206,7 @@ export class AccountantWorkspaceService {
           'auditCount',
         )
         .addSelect(
-          'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...audit) THEN pmt.TotalAmount ELSE 0 END), 0)',
+          'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...audit) THEN (CASE WHEN pmt.AccountantTotalAmount > 0 THEN pmt.AccountantTotalAmount ELSE pmt.TotalAmount END) ELSE 0 END), 0)',
           'auditAmount',
         )
         .addSelect(
@@ -214,7 +214,7 @@ export class AccountantWorkspaceService {
           'receiveDocCount',
         )
         .addSelect(
-          'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...accounting) AND pmt.OriginalDocumentReceivedAt IS NULL THEN pmt.TotalAmount ELSE 0 END), 0)',
+          'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...accounting) AND pmt.OriginalDocumentReceivedAt IS NULL THEN (CASE WHEN pmt.AccountantTotalAmount > 0 THEN pmt.AccountantTotalAmount ELSE pmt.TotalAmount END) ELSE 0 END), 0)',
           'receiveDocAmount',
         )
         .addSelect(
@@ -222,7 +222,7 @@ export class AccountantWorkspaceService {
           'accountingCount',
         )
         .addSelect(
-          'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...accounting) THEN pmt.TotalAmount ELSE 0 END), 0)',
+          'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...accounting) THEN (CASE WHEN pmt.AccountantTotalAmount > 0 THEN pmt.AccountantTotalAmount ELSE pmt.TotalAmount END) ELSE 0 END), 0)',
           'accountingAmount',
         )
         .addSelect(
@@ -230,7 +230,7 @@ export class AccountantWorkspaceService {
           'disburseCount',
         )
         .addSelect(
-          'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...final) THEN pmt.TotalAmount ELSE 0 END), 0)',
+          'COALESCE(SUM(CASE WHEN tx.StatusCode IN (:...final) THEN (CASE WHEN pmt.AccountantTotalAmount > 0 THEN pmt.AccountantTotalAmount ELSE pmt.TotalAmount END) ELSE 0 END), 0)',
           'disburseAmount',
         )
         .where('tx.StatusCode IS NOT NULL')
@@ -330,7 +330,7 @@ export class AccountantWorkspaceService {
         .addSelect('tx.TransactionSEQ', 'code')
         .addSelect('emp.EmployeeName', 'requesterName')
         .addSelect('dept.DepartmentName', 'departmentName')
-        .addSelect('pmt.TotalAmount', 'amount')
+        .addSelect('(CASE WHEN pmt.AccountantTotalAmount > 0 THEN pmt.AccountantTotalAmount ELSE pmt.TotalAmount END)', 'amount')
         .addSelect('tx.StatusName', 'status')
         .addSelect('tx.StatusCode', 'stageCode')
         .addSelect('tx.AssigneeChangedAt', 'assigneeChangedAt')

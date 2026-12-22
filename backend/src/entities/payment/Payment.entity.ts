@@ -91,6 +91,19 @@ export class Payment extends BaseEntity {
   })
   AdvanceClearingTransaction: boolean;
 
+  // Amount semantics (ttnb#506 — read before writing reports):
+  // - TotalAmount: requester's entered total (sum of detail
+  //   EmployeeAmount). Set at creation; never overwritten by the
+  //   accountant. This is the "employee amount" — no separate
+  //   TotalEmployeeAmount column exists on purpose.
+  // - AccountantTotalAmount: accountant's confirmed total (sum of
+  //   detail AccountantAmount), entered at creation/update and at
+  //   the accounting step. 0 = not entered yet.
+  // - EFFECTIVE amount = AccountantTotalAmount > 0 ?
+  //   AccountantTotalAmount : TotalAmount (see
+  //   resolveEffectivePaymentAmount). Holds, commits, profile
+  //   tracking and reports MUST use the effective amount — summing
+  //   raw TotalAmount misreports any payment the accountant adjusted.
   @Column({
     name: 'TotalAmount',
     type: 'numeric',

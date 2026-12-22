@@ -132,7 +132,7 @@ export class CfoWorkspaceService {
           'todayCount',
         )
         .addSelect(
-          'COALESCE(SUM(CASE WHEN pmt.ExpectedPaymentDate <= :today THEN pmt.TotalAmount ELSE 0 END), 0)',
+          'COALESCE(SUM(CASE WHEN pmt.ExpectedPaymentDate <= :today THEN (CASE WHEN pmt.AccountantTotalAmount > 0 THEN pmt.AccountantTotalAmount ELSE pmt.TotalAmount END) ELSE 0 END), 0)',
           'todayAmount',
         )
         .addSelect(
@@ -140,7 +140,7 @@ export class CfoWorkspaceService {
           'next7DaysCount',
         )
         .addSelect(
-          'COALESCE(SUM(CASE WHEN pmt.ExpectedPaymentDate > :today AND pmt.ExpectedPaymentDate <= :plus7 THEN pmt.TotalAmount ELSE 0 END), 0)',
+          'COALESCE(SUM(CASE WHEN pmt.ExpectedPaymentDate > :today AND pmt.ExpectedPaymentDate <= :plus7 THEN (CASE WHEN pmt.AccountantTotalAmount > 0 THEN pmt.AccountantTotalAmount ELSE pmt.TotalAmount END) ELSE 0 END), 0)',
           'next7DaysAmount',
         )
         .addSelect(
@@ -148,7 +148,7 @@ export class CfoWorkspaceService {
           'next30DaysCount',
         )
         .addSelect(
-          'COALESCE(SUM(CASE WHEN pmt.ExpectedPaymentDate > :plus7 AND pmt.ExpectedPaymentDate <= :plus30 THEN pmt.TotalAmount ELSE 0 END), 0)',
+          'COALESCE(SUM(CASE WHEN pmt.ExpectedPaymentDate > :plus7 AND pmt.ExpectedPaymentDate <= :plus30 THEN (CASE WHEN pmt.AccountantTotalAmount > 0 THEN pmt.AccountantTotalAmount ELSE pmt.TotalAmount END) ELSE 0 END), 0)',
           'next30DaysAmount',
         )
         .where('tx.StatusCode IN (:...disburse)', {
