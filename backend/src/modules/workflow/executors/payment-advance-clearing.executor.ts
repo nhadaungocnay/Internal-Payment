@@ -9,6 +9,7 @@ import { TransactionType } from '../../../entities/transaction/TransactionType.e
 import { WorkflowStatus } from '../../../entities/workflow/WorkflowStatus.entity';
 import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
 import { BudgetReconcileService } from '../../budget/services/budget-reconcile.service';
+import { getPessimisticLockOption } from '../../../utils/db.util';
 import { WorkflowElementExecutor } from './workflow-element-executor.interface';
 
 @Injectable()
@@ -145,7 +146,25 @@ export class PaymentAdvanceClearingExecutor implements WorkflowElementExecutor {
         where: { WorkflowID: (txType as any).WorkflowID, IsInitial: true } as any,
       });
     }
+    // ttnb#504: the node MUST carry a TransactionSEQ — the unique
+    // index treats NULL as a value on MSSQL, so a second auto excess
+    // refund in the same DB would fail the whole clearing payment.
+    // Number it like SeqGeneratorService (locked counter increment).
+    const lockedType: any = await manager.findOne(TransactionType, {
+      where: { id: (txType as any).id },
+      ...getPessimisticLockOption(manager),
+    });
+    let seq: string;
+    if (lockedType) {
+      const newSEQ = Number(lockedType.CurrentSEQ || 0) + (Number(lockedType.IncrementSEQ) || 1);
+      lockedType.CurrentSEQ = newSEQ;
+      await manager.save(TransactionType, lockedType);
+      seq = `${lockedType.TransactionTypeCode}-${newSEQ}`;
+    } else {
+      seq = `ADVANCE_REFUND-${Date.now()}`;
+    }
     const node = manager.create(Transaction, {
+      TransactionSEQ: seq,
       TransactionTypeID: (txType as any).id,
       TransactionTypeCode: 'ADVANCE_REFUND',
       Title: `Hoàn ứng thừa từ cấn trừ ${adv.Title || adv.id}`,

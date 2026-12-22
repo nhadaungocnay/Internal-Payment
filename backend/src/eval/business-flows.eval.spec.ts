@@ -19,6 +19,8 @@ import { PaymentRequest } from '../entities/payment/PaymentRequest.entity';
 import { PaymentProfile } from '../entities/payment/PaymentProfile.entity';
 import { PaymentService } from '../modules/payment/services/payment.service';
 import { Advance } from '../entities/advance/Advance.entity';
+import { AdvancePayment } from '../entities/advance/AdvancePayment.entity';
+import { AdvanceService } from '../modules/advance/services/advance.service';
 import { WorkflowEngineService } from '../modules/workflow/services/workflow-engine.service';
 import { ConditionEvaluatorService } from '../modules/workflow/services/condition-evaluator.service';
 import { ScriptExecutorService } from '../modules/workflow/services/script-executor.service';
@@ -1120,5 +1122,521 @@ describe('Business flows (eval)', () => {
     expect(Number(adv?.RemainingClearingAmount)).toBe(0);
     expect(Number(adv?.ClearingAmount)).toBe(500);
     expect(await buckets(bpId)).toMatchObject({ advanced: 0, committed: 300, available: 700 });
+  });
+
+  // ---- ttnb#504: advance -> clearing -> refund / salary deduction ----
+
+  function makeAdvanceWf(prefix: string) {
+    return makeWorkflow(
+      `WF_${prefix}_ADV`,
+      [
+        { code: 'DRAFT', stage: 'DRAFT', initial: true },
+        { code: 'CHECK_BUDGET', stage: 'PAYABLE' },
+        { code: 'ADVANCED', stage: 'ADVANCED' },
+        { code: 'REJECTED', stage: 'REJECTED', final: true },
+      ],
+      [
+        { name: 'Submit', from: 'DRAFT', to: 'CHECK_BUDGET' },
+        { name: 'Disburse', from: 'CHECK_BUDGET', to: 'ADVANCED' },
+        { name: 'Reject', from: 'CHECK_BUDGET', to: 'REJECTED' },
+      ],
+    );
+  }
+
+  function makePayWf(prefix: string) {
+    return makeWorkflow(
+      `WF_${prefix}_PAY`,
+      [
+        { code: 'DRAFT', stage: 'DRAFT', initial: true },
+        { code: 'CHECK_BUDGET', stage: 'PAYABLE' },
+        { code: 'APPROVED', stage: 'COMMITTED', final: true },
+      ],
+      [
+        { name: 'Submit', from: 'DRAFT', to: 'CHECK_BUDGET' },
+        { name: 'Complete', from: 'CHECK_BUDGET', to: 'APPROVED', conditions: ['CONDITION_APPROVAL_APPROVE'] },
+      ],
+    );
+  }
+
+  async function makeRefundWf(prefix: string) {
+    // ttnb#504: point the ADVANCE_REFUND type at a fresh workflow that
+    // carries both approve (executor) and reject transitions.
+    const wf = await makeWorkflow(
+      `WF_${prefix}_REF`,
+      [
+        { code: 'DRAFT', stage: 'DRAFT', initial: true },
+        { code: 'APPROVED', stage: 'COMMITTED', final: true },
+        { code: 'REJECTED', stage: 'REJECTED', final: true },
+      ],
+      [
+        {
+          name: 'Duyệt hoàn ứng',
+          from: 'DRAFT',
+          to: 'APPROVED',
+          postFunctions: [{ ScriptCode: 'ADVANCE_REFUND_APPROVE', order: 1 }],
+        },
+        { name: 'Từ chối', from: 'DRAFT', to: 'REJECTED' },
+      ],
+    );
+    const typeRepo = dataSource.getRepository(TransactionType);
+    const existing = await typeRepo.findOneBy({ TransactionTypeCode: 'ADVANCE_REFUND' });
+    if (existing) {
+      (existing as any).WorkflowID = wf.wfId as any;
+      (existing as any).WorkflowCode = `WF_${prefix}_REF`;
+      await typeRepo.save(existing);
+    } else {
+      await typeRepo.save(
+        typeRepo.create({
+          id: uuidv4(),
+          TransactionTypeCode: 'ADVANCE_REFUND',
+          TransactionTypeName: 'Hoàn tạm ứng',
+          TargetEntity: 'AdvanceRefund',
+          WorkflowID: wf.wfId as any,
+          WorkflowCode: `WF_${prefix}_REF`,
+          Active: true,
+        } as any),
+      );
+    }
+    return wf;
+  }
+
+  async function createAdvanceRow(
+    bpId: string,
+    advWf: any,
+    amount: number,
+    opts: { requester?: string; dueDate?: Date | null } = {},
+  ) {
+    const txnId = await makeTxn({ wfId: advWf.wfId, statusId: advWf.statusIds.DRAFT, statusCode: 'DRAFT' });
+    const advId = uuidv4();
+    await dataSource.getRepository(Advance).save(
+      dataSource.getRepository(Advance).create({
+        id: advId,
+        TransactionNodeID: txnId as any,
+        BudgetPeriodID: bpId as any,
+        AdvanceAmount: amount,
+        ClearingAmount: 0,
+        RemainingClearingAmount: amount,
+        Title: `Advance ${amount}`,
+        RequesterID: (opts.requester ?? EMP) as any,
+        ExpectedClearingDate: opts.dueDate ?? undefined,
+      } as any),
+    );
+    return { advId, txnId };
+  }
+
+  async function disburseAdvance(advWf: any, txnId: string) {
+    await exec(txnId, advWf.transIds.Submit);
+    await exec(txnId, advWf.transIds.Disburse);
+  }
+
+  async function createClearingPayment(
+    payWf: any,
+    bpId: string,
+    amount: number,
+    requester: string,
+  ) {
+    const payTxn = await makeTxn({ wfId: payWf.wfId, statusId: payWf.statusIds.DRAFT, statusCode: 'DRAFT' });
+    const payId = uuidv4();
+    await dataSource.getRepository(Payment).save(
+      dataSource.getRepository(Payment).create({
+        id: payId,
+        TransactionNodeID: payTxn as any,
+        BudgetPeriodID: bpId as any,
+        TotalAmount: amount,
+        AdvanceClearingTransaction: true,
+        Title: `Clearing ${amount}`,
+        RequesterID: requester as any,
+      } as any),
+    );
+    await exec(payTxn, payWf.transIds.Submit);
+    await markApproved(payTxn);
+    await exec(payTxn, payWf.transIds.Complete, APPROVER);
+    return { payTxn, payId };
+  }
+
+  async function createRefundRow(
+    advId: string,
+    amount: number,
+    refWf: any,
+    method = 'CASH',
+  ) {
+    const nodeId = uuidv4();
+    await dataSource.getRepository(Transaction).save(
+      dataSource.getRepository(Transaction).create({
+        id: nodeId,
+        TransactionSEQ: `SEQ-${nodeId}`,
+        WorkflowID: refWf.wfId as any,
+        WorkflowVersion: 1,
+        StatusID: refWf.statusIds.DRAFT as any,
+        StatusCode: 'DRAFT',
+        StatusName: 'DRAFT',
+        Title: 'Hoàn tạm ứng',
+        CreatedBy: CREATOR,
+      } as any),
+    );
+    const refundId = uuidv4();
+    await dataSource.getRepository(AdvanceRefund).save(
+      dataSource.getRepository(AdvanceRefund).create({
+        id: refundId,
+        TransactionNodeID: nodeId as any,
+        AdvanceID: advId as any,
+        Title: 'Hoàn tạm ứng',
+        Amount: amount,
+        Method: method,
+        RefundDate: new Date(),
+        CreatedByID: CREATOR as any,
+        RequesterID: EMP as any,
+      } as any),
+    );
+    return { refundId, nodeId };
+  }
+
+  function makeAdvanceServiceForSweep() {
+    const svc: any = Object.create(AdvanceService.prototype);
+    svc.dataSource = dataSource;
+    svc.logger = { log: jest.fn(), error: jest.fn() };
+    svc.eventEmitter = { emit: jest.fn() };
+    svc.auditLogService = { compareAndLog: jest.fn().mockResolvedValue(undefined) };
+    svc.transactionService = {
+      createNode: async (typeId: string, title: string, _desc: string, manager: any) => {
+        const type = await manager.findOne(TransactionType, { where: { id: typeId } });
+        const wfId = type?.WorkflowID;
+        const initial = wfId
+          ? await manager.findOne(WorkflowStatus, { where: { WorkflowID: wfId, IsInitial: true } })
+          : null;
+        const id = uuidv4();
+        return manager.save(
+          Transaction,
+          manager.create(Transaction, {
+            id,
+            TransactionSEQ: `SEQ-${id}`,
+            TransactionTypeID: typeId as any,
+            Title: title,
+            WorkflowID: (wfId ?? null) as any,
+            StatusID: (initial?.id ?? null) as any,
+            StatusCode: initial?.StatusCode ?? 'DRAFT',
+            StatusName: initial?.StatusName ?? 'Bản nháp',
+            CreatedBy: '00000000-0000-0000-0000-000000000000',
+          } as any),
+        );
+      },
+    };
+    return svc;
+  }
+
+  const salaryDeductionsOf = (advId: string) =>
+    dataSource.getRepository(AdvanceRefund).findBy({
+      AdvanceID: advId as any,
+      Method: 'SALARY_DEDUCTION',
+    } as any);
+
+  it('FLOW-ADV-REJECT (A2): tree rejection releases the payable hold, nothing disbursed', async () => {
+    const advWf = await makeAdvanceWf('REJ');
+    const bpId = await makePeriod(1000);
+    const { txnId } = await createAdvanceRow(bpId, advWf, 500);
+    await exec(txnId, advWf.transIds.Submit);
+    expect(await buckets(bpId)).toMatchObject({ payable: 500, advanced: 0 });
+    await exec(txnId, advWf.transIds.Reject, APPROVER);
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, advanced: 0, committed: 0, available: 1000 });
+  });
+
+  it('FLOW-ADV-BLOCK (A3): over-budget advance is blocked under HARD_BLOCK with no hold', async () => {
+    const advWf = await makeAdvanceWf('BLK');
+    const bpId = await makePeriod(300, 'HARD_BLOCK');
+    const { txnId } = await createAdvanceRow(bpId, advWf, 500);
+    await expect(exec(txnId, advWf.transIds.Submit)).rejects.toThrow();
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, advanced: 0, available: 300 });
+  });
+
+  it('FLOW-ADV-REROUTE (A3): over-budget advance reroutes to the budget manager with no hold', async () => {
+    const advWf = await makeAdvanceWf('RER');
+    const bpId = await makePeriod(300, 'REQUIRE_MANAGER_APPROVAL');
+    const { txnId } = await createAdvanceRow(bpId, advWf, 500);
+    await exec(txnId, advWf.transIds.Submit);
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, advanced: 0, available: 300 });
+    const txn = await dataSource.getRepository(Transaction).findOneBy({ id: txnId });
+    expect(txn?.CurrentApproverID?.toLowerCase()).toBe(MGR_ID.toLowerCase());
+  });
+
+  it('FLOW-ADV-CLEAR-MULTI (B3): second clearing closes debt; auto excess refund from first clearing stays behind and is unapprovable', async () => {
+    const advWf = await makeAdvanceWf('CMT');
+    const payWf = await makePayWf('CMT');
+    // Create ADVANCE_REFUND type first: excess-refund generation looks
+    // it up and silently skips when missing.
+    const refWf = await makeRefundWf('CMT');
+    const bpId = await makePeriod(1000);
+    const emp = uuidv4();
+    const { advId, txnId } = await createAdvanceRow(bpId, advWf, 500, { requester: emp });
+    await disburseAdvance(advWf, txnId);
+
+    await createClearingPayment(payWf, bpId, 300, emp);
+    const excess = await dataSource.getRepository(AdvanceRefund).findOneBy({
+      AdvanceID: advId as any,
+      Method: 'CASH',
+    });
+    expect(Number(excess?.Amount)).toBe(200);
+
+    await createClearingPayment(payWf, bpId, 200, emp);
+    const adv = await dataSource.getRepository(Advance).findOneBy({ id: advId });
+    expect(Number(adv?.RemainingClearingAmount)).toBe(0);
+    expect(await buckets(bpId)).toMatchObject({ advanced: 0, committed: 500 });
+
+    // Known edge (see scenario doc B3): the auto-generated excess
+    // refund is now unapprovable — approving it must fail the guard.
+    await expect(
+      exec(excess!.TransactionNodeID, refWf.transIds['Duyệt hoàn ứng'], APPROVER),
+    ).rejects.toThrow();
+  });
+
+  it('FLOW-ADV-CLEAR-FIFO (B4): one clearing payment drains the oldest advance first', async () => {
+    const advWf = await makeAdvanceWf('FIFO');
+    const payWf = await makePayWf('FIFO');
+    const bpId = await makePeriod(2000);
+    const emp = uuidv4();
+    const first = await createAdvanceRow(bpId, advWf, 500, { requester: emp });
+    await disburseAdvance(advWf, first.txnId);
+    const second = await createAdvanceRow(bpId, advWf, 400, { requester: emp });
+    await disburseAdvance(advWf, second.txnId);
+    expect(await buckets(bpId)).toMatchObject({ advanced: 900 });
+
+    const { payId } = await createClearingPayment(payWf, bpId, 800, emp);
+    const links = await dataSource.getRepository(AdvancePayment).findBy({ PaymentID: payId as any });
+    expect(links).toHaveLength(2);
+    // MSSQL returns GUIDs uppercase and findBy order unspecified.
+    const link1 = links.find((l) => l.AdvanceID?.toLowerCase() === first.advId.toLowerCase());
+    expect(Number(link1?.ClearingAmount)).toBe(500);
+    const adv1 = await dataSource.getRepository(Advance).findOneBy({ id: first.advId });
+    const adv2 = await dataSource.getRepository(Advance).findOneBy({ id: second.advId });
+    expect(Number(adv1?.RemainingClearingAmount)).toBe(0);
+    expect(Number(adv2?.RemainingClearingAmount)).toBe(100);
+    expect(await buckets(bpId)).toMatchObject({ advanced: 100, committed: 800 });
+    // Multi-advance clearing never auto-generates an excess refund.
+    expect(await dataSource.getRepository(AdvanceRefund).findBy({ AdvanceID: first.advId as any })).toHaveLength(0);
+  });
+
+  it('FLOW-ADV-CLEAR-OVERPAY (B5): clearing payment above total debt is rejected atomically; splitting clearing + normal payment settles', async () => {
+    const advWf = await makeAdvanceWf('OVP');
+    const payWf = await makePayWf('OVP');
+    const bpId = await makePeriod(1000);
+    const emp = uuidv4();
+    const { advId, txnId } = await createAdvanceRow(bpId, advWf, 500, { requester: emp });
+    await disburseAdvance(advWf, txnId);
+
+    // FIX-09: a clearing payment holds nothing at submit, so the
+    // remainder above clearable debt has no hold to commit against
+    // and approval fails + rolls back as a whole.
+    await expect(createClearingPayment(payWf, bpId, 800, emp)).rejects.toThrow();
+    let adv = await dataSource.getRepository(Advance).findOneBy({ id: advId });
+    expect(Number(adv?.RemainingClearingAmount)).toBe(500);
+    expect(await buckets(bpId)).toMatchObject({ advanced: 500, committed: 0 });
+
+    // Split path: clearing payment for the debt, normal payment for the rest.
+    await createClearingPayment(payWf, bpId, 500, emp);
+    const restTxn = await makeTxn({ wfId: payWf.wfId, statusId: payWf.statusIds.DRAFT, statusCode: 'DRAFT' });
+    await dataSource.getRepository(Payment).save(
+      dataSource.getRepository(Payment).create({
+        id: uuidv4(),
+        TransactionNodeID: restTxn as any,
+        BudgetPeriodID: bpId as any,
+        TotalAmount: 300,
+        Title: 'Remainder 300',
+        RequesterID: emp as any,
+      } as any),
+    );
+    await exec(restTxn, payWf.transIds.Submit);
+    await markApproved(restTxn);
+    await exec(restTxn, payWf.transIds.Complete, APPROVER);
+
+    adv = await dataSource.getRepository(Advance).findOneBy({ id: advId });
+    expect(Number(adv?.RemainingClearingAmount)).toBe(0);
+    expect(await buckets(bpId)).toMatchObject({ advanced: 0, committed: 800, available: 200 });
+    expect(await dataSource.getRepository(AdvanceRefund).findBy({ AdvanceID: advId as any })).toHaveLength(0);
+  });
+
+  it('FLOW-ADV-CLEAR-OTHER (B6): clearing payment of another employee cannot clear this advance (approval fails, debt untouched)', async () => {
+    const advWf = await makeAdvanceWf('OTH');
+    const payWf = await makePayWf('OTH');
+    const bpId = await makePeriod(1000);
+    const { advId, txnId } = await createAdvanceRow(bpId, advWf, 500);
+    await disburseAdvance(advWf, txnId);
+
+    const payTxn = await makeTxn({ wfId: payWf.wfId, statusId: payWf.statusIds.DRAFT, statusCode: 'DRAFT' });
+    const payId = uuidv4();
+    await dataSource.getRepository(Payment).save(
+      dataSource.getRepository(Payment).create({
+        id: payId,
+        TransactionNodeID: payTxn as any,
+        BudgetPeriodID: bpId as any,
+        TotalAmount: 300,
+        AdvanceClearingTransaction: true,
+        Title: 'Clearing by other',
+        RequesterID: uuidv4() as any,
+      } as any),
+    );
+    await exec(payTxn, payWf.transIds.Submit);
+    await markApproved(payTxn);
+    await expect(exec(payTxn, payWf.transIds.Complete, APPROVER)).rejects.toThrow();
+
+    expect(await dataSource.getRepository(AdvancePayment).findBy({ PaymentID: payId as any })).toHaveLength(0);
+    const adv = await dataSource.getRepository(Advance).findOneBy({ id: advId });
+    expect(Number(adv?.RemainingClearingAmount)).toBe(500);
+    expect(await buckets(bpId)).toMatchObject({ advanced: 500, committed: 0 });
+  });
+
+  it('FLOW-ADV-REFUND-GUARD (C2): refund above remaining debt is rejected at create and at approval', async () => {
+    const advWf = await makeAdvanceWf('RFG');
+    const refWf = await makeRefundWf('RFG');
+    const bpId = await makePeriod(1000);
+    const { advId, txnId } = await createAdvanceRow(bpId, advWf, 500);
+    await disburseAdvance(advWf, txnId);
+
+    const svc = makeAdvanceServiceForSweep();
+    await expect(
+      svc.createRefund({ AdvanceID: advId, Amount: 600, Method: 'CASH' }, CREATOR),
+    ).rejects.toThrow(/không được vượt quá/);
+
+    const { nodeId } = await createRefundRow(advId, 600, refWf);
+    await expect(exec(nodeId, refWf.transIds['Duyệt hoàn ứng'], APPROVER)).rejects.toThrow();
+    const adv = await dataSource.getRepository(Advance).findOneBy({ id: advId });
+    expect(Number(adv?.RemainingClearingAmount)).toBe(500);
+    expect(await buckets(bpId)).toMatchObject({ advanced: 500, committed: 0 });
+  });
+
+  it('FLOW-ADV-REFUND-REJECT (C3): rejected refund leaves the debt untouched', async () => {
+    const advWf = await makeAdvanceWf('RFR');
+    const refWf = await makeRefundWf('RFR');
+    const bpId = await makePeriod(1000);
+    const { advId, txnId } = await createAdvanceRow(bpId, advWf, 500);
+    await disburseAdvance(advWf, txnId);
+
+    const { nodeId } = await createRefundRow(advId, 200, refWf);
+    await exec(nodeId, refWf.transIds['Từ chối'], APPROVER);
+    const adv = await dataSource.getRepository(Advance).findOneBy({ id: advId });
+    expect(Number(adv?.RemainingClearingAmount)).toBe(500);
+    expect(await buckets(bpId)).toMatchObject({ advanced: 500, committed: 0 });
+  });
+
+  it('FLOW-SALARY-DEDUCT (D1+D2): sweep creates full-remaining deduction without clearing debt; approval closes it', async () => {
+    const advWf = await makeAdvanceWf('SAL');
+    const refWf = await makeRefundWf('SAL');
+    const bpId = await makePeriod(1000);
+    const { advId, txnId } = await createAdvanceRow(bpId, advWf, 500, {
+      dueDate: new Date(Date.now() - 24 * 3600 * 1000),
+    });
+    await disburseAdvance(advWf, txnId);
+
+    const svc = makeAdvanceServiceForSweep();
+    const created = await svc.createSalaryDeductionRefundsForOverdue('system');
+    const mine = created.filter((r: any) => r.AdvanceID?.toLowerCase() === advId.toLowerCase());
+    expect(mine).toHaveLength(1);
+    expect(Number(mine[0].Amount)).toBe(500);
+
+    // Debt intact until the deduction refund is approved.
+    let adv = await dataSource.getRepository(Advance).findOneBy({ id: advId });
+    expect(Number(adv?.RemainingClearingAmount)).toBe(500);
+    expect(await buckets(bpId)).toMatchObject({ advanced: 500 });
+
+    await exec(mine[0].TransactionNodeID, refWf.transIds['Duyệt hoàn ứng'], APPROVER);
+    adv = await dataSource.getRepository(Advance).findOneBy({ id: advId });
+    expect(Number(adv?.RemainingClearingAmount)).toBe(0);
+    expect(Number(adv?.ClearingAmount)).toBe(500);
+    expect(await buckets(bpId)).toMatchObject({ advanced: 0, committed: 0, available: 1000 });
+  });
+
+  it('FLOW-SALARY-IDEMPOTENT (D3): sweep never duplicates an open deduction; a rejected one is recreated next sweep', async () => {
+    const advWf = await makeAdvanceWf('SID');
+    const refWf = await makeRefundWf('SID');
+    const bpId = await makePeriod(1000);
+    const { advId, txnId } = await createAdvanceRow(bpId, advWf, 500, {
+      dueDate: new Date(Date.now() - 24 * 3600 * 1000),
+    });
+    await disburseAdvance(advWf, txnId);
+    const svc = makeAdvanceServiceForSweep();
+
+    await svc.createSalaryDeductionRefundsForOverdue('system');
+    expect(await salaryDeductionsOf(advId)).toHaveLength(1);
+    await svc.createSalaryDeductionRefundsForOverdue('system');
+    expect(await salaryDeductionsOf(advId)).toHaveLength(1);
+
+    const [first] = await salaryDeductionsOf(advId);
+    await exec(first.TransactionNodeID, refWf.transIds['Từ chối'], APPROVER);
+    await svc.createSalaryDeductionRefundsForOverdue('system');
+    const all = await salaryDeductionsOf(advId);
+    expect(all).toHaveLength(2);
+    const adv = await dataSource.getRepository(Advance).findOneBy({ id: advId });
+    expect(Number(adv?.RemainingClearingAmount)).toBe(500);
+  });
+
+  it('FLOW-SALARY-NOTDUE (D4): not-yet-due and undated advances are skipped by the sweep', async () => {
+    const advWf = await makeAdvanceWf('SND');
+    const bpId = await makePeriod(2000);
+    const future = await createAdvanceRow(bpId, advWf, 300, {
+      dueDate: new Date(Date.now() + 24 * 3600 * 1000),
+    });
+    await disburseAdvance(advWf, future.txnId);
+    const undated = await createAdvanceRow(bpId, advWf, 200);
+    await disburseAdvance(advWf, undated.txnId);
+
+    const svc = makeAdvanceServiceForSweep();
+    await svc.createSalaryDeductionRefundsForOverdue('system');
+    expect(await salaryDeductionsOf(future.advId)).toHaveLength(0);
+    expect(await salaryDeductionsOf(undated.advId)).toHaveLength(0);
+  });
+
+  it('FLOW-SALARY-EDGE (D4 boundary): deduction created before a clearing partial becomes unapprovable; next sweep recreates it at the new remaining', async () => {
+    const advWf = await makeAdvanceWf('SED');
+    const payWf = await makePayWf('SED');
+    const refWf = await makeRefundWf('SED');
+    const bpId = await makePeriod(1000);
+    const emp = uuidv4();
+    const { advId, txnId } = await createAdvanceRow(bpId, advWf, 500, {
+      requester: emp,
+      dueDate: new Date(Date.now() - 24 * 3600 * 1000),
+    });
+    await disburseAdvance(advWf, txnId);
+    const svc = makeAdvanceServiceForSweep();
+
+    await svc.createSalaryDeductionRefundsForOverdue('system');
+    const [stale] = await salaryDeductionsOf(advId);
+    expect(Number(stale.Amount)).toBe(500);
+
+    await createClearingPayment(payWf, bpId, 300, emp);
+    await expect(exec(stale.TransactionNodeID, refWf.transIds['Duyệt hoàn ứng'], APPROVER)).rejects.toThrow();
+    await exec(stale.TransactionNodeID, refWf.transIds['Từ chối'], APPROVER);
+
+    await svc.createSalaryDeductionRefundsForOverdue('system');
+    const open = (await salaryDeductionsOf(advId)).filter((r: any) => r.id !== stale.id);
+    expect(open).toHaveLength(1);
+    expect(Number(open[0].Amount)).toBe(200);
+  });
+
+  it('FLOW-SALARY-MULTI (D5): two overdue advances of one employee get separate deduction refunds, approved independently', async () => {
+    const advWf = await makeAdvanceWf('SMT');
+    const refWf = await makeRefundWf('SMT');
+    const bpId = await makePeriod(2000);
+    const a1 = await createAdvanceRow(bpId, advWf, 300, {
+      dueDate: new Date(Date.now() - 24 * 3600 * 1000),
+    });
+    await disburseAdvance(advWf, a1.txnId);
+    const a2 = await createAdvanceRow(bpId, advWf, 200, {
+      dueDate: new Date(Date.now() - 2 * 24 * 3600 * 1000),
+    });
+    await disburseAdvance(advWf, a2.txnId);
+
+    const svc = makeAdvanceServiceForSweep();
+    await svc.createSalaryDeductionRefundsForOverdue('system');
+    const d1 = await salaryDeductionsOf(a1.advId);
+    const d2 = await salaryDeductionsOf(a2.advId);
+    expect(d1).toHaveLength(1);
+    expect(Number(d1[0].Amount)).toBe(300);
+    expect(d2).toHaveLength(1);
+    expect(Number(d2[0].Amount)).toBe(200);
+
+    await exec(d1[0].TransactionNodeID, refWf.transIds['Duyệt hoàn ứng'], APPROVER);
+    const adv1 = await dataSource.getRepository(Advance).findOneBy({ id: a1.advId });
+    const adv2 = await dataSource.getRepository(Advance).findOneBy({ id: a2.advId });
+    expect(Number(adv1?.RemainingClearingAmount)).toBe(0);
+    expect(Number(adv2?.RemainingClearingAmount)).toBe(200);
+    expect(await buckets(bpId)).toMatchObject({ advanced: 200 });
   });
 });
