@@ -592,4 +592,17 @@ describe('Seeded production workflows support purchase -> payment (eval)', () =>
     await exec(txnId, reject.id, userManager);
     expect((await buckets(bpId)).adjustment).toBe(0);
   });
+
+  it('seeded WF_PAY_TYPE3: ACCOUNTED status is editable for accountant amount entry (ttnb#506)', async () => {
+    const payType = await dataSource.getRepository(TransactionType).findOneByOrFail({
+      TransactionTypeCode: 'PAY_DIRECT',
+    });
+    const wf = await dataSource.getRepository(Workflow).findOneByOrFail({ id: payType.WorkflowID as any });
+    const accounted = await statusByCode(wf.id, 'ACCOUNTED');
+    const props: any =
+      typeof accounted.PropertiesJSON === 'string'
+        ? JSON.parse(accounted.PropertiesJSON)
+        : accounted.PropertiesJSON;
+    expect(props?.editable).toBe(true);
+  });
 });

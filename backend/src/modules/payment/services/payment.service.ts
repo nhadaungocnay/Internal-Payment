@@ -37,6 +37,10 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PaymentLinkService } from './payment-link.service';
 import { PaymentQueryService } from './payment-query.service';
 import { PaymentMutationService } from './payment-mutation.service';
+import { BudgetHoldService } from '../../budget/services/budget-hold.service';
+import { BudgetAdvanceService } from '../../budget/services/budget-advance.service';
+import { BudgetPaymentService } from '../../budget/services/budget-payment.service';
+import { OverBudgetPolicyService } from '../../budget/services/over-budget-policy.service';
 import { ApprovalTree } from '../../../entities/master-data/ApprovalTree.entity';
 import { AccountingCategoryApprover } from '../../../entities/advance/AccountingCategoryApprover.entity';
 import { resolveEmployeeIdByUserId } from '../../../utils/identity.util';
@@ -268,14 +272,19 @@ export class PaymentService {
             where: { ContractID: contractKey },
           });
         }
+        // Payment module rule: the accountant-entered amount wins
+        // whenever present (ttnb#506) — use the effective amount for
+        // profile totals and the overage check, like everywhere else.
+        const effectiveTotal =
+          accountantTotalAmount > 0 ? accountantTotalAmount : totalAmount;
         if (!profile) {
           profile = await manager.save(
             PaymentProfile,
             manager.create(PaymentProfile, {
               ContractID: contractKey ?? undefined,
-              TotalAmount: declaredTotal > 0 ? declaredTotal : totalAmount,
+              TotalAmount: declaredTotal > 0 ? declaredTotal : effectiveTotal,
               PaidAmount: 0,
-              RemainingAmount: declaredTotal > 0 ? declaredTotal : totalAmount,
+              RemainingAmount: declaredTotal > 0 ? declaredTotal : effectiveTotal,
               OverageAmount: 0,
               Status: 'ACTIVE',
             }),
@@ -293,7 +302,7 @@ export class PaymentService {
             0,
           );
           const remainingBefore = Number(profile.TotalAmount) - alreadyPaid;
-          const overage = totalAmount - remainingBefore;
+          const overage = effectiveTotal - remainingBefore;
           if (overage > 0.01) {
             profile.OverageAmount =
               (Number(profile.OverageAmount) || 0) + overage;
@@ -467,9 +476,20 @@ export class PaymentService {
   }
 
   async update(id: string, payload: UpdatePaymentDto, user: any) {
+    // ttnb#506: wire a real hold service so the mutation service can
+    // top up the hold when the accountant-entered actual amount at
+    // the accounting step exceeds what was held at submit.
+    const budgetPaymentService = new BudgetPaymentService(undefined as any);
+    const holdService = new BudgetHoldService(
+      new OverBudgetPolicyService(this.eventEmitter),
+      new BudgetAdvanceService(),
+      budgetPaymentService,
+    );
+    (budgetPaymentService as any).budgetHoldService = holdService;
     const mutationService = new PaymentMutationService(
       this.dataSource,
       this.auditLogService,
+      holdService,
     );
     return mutationService.update(id, payload, user);
   }

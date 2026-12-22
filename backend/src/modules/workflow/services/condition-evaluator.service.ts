@@ -9,6 +9,7 @@ import { Request as RequestEntity } from '../../../entities/request/Request.enti
 import { Advance as AdvanceEntity } from '../../../entities/advance/Advance.entity';
 import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
 import { BudgetPeriod } from '../../../entities/budget/BudgetPeriod.entity';
+import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
 import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
 import {
   decideOverBudget,
@@ -178,9 +179,23 @@ export class ConditionEvaluatorService {
     const available =
       allocated + adjustment - (reserved + payable + advanced + committed);
 
-    const consumedByThisTxn = Number(
+    let consumedByThisTxn = Number(
       payment?.TotalAvailableConsumed || payment?.TotalReservedConsumed || 0,
     );
+    // ttnb#506: direct-strategy holds do not set the consumed fields
+    // above, so a direct payment larger than half the post-hold
+    // available was misjudged as over-budget. Fall back to this
+    // payment's own active payable holds (posted just before this
+    // condition runs at CHECK_BUDGET entry).
+    if (!consumedByThisTxn && payment?.id) {
+      const holds = await manager.find(BudgetTransaction, {
+        where: { ReferenceID: payment.id, Status: 'HOLD_PAYABLE' } as any,
+      });
+      consumedByThisTxn = (holds || []).reduce(
+        (sum: number, r: any) => sum + (Number(r.Amount) || 0),
+        0,
+      );
+    }
     const availableBeforeTxn = available + consumedByThisTxn;
 
     const policy = resolveOverBudgetPolicy(bp);

@@ -171,6 +171,9 @@ export async function seedPayType3Workflow(manager: EntityManager, logger: Logge
           allowGlobal: false,
         },
         properties: [],
+        // ttnb#506: accountant enters the actual amount at the
+        // accounting step; the payment becomes editable here.
+        editable: true,
       },
     },
     {

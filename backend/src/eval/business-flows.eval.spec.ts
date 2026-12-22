@@ -1848,6 +1848,105 @@ describe('Business flows (eval)', () => {
     expect(await buckets(bpId)).toMatchObject({ payable: 0, committed: 80, available: 920 });
   });
 
+  // ttnb#506: accountant enters the actual amount AT the accounting
+  // step by editing the detail lines; the effective total becomes the
+  // accountant sum (requester's TotalAmount stays for reference).
+  function makeMutationWithHold() {
+    const emitter: any = { emit: jest.fn() };
+    const paymentBudgetService = new BudgetPaymentService(undefined as any);
+    const holdService = new BudgetHoldService(
+      new OverBudgetPolicyService(emitter),
+      new BudgetAdvanceService(),
+      paymentBudgetService,
+    );
+    (paymentBudgetService as any).budgetHoldService = holdService;
+    return new PaymentMutationService(
+      dataSource,
+      { compareAndLog: jest.fn().mockResolvedValue(undefined) } as any,
+      holdService,
+    );
+  }
+
+  async function driveDirectToAccounted(wf: any, txnId: string) {
+    await exec(txnId, wf.transIds.Submit);
+    await exec(txnId, wf.transIds.ScanPass);
+    await markApproved(txnId);
+    await exec(txnId, wf.transIds.ReceiveOriginal, APPROVER);
+    await exec(txnId, wf.transIds.Account, APPROVER);
+  }
+
+  async function setStatusEditable(wf: any, code: string) {
+    const row = await dataSource.getRepository(WorkflowStatus).findOneBy({ id: wf.statusIds[code] as any });
+    (row as any).PropertiesJSON = { ...(row as any).PropertiesJSON, editable: true };
+    await dataSource.getRepository(WorkflowStatus).save(row!);
+  }
+
+  it('FLOW-DIRECT-ACCCUT-AT-ACCOUNTING-UP (ttnb#506): accountant raises details 550->600 at ACCOUNTED, hold tops up, commits 600', async () => {
+    const wf = await makeDirectWf('DAU');
+    await setStatusEditable(wf, 'ACCOUNTED');
+    const bpId = await makePeriod(1000, 'HARD_BLOCK');
+    const { txnId, payId } = await createDirectPaymentRow(wf, bpId, 550);
+    await driveDirectToAccounted(wf, txnId);
+    expect(await buckets(bpId)).toMatchObject({ payable: 550 });
+
+    const mutation = makeMutationWithHold();
+    await mutation.update(
+      payId,
+      { Details: [{ EmployeeAmount: 550, AccountantAmount: 600 }] } as any,
+      { id: CREATOR, roles: ['ACCOUNTANT'] },
+    );
+    const pmt = await dataSource.getRepository(Payment).findOneBy({ id: payId });
+    expect(Number(pmt?.TotalAmount)).toBe(550);
+    expect(Number(pmt?.AccountantTotalAmount)).toBe(600);
+    expect(await buckets(bpId)).toMatchObject({ payable: 600 });
+
+    await exec(txnId, wf.transIds['Phê duyệt hoàn tất'], APPROVER);
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, committed: 600, available: 400 });
+  });
+
+  it('FLOW-DIRECT-ACCCUT-AT-ACCOUNTING-OVER (ttnb#506): raising beyond available at ACCOUNTED is rejected, original amount commits', async () => {
+    const wf = await makeDirectWf('DAO');
+    await setStatusEditable(wf, 'ACCOUNTED');
+    const bpId = await makePeriod(600, 'HARD_BLOCK');
+    const { txnId, payId } = await createDirectPaymentRow(wf, bpId, 550);
+    await driveDirectToAccounted(wf, txnId);
+
+    const mutation = makeMutationWithHold();
+    await expect(
+      mutation.update(
+        payId,
+        { Details: [{ EmployeeAmount: 550, AccountantAmount: 700 }] } as any,
+        { id: CREATOR, roles: ['ACCOUNTANT'] },
+      ),
+    ).rejects.toThrow();
+    const pmt = await dataSource.getRepository(Payment).findOneBy({ id: payId });
+    expect(Number(pmt?.AccountantTotalAmount)).toBe(0);
+    expect(await buckets(bpId)).toMatchObject({ payable: 550, committed: 0 });
+
+    await exec(txnId, wf.transIds['Phê duyệt hoàn tất'], APPROVER);
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, committed: 550 });
+  });
+
+  it('FLOW-DIRECT-ACCCUT-AT-ACCOUNTING-DOWN (ttnb#506): accountant lowers details 550->500 at ACCOUNTED; excess released at commit', async () => {
+    const wf = await makeDirectWf('DAD');
+    await setStatusEditable(wf, 'ACCOUNTED');
+    const bpId = await makePeriod(1000, 'HARD_BLOCK');
+    const { txnId, payId } = await createDirectPaymentRow(wf, bpId, 550);
+    await driveDirectToAccounted(wf, txnId);
+
+    const mutation = makeMutationWithHold();
+    await mutation.update(
+      payId,
+      { Details: [{ EmployeeAmount: 550, AccountantAmount: 500 }] } as any,
+      { id: CREATOR, roles: ['ACCOUNTANT'] },
+    );
+    // Hold untouched until commit.
+    expect(await buckets(bpId)).toMatchObject({ payable: 550, committed: 0 });
+
+    await exec(txnId, wf.transIds['Phê duyệt hoàn tất'], APPROVER);
+    expect(await buckets(bpId)).toMatchObject({ payable: 0, committed: 500, available: 500 });
+  });
+
   // ---- ttnb#505: CONTRACT_DIRECT installments via real PaymentService.create ----
 
   async function ensureEmployeeFixture(empId: string) {

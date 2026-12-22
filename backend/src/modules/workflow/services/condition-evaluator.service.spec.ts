@@ -18,6 +18,9 @@ describe('ConditionEvaluatorService - Budget Branching Conditions', () => {
   beforeEach(async () => {
     mockManager = {
       findOne: jest.fn(),
+      // ttnb#506: evaluator falls back to this payment's own holds
+      // when consumed fields are unset (direct payments).
+      find: jest.fn().mockResolvedValue([]),
     };
 
     mockDataSource = {

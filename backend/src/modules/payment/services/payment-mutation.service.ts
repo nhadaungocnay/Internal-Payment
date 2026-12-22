@@ -10,6 +10,7 @@ import { isUUID } from 'class-validator';
 import { Payment as PaymentEntity } from '../../../entities/payment/Payment.entity';
 import { BudgetTransaction } from '../../../entities/budget/BudgetTransaction.entity';
 import { resolveEffectivePaymentAmount } from '../../budget/utils/effective-payment-amount.util';
+import { BudgetHoldService } from '../../budget/services/budget-hold.service';
 import { PaymentDetail } from '../../../entities/payment/PaymentDetail.entity';
 import { PaymentRequest } from '../../../entities/payment/PaymentRequest.entity';
 import { sanitizeUuid } from '../../../utils/uuid.util';
@@ -29,6 +30,7 @@ export class PaymentMutationService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly auditLogService: AuditLogService,
+    private readonly holdService?: BudgetHoldService,
   ) {}
 
   async update(id: string, payload: UpdatePaymentDto, user: any) {
@@ -170,26 +172,58 @@ export class PaymentMutationService {
           ? new Date(payload.ExpectedPaymentDate)
           : null;
 
-      // ttnb#505 (decision T6): the hold stays as-is until commit;
-      // the accountant amount may drop below it (excess released at
-      // commit) but may never rise above what is already held,
-      // because commit can only settle against held money.
+      // ttnb#505/#506: the accountant-entered amount is the actual
+      // amount (per-detail AccountantAmount summed into
+      // AccountantTotalAmount; effective amount prefers it over the
+      // requester's TotalAmount). The hold placed at submit stays
+      // untouched when the actual amount DROPS (excess released at
+      // commit); when it RISES above the hold — the accountant
+      // entering the real figure at the accounting step — top the
+      // hold up now, policy-checked like any other hold. Without a
+      // hold service (or for multi-period holds) an increase is
+      // rejected instead.
       const heldRows = await manager.find(BudgetTransaction, {
         where: [
           { ReferenceID: pmt.id, BudgetPeriodID: pmt.BudgetPeriodID } as any,
           { ReferenceID: txNode.id, BudgetPeriodID: pmt.BudgetPeriodID } as any,
         ] as any,
       });
-      const heldTotal = (heldRows || [])
-        .filter((r: any) =>
-          ['HOLD_PAYABLE', 'HOLD_PLAN', 'HOLD_ADVANCE'].includes(r.Status),
-        )
-        .reduce((sum: number, r: any) => sum + (Number(r.Amount) || 0), 0);
+      const liveHolds = (heldRows || []).filter((r: any) =>
+        ['HOLD_PAYABLE', 'HOLD_PLAN', 'HOLD_ADVANCE'].includes(r.Status),
+      );
+      const heldTotal = liveHolds.reduce(
+        (sum: number, r: any) => sum + (Number(r.Amount) || 0),
+        0,
+      );
       if (heldTotal > 0) {
         const newEffective = resolveEffectivePaymentAmount(pmt as any);
         if (newEffective > heldTotal + 0.01) {
-          throw new BadRequestException(
-            `Số tiền thực chi (${newEffective.toLocaleString()} ₫) không được vượt số đã giữ (${heldTotal.toLocaleString()} ₫)`,
+          const periods = Array.from(
+            new Set(liveHolds.map((r: any) => r.BudgetPeriodID).filter(Boolean)),
+          );
+          if (!this.holdService || periods.length !== 1) {
+            throw new BadRequestException(
+              `Số tiền thực chi (${newEffective.toLocaleString()} ₫) không được vượt số đã giữ (${heldTotal.toLocaleString()} ₫)`,
+            );
+          }
+          const adjustResult: any = await this.holdService.holdFund(
+            manager,
+            periods[0],
+            newEffective - heldTotal,
+            pmt.id,
+            undefined,
+            undefined,
+            'PAYABLE',
+            false,
+            `${pmt.id}:ACC_ADJUST:${newEffective}`,
+          );
+          if (adjustResult?.action === 'REROUTE') {
+            throw new BadRequestException(
+              'Số tiền thực chi vượt ngân sách khả dụng, cần phê duyệt vượt quỹ trước khi hạch toán',
+            );
+          }
+          this.logger.log(
+            `Accountant amount raised payment ${pmt.id} hold by ${newEffective - heldTotal} to ${newEffective}`,
           );
         }
       }
