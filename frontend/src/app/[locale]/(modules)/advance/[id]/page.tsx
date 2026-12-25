@@ -152,7 +152,12 @@ export default function AdvanceDetailPage() {
   const handleRefundSubmit = async (values: any) => {
     setRefundLoading(true);
     try {
-      await api.post(`/v1/advance/${id}/refund`, values);
+      await api.post(`/v1/advance-refund`, {
+        AdvanceID: id,
+        Amount: Number(values.amount),
+        Method: values.method,
+        Reason: values.reason,
+      });
       message.success('Thu hồi tạm ứng thành công');
       setIsRefundModalOpen(false);
       refundForm.resetFields();

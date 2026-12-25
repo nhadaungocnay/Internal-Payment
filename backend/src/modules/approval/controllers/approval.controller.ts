@@ -95,4 +95,8 @@ export class ApprovalController {
   deleteDelegation(@Param('id') id: string) {
     return this.approvalService.deleteDelegation(id);
   }
+  @Post('delegations/bulk-delete')
+  bulkDeleteDelegations(@Body() body: { ids: string[] }) {
+    return this.approvalService.bulkDeleteDelegations(body.ids);
+  }
 }

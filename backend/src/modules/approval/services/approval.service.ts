@@ -262,4 +262,10 @@ export class ApprovalService {
     await this.delegationRepo.softDelete(id);
     return { deleted: true };
   }
+
+  async bulkDeleteDelegations(ids: string[]) {
+    if (!ids || ids.length === 0) return { deletedCount: 0 };
+    const result = await this.delegationRepo.softDelete(ids);
+    return { deletedCount: result.affected || 0 };
+  }
 }
